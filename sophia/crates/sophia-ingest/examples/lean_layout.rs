@@ -17,7 +17,9 @@ use moonkale_content_id::julia::{self, ModuleFile};
 use moonkale_content_id::{Budget, Syntax, Tree, definition, is_definition, parse};
 use rusqlite::{Connection, OpenFlags, params};
 use sophia_hash::{Digest, Record};
-use sophia_ingest::source::{JULIA_MODULE_FRONTEND, MANIFEST_LANG, METAMATH_FRONTEND, Manifest, SOURCE_LANG};
+use sophia_ingest::source::{
+    JULIA_MODULE_FRONTEND, MANIFEST_LANG, METAMATH_FRONTEND, Manifest, SOURCE_LANG,
+};
 use sophia_ingest::{metamath, module};
 
 type R<T> = Result<T, Box<dyn std::error::Error>>;
@@ -25,11 +27,26 @@ type R<T> = Result<T, Box<dyn std::error::Error>>;
 /// The layouts, each a transformation of the one before.
 const STEPS: &[(&str, &str)] = &[
     ("L0", "as stored (vacuumed copy)"),
-    ("L1", "reference blobs dropped from records (edge tables kept)"),
-    ("L2", "canonical bytes and display dropped for records a manifest rebuilds"),
-    ("L3", "integer keys for edges; strings by dictionary; component only for SCCs"),
-    ("L4", "ingest log collapsed to one entry; sources compressed (zstd -19)"),
-    ("L5", "floor: ingest-derived names, lineage, annotations, method tables, facts dropped"),
+    (
+        "L1",
+        "reference blobs dropped from records (edge tables kept)",
+    ),
+    (
+        "L2",
+        "canonical bytes and display dropped for records a manifest rebuilds",
+    ),
+    (
+        "L3",
+        "integer keys for edges; strings by dictionary; component only for SCCs",
+    ),
+    (
+        "L4",
+        "ingest log collapsed to one entry; sources compressed (zstd -19)",
+    ),
+    (
+        "L5",
+        "floor: ingest-derived names, lineage, annotations, method tables, facts dropped",
+    ),
 ];
 
 fn main() -> R<()> {
@@ -40,7 +57,11 @@ fn main() -> R<()> {
         && flag == "--verify"
     {
         let l0 = Connection::open_with_flags(l0, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-        return verify(&Connection::open_with_flags(lean, OpenFlags::SQLITE_OPEN_READ_ONLY)?, &l0, lean);
+        return verify(
+            &Connection::open_with_flags(lean, OpenFlags::SQLITE_OPEN_READ_ONLY)?,
+            &l0,
+            lean,
+        );
     }
     let [store, out, ..] = args.as_slice() else {
         return Err("usage: lean_layout STORE.sqlite OUTDIR".into());
@@ -63,7 +84,10 @@ fn main() -> R<()> {
             None => {
                 // `immutable=1`: no lock and no `-shm` file is written beside the input.
                 let uri = format!("file:{}?immutable=1", input.display());
-                let c = Connection::open_with_flags(&uri, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI)?;
+                let c = Connection::open_with_flags(
+                    &uri,
+                    OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+                )?;
                 c.execute("VACUUM INTO ?1", [path.to_str().ok_or("path")?])?;
             }
             Some(p) => {
@@ -93,7 +117,11 @@ fn main() -> R<()> {
     let base = sizes[0].1 as f64;
     println!("\n== M-1 summary (factor against L0)");
     for (name, b) in &sizes {
-        println!("   {name}  {:>9.2} MiB  {:>6.2}x", mib(*b), base / *b as f64);
+        println!(
+            "   {name}  {:>9.2} MiB  {:>6.2}x",
+            mib(*b),
+            base / *b as f64
+        );
     }
 
     // ---- The alternative to L2: keep canonical bytes, compressed ----
@@ -123,7 +151,9 @@ fn mib(b: u64) -> f64 {
 
 fn dbstat(c: &Connection) -> R<Vec<(String, i64)>> {
     let mut s = c.prepare("SELECT name, sum(pgsize) FROM dbstat GROUP BY name ORDER BY 2 DESC")?;
-    let v = s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let v = s
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
     Ok(v)
 }
 
@@ -139,7 +169,10 @@ fn l1(c: &Connection) -> R<()> {
 /// here holds exactly one ingest, so every record that is neither a source
 /// nor a manifest is covered; `verify` checks that.
 fn l2(c: &Connection) -> R<()> {
-    c.execute("UPDATE t_definition SET bytes = x'', display = x'' WHERE lang NOT IN (?1, ?2)", params![SOURCE_LANG, MANIFEST_LANG])?;
+    c.execute(
+        "UPDATE t_definition SET bytes = x'', display = x'' WHERE lang NOT IN (?1, ?2)",
+        params![SOURCE_LANG, MANIFEST_LANG],
+    )?;
     Ok(())
 }
 
@@ -189,19 +222,28 @@ fn l3(c: &Connection) -> R<()> {
 /// its log is one entry naming the manifest; source texts compressed with
 /// the zstd command at level 19, one blob per file.
 fn l4(c: &Connection) -> R<()> {
-    let manifest: Vec<u8> =
-        c.query_row("SELECT d.id FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1", [MANIFEST_LANG], |r| r.get(0))?;
+    let manifest: Vec<u8> = c.query_row(
+        "SELECT d.id FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1",
+        [MANIFEST_LANG],
+        |r| r.get(0),
+    )?;
     c.execute("DELETE FROM t_log", [])?;
     c.execute(
         "INSERT INTO t_log(seq, op, subject, old, new, actor, at) VALUES (1, 'ingest', 'manifest', NULL, ?1, 'lean_layout', 0)",
         [manifest],
     )?;
     let rows: Vec<(i64, Vec<u8>)> = {
-        let mut s = c.prepare("SELECT d.k, d.bytes FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1")?;
-        s.query_map([SOURCE_LANG], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?
+        let mut s = c.prepare(
+            "SELECT d.k, d.bytes FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1",
+        )?;
+        s.query_map([SOURCE_LANG], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?
     };
     for (k, b) in rows {
-        c.execute("UPDATE t_def SET bytes = ?1 WHERE k = ?2", params![zstd(&b, &["-19", "-q", "-c"])?, k])?;
+        c.execute(
+            "UPDATE t_def SET bytes = ?1 WHERE k = ?2",
+            params![zstd(&b, &["-19", "-q", "-c"])?, k],
+        )?;
     }
     Ok(())
 }
@@ -228,9 +270,14 @@ const BLOCK: usize = 256;
 /// Also the whole column as one stream, the lower bound.
 fn compressed_bytes(l0: &Path) -> R<()> {
     let c = Connection::open_with_flags(l0, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    let mut s = c.prepare("SELECT bytes, display FROM t_definition WHERE lang NOT IN (?1, ?2) ORDER BY rowid")?;
-    let rows: Vec<(Vec<u8>, Vec<u8>)> =
-        s.query_map(params![SOURCE_LANG, MANIFEST_LANG], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let mut s = c.prepare(
+        "SELECT bytes, display FROM t_definition WHERE lang NOT IN (?1, ?2) ORDER BY rowid",
+    )?;
+    let rows: Vec<(Vec<u8>, Vec<u8>)> = s
+        .query_map(params![SOURCE_LANG, MANIFEST_LANG], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })?
+        .collect::<Result<_, _>>()?;
     let (mut raw, mut blocks, mut all) = (0usize, 0usize, Vec::new());
     for chunk in rows.chunks(BLOCK) {
         let mut b = Vec::new();
@@ -256,7 +303,11 @@ fn compressed_bytes(l0: &Path) -> R<()> {
 }
 
 fn zstd(input: &[u8], args: &[&str]) -> R<Vec<u8>> {
-    let mut p = Command::new("zstd").args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let mut p = Command::new("zstd")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
     let mut stdin = p.stdin.take().ok_or("stdin")?;
     let data = input.to_vec();
     let w = std::thread::spawn(move || stdin.write_all(&data));
@@ -270,21 +321,38 @@ fn zstd(input: &[u8], args: &[&str]) -> R<Vec<u8>> {
 
 /// The manifest and its source texts, from a lean store (L4 or L5).
 fn sources(c: &Connection) -> R<(Manifest, Vec<String>)> {
-    let n: i64 = c.query_row("SELECT count(*) FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1", [MANIFEST_LANG], |r| r.get(0))?;
+    let n: i64 = c.query_row(
+        "SELECT count(*) FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1",
+        [MANIFEST_LANG],
+        |r| r.get(0),
+    )?;
     if n != 1 {
-        return Err(format!("the store holds {n} manifests; this program needs exactly one").into());
+        return Err(
+            format!("the store holds {n} manifests; this program needs exactly one").into(),
+        );
     }
-    let mb: Vec<u8> =
-        c.query_row("SELECT d.bytes FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1", [MANIFEST_LANG], |r| r.get(0))?;
+    let mb: Vec<u8> = c.query_row(
+        "SELECT d.bytes FROM t_def d JOIN t_dict l ON l.k = d.lang WHERE l.s = ?1",
+        [MANIFEST_LANG],
+        |r| r.get(0),
+    )?;
     let m = Manifest::decode(&mb)?;
     let mut texts = Vec::new();
     for f in &m.files {
-        let z: Vec<u8> = c.query_row("SELECT bytes FROM t_def WHERE id = ?1", [f.source.as_bytes().as_slice()], |r| r.get(0))?;
+        let z: Vec<u8> = c.query_row(
+            "SELECT bytes FROM t_def WHERE id = ?1",
+            [f.source.as_bytes().as_slice()],
+            |r| r.get(0),
+        )?;
         let t = zstd(&z, &["-d", "-q", "-c"])?;
         // The source record's id is the hash of its uncompressed text.
         let rec = sophia_ingest::source::source_record(&f.path, std::str::from_utf8(&t)?);
         if rec.id != f.source {
-            return Err(format!("source {} does not match its id after decompression", f.path).into());
+            return Err(format!(
+                "source {} does not match its id after decompression",
+                f.path
+            )
+            .into());
         }
         texts.push(String::from_utf8(t)?);
     }
@@ -296,10 +364,15 @@ fn sources(c: &Connection) -> R<(Manifest, Vec<String>)> {
 
 fn rebuild(m: &Manifest, texts: &[String]) -> R<Vec<Record>> {
     Ok(match m.frontend.as_str() {
-        JULIA_MODULE_FRONTEND => {
-            module::ingest(&discovered(m, texts))?.files.into_iter().flat_map(|(_, v)| v.into_iter().map(|(_, r)| r)).collect()
-        }
-        METAMATH_FRONTEND => metamath::parse(&texts[0])?.into_iter().flat_map(|a| std::iter::once(a.record).chain(a.proof)).collect(),
+        JULIA_MODULE_FRONTEND => module::ingest(&discovered(m, texts))?
+            .files
+            .into_iter()
+            .flat_map(|(_, v)| v.into_iter().map(|(_, r)| r))
+            .collect(),
+        METAMATH_FRONTEND => metamath::parse(&texts[0])?
+            .into_iter()
+            .flat_map(|a| std::iter::once(a.record).chain(a.proof))
+            .collect(),
         f => return Err(format!("unknown frontend {f}").into()),
     })
 }
@@ -310,9 +383,17 @@ fn discovered(m: &Manifest, texts: &[String]) -> module::Discovered {
             .files
             .iter()
             .zip(texts)
-            .map(|(f, t)| module::SourceFile { path: f.path.clone(), text: t.clone(), base_module: f.base_module.clone() })
+            .map(|(f, t)| module::SourceFile {
+                path: f.path.clone(),
+                text: t.clone(),
+                base_module: f.base_module.clone(),
+            })
             .collect(),
-        dynamic: m.dynamic.iter().map(|(i, p)| (*i as usize, p.clone())).collect(),
+        dynamic: m
+            .dynamic
+            .iter()
+            .map(|(i, p)| (*i as usize, p.clone()))
+            .collect(),
     }
 }
 
@@ -333,9 +414,14 @@ fn verify(c: &Connection, l0: &Connection, name: &str) -> R<()> {
     // The dropped payloads: the rebuilt bytes and display equal what L0 held.
     let mut payload_differs = 0usize;
     {
-        let mut s = l0.prepare("SELECT id, bytes, display FROM t_definition WHERE lang NOT IN (?1, ?2)")?;
+        let mut s =
+            l0.prepare("SELECT id, bytes, display FROM t_definition WHERE lang NOT IN (?1, ?2)")?;
         let rows = s.query_map(params![SOURCE_LANG, MANIFEST_LANG], |r| {
-            Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?, r.get::<_, Vec<u8>>(2)?))
+            Ok((
+                r.get::<_, Vec<u8>>(0)?,
+                r.get::<_, Vec<u8>>(1)?,
+                r.get::<_, Vec<u8>>(2)?,
+            ))
         })?;
         for row in rows {
             let (id, bytes, display) = row?;
@@ -376,12 +462,15 @@ fn verify(c: &Connection, l0: &Connection, name: &str) -> R<()> {
     }
     let dict: HashMap<i64, String> = {
         let mut s = c.prepare("SELECT k, s FROM t_dict")?;
-        s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?
+        s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?
     };
     let key: HashMap<i64, Digest> = {
         let mut s = c.prepare("SELECT k, id FROM t_def")?;
         s.query_map([], |r| Ok((r.get(0)?, r.get::<_, Vec<u8>>(1)?)))?
-            .map(|x| x.map(|(k, id): (i64, Vec<u8>)| (k, Digest(id.try_into().expect("32-byte id")))))
+            .map(|x| {
+                x.map(|(k, id): (i64, Vec<u8>)| (k, Digest(id.try_into().expect("32-byte id"))))
+            })
             .collect::<Result<_, _>>()?
     };
     let mut edges: HashMap<Digest, BTreeSet<Digest>> = HashMap::new();
@@ -398,8 +487,12 @@ fn verify(c: &Connection, l0: &Connection, name: &str) -> R<()> {
     let mut differ: BTreeMap<&str, usize> = BTreeMap::new();
     let mut extra = 0usize;
     // Every row but the stubs L3 adds for edge targets that are not records.
-    let stubs: i64 = c.query_row("SELECT count(*) FROM t_def WHERE size = 0", [], |r| r.get(0))?;
-    let mut s = c.prepare("SELECT id, lang, normaliser, kind, status, component, idx, size FROM t_def WHERE size > 0")?;
+    let stubs: i64 = c.query_row("SELECT count(*) FROM t_def WHERE size = 0", [], |r| {
+        r.get(0)
+    })?;
+    let mut s = c.prepare(
+        "SELECT id, lang, normaliser, kind, status, component, idx, size FROM t_def WHERE size > 0",
+    )?;
     let rows = s.query_map([], |r| {
         Ok((
             r.get::<_, Vec<u8>>(0)?,
@@ -457,9 +550,11 @@ fn verify(c: &Connection, l0: &Connection, name: &str) -> R<()> {
     };
     let nominal_l0: BTreeSet<(Digest, Vec<u8>)> = {
         let mut s = l0.prepare("SELECT src, dst FROM t_nominal_ref")?;
-        s.query_map([], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?)))?
-            .map(|x| x.map(|(a, b)| (Digest(a.try_into().expect("32-byte id")), b)))
-            .collect::<Result<_, _>>()?
+        s.query_map([], |r| {
+            Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?))
+        })?
+        .map(|x| x.map(|(a, b)| (Digest(a.try_into().expect("32-byte id")), b)))
+        .collect::<Result<_, _>>()?
     };
     let nominal_ok = nominal_lean == nominal_l0;
     println!(
@@ -509,7 +604,11 @@ const RUNS: usize = 5;
 /// `RUNS` runs, and the per-definition costs.
 fn julia_costs(m: &Manifest, texts: &[String]) -> R<()> {
     let d = discovered(m, texts);
-    let n_defs = module::ingest(&d)?.files.iter().map(|(_, v)| v.len()).sum::<usize>();
+    let n_defs = module::ingest(&d)?
+        .files
+        .iter()
+        .map(|(_, v)| v.len())
+        .sum::<usize>();
     if n_defs == 0 {
         return Err("no identified definitions".into());
     }
@@ -520,10 +619,21 @@ fn julia_costs(m: &Manifest, texts: &[String]) -> R<()> {
         whole.push(t.elapsed());
         r?;
         let t = Instant::now();
-        let trees: Vec<Tree> = texts.iter().map(|x| parse("julia", x, &mut Budget::new())).collect::<Result<_, _>>()?;
+        let trees: Vec<Tree> = texts
+            .iter()
+            .map(|x| parse("julia", x, &mut Budget::new()))
+            .collect::<Result<_, _>>()?;
         parse_all.push(t.elapsed());
-        let files: Vec<ModuleFile> =
-            d.files.iter().zip(&trees).map(|(f, t)| ModuleFile { text: &f.text, tree: t, module: f.base_module.clone() }).collect();
+        let files: Vec<ModuleFile> = d
+            .files
+            .iter()
+            .zip(&trees)
+            .map(|(f, t)| ModuleFile {
+                text: &f.text,
+                tree: t,
+                module: f.base_module.clone(),
+            })
+            .collect();
         let dynamic: Vec<Vec<String>> = d.dynamic.iter().map(|(_, m)| m.clone()).collect();
         let t = Instant::now();
         let r = julia::module(&files, &dynamic);
@@ -532,7 +642,10 @@ fn julia_costs(m: &Manifest, texts: &[String]) -> R<()> {
     }
     // Per file: parse time. Per definition: its WP-66 encoding alone, given
     // the references the module resolution found.
-    let trees: Vec<Tree> = texts.iter().map(|x| parse("julia", x, &mut Budget::new())).collect::<Result<_, _>>()?;
+    let trees: Vec<Tree> = texts
+        .iter()
+        .map(|x| parse("julia", x, &mut Budget::new()))
+        .collect::<Result<_, _>>()?;
     let mut file_parse = Vec::new();
     for x in texts {
         let mut v: Vec<Duration> = (0..RUNS)
@@ -545,8 +658,16 @@ fn julia_costs(m: &Manifest, texts: &[String]) -> R<()> {
             .collect::<Result<_, _>>()?;
         file_parse.push(median(&mut v));
     }
-    let files: Vec<ModuleFile> =
-        d.files.iter().zip(&trees).map(|(f, t)| ModuleFile { text: &f.text, tree: t, module: f.base_module.clone() }).collect();
+    let files: Vec<ModuleFile> = d
+        .files
+        .iter()
+        .zip(&trees)
+        .map(|(f, t)| ModuleFile {
+            text: &f.text,
+            tree: t,
+            module: f.base_module.clone(),
+        })
+        .collect();
     let dynamic: Vec<Vec<String>> = d.dynamic.iter().map(|(_, m)| m.clone()).collect();
     let jm = julia::module(&files, &dynamic)?;
     let mut encode = Vec::new();
@@ -581,10 +702,25 @@ fn julia_costs(m: &Manifest, texts: &[String]) -> R<()> {
         texts.iter().map(String::len).sum::<usize>(),
         n_defs
     );
-    println!("   whole rebuild (module::ingest)          {:>10.2?}   = {:.1?} per definition", w, w / n_defs as u32);
-    println!("   of which: parse every file               {:>10.2?}", median(&mut parse_all));
-    println!("   of which: module resolution and ids      {:>10.2?}", median(&mut resolve));
-    println!("   parse one file: median {:.2?}, p90 {:.2?}, max {:.2?}", quantile(&fp, 0.5), quantile(&fp, 0.9), fp[fp.len() - 1]);
+    println!(
+        "   whole rebuild (module::ingest)          {:>10.2?}   = {:.1?} per definition",
+        w,
+        w / n_defs as u32
+    );
+    println!(
+        "   of which: parse every file               {:>10.2?}",
+        median(&mut parse_all)
+    );
+    println!(
+        "   of which: module resolution and ids      {:>10.2?}",
+        median(&mut resolve)
+    );
+    println!(
+        "   parse one file: median {:.2?}, p90 {:.2?}, max {:.2?}",
+        quantile(&fp, 0.5),
+        quantile(&fp, 0.9),
+        fp[fp.len() - 1]
+    );
     println!(
         "   encode one definition (WP-66 parts): median {:.1?}, p99 {:.1?}, max {:.1?}, sum {:.2?}",
         quantile(&encode, 0.5),
@@ -617,7 +753,15 @@ fn metamath_costs(text: &str) -> R<()> {
         return Err("no assertions".into());
     }
     let w = median(&mut v);
-    println!("\n== M-2 Metamath: {} bytes, {} statements and proofs (runs: 3, median)", text.len(), n);
-    println!("   whole rebuild (metamath::parse)  {:>10.2?}   = {:.1?} per statement or proof", w, w / n as u32);
+    println!(
+        "\n== M-2 Metamath: {} bytes, {} statements and proofs (runs: 3, median)",
+        text.len(),
+        n
+    );
+    println!(
+        "   whole rebuild (metamath::parse)  {:>10.2?}   = {:.1?} per statement or proof",
+        w,
+        w / n as u32
+    );
     Ok(())
 }

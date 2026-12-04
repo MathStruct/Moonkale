@@ -11,12 +11,18 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use moonkale_content_id::julia::{self, DefKey, ModuleFile};
-use moonkale_content_id::{Budget, ContentIdError, Identity, Syntax, Tree, definition, is_definition, parse};
+use moonkale_content_id::{
+    Budget, ContentIdError, Identity, Syntax, Tree, definition, is_definition, parse,
+};
 use sophia_hash::Record;
 
-use crate::code::{CodeError, Def, JuliaScopes, definitions, julia_extends, julia_scopes, to_record};
+use crate::code::{
+    CodeError, Def, JuliaScopes, definitions, julia_extends, julia_scopes, to_record,
+};
 
-pub use moonkale_content_id::julia::{MAX_MODULE_BYTES, MAX_MODULE_FILES, MODULE_STEPS_BASE, MODULE_STEPS_PER_BYTE};
+pub use moonkale_content_id::julia::{
+    MAX_MODULE_BYTES, MAX_MODULE_FILES, MODULE_STEPS_BASE, MODULE_STEPS_PER_BYTE,
+};
 
 /// The normaliser recorded on module-resolved Julia records: Moonkale's,
 /// so the ids are the ones Moonkale publishes.
@@ -83,27 +89,44 @@ pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
         bytes: &mut usize,
         seen: &mut HashSet<(PathBuf, Vec<String>)>,
     ) -> Result<(), ModuleError> {
-        let canon = path.canonicalize().map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
+        let canon = path
+            .canonicalize()
+            .map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
         if !seen.insert((canon, base.clone())) {
             return Ok(());
         }
         if d.files.len() >= MAX_MODULE_FILES {
-            return Err(ModuleError::Limit(format!("more than {MAX_MODULE_FILES} files")));
+            return Err(ModuleError::Limit(format!(
+                "more than {MAX_MODULE_FILES} files"
+            )));
         }
-        let text = std::fs::read_to_string(path).map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
         *bytes += text.len();
         if *bytes > MAX_MODULE_BYTES {
-            return Err(ModuleError::Limit(format!("more than {MAX_MODULE_BYTES} bytes")));
+            return Err(ModuleError::Limit(format!(
+                "more than {MAX_MODULE_BYTES} bytes"
+            )));
         }
         let tree = parse("julia", &text, &mut Budget::new())?;
         let me = d.files.len();
         let incs = julia::includes(&text, &tree);
-        d.files.push(SourceFile { path: path.display().to_string(), text: text.clone(), base_module: base.clone() });
+        d.files.push(SourceFile {
+            path: path.display().to_string(),
+            text: text.clone(),
+            base_module: base.clone(),
+        });
         for inc in incs {
             let mut m = base.clone();
             m.extend(inc.module);
             match inc.path {
-                Some(rel) => visit(&path.parent().unwrap_or(Path::new(".")).join(rel), m, d, bytes, seen)?,
+                Some(rel) => visit(
+                    &path.parent().unwrap_or(Path::new(".")).join(rel),
+                    m,
+                    d,
+                    bytes,
+                    seen,
+                )?,
                 None => d.dynamic.push((me, m)),
             }
         }
@@ -152,12 +175,23 @@ pub fn ingest(d: &Discovered) -> Result<Ingested, ModuleError> {
     for f in &d.files {
         trees.push(parse("julia", &f.text, &mut Budget::new())?);
     }
-    let files: Vec<ModuleFile> =
-        d.files.iter().zip(&trees).map(|(f, t)| ModuleFile { text: &f.text, tree: t, module: f.base_module.clone() }).collect();
+    let files: Vec<ModuleFile> = d
+        .files
+        .iter()
+        .zip(&trees)
+        .map(|(f, t)| ModuleFile {
+            text: &f.text,
+            tree: t,
+            module: f.base_module.clone(),
+        })
+        .collect();
     let dynamic: Vec<Vec<String>> = d.dynamic.iter().map(|(_, m)| m.clone()).collect();
     let jm = julia::module(&files, &dynamic)?;
-    let ids: HashMap<DefKey, Identity> =
-        jm.definitions.iter().filter_map(|x| x.identity.as_ref().ok().map(|i| (x.key, i.clone()))).collect();
+    let ids: HashMap<DefKey, Identity> = jm
+        .definitions
+        .iter()
+        .filter_map(|x| x.identity.as_ref().ok().map(|i| (x.key, i.clone())))
+        .collect();
     let mut refused = BTreeMap::new();
     for x in &jm.definitions {
         if let Err(e) = &x.identity {
@@ -169,7 +203,12 @@ pub fn ingest(d: &Discovered) -> Result<Ingested, ModuleError> {
         .files
         .iter()
         .zip(&trees)
-        .map(|(f, t)| definitions("julia", t.root_node(), &f.text).into_iter().map(|(x, _)| ((x.start, x.end), x)).collect())
+        .map(|(f, t)| {
+            definitions("julia", t.root_node(), &f.text)
+                .into_iter()
+                .map(|(x, _)| ((x.start, x.end), x))
+                .collect()
+        })
         .collect();
     // Modules and `import`s across all files: which function a method
     // extends depends on them (a generic is (module, name), not a name).
@@ -178,14 +217,22 @@ pub fn ingest(d: &Discovered) -> Result<Ingested, ModuleError> {
         julia_scopes(t.root_node(), &f.text, &f.base_module, &mut scopes);
     }
     let norm = normaliser();
-    let mut out: Vec<(String, Vec<(Def, Record)>)> = d.files.iter().map(|f| (f.path.clone(), Vec::new())).collect();
-    let mut budget = Budget::with_steps(MODULE_STEPS_BASE + MODULE_STEPS_PER_BYTE * d.files.iter().map(|f| f.text.len()).sum::<usize>());
+    let mut out: Vec<(String, Vec<(Def, Record)>)> = d
+        .files
+        .iter()
+        .map(|f| (f.path.clone(), Vec::new()))
+        .collect();
+    let mut budget = Budget::with_steps(
+        MODULE_STEPS_BASE
+            + MODULE_STEPS_PER_BYTE * d.files.iter().map(|f| f.text.len()).sum::<usize>(),
+    );
     for x in &jm.definitions {
         if !ids.contains_key(&x.key) {
             continue;
         }
         let (f, start, end) = (x.key.0 as usize, x.key.1, x.key.2);
-        let node = node_at(&trees[f], start, end).ok_or_else(|| ModuleError::Io(format!("no definition at {start}:{end}")))?;
+        let node = node_at(&trees[f], start, end)
+            .ok_or_else(|| ModuleError::Io(format!("no definition at {start}:{end}")))?;
         let refs: HashMap<(usize, usize), DefKey> = x.references.iter().copied().collect();
         let parts = definition("julia", node, &d.files[f].text, &refs, &mut budget)?;
         let mut def = mine[f].get(&(start, end)).cloned().unwrap_or(Def {
@@ -203,27 +250,39 @@ pub fn ingest(d: &Discovered) -> Result<Ingested, ModuleError> {
         });
         def.module = x.module.clone();
         julia_extends(&mut def, &scopes);
-        out[f].1.push((def.clone(), to_record("julia", &def, &parts, &ids, x.key, &norm)));
+        out[f].1.push((
+            def.clone(),
+            to_record("julia", &def, &parts, &ids, x.key, &norm),
+        ));
     }
     // Which definition each generic use is in: the innermost one around
     // its span. Since v6 the crate reports only uses the encoding read as
     // non-local names, so parameters and type parameters are not listed.
     let mut uses_generic: HashMap<sophia_hash::Digest, Vec<Vec<String>>> = HashMap::new();
     for (f, span, name) in &jm.calls_generic {
-        let around =
-            jm.definitions.iter().filter(|x| x.key.0 == *f && x.key.1 <= span.0 && span.1 <= x.key.2).min_by_key(|x| x.key.2 - x.key.1);
+        let around = jm
+            .definitions
+            .iter()
+            .filter(|x| x.key.0 == *f && x.key.1 <= span.0 && span.1 <= x.key.2)
+            .min_by_key(|x| x.key.2 - x.key.1);
         let Some(around) = around else { continue };
         if let Some(id) = ids.get(&around.key) {
             let mut g = around.module.clone();
             g.push(name.clone());
-            let v = uses_generic.entry(sophia_hash::Digest(id.digest)).or_default();
+            let v = uses_generic
+                .entry(sophia_hash::Digest(id.digest))
+                .or_default();
             if !v.contains(&g) {
                 v.push(g);
             }
         }
     }
     let references = jm.definitions.iter().map(|x| x.references.len()).sum();
-    let cross_file_references = jm.definitions.iter().flat_map(|x| x.references.iter().filter(move |(_, t)| t.0 != x.key.0)).count();
+    let cross_file_references = jm
+        .definitions
+        .iter()
+        .flat_map(|x| x.references.iter().filter(move |(_, t)| t.0 != x.key.0))
+        .count();
     Ok(Ingested {
         files: out,
         refused,

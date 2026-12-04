@@ -2,10 +2,10 @@
 # See src/sophia_ingest.md and vault/Plans/Real Code Corpora.md.
 [package]
 name = "sophia-ingest"
-version.workspace = true
-edition.workspace = true
+version = "0.1.12"
+edition = "2024"
 license.workspace = true
-rust-version.workspace = true
+rust-version = "1.88"
 
 [lib]
 path = "src/sophia_ingest.rs"
@@ -18,15 +18,15 @@ thiserror.workspace = true
 sha2 = "0.11"
 # Moonkale's WP-66 normal form, shared so a definition has one id in both
 # (SR-116). Only tree-sitter grammars and blake3.
-moonkale-content-id = { git = "https://github.com/MathStruct/Moonkale.git", rev = "06fd112c75927d1b59ca4a1e883444dbfcc5b238" }
+moonkale-content-id = { workspace = true }
 
 [dev-dependencies]
-moonkale-content-id = { git = "https://github.com/MathStruct/Moonkale.git", rev = "06fd112c75927d1b59ca4a1e883444dbfcc5b238" }
+moonkale-content-id = { workspace = true }
 sophia-store = { path = "../sophia-store", features = ["lmdb", "duckdb"] }
 tempfile.workspace = true
 # lean_statements (E-10): statement hashes and declaration lines.
 blake3.workspace = true
 serde_json.workspace = true
-sophia-query.workspace = true
+sophia-query = { workspace = true, features = ["sqlite", "redb"] }
 # lean_layout (B-033, M-1): builds lean copies of a SQLite store.
 rusqlite.workspace = true

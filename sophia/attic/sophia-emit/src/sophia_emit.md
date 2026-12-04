@@ -20,7 +20,7 @@ Lowering goes SC → a `sophia` [[MLIR Dialect|dialect]] that renders SC 1:1 →
 
 ## The decision this crate has to make with numbers
 
-[[Graph Schema]] estimates $10^7$–$10^8$ nodes per package if every IR layer is persisted. Three options — persist everything, persist chunked per-function blobs, or regenerate on demand — and [[Roadmap|M2]] should pick between them empirically rather than by preference.
+[[Graph Schema]] estimates $10^7$–$10^8$ nodes per package if every IR layer is persisted. Three options — persist everything, persist chunked per-function blobs, or regenerate on demand — and [[Sophia Roadmap|M2]] should pick between them empirically rather than by preference.
 
 Going-in assumption: chunked blobs for MLIR, regenerate for LLVM IR. LLVM IR is the largest layer and the cheapest to reproduce from MLIR.
 

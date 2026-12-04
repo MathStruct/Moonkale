@@ -81,7 +81,10 @@ fn mutual_recursion_shares_a_component_and_is_order_independent() {
         Term::Draft(3) => Term::Draft(2),
         t => t,
     };
-    let defs: Vec<Definition> = defs.into_iter().map(|d| d.map_terms(&mut { swap })).collect();
+    let defs: Vec<Definition> = defs
+        .into_iter()
+        .map(|d| d.map_terms(&mut { swap }))
+        .collect();
     let s = batch(&defs);
     assert_eq!(s[2].id, odd.id);
     assert_eq!(s[3].id, even.id);
@@ -92,7 +95,10 @@ fn a_dependency_change_changes_the_dependant() {
     let mut defs: Vec<Definition> = program().into_iter().map(|(_, d)| d).collect();
     let before = batch(&defs);
     if let Body::Constructors(cs) = &mut defs[0].body {
-        cs.push(Constructor { name: "omega".into(), ty: Term::Draft(0) });
+        cs.push(Constructor {
+            name: "omega".into(),
+            ty: Term::Draft(0),
+        });
     }
     let after = batch(&defs);
     assert_ne!(before[0].id, after[0].id, "Nat changed");
@@ -110,12 +116,27 @@ fn holes_and_unresolved_names_are_incomplete_and_hashed() {
 
     let int = || Term::Nominal(builtin("Int64"));
     let h1 = Definition::method(Term::arrow(int(), int()), Term::lam("x", Term::hole(int())));
-    let h2 = Definition::method(Term::arrow(int(), int()), Term::lam("x", Term::hole(Term::Nominal(builtin("UInt64")))));
-    assert_ne!(normalise_one(&h1).unwrap().id, normalise_one(&h2).unwrap().id);
+    let h2 = Definition::method(
+        Term::arrow(int(), int()),
+        Term::lam("x", Term::hole(Term::Nominal(builtin("UInt64")))),
+    );
+    assert_ne!(
+        normalise_one(&h1).unwrap().id,
+        normalise_one(&h2).unwrap().id
+    );
 
-    let u1 = Definition::method(Term::arrow(int(), int()), Term::Unresolved(vec!["a".into()]));
-    let u2 = Definition::method(Term::arrow(int(), int()), Term::Unresolved(vec!["b".into()]));
-    assert_ne!(normalise_one(&u1).unwrap().id, normalise_one(&u2).unwrap().id);
+    let u1 = Definition::method(
+        Term::arrow(int(), int()),
+        Term::Unresolved(vec!["a".into()]),
+    );
+    let u2 = Definition::method(
+        Term::arrow(int(), int()),
+        Term::Unresolved(vec!["b".into()]),
+    );
+    assert_ne!(
+        normalise_one(&u1).unwrap().id,
+        normalise_one(&u2).unwrap().id
+    );
 }
 
 #[test]
@@ -127,7 +148,10 @@ fn usage_and_unsafe_marks_are_hashed() {
     if let Some(Term::Pi { binder, .. }) = &mut one.ty {
         binder.usage = Usage::One;
     }
-    let marked = Definition::method(Term::arrow(int(), int()), Term::Unsafe(Aspect::Memory, Box::new(body())));
+    let marked = Definition::method(
+        Term::arrow(int(), int()),
+        Term::Unsafe(Aspect::Memory, Box::new(body())),
+    );
     let a = normalise_one(&many).unwrap().id;
     assert_ne!(a, normalise_one(&one).unwrap().id);
     assert_ne!(a, normalise_one(&marked).unwrap().id);
@@ -135,8 +159,13 @@ fn usage_and_unsafe_marks_are_hashed() {
 
 #[test]
 fn the_declared_type_is_hashed() {
-    let id_int =
-        Definition::method(Term::arrow(Term::Nominal(builtin("Int64")), Term::Nominal(builtin("Int64"))), Term::lam("x", Term::Var(0)));
+    let id_int = Definition::method(
+        Term::arrow(
+            Term::Nominal(builtin("Int64")),
+            Term::Nominal(builtin("Int64")),
+        ),
+        Term::lam("x", Term::Var(0)),
+    );
     let id_poly = Definition::method(
         Term::Pi {
             binder: Binder::implicit("A"),
@@ -145,7 +174,10 @@ fn the_declared_type_is_hashed() {
         },
         Term::lam("x", Term::Var(0)),
     );
-    assert_ne!(normalise_one(&id_int).unwrap().id, normalise_one(&id_poly).unwrap().id);
+    assert_ne!(
+        normalise_one(&id_int).unwrap().id,
+        normalise_one(&id_poly).unwrap().id
+    );
 }
 
 #[test]
@@ -168,14 +200,25 @@ fn stored_records_decode_and_rehash_to_the_same_id() {
 #[test]
 fn dangling_drafts_are_rejected() {
     let d = Definition::constant(Term::Type(0), Term::Draft(5));
-    assert!(matches!(normalise_batch(&[d], &mut Budget::default()), Err(NormaliseError::DanglingDraft { from: 0, to: 5 })));
+    assert!(matches!(
+        normalise_batch(&[d], &mut Budget::default()),
+        Err(NormaliseError::DanglingDraft { from: 0, to: 5 })
+    ));
 }
 
 // ---- properties over random terms ----
 
 fn arb_binder() -> impl Strategy<Value = Binder> {
-    ("[a-z]{1,3}", prop_oneof![Just(Usage::Zero), Just(Usage::One), Just(Usage::Many)], any::<bool>())
-        .prop_map(|(name, usage, implicit)| Binder { name, usage, implicit })
+    (
+        "[a-z]{1,3}",
+        prop_oneof![Just(Usage::Zero), Just(Usage::One), Just(Usage::Many)],
+        any::<bool>(),
+    )
+        .prop_map(|(name, usage, implicit)| Binder {
+            name,
+            usage,
+            implicit,
+        })
 }
 
 fn arb_lit() -> impl Strategy<Value = Lit> {
@@ -202,36 +245,62 @@ fn arb_term() -> impl Strategy<Value = Term> {
     ];
     leaf.prop_recursive(5, 48, 4, |inner| {
         prop_oneof![
-            (arb_binder(), prop::option::of(inner.clone()), inner.clone()).prop_map(|(binder, dom, body)| Term::Lam {
-                binder,
-                domain: dom.map(Box::new),
-                body: Box::new(body)
-            }),
-            (inner.clone(), prop::collection::vec(inner.clone(), 0..3)).prop_map(|(h, a)| Term::App(Box::new(h), a)),
+            (arb_binder(), prop::option::of(inner.clone()), inner.clone()).prop_map(
+                |(binder, dom, body)| Term::Lam {
+                    binder,
+                    domain: dom.map(Box::new),
+                    body: Box::new(body)
+                }
+            ),
+            (inner.clone(), prop::collection::vec(inner.clone(), 0..3))
+                .prop_map(|(h, a)| Term::App(Box::new(h), a)),
             (arb_binder(), inner.clone(), inner.clone()).prop_map(|(binder, d, c)| Term::Pi {
                 binder,
                 domain: Box::new(d),
                 codomain: Box::new(c)
             }),
-            (arb_binder(), prop::option::of(inner.clone()), inner.clone(), inner.clone()).prop_map(|(binder, ty, v, b)| Term::Let {
-                binder,
-                ty: ty.map(Box::new),
-                value: Box::new(v),
-                body: Box::new(b)
-            }),
+            (
+                arb_binder(),
+                prop::option::of(inner.clone()),
+                inner.clone(),
+                inner.clone()
+            )
+                .prop_map(|(binder, ty, v, b)| Term::Let {
+                    binder,
+                    ty: ty.map(Box::new),
+                    value: Box::new(v),
+                    body: Box::new(b)
+                }),
             (
                 inner.clone(),
                 prop::option::of(inner.clone()),
                 prop::option::of(inner.clone()),
-                prop::collection::vec((0u32..3, prop::collection::vec(arb_binder(), 0..2), inner.clone()), 0..3)
+                prop::collection::vec(
+                    (
+                        0u32..3,
+                        prop::collection::vec(arb_binder(), 0..2),
+                        inner.clone()
+                    ),
+                    0..3
+                )
             )
                 .prop_map(|(s, dt, m, cs)| Term::Match {
                     scrutinee: Box::new(s),
                     data: dt.map(Box::new),
                     motive: m.map(Box::new),
-                    cases: cs.into_iter().map(|(constructor, binders, body)| Case { constructor, binders, body }).collect()
+                    cases: cs
+                        .into_iter()
+                        .map(|(constructor, binders, body)| Case {
+                            constructor,
+                            binders,
+                            body
+                        })
+                        .collect()
                 }),
-            (inner.clone(), 0u32..4).prop_map(|(t, index)| Term::Con { ty: Box::new(t), index }),
+            (inner.clone(), 0u32..4).prop_map(|(t, index)| Term::Con {
+                ty: Box::new(t),
+                index
+            }),
             inner.clone().prop_map(|t| Term::Hole(Box::new(t))),
             inner.prop_map(|t| Term::Unsafe(Aspect::Concurrency, Box::new(t))),
         ]
@@ -269,10 +338,10 @@ proptest! {
 fn walked_calls(r: &Record) -> std::collections::BTreeSet<Digest> {
     let mut out = std::collections::BTreeSet::new();
     definition_of(r).unwrap().walk(&mut |t| {
-        if let Term::App(h, _) = t {
-            if let Term::Ref(c) = h.as_ref() {
-                out.insert(*c);
-            }
+        if let Term::App(h, _) = t
+            && let Term::Ref(c) = h.as_ref()
+        {
+            out.insert(*c);
         }
     });
     out

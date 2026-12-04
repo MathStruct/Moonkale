@@ -2,10 +2,10 @@
 # See src/sophia_query.md and vault/Specifications/SPEC-007 Sophia Query Language.md.
 [package]
 name = "sophia-query"
-version.workspace = true
-edition.workspace = true
+version = "0.1.12"
+edition = "2024"
 license.workspace = true
-rust-version.workspace = true
+rust-version = "1.88"
 
 [lib]
 path = "src/sophia_query.rs"

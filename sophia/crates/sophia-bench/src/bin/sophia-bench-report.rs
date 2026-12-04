@@ -15,7 +15,9 @@ use sophialang_core::Term;
 
 fn arg(name: &str) -> Option<String> {
     let args: Vec<String> = std::env::args().collect();
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
 }
 
 /// A flag without a value.
@@ -26,12 +28,28 @@ fn flag(name: &str) -> bool {
 fn machine() -> String {
     let cpu = std::fs::read_to_string("/proc/cpuinfo")
         .ok()
-        .and_then(|s| s.lines().find(|l| l.starts_with("model name")).map(|l| l.split(':').nth(1).unwrap_or("").trim().to_string()))
+        .and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("model name"))
+                .map(|l| l.split(':').nth(1).unwrap_or("").trim().to_string())
+        })
         .unwrap_or_else(|| "unknown CPU".into());
-    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0);
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(0);
     let mem = std::fs::read_to_string("/proc/meminfo")
         .ok()
-        .and_then(|s| s.lines().next().map(|l| l.split_whitespace().nth(1).unwrap_or("0").parse::<u64>().unwrap_or(0) / 1024 / 1024))
+        .and_then(|s| {
+            s.lines().next().map(|l| {
+                l.split_whitespace()
+                    .nth(1)
+                    .unwrap_or("0")
+                    .parse::<u64>()
+                    .unwrap_or(0)
+                    / 1024
+                    / 1024
+            })
+        })
         .unwrap_or(0);
     let os = std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default();
     format!("{cpu}, {cores} threads, {mem} GiB RAM, Linux {}", os.trim())
@@ -54,7 +72,11 @@ struct Row {
     feed: Duration,
 }
 
-fn run<B: Backend>(store: Store<B>, program: &[(String, sophialang_core::Definition)], seed: u64) -> Row {
+fn run<B: Backend>(
+    store: Store<B>,
+    program: &[(String, sophialang_core::Definition)],
+    seed: u64,
+) -> Row {
     let t = Instant::now();
     let records = ingest(&store, program, 1000);
     let ingest_time = t.elapsed();
@@ -97,7 +119,9 @@ fn run<B: Backend>(store: Store<B>, program: &[(String, sophialang_core::Definit
     }));
     let root = records.last().unwrap().id;
     let mut closure_size = 0;
-    let closure_time = median_time(5, || closure_size = store.read(|tx| closure(tx, &root)).unwrap());
+    let closure_time = median_time(5, || {
+        closure_size = store.read(|tx| closure(tx, &root)).unwrap()
+    });
     let feed = median_time(3, || {
         let mut at = 0;
         loop {
@@ -124,18 +148,35 @@ fn run<B: Backend>(store: Store<B>, program: &[(String, sophialang_core::Definit
 
 /// B-11: analytical queries on the SQL backends.
 const ANALYTICS: [(&str, &str); 3] = [
-    ("count by kind", "SELECT kind, count(*) FROM definitions GROUP BY kind"),
-    ("10 most referenced", "SELECT to_id, count(*) AS n FROM refs GROUP BY to_id ORDER BY n DESC LIMIT 10"),
-    ("mean size per status", "SELECT status, avg(bytes) FROM definitions GROUP BY status"),
+    (
+        "count by kind",
+        "SELECT kind, count(*) FROM definitions GROUP BY kind",
+    ),
+    (
+        "10 most referenced",
+        "SELECT to_id, count(*) AS n FROM refs GROUP BY to_id ORDER BY n DESC LIMIT 10",
+    ),
+    (
+        "mean size per status",
+        "SELECT status, avg(bytes) FROM definitions GROUP BY status",
+    ),
 ];
 
 fn analytics<B: Backend + sophia_store::query::ReadOnlyQuery>(store: &Store<B>, n: usize) {
     for (label, q) in ANALYTICS {
-        let limits = sophia_store::query::QueryLimits { max_rows: 1000, max_steps_k: 10_000_000, ..Default::default() };
+        let limits = sophia_store::query::QueryLimits {
+            max_rows: 1000,
+            max_steps_k: 10_000_000,
+            ..Default::default()
+        };
         let t = median_time(5, || {
             std::hint::black_box(store.backend().query_readonly(q, limits).unwrap());
         });
-        println!("| {} | {n} | {label} | {:.2} ms |", store.backend().name(), t.as_secs_f64() * 1e3);
+        println!(
+            "| {} | {n} | {label} | {:.2} ms |",
+            store.backend().name(),
+            t.as_secs_f64() * 1e3
+        );
     }
 }
 
@@ -144,7 +185,11 @@ fn analytics<B: Backend + sophia_store::query::ReadOnlyQuery>(store: &Store<B>, 
 /// translation. Times are medians of 5 runs; per-probe workloads are divided
 /// by the number of probes.
 const WORKLOADS: [(&str, &str, bool); 6] = [
-    ("direct dependants", "query w(t::Id)\n select a where refs(a, t)\nend", true),
+    (
+        "direct dependants",
+        "query w(t::Id)\n select a where refs(a, t)\nend",
+        true,
+    ),
     (
         "transitive dependants",
         "query w(t::Id)\n dep(a, b) = refs(a, b)\n dep(a, c) = refs(a, b) && dep(b, c)\n select a where dep(a, t)\nend",
@@ -156,54 +201,107 @@ const WORKLOADS: [(&str, &str, bool); 6] = [
         true,
     ),
     ("count by kind", "select k, count(d) where def(d, k)", false),
-    ("unreferenced definitions", "select count(d) where def(d, _) && !refs(_, d)", false),
-    ("names by prefix", "select p where name(p, _) && startswith(p, \"gen.m00001\")", false),
+    (
+        "unreferenced definitions",
+        "select count(d) where def(d, _) && !refs(_, d)",
+        false,
+    ),
+    (
+        "names by prefix",
+        "select p where name(p, _) && startswith(p, \"gen.m00001\")",
+        false,
+    ),
 ];
 
-type SqlRun<'a> =
-    &'a dyn Fn(&sophia_query::Prepared, &[sophia_query::Val], sophia_query::Strategy) -> sophia_query::Result<sophia_query::Rows>;
+type SqlRun<'a> = &'a dyn Fn(
+    &sophia_query::Prepared,
+    &[sophia_query::Val],
+    sophia_query::Strategy,
+) -> sophia_query::Result<sophia_query::Rows>;
 
-fn queries<B: Backend>(store: &Store<B>, records: &[sophia_hash::Record], n: usize, sql: Option<SqlRun>) {
+fn queries<B: Backend>(
+    store: &Store<B>,
+    records: &[sophia_hash::Record],
+    n: usize,
+    sql: Option<SqlRun>,
+) {
     use sophia_query::{Limits, Strategy, Tuning, Val, prepare_text};
     let mut rng = Rng::new(0x5150);
-    let probes: Vec<Val> = (0..20).map(|_| Val::Id(records[rng.below(records.len() as u64) as usize].id)).collect();
-    let limits = Limits { max_rows: usize::MAX, max_steps_k: 50_000, ..Limits::default() };
+    let probes: Vec<Val> = (0..20)
+        .map(|_| Val::Id(records[rng.below(records.len() as u64) as usize].id))
+        .collect();
+    let limits = Limits {
+        max_rows: usize::MAX,
+        max_steps_k: 50_000,
+        ..Limits::default()
+    };
     let name = store.backend().name();
     for (label, text, per_probe) in WORKLOADS {
         let p = prepare_text(text).unwrap();
-        let args: Vec<Vec<Val>> = if per_probe { probes.iter().map(|v| vec![v.clone()]).collect() } else { vec![vec![]] };
+        let args: Vec<Vec<Val>> = if per_probe {
+            probes.iter().map(|v| vec![v.clone()]).collect()
+        } else {
+            vec![vec![]]
+        };
         let mut strategies = vec![("native", Strategy::Auto, Tuning::default())];
         if p.magic.is_some() {
-            strategies.push(("native, no magic sets (1 probe)", Strategy::Plain, Tuning::default()));
+            strategies.push((
+                "native, no magic sets (1 probe)",
+                Strategy::Plain,
+                Tuning::default(),
+            ));
         }
         if !per_probe {
             // B-014: without the prefix access path and anti-joins.
-            strategies.push(("native, tuple at a time", Strategy::Auto, Tuning::TUPLE_AT_A_TIME));
+            strategies.push((
+                "native, tuple at a time",
+                Strategy::Auto,
+                Tuning::TUPLE_AT_A_TIME,
+            ));
         }
         let mut cells = Vec::new();
         for (exec, strategy, tuning) in strategies {
             // Without magic sets a run computes the whole relation whatever
             // the probe, so one probe, once, is enough to show the cost.
-            let (args, runs) = if strategy == Strategy::Plain { (&args[..1], 1) } else { (&args[..], 5) };
+            let (args, runs) = if strategy == Strategy::Plain {
+                (&args[..1], 1)
+            } else {
+                (&args[..], 5)
+            };
             let mut rows = 0;
             let mut failed = None;
             let t = median_time(runs, || {
                 rows = 0;
                 for a in args {
-                    match store.read(|tx| Ok(p.run_tuned(tx, a, limits, strategy, tuning))).unwrap() {
+                    match store
+                        .read(|tx| Ok(p.run_tuned(tx, a, limits, strategy, tuning)))
+                        .unwrap()
+                    {
                         Ok(r) => rows += r.rows.len(),
                         Err(e) => failed = Some(e.to_string()),
                     }
                 }
             });
-            cells.push((exec.to_string(), t / args.len() as u32, rows / args.len(), failed));
+            cells.push((
+                exec.to_string(),
+                t / args.len() as u32,
+                rows / args.len(),
+                failed,
+            ));
         }
         if let Some(run_sql) = sql {
-            for (exec, strategy) in [("SQL", Strategy::Auto), ("SQL, no magic sets (1 probe)", Strategy::Plain)] {
+            for (exec, strategy) in [
+                ("SQL", Strategy::Auto),
+                ("SQL, no magic sets (1 probe)", Strategy::Plain),
+            ] {
                 if exec.contains("no magic") && p.magic.is_none() {
                     continue;
                 }
-                let (args, runs) = if strategy == Strategy::Plain { (&args[..1], 1) } else { (&args[..], 5) };
+                let (args, runs) = if strategy == Strategy::Plain {
+                    (&args[..1], 1)
+                } else {
+                    (&args[..], 5)
+                };
                 let mut rows = 0;
                 let mut failed = None;
                 let t = median_time(runs, || {
@@ -215,13 +313,22 @@ fn queries<B: Backend>(store: &Store<B>, records: &[sophia_hash::Record], n: usi
                         }
                     }
                 });
-                cells.push((exec.to_string(), t / args.len() as u32, rows / args.len(), failed));
+                cells.push((
+                    exec.to_string(),
+                    t / args.len() as u32,
+                    rows / args.len(),
+                    failed,
+                ));
             }
         }
         for (exec, t, rows, failed) in cells {
             let time = match failed {
-                Some(e) if e.contains("derived tuples") => "aborted at the derived-tuple limit".to_string(),
-                Some(e) if e.contains("limit") || e.contains("interrupt") => "aborted at the step limit".to_string(),
+                Some(e) if e.contains("derived tuples") => {
+                    "aborted at the derived-tuple limit".to_string()
+                }
+                Some(e) if e.contains("limit") || e.contains("interrupt") => {
+                    "aborted at the step limit".to_string()
+                }
                 Some(e) => format!("error: {e}"),
                 None => format!("{:.3} ms", t.as_secs_f64() * 1e3),
             };
@@ -237,7 +344,9 @@ fn zero_copy(n: usize, seed: u64, shape: Shape) {
     let s = Store::new(sophia_store::lmdb_store::Lmdb::open(dir.path().join("z.lmdb")).unwrap());
     let records = ingest(&s, &generate(seed, n, shape), 1000);
     let mut rng = Rng::new(seed ^ 0x2C0);
-    let ids: Vec<Digest> = (0..1000).map(|_| records[rng.below(records.len() as u64) as usize].id).collect();
+    let ids: Vec<Digest> = (0..1000)
+        .map(|_| records[rng.below(records.len() as u64) as usize].id)
+        .collect();
     let per = |d: Duration| d.as_secs_f64() * 1e9 / ids.len() as f64;
     let borrowed = per(median_time(5, || {
         s.backend()
@@ -306,15 +415,24 @@ fn metamath<B: Backend>(store: Store<B>, db: &str, text: &str) {
     let r = sophia_ingest::store_metamath(&store, db, &parsed, 1000).unwrap();
     let ingest = t.elapsed();
     let name = store.backend().name();
-    let bytes = store.backend().size_on_disk().map(|b| format!("{:.0} MiB", b as f64 / (1 << 20) as f64)).unwrap_or("-".into());
+    let bytes = store
+        .backend()
+        .size_on_disk()
+        .map(|b| format!("{:.0} MiB", b as f64 / (1 << 20) as f64))
+        .unwrap_or("-".into());
     let rests = prepare_text(
         "query rests_on(proof::Id, axioms::Text)\n below(x) = refs(proof, x)\n below(y) = below(x) && def(x, :proof) && refs(x, y)\n select s where below(s) && def(s, :statement) && member(c, s) && name(axioms, c)\nend",
     )
     .unwrap();
-    let uses = prepare_text("query users(s::Id)\n select p where refs(p, s) && def(p, :proof)\nend").unwrap();
+    let uses =
+        prepare_text("query users(s::Id)\n select p where refs(p, s) && def(p, :proof)\nend")
+            .unwrap();
     let kinds = prepare_text("select k, count(d) where def(d, k)").unwrap();
     let id_of = |n: &str| store.resolve(n).unwrap().unwrap().target.digest();
-    let limits = Limits { max_rows: usize::MAX, ..Limits::default() };
+    let limits = Limits {
+        max_rows: usize::MAX,
+        ..Limits::default()
+    };
     let mut cells = Vec::new();
     for (label, p, args) in [
         (
@@ -333,12 +451,27 @@ fn metamath<B: Backend>(store: Store<B>, db: &str, text: &str) {
                 Val::Text(sophia_ingest::library_collection(db, "axioms")),
             ],
         ),
-        ("proofs using ax-mp directly", &uses, vec![Val::Id(id_of(&sophia_ingest::metamath::name_for(db, "ax-mp")))]),
+        (
+            "proofs using ax-mp directly",
+            &uses,
+            vec![Val::Id(id_of(&sophia_ingest::metamath::name_for(
+                db, "ax-mp",
+            )))],
+        ),
         ("count by kind", &kinds, vec![]),
     ] {
         let mut rows = 0;
-        let time = median_time(5, || rows = store.read(|tx| Ok(p.run(tx, &args, limits, Strategy::Auto).unwrap())).unwrap().rows.len());
-        cells.push(format!("{label}: {rows} rows, {:.2} ms", time.as_secs_f64() * 1e3));
+        let time = median_time(5, || {
+            rows = store
+                .read(|tx| Ok(p.run(tx, &args, limits, Strategy::Auto).unwrap()))
+                .unwrap()
+                .rows
+                .len()
+        });
+        cells.push(format!(
+            "{label}: {rows} rows, {:.2} ms",
+            time.as_secs_f64() * 1e3
+        ));
     }
     println!(
         "| {name} | {} | {} | {} | {:.2?} | {:.2?} | {bytes} | {} |",
@@ -358,31 +491,51 @@ fn percentile(v: &mut [usize], p: f64) -> usize {
 
 /// The size for analytics: the `--analytics-size` flag, else the smallest size.
 fn analytics_size(sizes: &[usize]) -> usize {
-    arg("--analytics-size").map(|s| s.parse().unwrap()).unwrap_or_else(|| *sizes.iter().min().unwrap())
+    arg("--analytics-size")
+        .map(|s| s.parse().unwrap())
+        .unwrap_or_else(|| *sizes.iter().min().unwrap())
 }
 
 fn main() {
-    let sizes: Vec<usize> =
-        arg("--sizes").unwrap_or_else(|| "1000,10000,100000".into()).split(',').map(|s| s.trim().parse().expect("size")).collect();
-    let backends: Vec<String> =
-        arg("--backends").unwrap_or_else(|| "sqlite,redb,lmdb,duckdb".into()).split(',').map(|s| s.trim().to_string()).collect();
+    let sizes: Vec<usize> = arg("--sizes")
+        .unwrap_or_else(|| "1000,10000,100000".into())
+        .split(',')
+        .map(|s| s.trim().parse().expect("size"))
+        .collect();
+    let backends: Vec<String> = arg("--backends")
+        .unwrap_or_else(|| "sqlite,redb,lmdb,duckdb".into())
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .collect();
     let seed: u64 = arg("--seed").map(|s| s.parse().unwrap()).unwrap_or(42);
     let shape = Shape::default();
 
-    println!("### Run of {} (seed {seed})\n", std::env::var("SOPHIA_BENCH_DATE").unwrap_or_else(|_| "today".into()));
+    println!(
+        "### Run of {} (seed {seed})\n",
+        std::env::var("SOPHIA_BENCH_DATE").unwrap_or_else(|_| "today".into())
+    );
     println!("- Machine: {}", machine());
     println!(
         "- Build: `cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes {}`",
-        sizes.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",")
+        sizes
+            .iter()
+            .map(|s| s.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
     );
     println!(
         "- Workload: synthetic sophialang ({shape:?}); ingest in batches of 1000 with names; lookups are 1000 random probes, median of 5 runs.\n"
     );
 
     // B-07 on the synthetic corpus, and B-05's estimate of local-id savings.
-    let corpus = generate(seed, *sizes.iter().max().unwrap_or(&1000).min(&100_000), shape);
+    let corpus = generate(
+        seed,
+        *sizes.iter().max().unwrap_or(&1000).min(&100_000),
+        shape,
+    );
     let dir = tempfile::tempdir().unwrap();
-    let probe_store = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("stats.sqlite")).unwrap());
+    let probe_store =
+        Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("stats.sqlite")).unwrap());
     let records = ingest(&probe_store, &corpus, 1000);
     let mut sizes_b: Vec<usize> = records.iter().map(|r| r.bytes.len()).collect();
     let mut ref_occ = 0usize;
@@ -404,7 +557,10 @@ fn main() {
     let p90 = percentile(&mut sizes_b, 0.9);
     let mean_refs = refs_per.iter().sum::<usize>() as f64 / refs_per.len() as f64;
     let digest_bytes = ref_occ * 32;
-    println!("#### B-07 / B-05: canonical sizes (synthetic corpus, {} definitions)\n", records.len());
+    println!(
+        "#### B-07 / B-05: canonical sizes (synthetic corpus, {} definitions)\n",
+        records.len()
+    );
     println!(
         "| median bytes | p90 bytes | mean bytes | distinct refs per def | 32-byte reference digests in canonical bytes | key overhead (32 B / mean) | savings with 8-byte local ids |"
     );
@@ -417,7 +573,9 @@ fn main() {
     );
 
     if !flag("--skip-queries") {
-        let n: usize = arg("--query-size").map(|s| s.parse().unwrap()).unwrap_or_else(|| analytics_size(&sizes));
+        let n: usize = arg("--query-size")
+            .map(|s| s.parse().unwrap())
+            .unwrap_or_else(|| analytics_size(&sizes));
         println!("#### B-17: query workloads (SPEC-007), {n} definitions\n");
         println!(
             "- Per-probe workloads: 20 random probes, time per probe. Native limits: 50M join steps and 5M derived tuples; SQL step limit 50M VM steps.\n"
@@ -429,7 +587,9 @@ fn main() {
             let dir = tempfile::tempdir().unwrap();
             match which.as_str() {
                 "sqlite" => {
-                    let s = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("q.sqlite")).unwrap());
+                    let s = Store::new(
+                        sophia_store::sqlite::Sqlite::open(dir.path().join("q.sqlite")).unwrap(),
+                    );
                     let records = ingest(&s, &program, 1000);
                     let db = s.backend();
                     let run = |p: &sophia_query::Prepared, a: &[sophia_query::Val], st| {
@@ -437,24 +597,35 @@ fn main() {
                             db,
                             p,
                             a,
-                            sophia_query::Limits { max_rows: usize::MAX, max_steps_k: 50_000, ..Default::default() },
+                            sophia_query::Limits {
+                                max_rows: usize::MAX,
+                                max_steps_k: 50_000,
+                                ..Default::default()
+                            },
                             st,
                         )
                     };
                     queries(&s, &records, n, Some(&run));
                 }
                 "redb" => {
-                    let s = Store::new(sophia_store::redb_store::Redb::open(dir.path().join("q.redb")).unwrap());
+                    let s = Store::new(
+                        sophia_store::redb_store::Redb::open(dir.path().join("q.redb")).unwrap(),
+                    );
                     let records = ingest(&s, &program, 1000);
                     queries(&s, &records, n, None);
                 }
                 "lmdb" => {
-                    let s = Store::new(sophia_store::lmdb_store::Lmdb::open(dir.path().join("q.lmdb")).unwrap());
+                    let s = Store::new(
+                        sophia_store::lmdb_store::Lmdb::open(dir.path().join("q.lmdb")).unwrap(),
+                    );
                     let records = ingest(&s, &program, 1000);
                     queries(&s, &records, n, None);
                 }
                 "duckdb" => {
-                    let s = Store::new(sophia_store::duckdb_store::DuckDb::open(dir.path().join("q.duckdb")).unwrap());
+                    let s = Store::new(
+                        sophia_store::duckdb_store::DuckDb::open(dir.path().join("q.duckdb"))
+                            .unwrap(),
+                    );
                     let records = ingest(&s, &program, 1000);
                     queries(&s, &records, n, None);
                 }
@@ -465,23 +636,53 @@ fn main() {
     }
     if let Some(file) = arg("--metamath") {
         let text = std::fs::read_to_string(&file).expect("metamath file");
-        let db = std::path::Path::new(&file).file_stem().and_then(|s| s.to_str()).unwrap_or("db").replace(['.', '-'], "_");
+        let db = std::path::Path::new(&file)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("db")
+            .replace(['.', '-'], "_");
         println!("#### B-16: a real library, Metamath `{db}`\n");
-        println!("| backend | assertions | proofs | records | parse | ingest (parse + store) | size | queries (median of 5) |");
+        println!(
+            "| backend | assertions | proofs | records | parse | ingest (parse + store) | size | queries (median of 5) |"
+        );
         println!("|---|---|---|---|---|---|---|---|");
         for which in &backends {
             let dir = tempfile::tempdir().unwrap();
             match which.as_str() {
-                "sqlite" => metamath(Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("m.sqlite")).unwrap()), &db, &text),
-                "redb" => metamath(Store::new(sophia_store::redb_store::Redb::open(dir.path().join("m.redb")).unwrap()), &db, &text),
-                "lmdb" => metamath(Store::new(sophia_store::lmdb_store::Lmdb::open(dir.path().join("m.lmdb")).unwrap()), &db, &text),
+                "sqlite" => metamath(
+                    Store::new(
+                        sophia_store::sqlite::Sqlite::open(dir.path().join("m.sqlite")).unwrap(),
+                    ),
+                    &db,
+                    &text,
+                ),
+                "redb" => metamath(
+                    Store::new(
+                        sophia_store::redb_store::Redb::open(dir.path().join("m.redb")).unwrap(),
+                    ),
+                    &db,
+                    &text,
+                ),
+                "lmdb" => metamath(
+                    Store::new(
+                        sophia_store::lmdb_store::Lmdb::open(dir.path().join("m.lmdb")).unwrap(),
+                    ),
+                    &db,
+                    &text,
+                ),
                 _ => eprintln!("skipping {which} for Metamath (too slow to ingest)"),
             }
         }
         println!();
     }
     if flag("--zero-copy") {
-        zero_copy(arg("--query-size").map(|s| s.parse().unwrap()).unwrap_or(100_000), seed, shape);
+        zero_copy(
+            arg("--query-size")
+                .map(|s| s.parse().unwrap())
+                .unwrap_or(100_000),
+            seed,
+            shape,
+        );
     }
     if flag("--only-queries") {
         return;
@@ -497,12 +698,17 @@ fn main() {
             let dir = tempfile::tempdir().unwrap();
             match which.as_str() {
                 "sqlite" => {
-                    let s = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("a.sqlite")).unwrap());
+                    let s = Store::new(
+                        sophia_store::sqlite::Sqlite::open(dir.path().join("a.sqlite")).unwrap(),
+                    );
                     ingest(&s, &program, 1000);
                     analytics(&s, n);
                 }
                 _ => {
-                    let s = Store::new(sophia_store::duckdb_store::DuckDb::open(dir.path().join("a.duckdb")).unwrap());
+                    let s = Store::new(
+                        sophia_store::duckdb_store::DuckDb::open(dir.path().join("a.duckdb"))
+                            .unwrap(),
+                    );
                     ingest(&s, &program, 1000);
                     analytics(&s, n);
                 }
@@ -521,10 +727,35 @@ fn main() {
         for which in backends.iter() {
             let dir = tempfile::tempdir().unwrap();
             let row = match which.as_str() {
-                "sqlite" => run(Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("s.sqlite")).unwrap()), &program, seed),
-                "redb" => run(Store::new(sophia_store::redb_store::Redb::open(dir.path().join("s.redb")).unwrap()), &program, seed),
-                "lmdb" => run(Store::new(sophia_store::lmdb_store::Lmdb::open(dir.path().join("s.lmdb")).unwrap()), &program, seed),
-                "duckdb" => run(Store::new(sophia_store::duckdb_store::DuckDb::open(dir.path().join("s.duckdb")).unwrap()), &program, seed),
+                "sqlite" => run(
+                    Store::new(
+                        sophia_store::sqlite::Sqlite::open(dir.path().join("s.sqlite")).unwrap(),
+                    ),
+                    &program,
+                    seed,
+                ),
+                "redb" => run(
+                    Store::new(
+                        sophia_store::redb_store::Redb::open(dir.path().join("s.redb")).unwrap(),
+                    ),
+                    &program,
+                    seed,
+                ),
+                "lmdb" => run(
+                    Store::new(
+                        sophia_store::lmdb_store::Lmdb::open(dir.path().join("s.lmdb")).unwrap(),
+                    ),
+                    &program,
+                    seed,
+                ),
+                "duckdb" => run(
+                    Store::new(
+                        sophia_store::duckdb_store::DuckDb::open(dir.path().join("s.duckdb"))
+                            .unwrap(),
+                    ),
+                    &program,
+                    seed,
+                ),
                 other => panic!("unknown backend {other}"),
             };
             println!(
@@ -533,8 +764,12 @@ fn main() {
                 row.n,
                 row.ingest.as_secs_f64(),
                 row.n as f64 / row.ingest.as_secs_f64(),
-                row.bytes.map(|b| format!("{:.1} MiB", b as f64 / 1048576.0)).unwrap_or("?".into()),
-                row.bytes.map(|b| format!("{:.0}", b as f64 / row.n as f64)).unwrap_or("?".into()),
+                row.bytes
+                    .map(|b| format!("{:.1} MiB", b as f64 / 1048576.0))
+                    .unwrap_or("?".into()),
+                row.bytes
+                    .map(|b| format!("{:.0}", b as f64 / row.n as f64))
+                    .unwrap_or("?".into()),
                 us(row.by_id),
                 us(row.by_name),
                 us(row.deps),

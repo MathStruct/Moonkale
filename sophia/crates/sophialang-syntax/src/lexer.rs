@@ -52,8 +52,8 @@ pub struct Token {
 }
 
 const SYMS: [&str; 30] = [
-    "-->", "::", "->", "=>", ":-", "==", "!=", "<=", ">=", "→", "↦", "≤", "≥", "≠", "(", ")", "{", "}", "[", "]", ",", ";", ":", "=", "+",
-    "-", "*", "/", "<", ">",
+    "-->", "::", "->", "=>", ":-", "==", "!=", "<=", ">=", "→", "↦", "≤", "≥", "≠", "(", ")", "{",
+    "}", "[", "]", ",", ";", ":", "=", "+", "-", "*", "/", "<", ">",
 ];
 
 /// Resource limits for a parse (SR-50: bounded parsers). Size, never
@@ -68,7 +68,11 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { max_bytes: 512 * 1024, max_nodes: 1 << 20, max_definitions: 4096 }
+        Limits {
+            max_bytes: 512 * 1024,
+            max_nodes: 1 << 20,
+            max_definitions: 4096,
+        }
     }
 }
 
@@ -81,8 +85,17 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
         let start = i;
         if c == '\n' {
             i += 1;
-            if !matches!(out.last(), Some(Token { tok: Tok::Newline, .. }) | None) {
-                out.push(Token { tok: Tok::Newline, span: Span::new(start, i) });
+            if !matches!(
+                out.last(),
+                Some(Token {
+                    tok: Tok::Newline,
+                    ..
+                }) | None
+            ) {
+                out.push(Token {
+                    tok: Tok::Newline,
+                    span: Span::new(start, i),
+                });
             }
             continue;
         }
@@ -104,12 +117,18 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             continue;
         }
         if src[i..].starts_with("##") && is_hex_run(&src[i + 2..], 64) {
-            out.push(Token { tok: Tok::NominalRef(src[i + 2..i + 66].to_string()), span: Span::new(i, i + 66) });
+            out.push(Token {
+                tok: Tok::NominalRef(src[i + 2..i + 66].to_string()),
+                span: Span::new(i, i + 66),
+            });
             i += 66;
             continue;
         }
         if c == '#' && is_hex_run(&src[i + 1..], 64) {
-            out.push(Token { tok: Tok::HashRef(src[i + 1..i + 65].to_string()), span: Span::new(i, i + 65) });
+            out.push(Token {
+                tok: Tok::HashRef(src[i + 1..i + 65].to_string()),
+                span: Span::new(i, i + 65),
+            });
             i += 65;
             continue;
         }
@@ -118,33 +137,51 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             while j < b.len() && is_ident_char(src[j..].chars().next().unwrap()) {
                 j += src[j..].chars().next().unwrap().len_utf8();
             }
-            out.push(Token { tok: Tok::At(src[i + 1..j].to_string()), span: Span::new(i, j) });
+            out.push(Token {
+                tok: Tok::At(src[i + 1..j].to_string()),
+                span: Span::new(i, j),
+            });
             i = j;
             continue;
         }
         if c == '`' {
             let Some(end) = src[i + 1..].find('`') else {
-                return Err(Diagnostic::error(Span::new(i, i + 1), "unterminated backquote"));
+                return Err(Diagnostic::error(
+                    Span::new(i, i + 1),
+                    "unterminated backquote",
+                ));
             };
-            out.push(Token { tok: Tok::Quoted(src[i + 1..i + 1 + end].to_string()), span: Span::new(i, i + end + 2) });
+            out.push(Token {
+                tok: Tok::Quoted(src[i + 1..i + 1 + end].to_string()),
+                span: Span::new(i, i + end + 2),
+            });
             i += end + 2;
             continue;
         }
         if c == '"' {
             let (s, j) = string_lit(src, i)?;
-            out.push(Token { tok: Tok::Str(s), span: Span::new(i, j) });
+            out.push(Token {
+                tok: Tok::Str(s),
+                span: Span::new(i, j),
+            });
             i = j;
             continue;
         }
         if c == '\'' {
             let (s, j) = char_lit(src, i)?;
-            out.push(Token { tok: Tok::Char(s), span: Span::new(i, j) });
+            out.push(Token {
+                tok: Tok::Char(s),
+                span: Span::new(i, j),
+            });
             i = j;
             continue;
         }
         if c.is_ascii_digit() {
             let (t, j) = number(src, i)?;
-            out.push(Token { tok: t, span: Span::new(i, j) });
+            out.push(Token {
+                tok: t,
+                span: Span::new(i, j),
+            });
             i = j;
             continue;
         }
@@ -157,28 +194,46 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
                 }
                 j += d.len_utf8();
             }
-            out.push(Token { tok: Tok::Ident(src[i..j].to_string()), span: Span::new(i, j) });
+            out.push(Token {
+                tok: Tok::Ident(src[i..j].to_string()),
+                span: Span::new(i, j),
+            });
             i = j;
             continue;
         }
         if let Some(s) = SYMS.iter().find(|s| src[i..].starts_with(**s)) {
-            out.push(Token { tok: Tok::Sym(s), span: Span::new(i, i + s.len()) });
+            out.push(Token {
+                tok: Tok::Sym(s),
+                span: Span::new(i, i + s.len()),
+            });
             i += s.len();
             continue;
         }
         if c == '?' {
-            out.push(Token { tok: Tok::Sym("?"), span: Span::new(i, i + 1) });
+            out.push(Token {
+                tok: Tok::Sym("?"),
+                span: Span::new(i, i + 1),
+            });
             i += 1;
             continue;
         }
         if c == '.' {
-            out.push(Token { tok: Tok::Sym("."), span: Span::new(i, i + 1) });
+            out.push(Token {
+                tok: Tok::Sym("."),
+                span: Span::new(i, i + 1),
+            });
             i += 1;
             continue;
         }
-        return Err(Diagnostic::error(Span::new(i, i + c.len_utf8()), format!("unexpected character {c:?}")));
+        return Err(Diagnostic::error(
+            Span::new(i, i + c.len_utf8()),
+            format!("unexpected character {c:?}"),
+        ));
     }
-    out.push(Token { tok: Tok::Eof, span: Span::new(b.len(), b.len()) });
+    out.push(Token {
+        tok: Tok::Eof,
+        span: Span::new(b.len(), b.len()),
+    });
     Ok(out)
 }
 
@@ -193,7 +248,10 @@ pub fn is_ident_char(c: char) -> bool {
 fn is_hex_run(s: &str, n: usize) -> bool {
     s.len() >= n
         && s.as_bytes()[..n].iter().all(|c| c.is_ascii_hexdigit())
-        && !s.as_bytes().get(n).is_some_and(|c| c.is_ascii_alphanumeric())
+        && !s
+            .as_bytes()
+            .get(n)
+            .is_some_and(|c| c.is_ascii_alphanumeric())
 }
 
 fn number(src: &str, i: usize) -> Result<(Tok, usize), Diagnostic> {
@@ -203,8 +261,8 @@ fn number(src: &str, i: usize) -> Result<(Tok, usize), Diagnostic> {
         while j < b.len() && b[j].is_ascii_hexdigit() {
             j += 1;
         }
-        let v =
-            u64::from_str_radix(&src[i + 2..j], 16).map_err(|_| Diagnostic::error(Span::new(i, j), "hexadecimal literal out of range"))?;
+        let v = u64::from_str_radix(&src[i + 2..j], 16)
+            .map_err(|_| Diagnostic::error(Span::new(i, j), "hexadecimal literal out of range"))?;
         return Ok((Tok::UInt(v), j));
     }
     let mut j = i;
@@ -234,10 +292,14 @@ fn number(src: &str, i: usize) -> Result<(Tok, usize), Diagnostic> {
     }
     let text = &src[i..j];
     if float {
-        let v: f64 = text.parse().map_err(|_| Diagnostic::error(Span::new(i, j), "bad float literal"))?;
+        let v: f64 = text
+            .parse()
+            .map_err(|_| Diagnostic::error(Span::new(i, j), "bad float literal"))?;
         Ok((Tok::Float(v.to_bits()), j))
     } else {
-        let v: i64 = text.parse().map_err(|_| Diagnostic::error(Span::new(i, j), "integer literal out of range"))?;
+        let v: i64 = text
+            .parse()
+            .map_err(|_| Diagnostic::error(Span::new(i, j), "integer literal out of range"))?;
         Ok((Tok::Int(v), j))
     }
 }
@@ -245,11 +307,15 @@ fn number(src: &str, i: usize) -> Result<(Tok, usize), Diagnostic> {
 fn escape(src: &str, j: usize, quote: char) -> Result<(char, usize), Diagnostic> {
     let rest = &src[j..];
     let mut it = rest.chars();
-    let c = it.next().ok_or_else(|| Diagnostic::error(Span::new(j, j), "unterminated literal"))?;
+    let c = it
+        .next()
+        .ok_or_else(|| Diagnostic::error(Span::new(j, j), "unterminated literal"))?;
     if c != '\\' {
         return Ok((c, j + c.len_utf8()));
     }
-    let e = it.next().ok_or_else(|| Diagnostic::error(Span::new(j, j + 1), "unterminated escape"))?;
+    let e = it
+        .next()
+        .ok_or_else(|| Diagnostic::error(Span::new(j, j + 1), "unterminated escape"))?;
     Ok(match e {
         'n' => ('\n', j + 2),
         't' => ('\t', j + 2),
@@ -259,16 +325,27 @@ fn escape(src: &str, j: usize, quote: char) -> Result<(char, usize), Diagnostic>
         '"' => ('"', j + 2),
         '\'' => ('\'', j + 2),
         'u' => {
-            let body = rest.strip_prefix("\\u{").ok_or_else(|| Diagnostic::error(Span::new(j, j + 2), "expected \\u{…}"))?;
-            let end = body.find('}').ok_or_else(|| Diagnostic::error(Span::new(j, j + 2), "unterminated \\u{…}"))?;
+            let body = rest
+                .strip_prefix("\\u{")
+                .ok_or_else(|| Diagnostic::error(Span::new(j, j + 2), "expected \\u{…}"))?;
+            let end = body
+                .find('}')
+                .ok_or_else(|| Diagnostic::error(Span::new(j, j + 2), "unterminated \\u{…}"))?;
             let v = u32::from_str_radix(&body[..end], 16)
                 .ok()
                 .and_then(char::from_u32)
-                .ok_or_else(|| Diagnostic::error(Span::new(j, j + 4 + end), "bad unicode escape"))?;
+                .ok_or_else(|| {
+                    Diagnostic::error(Span::new(j, j + 4 + end), "bad unicode escape")
+                })?;
             (v, j + 4 + end)
         }
         other if other == quote => (other, j + 2),
-        other => return Err(Diagnostic::error(Span::new(j, j + 2), format!("unknown escape \\{other}"))),
+        other => {
+            return Err(Diagnostic::error(
+                Span::new(j, j + 2),
+                format!("unknown escape \\{other}"),
+            ));
+        }
     })
 }
 
@@ -291,7 +368,10 @@ fn string_lit(src: &str, i: usize) -> Result<(String, usize), Diagnostic> {
 fn char_lit(src: &str, i: usize) -> Result<(char, usize), Diagnostic> {
     let (c, j) = escape(src, i + 1, '\'')?;
     if !src[j..].starts_with('\'') {
-        return Err(Diagnostic::error(Span::new(i, j), "unterminated character literal"));
+        return Err(Diagnostic::error(
+            Span::new(i, j),
+            "unterminated character literal",
+        ));
     }
     Ok((c, j + 1))
 }

@@ -20,14 +20,33 @@ fn main() {
     let piece_bytes: HashMap<_, usize> = r.pieces.iter().map(|p| (p.id, p.bytes.len())).collect();
     println!(
         "{:<4} {:<8} {:>9} {:>9} {:>9} {:>8} {:>8} {:>10} {:>10} {:>10} {:>10}",
-        "f", "type", "zy bytes", "en bytes", "en raw", "addr", "between", "zy first", "zy gen", "en first", "en export"
+        "f",
+        "type",
+        "zy bytes",
+        "en bytes",
+        "en raw",
+        "addr",
+        "between",
+        "zy first",
+        "zy gen",
+        "en first",
+        "en export"
     );
     let (mut zy_total, mut en_total, mut raw_total) = (0, 0, 0);
     let (mut zy_first, mut zy_gen, mut en_first, mut en_export) = (0u64, 0u64, 0u64, 0u64);
     for p in &r.pairs {
         let zy = p.zygote.bytes.len() + p.zygote.refs.iter().map(|i| piece_bytes[i]).sum::<usize>();
-        let e = l.enzyme.iter().find(|e| e.target == p.target && e.argtype == p.argtype).expect("enzyme row");
-        let d = l.zygote.derived.iter().find(|d| d.label == "base" && d.target == p.target && d.argtype == p.argtype).expect("zygote row");
+        let e = l
+            .enzyme
+            .iter()
+            .find(|e| e.target == p.target && e.argtype == p.argtype)
+            .expect("enzyme row");
+        let d = l
+            .zygote
+            .derived
+            .iter()
+            .find(|d| d.label == "base" && d.target == p.target && d.argtype == p.argtype)
+            .expect("zygote row");
         println!(
             "{:<4} {:<8} {:>9} {:>9} {:>9} {:>8} {:>8.2} {:>10.1} {:>10.2} {:>10.1} {:>10.1}",
             p.target,
@@ -52,7 +71,8 @@ fn main() {
     }
     println!(
         "total: Zygote {zy_total} B as programs ({} B stored: pieces once), Enzyme {en_total} B normalised ({raw_total} B raw)",
-        r.pieces.iter().map(|p| p.bytes.len()).sum::<usize>() + r.pairs.iter().map(|p| p.zygote.bytes.len()).sum::<usize>()
+        r.pieces.iter().map(|p| p.bytes.len()).sum::<usize>()
+            + r.pairs.iter().map(|p| p.zygote.bytes.len()).sum::<usize>()
     );
     println!(
         "times (ms, sums over {} gradients): Zygote first {:.0}, transformation {:.1}; Enzyme first {:.0}, export {:.0}",
@@ -62,8 +82,16 @@ fn main() {
         en_first as f64 / 1e6,
         en_export as f64 / 1e6
     );
-    let worst = r.pairs.iter().map(|p| p.agreement.between).fold(0.0, f64::max);
-    let far = r.pairs.iter().map(|p| p.agreement.zygote.max(p.agreement.enzyme)).fold(0.0, f64::max);
+    let worst = r
+        .pairs
+        .iter()
+        .map(|p| p.agreement.between)
+        .fold(0.0, f64::max);
+    let far = r
+        .pairs
+        .iter()
+        .map(|p| p.agreement.zygote.max(p.agreement.enzyme))
+        .fold(0.0, f64::max);
     println!(
         "agreement: {} of {} tested; worst Zygote–Enzyme {worst:.2} ulps; worst against the reference {far:.2} ulps",
         r.pairs.iter().filter(|p| p.agreement.tested).count(),
@@ -71,8 +99,12 @@ fn main() {
     );
     // Sharing: pieces across Zygote's programs, functions across Enzyme's.
     let refs: usize = r.pairs.iter().map(|p| p.zygote.refs.len()).sum();
-    println!("Zygote: {refs} piece references, {} distinct pieces", r.pieces.len());
-    let (mut funcs, mut fbytes, mut distinct, mut dbytes, mut header) = (0, 0, BTreeSet::new(), 0, 0);
+    println!(
+        "Zygote: {refs} piece references, {} distinct pieces",
+        r.pieces.len()
+    );
+    let (mut funcs, mut fbytes, mut distinct, mut dbytes, mut header) =
+        (0, 0, BTreeSet::new(), 0, 0);
     for p in &r.pairs {
         let (rest, fs) = split_module(std::str::from_utf8(&p.enzyme.bytes).expect("utf-8"));
         header += rest.len();

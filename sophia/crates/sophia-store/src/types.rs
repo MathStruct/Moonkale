@@ -124,7 +124,16 @@ impl LogOp {
 
 /// The names of the base relations the query language reads (SPEC-007 §2),
 /// as `sophia_query::Base` spells them; a test there checks they agree.
-pub const BASE_RELATIONS: [&str; 8] = ["def", "refs", "name", "member", "nominal", "uses", "annotation", "fact"];
+pub const BASE_RELATIONS: [&str; 8] = [
+    "def",
+    "refs",
+    "name",
+    "member",
+    "nominal",
+    "uses",
+    "annotation",
+    "fact",
+];
 
 /// One row of the append-only log: the history and the change feed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -187,7 +196,12 @@ pub struct Annotation {
 }
 
 impl Annotation {
-    pub fn new(kind: &str, subjects: Vec<Digest>, payload: Vec<u8>, checker: Option<(&str, &str)>) -> Self {
+    pub fn new(
+        kind: &str,
+        subjects: Vec<Digest>,
+        payload: Vec<u8>,
+        checker: Option<(&str, &str)>,
+    ) -> Self {
         let mut w = Writer::new();
         w.str("sophia", "annotation-v0");
         w.str("kind", kind);
@@ -236,7 +250,14 @@ pub struct Fact {
 }
 
 impl Fact {
-    pub fn new(kind: &str, subject: Digest, value: Vec<u8>, by: (&str, &str), inputs: Vec<Input>, derived_at: u64) -> Self {
+    pub fn new(
+        kind: &str,
+        subject: Digest,
+        value: Vec<u8>,
+        by: (&str, &str),
+        inputs: Vec<Input>,
+        derived_at: u64,
+    ) -> Self {
         let mut w = Writer::new();
         w.str("sophia", "fact-v0");
         w.str("kind", kind);

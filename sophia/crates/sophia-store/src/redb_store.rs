@@ -5,7 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use ::redb::{
-    Database, ReadOnlyDatabase, ReadTransaction, ReadableDatabase, ReadableTable, ReadableTableMetadata, TableDefinition, WriteTransaction,
+    Database, ReadOnlyDatabase, ReadTransaction, ReadableDatabase, ReadableTable,
+    ReadableTableMetadata, TableDefinition, WriteTransaction,
 };
 
 use crate::backend::{Backend, ReadTx, Result, WriteTx};
@@ -43,7 +44,10 @@ impl Redb {
             w.open_table(def(t)).map_err(be)?;
         }
         w.commit().map_err(be)?;
-        Ok(Redb { db: Db::Rw(db), path: path.as_ref().to_path_buf() })
+        Ok(Redb {
+            db: Db::Rw(db),
+            path: path.as_ref().to_path_buf(),
+        })
     }
 
     /// Opens an existing store **read-only**: nothing is created and every
@@ -51,7 +55,10 @@ impl Redb {
     /// holds the store open for writing (B-017).
     pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self> {
         let db = ReadOnlyDatabase::open(path.as_ref()).map_err(be)?;
-        Ok(Redb { db: Db::Ro(db), path: path.as_ref().to_path_buf() })
+        Ok(Redb {
+            db: Db::Ro(db),
+            path: path.as_ref().to_path_buf(),
+        })
     }
 
     /// Compacts the file (redb does not reclaim space on its own). Benchmarks
@@ -91,8 +98,19 @@ impl Kv for RedbRead {
         Ok(table.get(k).map_err(be)?.map(|v| v.value().to_vec()))
     }
 
-    fn scan(&self, t: Table, from: &[u8], prefix: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        scan_table(&self.txn.open_table(def(t)).map_err(be)?, from, prefix, limit)
+    fn scan(
+        &self,
+        t: Table,
+        from: &[u8],
+        prefix: &[u8],
+        limit: usize,
+    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+        scan_table(
+            &self.txn.open_table(def(t)).map_err(be)?,
+            from,
+            prefix,
+            limit,
+        )
     }
 
     fn last_key(&self, t: Table) -> Result<Option<Vec<u8>>> {
@@ -115,8 +133,19 @@ impl Kv for RedbWrite<'_> {
         Ok(table.get(k).map_err(be)?.map(|v| v.value().to_vec()))
     }
 
-    fn scan(&self, t: Table, from: &[u8], prefix: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        scan_table(&self.txn.open_table(def(t)).map_err(be)?, from, prefix, limit)
+    fn scan(
+        &self,
+        t: Table,
+        from: &[u8],
+        prefix: &[u8],
+        limit: usize,
+    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+        scan_table(
+            &self.txn.open_table(def(t)).map_err(be)?,
+            from,
+            prefix,
+            limit,
+        )
     }
 
     fn last_key(&self, t: Table) -> Result<Option<Vec<u8>>> {
@@ -131,12 +160,20 @@ impl Kv for RedbWrite<'_> {
 
 impl KvWrite for RedbWrite<'_> {
     fn put(&mut self, t: Table, k: &[u8], v: &[u8]) -> Result<()> {
-        self.txn.open_table(def(t)).map_err(be)?.insert(k, v).map_err(be)?;
+        self.txn
+            .open_table(def(t))
+            .map_err(be)?
+            .insert(k, v)
+            .map_err(be)?;
         Ok(())
     }
 
     fn del(&mut self, t: Table, k: &[u8]) -> Result<()> {
-        self.txn.open_table(def(t)).map_err(be)?.remove(k).map_err(be)?;
+        self.txn
+            .open_table(def(t))
+            .map_err(be)?
+            .remove(k)
+            .map_err(be)?;
         Ok(())
     }
 }
@@ -151,7 +188,9 @@ impl Backend for Redb {
             Db::Rw(db) => db.begin_read(),
             Db::Ro(db) => db.begin_read(),
         };
-        let r = RedbRead { txn: txn.map_err(be)? };
+        let r = RedbRead {
+            txn: txn.map_err(be)?,
+        };
         f(&r)
     }
 

@@ -6,7 +6,9 @@ fn main() {
     let mut shown = 0;
     for path in args {
         let src = std::fs::read_to_string(&path).unwrap();
-        let Ok(f) = sophia_ingest::code::file(&lang, &src) else { continue };
+        let Ok(f) = sophia_ingest::code::file(&lang, &src) else {
+            continue;
+        };
         for (d, why) in f.refused {
             if why == want && shown < 8 {
                 shown += 1;

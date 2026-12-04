@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: the Moonkale edit loop and the folder store. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: the Moonkale edit loop and the folder store. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Moonkale and the folder store (SR-125)
 

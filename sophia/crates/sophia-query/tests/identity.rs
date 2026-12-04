@@ -46,7 +46,10 @@ fn names_and_formatting_do_not_change_the_id() {
         reaches(u, v) = refs(u, v)
         reaches(u, w) = refs(u, v) && reaches(v, w)
         select u where reaches(u, x) end"#;
-    assert_eq!(prepare_text(REACH).unwrap().id, prepare_text(renamed).unwrap().id);
+    assert_eq!(
+        prepare_text(REACH).unwrap().id,
+        prepare_text(renamed).unwrap().id
+    );
 }
 
 #[test]
@@ -58,7 +61,10 @@ query reach(target::Id)
     dep(a, b) = refs(a, b)
     select a where dep(a, target)
 end"#;
-    assert_eq!(prepare_text(REACH).unwrap().id, prepare_text(swapped).unwrap().id);
+    assert_eq!(
+        prepare_text(REACH).unwrap().id,
+        prepare_text(swapped).unwrap().id
+    );
 }
 
 #[test]
@@ -112,13 +118,27 @@ fn err(text: &str) -> String {
 
 #[test]
 fn checks_reject_bad_queries() {
-    assert!(err("select x where def(x, 3)").contains("Text"), "sort mismatch");
-    assert!(err("select x where refs(y, _)").contains("`x`"), "unbound output");
-    assert!(err("select x where def(x, _) && !refs(x, y) && y != x").contains("`y`"), "unsafe negation");
-    assert!(err("query q\n p(x) = def(x, _) && !p(x)\n select x where p(x) end").contains("negation"));
+    assert!(
+        err("select x where def(x, 3)").contains("Text"),
+        "sort mismatch"
+    );
+    assert!(
+        err("select x where refs(y, _)").contains("`x`"),
+        "unbound output"
+    );
+    assert!(
+        err("select x where def(x, _) && !refs(x, y) && y != x").contains("`y`"),
+        "unsafe negation"
+    );
+    assert!(
+        err("query q\n p(x) = def(x, _) && !p(x)\n select x where p(x) end").contains("negation")
+    );
     assert!(err("select x where nope(x)").contains("nope"));
     assert!(err("select x where refs(x)").contains("arguments"));
-    assert!(err("query q\n refs(x, y) = def(x, y)\n select x where def(x, _) end").contains("base relation"));
+    assert!(
+        err("query q\n refs(x, y) = def(x, y)\n select x where def(x, _) end")
+            .contains("base relation")
+    );
     assert!(err("select x where def(x, k").contains("expected"));
     assert!(err("query q(t::Thing) select x where def(x, _) end").contains("sort"));
     assert!(err("query q\n p(x) = def(x, _)\n select x where p(x)").contains("end"));

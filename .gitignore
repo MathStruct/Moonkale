@@ -52,3 +52,5 @@ packages/js/*/node_modules
 .moonkale/*
 !.moonkale/katex.json
 !.moonkale/extensions/
+
+/sophia/target/

@@ -38,7 +38,10 @@ enum Tok {
 
 fn lex(text: &str) -> Result<Vec<(Tok, usize)>, Error> {
     if text.len() > MAX_TEXT {
-        return Err(Error::parse(0, format!("query text longer than {MAX_TEXT} bytes")));
+        return Err(Error::parse(
+            0,
+            format!("query text longer than {MAX_TEXT} bytes"),
+        ));
     }
     let b = text.as_bytes();
     let mut out = Vec::new();
@@ -74,7 +77,12 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, Error> {
             ':' => {
                 i += 1;
                 let s = i;
-                while i < b.len() && text[i..].chars().next().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                while i < b.len()
+                    && text[i..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_alphanumeric() || c == '_')
+                {
                     i += text[i..].chars().next().unwrap().len_utf8();
                 }
                 if s == i {
@@ -135,15 +143,21 @@ fn lex(text: &str) -> Result<Vec<(Tok, usize)>, Error> {
                 while i < b.len() && b[i].is_ascii_hexdigit() {
                     i += 1;
                 }
-                let d: Digest = text[s..i].parse().map_err(|_| Error::parse(at, "an id literal is 0x followed by 64 hex digits"))?;
+                let d: Digest = text[s..i].parse().map_err(|_| {
+                    Error::parse(at, "an id literal is 0x followed by 64 hex digits")
+                })?;
                 out.push((Tok::Hex(d), at));
             }
-            c if c.is_ascii_digit() || (c == '-' && b.get(i + 1).is_some_and(u8::is_ascii_digit)) => {
+            c if c.is_ascii_digit()
+                || (c == '-' && b.get(i + 1).is_some_and(u8::is_ascii_digit)) =>
+            {
                 i += 1;
                 while i < b.len() && b[i].is_ascii_digit() {
                     i += 1;
                 }
-                let v = text[at..i].parse().map_err(|_| Error::parse(at, "integer out of range"))?;
+                let v = text[at..i]
+                    .parse()
+                    .map_err(|_| Error::parse(at, "integer out of range"))?;
                 out.push((Tok::Int(v), at));
             }
             c if ident_start(c) => {
@@ -236,10 +250,16 @@ impl Parser {
     fn pred(&mut self, name: &str, arity: usize, defining: bool, at: usize) -> Result<Pred, Error> {
         if let Some(b) = Base::parse(name) {
             if defining {
-                return Err(Error::parse(at, format!("`{name}` is a base relation and cannot be defined by rules")));
+                return Err(Error::parse(
+                    at,
+                    format!("`{name}` is a base relation and cannot be defined by rules"),
+                ));
             }
             if arity != b.arity() {
-                return Err(Error::parse(at, format!("`{name}` takes {} arguments, not {arity}", b.arity())));
+                return Err(Error::parse(
+                    at,
+                    format!("`{name}` takes {} arguments, not {arity}", b.arity()),
+                ));
             }
             return Ok(Pred::Base(b));
         }
@@ -247,7 +267,10 @@ impl Parser {
             return Err(Error::parse(at, format!("`{name}` is reserved")));
         }
         if arity == 0 || arity > MAX_ARITY {
-            return Err(Error::parse(at, format!("a predicate takes 1 to {MAX_ARITY} arguments")));
+            return Err(Error::parse(
+                at,
+                format!("a predicate takes 1 to {MAX_ARITY} arguments"),
+            ));
         }
         let p = match self.pred_index.get(name) {
             Some(&p) => p,
@@ -260,7 +283,13 @@ impl Parser {
         };
         let entry = &mut self.preds[p as usize];
         if entry.1.is_some_and(|a| a as usize != arity) {
-            return Err(Error::parse(at, format!("`{name}` is used with {} and {arity} arguments", entry.1.unwrap())));
+            return Err(Error::parse(
+                at,
+                format!(
+                    "`{name}` is used with {} and {arity} arguments",
+                    entry.1.unwrap()
+                ),
+            ));
         }
         entry.1 = Some(arity as u32);
         if defining {
@@ -284,7 +313,12 @@ impl Parser {
             Some(Tok::Str(s)) | Some(Tok::Sym(s)) => Term::Const(Val::Text(s)),
             Some(Tok::Int(i)) => Term::Const(Val::Int(i)),
             Some(Tok::Hex(d)) => Term::Const(Val::Id(d)),
-            _ => return Err(Error::parse(at, "expected a variable, parameter or constant")),
+            _ => {
+                return Err(Error::parse(
+                    at,
+                    "expected a variable, parameter or constant",
+                ));
+            }
         })
     }
 
@@ -325,7 +359,9 @@ impl Parser {
             self.pos += 1;
             let at = self.at();
             let args = self.args(scope)?;
-            let [a, b]: [Term; 2] = args.try_into().map_err(|_| Error::parse(at, "startswith takes two arguments"))?;
+            let [a, b]: [Term; 2] = args
+                .try_into()
+                .map_err(|_| Error::parse(at, "startswith takes two arguments"))?;
             return Ok(Literal::StartsWith(a, b));
         }
         if matches!(self.peek(), Some(Tok::Ident(_))) && self.peek2() == Some(&Tok::LParen) {
@@ -380,15 +416,29 @@ impl Parser {
         // Output variables are numbered first, as they appear.
         let mut outputs = Vec::new();
         for (count, name, at) in pending {
-            if name == "_" || KEYWORDS.contains(&name.as_str()) || self.params.iter().any(|(n, _)| *n == name) {
+            if name == "_"
+                || KEYWORDS.contains(&name.as_str())
+                || self.params.iter().any(|(n, _)| *n == name)
+            {
                 return Err(Error::parse(at, format!("`{name}` cannot be an output")));
             }
             let v = scope.var(&name);
-            outputs.push(if count { Output::Count(v) } else { Output::Var(v) });
+            outputs.push(if count {
+                Output::Count(v)
+            } else {
+                Output::Var(v)
+            });
         }
         let body = self.body(&mut scope)?;
         let vars = scope.names.len() as u32;
-        Ok((Select { outputs, body, vars }, scope.names))
+        Ok((
+            Select {
+                outputs,
+                body,
+                vars,
+            },
+            scope.names,
+        ))
     }
 }
 
@@ -406,7 +456,14 @@ impl Parser {
 /// rules.
 pub fn parse(text: &str) -> Result<(Query, Names), Error> {
     let toks = lex(text)?;
-    let mut p = Parser { toks, pos: 0, end: text.len(), params: Vec::new(), preds: Vec::new(), pred_index: HashMap::new() };
+    let mut p = Parser {
+        toks,
+        pos: 0,
+        end: text.len(),
+        params: Vec::new(),
+        preds: Vec::new(),
+        pred_index: HashMap::new(),
+    };
     let mut names = Names::default();
     let mut rules = Vec::new();
     let mut select = None;
@@ -429,8 +486,13 @@ pub fn parse(text: &str) -> Result<(Query, Names), Error> {
                     let n = p.ident("a parameter")?;
                     p.expect(Tok::ColonColon, "`::` and a sort")?;
                     let s = p.ident("a sort")?;
-                    let sort = Sort::parse(&s).ok_or_else(|| Error::parse(at, format!("unknown sort `{s}`: Id, Text or Int")))?;
-                    if p.params.iter().any(|(m, _)| *m == n) || n == "_" || KEYWORDS.contains(&n.as_str()) {
+                    let sort = Sort::parse(&s).ok_or_else(|| {
+                        Error::parse(at, format!("unknown sort `{s}`: Id, Text or Int"))
+                    })?;
+                    if p.params.iter().any(|(m, _)| *m == n)
+                        || n == "_"
+                        || KEYWORDS.contains(&n.as_str())
+                    {
                         return Err(Error::parse(at, format!("bad parameter name `{n}`")));
                     }
                     p.params.push((n, sort));
@@ -464,13 +526,23 @@ pub fn parse(text: &str) -> Result<(Query, Names), Error> {
             let mut scope = Scope::default();
             let head = p.ident("a rule head")?;
             let args = p.args(&mut scope)?;
-            if args.iter().any(|a| matches!(a, Term::Var(v) if scope.names[*v as usize] == "_")) {
+            if args
+                .iter()
+                .any(|a| matches!(a, Term::Var(v) if scope.names[*v as usize] == "_"))
+            {
                 return Err(Error::parse(at, "`_` cannot appear in a rule head"));
             }
-            let Pred::Local(h) = p.pred(&head, args.len(), true, at)? else { unreachable!() };
+            let Pred::Local(h) = p.pred(&head, args.len(), true, at)? else {
+                unreachable!()
+            };
             p.expect(Tok::Assign, "`=` and the rule body")?;
             let body = p.body(&mut scope)?;
-            rules.push(Rule { head: h, args, body, vars: scope.names.len() as u32 });
+            rules.push(Rule {
+                head: h,
+                args,
+                body,
+                vars: scope.names.len() as u32,
+            });
             names.rule_vars.push(scope.names);
             if rules.len() > MAX_RULES {
                 return Err(Error::parse(at, "too many rules"));
@@ -482,7 +554,10 @@ pub fn parse(text: &str) -> Result<(Query, Names), Error> {
     }
     let select = select.ok_or_else(|| Error::parse(p.end, "a query needs a `select`"))?;
     if let Some((name, _, at)) = p.preds.iter().find(|(_, _, at)| *at != usize::MAX) {
-        return Err(Error::parse(*at, format!("`{name}` is neither a base relation nor defined by a rule")));
+        return Err(Error::parse(
+            *at,
+            format!("`{name}` is neither a base relation nor defined by a rule"),
+        ));
     }
     names.params = p.params.iter().map(|(n, _)| n.clone()).collect();
     names.preds = p.preds.iter().map(|(n, _, _)| n.clone()).collect();
@@ -516,7 +591,8 @@ impl Profile {
 
 fn is_symbol(s: &str) -> bool {
     let mut cs = s.chars();
-    cs.next().is_some_and(|c| c.is_alphabetic() || c == '_') && cs.all(|c| c.is_alphanumeric() || c == '_')
+    cs.next().is_some_and(|c| c.is_alphabetic() || c == '_')
+        && cs.all(|c| c.is_alphanumeric() || c == '_')
 }
 
 fn quote(s: &str) -> String {
@@ -542,7 +618,10 @@ struct Printer<'a> {
 
 impl Printer<'_> {
     fn var(&self, names: &[String], v: u32) -> String {
-        let raw = names.get(v as usize).cloned().unwrap_or_else(|| format!("x{v}"));
+        let raw = names
+            .get(v as usize)
+            .cloned()
+            .unwrap_or_else(|| format!("x{v}"));
         let raw = if raw.is_empty() { format!("x{v}") } else { raw };
         match self.profile {
             Profile::Julia => raw,
@@ -556,7 +635,12 @@ impl Printer<'_> {
     }
 
     fn param(&self, i: u32) -> String {
-        let raw = self.n.params.get(i as usize).cloned().unwrap_or_else(|| format!("p{i}"));
+        let raw = self
+            .n
+            .params
+            .get(i as usize)
+            .cloned()
+            .unwrap_or_else(|| format!("p{i}"));
         match self.profile {
             Profile::Julia => raw,
             Profile::Datalog => format!("${raw}"),
@@ -567,7 +651,11 @@ impl Printer<'_> {
         match t {
             Term::Var(v) => self.var(names, *v),
             Term::Param(i) => self.param(*i),
-            Term::Const(Val::Text(s)) if self.profile == Profile::Julia && is_symbol(s) && !KEYWORDS.contains(&s.as_str()) => {
+            Term::Const(Val::Text(s))
+                if self.profile == Profile::Julia
+                    && is_symbol(s)
+                    && !KEYWORDS.contains(&s.as_str()) =>
+            {
                 format!(":{s}")
             }
             Term::Const(Val::Text(s)) => quote(s),
@@ -579,7 +667,12 @@ impl Printer<'_> {
     fn pred(&self, p: Pred) -> String {
         match p {
             Pred::Base(b) => b.name().into(),
-            Pred::Local(i) => self.n.preds.get(i as usize).cloned().unwrap_or_else(|| format!("p{i}")),
+            Pred::Local(i) => self
+                .n
+                .preds
+                .get(i as usize)
+                .cloned()
+                .unwrap_or_else(|| format!("p{i}")),
         }
     }
 
@@ -589,19 +682,34 @@ impl Printer<'_> {
     }
 
     fn literal(&self, names: &[String], l: &Literal) -> String {
-        let not = if self.profile == Profile::Julia { "!" } else { "\\+ " };
+        let not = if self.profile == Profile::Julia {
+            "!"
+        } else {
+            "\\+ "
+        };
         match l {
             Literal::Pos(a) => self.atom(names, a),
             Literal::Neg(a) => format!("{not}{}", self.atom(names, a)),
             Literal::Eq(a, b) => format!("{} == {}", self.term(names, a), self.term(names, b)),
             Literal::Ne(a, b) => format!("{} != {}", self.term(names, a), self.term(names, b)),
-            Literal::StartsWith(a, b) => format!("startswith({}, {})", self.term(names, a), self.term(names, b)),
+            Literal::StartsWith(a, b) => format!(
+                "startswith({}, {})",
+                self.term(names, a),
+                self.term(names, b)
+            ),
         }
     }
 
     fn body(&self, names: &[String], body: &[Literal]) -> String {
-        let sep = if self.profile == Profile::Julia { " && " } else { ", " };
-        body.iter().map(|l| self.literal(names, l)).collect::<Vec<_>>().join(sep)
+        let sep = if self.profile == Profile::Julia {
+            " && "
+        } else {
+            ", "
+        };
+        body.iter()
+            .map(|l| self.literal(names, l))
+            .collect::<Vec<_>>()
+            .join(sep)
     }
 
     fn outputs(&self) -> String {
@@ -622,13 +730,25 @@ impl Printer<'_> {
         let mut out = String::new();
         match self.profile {
             Profile::Julia => {
-                let sel = format!("select {} where {}", self.outputs(), self.body(&self.n.select_vars, &q.select.body));
+                let sel = format!(
+                    "select {} where {}",
+                    self.outputs(),
+                    self.body(&self.n.select_vars, &q.select.body)
+                );
                 if q.params.is_empty() && q.rules.is_empty() && self.n.query.is_empty() {
                     return sel + "\n";
                 }
-                let params: Vec<String> =
-                    q.params.iter().enumerate().map(|(i, s)| format!("{}::{}", self.param(i as u32), s.as_str())).collect();
-                let name = if self.n.query.is_empty() { "q" } else { &self.n.query };
+                let params: Vec<String> = q
+                    .params
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| format!("{}::{}", self.param(i as u32), s.as_str()))
+                    .collect();
+                let name = if self.n.query.is_empty() {
+                    "q"
+                } else {
+                    &self.n.query
+                };
                 if params.is_empty() {
                     out.push_str(&format!("query {name}\n"));
                 } else {
@@ -637,15 +757,28 @@ impl Printer<'_> {
                 for (i, r) in q.rules.iter().enumerate() {
                     let names = self.n.rule_vars.get(i).unwrap_or(&empty);
                     let args: Vec<String> = r.args.iter().map(|t| self.term(names, t)).collect();
-                    out.push_str(&format!("    {}({}) = {}\n", self.pred(Pred::Local(r.head)), args.join(", "), self.body(names, &r.body)));
+                    out.push_str(&format!(
+                        "    {}({}) = {}\n",
+                        self.pred(Pred::Local(r.head)),
+                        args.join(", "),
+                        self.body(names, &r.body)
+                    ));
                 }
                 out.push_str(&format!("    {sel}\nend\n"));
             }
             Profile::Datalog => {
-                let params: Vec<String> =
-                    q.params.iter().enumerate().map(|(i, s)| format!("{} : {}", self.param(i as u32), s.as_str())).collect();
+                let params: Vec<String> = q
+                    .params
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| format!("{} : {}", self.param(i as u32), s.as_str()))
+                    .collect();
                 if !self.n.query.is_empty() || !params.is_empty() {
-                    out.push_str(&format!("% query {}({})\n", self.n.query, params.join(", ")));
+                    out.push_str(&format!(
+                        "% query {}({})\n",
+                        self.n.query,
+                        params.join(", ")
+                    ));
                 }
                 for (i, r) in q.rules.iter().enumerate() {
                     let names = self.n.rule_vars.get(i).unwrap_or(&empty);
@@ -657,7 +790,11 @@ impl Printer<'_> {
                         out.push_str(&format!("{head} :- {}.\n", self.body(names, &r.body)));
                     }
                 }
-                out.push_str(&format!("?- select({}) :- {}.\n", self.outputs(), self.body(&self.n.select_vars, &q.select.body)));
+                out.push_str(&format!(
+                    "?- select({}) :- {}.\n",
+                    self.outputs(),
+                    self.body(&self.n.select_vars, &q.select.body)
+                ));
             }
         }
         out
@@ -668,5 +805,10 @@ impl Printer<'_> {
 /// gives back the same query (the round-trip guarantee of SPEC-005, applied
 /// to queries).
 pub fn print(q: &Query, names: &Names, profile: Profile) -> String {
-    Printer { q, n: names, profile }.print()
+    Printer {
+        q,
+        n: names,
+        profile,
+    }
+    .print()
 }

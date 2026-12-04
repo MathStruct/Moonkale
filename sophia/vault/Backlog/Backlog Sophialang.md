@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: sophialang, milestones M4 to M6. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: sophialang, milestones M4 to M6. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Language: sophialang (M4 to M6, SR-154)
 

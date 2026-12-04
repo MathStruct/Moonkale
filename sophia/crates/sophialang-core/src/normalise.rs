@@ -38,7 +38,10 @@ fn drafts_in_order(def: &Definition) -> Vec<u32> {
 }
 
 /// Hashes a batch. Returns one record per input definition, in input order.
-pub fn normalise_batch(defs: &[Definition], budget: &mut Budget) -> Result<Vec<Record>, NormaliseError> {
+pub fn normalise_batch(
+    defs: &[Definition],
+    budget: &mut Budget,
+) -> Result<Vec<Record>, NormaliseError> {
     let n = defs.len();
     let drafts: Vec<Vec<u32>> = defs.iter().map(drafts_in_order).collect();
     for (from, ds) in drafts.iter().enumerate() {
@@ -47,14 +50,21 @@ pub fn normalise_batch(defs: &[Definition], budget: &mut Budget) -> Result<Vec<R
         }
     }
 
-    let comps = component::strongly_connected(n, |v| drafts[v].iter().map(|&d| d as usize).collect::<Vec<_>>());
+    let comps = component::strongly_connected(n, |v| {
+        drafts[v].iter().map(|&d| d as usize).collect::<Vec<_>>()
+    });
     let mut resolved: Vec<Option<Digest>> = vec![None; n];
     let mut out: Vec<Option<Record>> = vec![None; n];
 
     for comp in comps {
         // Position of each batch index within this component.
         let pos = |i: usize| comp.iter().position(|&m| m == i);
-        let refs = |m: usize| drafts[comp[m]].iter().filter_map(|&d| pos(d as usize)).collect::<Vec<_>>();
+        let refs = |m: usize| {
+            drafts[comp[m]]
+                .iter()
+                .filter_map(|&d| pos(d as usize))
+                .collect::<Vec<_>>()
+        };
         let enc = |m: usize, index: &[u32]| {
             encode(&defs[comp[m]], &|d| match pos(d as usize) {
                 Some(p) => Resolved::Member(index[p]),
@@ -74,7 +84,9 @@ pub fn normalise_batch(defs: &[Definition], budget: &mut Budget) -> Result<Vec<R
             let mut nominal_refs: Vec<NominalId> = Vec::new();
             def.walk(&mut |t| match t {
                 Term::Ref(d) => refs.push(*d),
-                Term::Draft(d) if pos(*d as usize).is_none() => refs.push(resolved[*d as usize].unwrap()),
+                Term::Draft(d) if pos(*d as usize).is_none() => {
+                    refs.push(resolved[*d as usize].unwrap())
+                }
                 Term::Nominal(id) => nominal_refs.push(*id),
                 _ => {}
             });
@@ -92,13 +104,20 @@ pub fn normalise_batch(defs: &[Definition], budget: &mut Budget) -> Result<Vec<R
                 component_size: ordered.classes,
                 bytes: ordered.bytes[p].clone(),
                 display: display_of(def),
-                status: if def.is_incomplete() { Status::Incomplete } else { Status::Complete },
+                status: if def.is_incomplete() {
+                    Status::Incomplete
+                } else {
+                    Status::Complete
+                },
                 refs,
                 nominal_refs,
             });
         }
     }
-    Ok(out.into_iter().map(|r| r.expect("every definition is in a component")).collect())
+    Ok(out
+        .into_iter()
+        .map(|r| r.expect("every definition is in a component"))
+        .collect())
 }
 
 /// Hashes one definition with no drafts.

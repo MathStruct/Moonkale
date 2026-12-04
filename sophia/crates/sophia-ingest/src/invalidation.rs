@@ -51,9 +51,15 @@ impl Ty {
     pub fn parse(text: &str) -> Result<Ty, InvalidationError> {
         let toks: Vec<&str> = text.split(' ').collect();
         let mut at = 0;
-        let ty = parse_tokens(&toks, &mut at).ok_or_else(|| InvalidationError::Type { at, text: text.to_owned() })?;
+        let ty = parse_tokens(&toks, &mut at).ok_or_else(|| InvalidationError::Type {
+            at,
+            text: text.to_owned(),
+        })?;
         if at != toks.len() {
-            return Err(InvalidationError::Type { at, text: text.to_owned() });
+            return Err(InvalidationError::Type {
+                at,
+                text: text.to_owned(),
+            });
         }
         Ok(ty)
     }
@@ -74,7 +80,9 @@ impl Ty {
 /// A named type whose spelling is the only one its type has.
 fn canonical(t: &Ty) -> bool {
     match t {
-        Ty::Named { exact: Some(e), .. } => !(e.contains("Tuple{") || e.contains("Union{") || e.contains("where")),
+        Ty::Named { exact: Some(e), .. } => {
+            !(e.contains("Tuple{") || e.contains("Union{") || e.contains("where"))
+        }
         _ => false,
     }
 }
@@ -95,7 +103,10 @@ fn parse_tokens(t: &[&str], at: &mut usize) -> Option<Ty> {
             let name = (*t.get(*at)?).to_owned();
             let exact = *t.get(*at + 1)?;
             *at += 2;
-            Ty::Named { name, exact: (exact != "~").then(|| exact.to_owned()) }
+            Ty::Named {
+                name,
+                exact: (exact != "~").then(|| exact.to_owned()),
+            }
         }
         "u" => Ty::Union(many(at)?),
         "tup" => Ty::Tuple(many(at)?),
@@ -114,7 +125,13 @@ pub struct Lattice {
 }
 
 /// The kinds, the types whose instances are types: what `Type{X}` can overlap.
-const KINDS: [&str; 5] = ["Core.Type", "Core.DataType", "Core.UnionAll", "Core.Union", "Core.TypeofBottom"];
+const KINDS: [&str; 5] = [
+    "Core.Type",
+    "Core.DataType",
+    "Core.UnionAll",
+    "Core.Union",
+    "Core.TypeofBottom",
+];
 
 impl Lattice {
     pub fn insert(&mut self, name: &str, abstract_: bool, supers: Vec<String>) {
@@ -136,7 +153,11 @@ impl Lattice {
             (Vararg(x), y) | (y, Vararg(x)) => self.overlap(x, y),
             (Tuple(xs), Tuple(ys)) => self.tuple_overlap(xs, ys),
             // A tuple type spelled as a closed `UnionAll` inside `Type{…}`.
-            (Tuple(_), Named { name, .. }) | (Named { name, .. }, Tuple(_)) if name == "Core.Tuple" => true,
+            (Tuple(_), Named { name, .. }) | (Named { name, .. }, Tuple(_))
+                if name == "Core.Tuple" =>
+            {
+                true
+            }
             (Tuple(_), _) | (_, Tuple(_)) => false,
             // `Type{X}` holds one value, `X`: two fully known named types overlap
             // only when equal. Only spellings without a tuple, a union or a `where`
@@ -145,9 +166,24 @@ impl Lattice {
             // `Type{Union{}}` is a singleton too; a variable or anything else may be
             // whatever it overlaps.
             (Type(x), Type(y)) if canonical(x) && canonical(y) => x == y,
-            (Type(x), Type(y)) => matches!(**x, Bottom | Var(_)) || matches!(**y, Bottom | Var(_)) || self.overlap(x, y),
-            (Type(_), Named { name, .. }) | (Named { name, .. }, Type(_)) => KINDS.contains(&name.as_str()),
-            (Named { name: na, exact: ea }, Named { name: nb, exact: eb }) => {
+            (Type(x), Type(y)) => {
+                matches!(**x, Bottom | Var(_))
+                    || matches!(**y, Bottom | Var(_))
+                    || self.overlap(x, y)
+            }
+            (Type(_), Named { name, .. }) | (Named { name, .. }, Type(_)) => {
+                KINDS.contains(&name.as_str())
+            }
+            (
+                Named {
+                    name: na,
+                    exact: ea,
+                },
+                Named {
+                    name: nb,
+                    exact: eb,
+                },
+            ) => {
                 if na == nb {
                     // Two concrete types overlap only when equal.
                     match (ea, eb, self.types.get(na)) {
@@ -179,7 +215,9 @@ impl Lattice {
             (Some(_), None) if fy < fx => return false,
             _ => {}
         }
-        let at = |v: &[Ty], f: usize, t: &Option<Ty>, i: usize| if i < f { Some(v[i].clone()) } else { t.clone() };
+        let at = |v: &[Ty], f: usize, t: &Option<Ty>, i: usize| {
+            if i < f { Some(v[i].clone()) } else { t.clone() }
+        };
         // Positions past both fixed parts may be empty, so the two tails need not overlap.
         (0..n).all(|i| match (at(xs, fx, &tx, i), at(ys, fy, &ty, i)) {
             (Some(a), Some(b)) => self.overlap(&a, &b),
@@ -206,7 +244,16 @@ impl Lattice {
             }
             (Type(_), Type(y)) if matches!(**y, Var(ref ub) if **ub == Any) => true,
             (Type(x), Type(y)) => x == y && x.ground(),
-            (Named { name: na, exact: ea }, Named { name: nb, exact: eb }) => {
+            (
+                Named {
+                    name: na,
+                    exact: ea,
+                },
+                Named {
+                    name: nb,
+                    exact: eb,
+                },
+            ) => {
                 if ea.is_some() && ea == eb {
                     return true;
                 }
@@ -282,8 +329,17 @@ impl Run {
         let mut run = Run::default();
         for (i, line) in text.lines().enumerate() {
             let f: Vec<&str> = line.split('\t').collect();
-            let bad = |msg: &str| InvalidationError::Row { line: i + 1, msg: msg.to_owned() };
-            let want = |n: usize| if f.len() == n { Ok(()) } else { Err(bad(&format!("expected {n} fields"))) };
+            let bad = |msg: &str| InvalidationError::Row {
+                line: i + 1,
+                msg: msg.to_owned(),
+            };
+            let want = |n: usize| {
+                if f.len() == n {
+                    Ok(())
+                } else {
+                    Err(bad(&format!("expected {n} fields")))
+                }
+            };
             match f[0] {
                 "fact" => {
                     want(6)?;
@@ -303,7 +359,8 @@ impl Run {
                 }
                 "edge" => {
                     want(4)?;
-                    run.edges.push((f[1].to_owned(), f[2].to_owned(), Ty::parse(f[3])?));
+                    run.edges
+                        .push((f[1].to_owned(), f[2].to_owned(), Ty::parse(f[3])?));
                 }
                 "instance" => {
                     want(3)?;
@@ -323,7 +380,11 @@ impl Run {
                 }
                 "type" => {
                     want(4)?;
-                    let supers = f[3].split(' ').filter(|s| !s.is_empty()).map(str::to_owned).collect();
+                    let supers = f[3]
+                        .split(' ')
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_owned)
+                        .collect();
                     run.lattice.insert(f[1], f[2] == "1", supers);
                 }
                 "summary" => {
@@ -359,13 +420,19 @@ impl Run {
             if rule == Rule::Overlap {
                 return true;
             }
-            let Some(before) = &fact.before else { return true };
+            let Some(before) = &fact.before else {
+                return true;
+            };
             let l = &self.lattice;
             let strict = |a: &Ty, b: &Ty| l.subtype(a, b) && !(a == b && a.ground());
             if fact.kind == FactKind::Invoke && strict(new, &fact.sig) {
                 return false;
             }
-            !before.iter().any(|m| self.methods.get(m).is_some_and(|ms| l.subtype(&fact.sig, ms) && strict(ms, new)))
+            !before.iter().any(|m| {
+                self.methods
+                    .get(m)
+                    .is_some_and(|ms| l.subtype(&fact.sig, ms) && strict(ms, new))
+            })
         })
     }
 
@@ -373,7 +440,12 @@ impl Run {
     /// fact's caller, the instance a marked call reached, and every caller of
     /// one of these through the recorded edges.
     pub fn affected(&self, bad: impl Fn(&Fact) -> bool) -> BTreeSet<String> {
-        let marked: HashSet<(&str, &Ty)> = self.facts.iter().filter(|f| bad(f)).map(|f| (f.caller.as_str(), &f.sig)).collect();
+        let marked: HashSet<(&str, &Ty)> = self
+            .facts
+            .iter()
+            .filter(|f| bad(f))
+            .map(|f| (f.caller.as_str(), &f.sig))
+            .collect();
         let mut out: BTreeSet<String> = marked.iter().map(|(c, _)| (*c).to_owned()).collect();
         for (a, b, sig) in &self.edges {
             if marked.contains(&(a.as_str(), sig)) {
@@ -413,10 +485,18 @@ impl Score {
         }
     }
     pub fn precision(&self) -> f64 {
-        if self.tp + self.fp == 0 { 1.0 } else { self.tp as f64 / (self.tp + self.fp) as f64 }
+        if self.tp + self.fp == 0 {
+            1.0
+        } else {
+            self.tp as f64 / (self.tp + self.fp) as f64
+        }
     }
     pub fn recall(&self) -> f64 {
-        if self.tp + self.fn_ == 0 { 1.0 } else { self.tp as f64 / (self.tp + self.fn_) as f64 }
+        if self.tp + self.fn_ == 0 {
+            1.0
+        } else {
+            self.tp as f64 / (self.tp + self.fn_) as f64
+        }
     }
 }
 
@@ -445,12 +525,21 @@ pub struct Report {
 
 impl Run {
     pub fn report(&self) -> Report {
-        let idx: Vec<usize> = (0..self.facts.len()).filter(|&i| self.facts[i].kind != FactKind::Own).collect();
-        let set = |p: &dyn Fn(&Fact) -> bool| -> BTreeSet<usize> { idx.iter().copied().filter(|&i| p(&self.facts[i])).collect() };
+        let idx: Vec<usize> = (0..self.facts.len())
+            .filter(|&i| self.facts[i].kind != FactKind::Own)
+            .collect();
+        let set = |p: &dyn Fn(&Fact) -> bool| -> BTreeSet<usize> {
+            idx.iter().copied().filter(|&i| p(&self.facts[i])).collect()
+        };
         let changed = set(&|f| f.changed());
         let over = set(&|f| self.stale(f, Rule::Overlap));
         let spec = set(&|f| self.stale(f, Rule::Specific));
-        let julia: BTreeSet<String> = self.instances.iter().filter(|(_, l)| **l).map(|(k, _)| k.clone()).collect();
+        let julia: BTreeSet<String> = self
+            .instances
+            .iter()
+            .filter(|(_, l)| **l)
+            .map(|(k, _)| k.clone())
+            .collect();
         Report {
             facts: self.facts.len(),
             changed: changed.len(),
@@ -458,7 +547,11 @@ impl Run {
             specific: Score::of(&spec, &changed),
             instances: self.instances.len(),
             julia: julia.len(),
-            julia_unrecorded: self.logged.iter().filter(|m| !self.instances.contains_key(*m)).count(),
+            julia_unrecorded: self
+                .logged
+                .iter()
+                .filter(|m| !self.instances.contains_key(*m))
+                .count(),
             overlap_vs_julia: Score::of(&self.affected(|f| self.stale(f, Rule::Overlap)), &julia),
             specific_vs_julia: Score::of(&self.affected(|f| self.stale(f, Rule::Specific)), &julia),
             changed_vs_julia: Score::of(&self.affected(Fact::changed), &julia),
@@ -475,7 +568,15 @@ mod tests {
         l.insert("M.Shape", true, vec!["Any".into()]);
         l.insert("M.Circle", false, vec!["M.Shape".into(), "Any".into()]);
         l.insert("M.Sq", false, vec!["M.Shape".into(), "Any".into()]);
-        l.insert("Core.Array", false, vec!["Core.DenseArray".into(), "Core.AbstractArray".into(), "Any".into()]);
+        l.insert(
+            "Core.Array",
+            false,
+            vec![
+                "Core.DenseArray".into(),
+                "Core.AbstractArray".into(),
+                "Any".into(),
+            ],
+        );
         l
     }
     fn t(s: &str) -> Ty {
@@ -490,7 +591,10 @@ mod tests {
         assert!(l.overlap(&t("any"), &t("n M.Sq M.Sq")));
         assert!(l.overlap(&t("u 2 n M.Circle M.Circle n M.Sq M.Sq"), &t("n M.Sq M.Sq")));
         // Concrete parametric types: equal or disjoint.
-        assert!(!l.overlap(&t("n Core.Array Vector{Int64}"), &t("n Core.Array Vector{Float64}")));
+        assert!(!l.overlap(
+            &t("n Core.Array Vector{Int64}"),
+            &t("n Core.Array Vector{Float64}")
+        ));
         assert!(l.overlap(&t("n Core.Array Vector{Int64}"), &t("n Core.Array ~")));
         assert!(!l.overlap(&t("tup 2 any any"), &t("tup 1 any")));
         assert!(l.overlap(&t("tup 3 any any any"), &t("tup 2 any v any")));
@@ -504,9 +608,15 @@ mod tests {
         assert!(!l.subtype(&t("n M.Shape M.Shape"), &t("n M.Circle M.Circle")));
         assert!(l.subtype(&t("n M.Shape M.Shape"), &t("any")));
         // A parametric supertype is never assumed.
-        assert!(!l.subtype(&t("n Core.Array Vector{Int64}"), &t("n Core.AbstractArray ~")));
+        assert!(!l.subtype(
+            &t("n Core.Array Vector{Int64}"),
+            &t("n Core.AbstractArray ~")
+        ));
         assert!(!l.subtype(&t("tv any"), &t("n M.Shape M.Shape")));
-        assert!(l.subtype(&t("tup 2 n M.Sq M.Sq n M.Circle M.Circle"), &t("tup 2 n M.Shape M.Shape any")));
+        assert!(l.subtype(
+            &t("tup 2 n M.Sq M.Sq n M.Circle M.Circle"),
+            &t("tup 2 n M.Shape M.Shape any")
+        ));
     }
 
     #[test]
@@ -530,8 +640,14 @@ mod tests {
         assert!(l.overlap(&t("t n M.Circle M.Circle"), &t("t n Core.AbstractArray ~")));
         // Codex's second review: equal types with two spellings (tuples are covariant).
         l.insert("Core.Real", true, vec!["Core.Number".into(), "Any".into()]);
-        assert!(l.overlap(&t("t n Core.Tuple Tuple{T}whereT<:Real"), &t("t tup 1 n Core.Real Real")));
-        assert!(l.overlap(&t("t tup 1 u 2 n M.Circle M.Circle n M.Sq M.Sq"), &t("t u 2 tup 1 n M.Circle M.Circle tup 1 n M.Sq M.Sq")));
+        assert!(l.overlap(
+            &t("t n Core.Tuple Tuple{T}whereT<:Real"),
+            &t("t tup 1 n Core.Real Real")
+        ));
+        assert!(l.overlap(
+            &t("t tup 1 u 2 n M.Circle M.Circle n M.Sq M.Sq"),
+            &t("t u 2 tup 1 n M.Circle M.Circle tup 1 n M.Sq M.Sq")
+        ));
     }
 
     #[test]

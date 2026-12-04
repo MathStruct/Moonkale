@@ -24,11 +24,19 @@ fn d(i: u32) -> Term {
 }
 
 fn con(ty: Term, index: u32) -> Term {
-    Term::Con { ty: Box::new(ty), index }
+    Term::Con {
+        ty: Box::new(ty),
+        index,
+    }
 }
 
 fn matching(scrutinee: Term, cases: Vec<Case>) -> Term {
-    Term::Match { scrutinee: Box::new(scrutinee), data: Some(Box::new(d(0))), motive: None, cases }
+    Term::Match {
+        scrutinee: Box::new(scrutinee),
+        data: Some(Box::new(d(0))),
+        motive: None,
+        cases,
+    }
 }
 
 /// The nominal id of one of the sample's own nominal entities. Fixed, so
@@ -41,8 +49,16 @@ pub fn sample_nominal(path: &str) -> NominalId {
 /// The sample's nominal entities: (name, kind, id).
 pub fn nominals() -> Vec<(&'static str, NominalKind, NominalId)> {
     vec![
-        ("sample.parent", NominalKind::Relation, sample_nominal("sample.parent")),
-        ("sample.ancestor", NominalKind::Relation, sample_nominal("sample.ancestor")),
+        (
+            "sample.parent",
+            NominalKind::Relation,
+            sample_nominal("sample.parent"),
+        ),
+        (
+            "sample.ancestor",
+            NominalKind::Relation,
+            sample_nominal("sample.ancestor"),
+        ),
     ]
 }
 
@@ -56,7 +72,11 @@ pub fn memberships() -> Vec<(NominalId, usize)> {
 }
 
 fn case(constructor: u32, binders: &[&str], body: Term) -> Case {
-    Case { constructor, binders: binders.iter().map(|b| Binder::named(*b)).collect(), body }
+    Case {
+        constructor,
+        binders: binders.iter().map(|b| Binder::named(*b)).collect(),
+        body,
+    }
 }
 
 /// The sample program as (name, definition) pairs. `Term::Draft(i)` refers
@@ -71,7 +91,16 @@ pub fn program() -> Vec<(&'static str, Definition)> {
             "sample.Nat",
             Definition::data(
                 Term::Type(0),
-                vec![Constructor { name: "zero".into(), ty: nat() }, Constructor { name: "succ".into(), ty: Term::pi("n", nat(), nat()) }],
+                vec![
+                    Constructor {
+                        name: "zero".into(),
+                        ty: nat(),
+                    },
+                    Constructor {
+                        name: "succ".into(),
+                        ty: Term::pi("n", nat(), nat()),
+                    },
+                ],
             ),
         ),
         // 1: add(a, b) = match a { zero => b; succ(k) => succ(add(k, b)) }
@@ -87,7 +116,14 @@ pub fn program() -> Vec<(&'static str, Definition)> {
                             Term::Var(1),
                             vec![
                                 case(0, &[], Term::Var(0)),
-                                case(1, &["k"], Term::app(con(nat(), 1), [Term::app(d(1), [Term::Var(0), Term::Var(1)])])),
+                                case(
+                                    1,
+                                    &["k"],
+                                    Term::app(
+                                        con(nat(), 1),
+                                        [Term::app(d(1), [Term::Var(0), Term::Var(1)])],
+                                    ),
+                                ),
                             ],
                         ),
                     ),
@@ -103,7 +139,10 @@ pub fn program() -> Vec<(&'static str, Definition)> {
                     "n",
                     matching(
                         Term::Var(0),
-                        vec![case(0, &[], Term::Lit(Lit::Bool(true))), case(1, &["k"], Term::app(d(3), [Term::Var(0)]))],
+                        vec![
+                            case(0, &[], Term::Lit(Lit::Bool(true))),
+                            case(1, &["k"], Term::app(d(3), [Term::Var(0)])),
+                        ],
                     ),
                 ),
             ),
@@ -116,29 +155,49 @@ pub fn program() -> Vec<(&'static str, Definition)> {
                     "n",
                     matching(
                         Term::Var(0),
-                        vec![case(0, &[], Term::Lit(Lit::Bool(false))), case(1, &["k"], Term::app(d(2), [Term::Var(0)]))],
+                        vec![
+                            case(0, &[], Term::Lit(Lit::Bool(false))),
+                            case(1, &["k"], Term::app(d(2), [Term::Var(0)])),
+                        ],
                     ),
                 ),
             ),
         ),
         // 4: a definition with a hole
-        ("sample.todo", Definition::method(Term::arrow(nat(), nat()), Term::lam("n", Term::hole(nat())))),
+        (
+            "sample.todo",
+            Definition::method(Term::arrow(nat(), nat()), Term::lam("n", Term::hole(nat()))),
+        ),
         // 5: a definition with an unresolved name
         (
             "sample.norm",
             Definition::method(
                 Term::arrow(int64(), int64()),
-                Term::lam("x", Term::app(Term::Unresolved(vec!["math".into(), "sqrt".into()]), [Term::Var(0)])),
+                Term::lam(
+                    "x",
+                    Term::app(
+                        Term::Unresolved(vec!["math".into(), "sqrt".into()]),
+                        [Term::Var(0)],
+                    ),
+                ),
             ),
         ),
         // 6, 7: the relations' signatures (the relations themselves are nominal)
         (
             "sample.parent_sig",
-            Definition { kind: Kind::Relation, ty: Some(Term::arrow(nat(), Term::arrow(nat(), Term::Prop))), body: Body::None },
+            Definition {
+                kind: Kind::Relation,
+                ty: Some(Term::arrow(nat(), Term::arrow(nat(), Term::Prop))),
+                body: Body::None,
+            },
         ),
         (
             "sample.ancestor_sig",
-            Definition { kind: Kind::Relation, ty: Some(Term::arrow(nat(), Term::arrow(nat(), Term::Prop))), body: Body::None },
+            Definition {
+                kind: Kind::Relation,
+                ty: Some(Term::arrow(nat(), Term::arrow(nat(), Term::Prop))),
+                body: Body::None,
+            },
         ),
         // 8: ancestor(X, Y) :- parent(X, Y)
         (
@@ -149,7 +208,10 @@ pub fn program() -> Vec<(&'static str, Definition)> {
                 body: Body::Rule {
                     vars: vec![Binder::named("X"), Binder::named("Y")],
                     head: Term::app(rel("sample.ancestor"), [Term::Var(1), Term::Var(0)]),
-                    premises: vec![Term::app(rel("sample.parent"), [Term::Var(1), Term::Var(0)])],
+                    premises: vec![Term::app(
+                        rel("sample.parent"),
+                        [Term::Var(1), Term::Var(0)],
+                    )],
                     weight: None,
                 },
             },
@@ -174,14 +236,23 @@ pub fn program() -> Vec<(&'static str, Definition)> {
         // 10: a test
         (
             "sample.add_test",
-            Definition::test(Term::app(Term::Nominal(builtin("==")), [Term::app(d(1), [con(nat(), 0), con(nat(), 0)]), con(nat(), 0)])),
+            Definition::test(Term::app(
+                Term::Nominal(builtin("==")),
+                [
+                    Term::app(d(1), [con(nat(), 0), con(nat(), 0)]),
+                    con(nat(), 0),
+                ],
+            )),
         ),
         // 11: a method on a machine type: double(x::Int64)::Int64 = x + x
         (
             "sample.double",
             Definition::method(
                 Term::arrow(int64(), int64()),
-                Term::lam("x", Term::app(Term::Nominal(builtin("+")), [Term::Var(0), Term::Var(0)])),
+                Term::lam(
+                    "x",
+                    Term::app(Term::Nominal(builtin("+")), [Term::Var(0), Term::Var(0)]),
+                ),
             ),
         ),
         // 12: an explicit (unsafe) memory section
@@ -189,21 +260,39 @@ pub fn program() -> Vec<(&'static str, Definition)> {
             "sample.peek",
             Definition::method(
                 Term::arrow(Term::Nominal(builtin("Ptr")), int64()),
-                Term::lam("p", Term::Unsafe(Aspect::Memory, Box::new(Term::app(Term::prim("load_int64"), [Term::Var(0)])))),
+                Term::lam(
+                    "p",
+                    Term::Unsafe(
+                        Aspect::Memory,
+                        Box::new(Term::app(Term::prim("load_int64"), [Term::Var(0)])),
+                    ),
+                ),
             ),
         ),
         // 13: a postulate: declared, not written
-        ("sample.sort_spec", Definition::postulate(Term::arrow(nat(), Term::Prop))),
+        (
+            "sample.sort_spec",
+            Definition::postulate(Term::arrow(nat(), Term::Prop)),
+        ),
         // 14: a struct layout
         (
             "sample.CircleLayout",
             Definition {
                 kind: Kind::Layout,
                 ty: None,
-                body: Body::Fields(vec![Field { name: "r".into(), ty: Term::Nominal(builtin("Float64")) }]),
+                body: Body::Fields(vec![Field {
+                    name: "r".into(),
+                    ty: Term::Nominal(builtin("Float64")),
+                }]),
             },
         ),
         // 15: a constant
-        ("sample.two", Definition::constant(nat(), Term::app(con(nat(), 1), [Term::app(con(nat(), 1), [con(nat(), 0)])]))),
+        (
+            "sample.two",
+            Definition::constant(
+                nat(),
+                Term::app(con(nat(), 1), [Term::app(con(nat(), 1), [con(nat(), 0)])]),
+            ),
+        ),
     ]
 }

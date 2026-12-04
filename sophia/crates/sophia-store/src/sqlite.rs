@@ -92,7 +92,10 @@ fn dg(b: Vec<u8>) -> Result<Digest> {
 
 /// A digest read in place from a column, without copying the blob first.
 fn blob_dg(v: rusqlite::types::ValueRef<'_>) -> Result<Digest> {
-    v.as_blob().ok().and_then(Digest::from_slice).ok_or_else(|| StoreError::Codec("digest".into()))
+    v.as_blob()
+        .ok()
+        .and_then(Digest::from_slice)
+        .ok_or_else(|| StoreError::Codec("digest".into()))
 }
 
 fn opt_dg(b: Option<Vec<u8>>) -> Result<Option<Digest>> {
@@ -104,10 +107,12 @@ fn digests_blob(ds: &[Digest]) -> Vec<u8> {
 }
 
 fn blob_digests(b: &[u8]) -> Result<Vec<Digest>> {
-    if b.len() % 32 != 0 {
+    if !b.len().is_multiple_of(32) {
         return Err(StoreError::Codec("digest list".into()));
     }
-    Ok(b.chunks(32).map(|c| Digest::from_slice(c).unwrap()).collect())
+    Ok(b.chunks(32)
+        .map(|c| Digest::from_slice(c).unwrap())
+        .collect())
 }
 
 /// The SQLite backend.
@@ -133,9 +138,15 @@ impl Sqlite {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self> {
         use rusqlite::OpenFlags;
-        let conn =
-            Connection::open_with_flags(path.as_ref(), OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX).map_err(be)?;
-        Ok(Sqlite { conn: Mutex::new(conn), path: Some(path.as_ref().to_path_buf()) })
+        let conn = Connection::open_with_flags(
+            path.as_ref(),
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .map_err(be)?;
+        Ok(Sqlite {
+            conn: Mutex::new(conn),
+            path: Some(path.as_ref().to_path_buf()),
+        })
     }
 
     /// Opens a store from the bytes of its file, **read-only**, in memory
@@ -157,23 +168,33 @@ impl Sqlite {
             copy[18] = 1;
             copy[19] = 1;
         }
-        conn.deserialize_read_exact(rusqlite::MAIN_DB, copy.as_slice(), copy.len(), true).map_err(be)?;
+        conn.deserialize_read_exact(rusqlite::MAIN_DB, copy.as_slice(), copy.len(), true)
+            .map_err(be)?;
         // Sorting and grouping may need temporary storage; there is no file
         // system for it in the browser.
-        conn.execute_batch("PRAGMA temp_store = MEMORY;").map_err(be)?;
-        Ok(Sqlite { conn: Mutex::new(conn), path: None })
+        conn.execute_batch("PRAGMA temp_store = MEMORY;")
+            .map_err(be)?;
+        Ok(Sqlite {
+            conn: Mutex::new(conn),
+            path: None,
+        })
     }
 
     fn init(conn: Connection, path: Option<std::path::PathBuf>) -> Result<Self> {
         conn.execute_batch(SCHEMA).map_err(be)?;
-        Ok(Sqlite { conn: Mutex::new(conn), path })
+        Ok(Sqlite {
+            conn: Mutex::new(conn),
+            path,
+        })
     }
 
     /// Runs a read-only `sql` query over the documented views, enforced by an
     /// authorizer (only SELECT, only the views and what they read, only pure
     /// functions), a row cap and a step budget (SPEC-004 §5).
     pub fn query_readonly(&self, sql: &str, limits: QueryLimits) -> Result<Table> {
-        self.guarded(sql, limits, |table, accessor| VIEWS.contains(&table) || accessor.is_some_and(|v| VIEWS.contains(&v)))
+        self.guarded(sql, limits, |table, accessor| {
+            VIEWS.contains(&table) || accessor.is_some_and(|v| VIEWS.contains(&v))
+        })
     }
 
     /// Runs SQL that Sophia generated itself, from a checked query (SPEC-007
@@ -185,11 +206,19 @@ impl Sqlite {
         // (SQLite reports a read of a CTE that a rule uses without reading a
         // column of it).
         self.guarded(sql, limits, |table, _| {
-            table.starts_with("t_") || table.strip_prefix('p').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            table.starts_with("t_")
+                || table
+                    .strip_prefix('p')
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
         })
     }
 
-    fn guarded(&self, sql: &str, limits: QueryLimits, readable: fn(&str, Option<&str>) -> bool) -> Result<Table> {
+    fn guarded(
+        &self,
+        sql: &str,
+        limits: QueryLimits,
+        readable: fn(&str, Option<&str>) -> bool,
+    ) -> Result<Table> {
         let conn = self.conn.lock().unwrap();
         conn.authorizer(Some(move |ctx: AuthContext<'_>| match ctx.action {
             AuthAction::Select | AuthAction::Recursive => Authorization::Allow,
@@ -202,7 +231,11 @@ impl Sqlite {
             }
             AuthAction::Function { function_name } => {
                 let f = function_name.to_ascii_lowercase();
-                if f.contains("load_extension") || f.starts_with("readfile") || f.starts_with("writefile") || f == "edit" {
+                if f.contains("load_extension")
+                    || f.starts_with("readfile")
+                    || f.starts_with("writefile")
+                    || f == "edit"
+                {
                     Authorization::Deny
                 } else {
                     Authorization::Allow
@@ -224,20 +257,35 @@ impl Sqlite {
         // No single value longer than the budget allows (S-3): SQLite
         // refuses to build it, so `zeroblob(3e8)` fails instead of
         // allocating.
-        let old_length =
-            conn.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, crate::query::max_value_bytes(&limits) as i32).map_err(be)?;
+        let old_length = conn
+            .set_limit(
+                rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH,
+                crate::query::max_value_bytes(&limits) as i32,
+            )
+            .map_err(be)?;
 
         let result = (|| -> Result<Table> {
-            let mut stmt = conn.prepare(sql).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+            let mut stmt = conn
+                .prepare(sql)
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
             if !stmt.readonly() {
                 return Err(StoreError::QueryRefused("not a read-only statement".into()));
             }
             let columns: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
             let n = columns.len();
-            let mut rows = stmt.query([]).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
-            let mut table = Table { columns, rows: Vec::new(), truncated: false };
+            let mut rows = stmt
+                .query([])
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+            let mut table = Table {
+                columns,
+                rows: Vec::new(),
+                truncated: false,
+            };
             let mut bytes = 0usize;
-            while let Some(row) = rows.next().map_err(|e| StoreError::QueryRefused(e.to_string()))? {
+            while let Some(row) = rows
+                .next()
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?
+            {
                 if table.rows.len() == limits.max_rows || bytes > limits.max_bytes {
                     table.truncated = true;
                     break;
@@ -264,8 +312,10 @@ impl Sqlite {
             Ok(table)
         })();
 
-        conn.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, old_length).map_err(be)?;
-        conn.authorizer(None::<fn(AuthContext<'_>) -> Authorization>).map_err(be)?;
+        conn.set_limit(rusqlite::limits::Limit::SQLITE_LIMIT_LENGTH, old_length)
+            .map_err(be)?;
+        conn.authorizer(None::<fn(AuthContext<'_>) -> Authorization>)
+            .map_err(be)?;
         conn.progress_handler(0, None::<fn() -> bool>).map_err(be)?;
         result
     }
@@ -292,7 +342,9 @@ impl Backend for Sqlite {
 
     fn write<R>(&self, f: impl FnOnce(&mut dyn WriteTx) -> Result<R>) -> Result<R> {
         let mut conn = self.conn.lock().unwrap();
-        let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(be)?;
+        let tx = conn
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(be)?;
         let r = f(&mut SqliteTx { tx: &tx });
         match r {
             Ok(v) => {
@@ -309,7 +361,8 @@ impl Backend for Sqlite {
     fn size_on_disk(&self) -> Option<u64> {
         let p = self.path.as_ref()?;
         let conn = self.conn.lock().unwrap();
-        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);").ok()?;
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .ok()?;
         drop(conn);
         std::fs::metadata(p).ok().map(|m| m.len())
     }
@@ -320,13 +373,28 @@ struct SqliteTx<'a> {
 }
 
 /// A `t_definition` row before its digests are checked.
-type RecordRow = (Vec<u8>, String, String, String, Vec<u8>, u32, u32, Vec<u8>, Vec<u8>, String, Vec<u8>, Vec<u8>);
+type RecordRow = (
+    Vec<u8>,
+    String,
+    String,
+    String,
+    Vec<u8>,
+    u32,
+    u32,
+    Vec<u8>,
+    Vec<u8>,
+    String,
+    Vec<u8>,
+    Vec<u8>,
+);
 
-const NAME_EXACT_SQL: &str = "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = ?1";
-const NAMES_BELOW_SQL: &str =
-    "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path >= ?1 AND path < ?2 ORDER BY path LIMIT ?3";
-const META_PREFIX_SQL: &str = "SELECT key, value FROM t_meta WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key";
-const RECORD_COLS: &str = "id, lang, normaliser, kind, component, idx, size, bytes, display, status, refs, nominal_refs";
+const NAME_EXACT_SQL: &str =
+    "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = ?1";
+const NAMES_BELOW_SQL: &str = "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path >= ?1 AND path < ?2 ORDER BY path LIMIT ?3";
+const META_PREFIX_SQL: &str =
+    "SELECT key, value FROM t_meta WHERE key >= ?1 AND (?2 IS NULL OR key < ?2) ORDER BY key";
+const RECORD_COLS: &str =
+    "id, lang, normaliser, kind, component, idx, size, bytes, display, status, refs, nominal_refs";
 
 impl SqliteTx<'_> {
     /// Annotation rows of `sql`, which selects the eight columns by one
@@ -400,7 +468,13 @@ impl SqliteTx<'_> {
     }
 
     fn name_row(row: &rusqlite::Row) -> rusqlite::Result<(String, String, Vec<u8>, String, u64)> {
-        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, u(row, 4)?))
+        Ok((
+            row.get(0)?,
+            row.get(1)?,
+            row.get(2)?,
+            row.get(3)?,
+            u(row, 4)?,
+        ))
     }
 
     fn finish_name(r: (String, String, Vec<u8>, String, u64)) -> Result<NameEntry> {
@@ -413,7 +487,8 @@ impl SqliteTx<'_> {
         Ok(NameEntry {
             path: r.0,
             target,
-            visibility: Visibility::parse(&r.3).ok_or_else(|| StoreError::Codec("visibility".into()))?,
+            visibility: Visibility::parse(&r.3)
+                .ok_or_else(|| StoreError::Codec("visibility".into()))?,
             seq: r.4,
         })
     }
@@ -421,43 +496,84 @@ impl SqliteTx<'_> {
 
 impl ReadTx for SqliteTx<'_> {
     fn record(&self, id: &Digest) -> Result<Option<Record>> {
-        let mut st = self.tx.prepare_cached(&format!("SELECT {RECORD_COLS} FROM t_definition WHERE id = ?1")).map_err(be)?;
-        let row = st.query_row([id.as_bytes()], |r| self.record_row(r)).optional().map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(&format!(
+                "SELECT {RECORD_COLS} FROM t_definition WHERE id = ?1"
+            ))
+            .map_err(be)?;
+        let row = st
+            .query_row([id.as_bytes()], |r| self.record_row(r))
+            .optional()
+            .map_err(be)?;
         row.map(|r| self.finish_record(r)).transpose()
     }
 
     fn has_record(&self, id: &Digest) -> Result<bool> {
-        let mut st = self.tx.prepare_cached("SELECT 1 FROM t_definition WHERE id = ?1").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT 1 FROM t_definition WHERE id = ?1")
+            .map_err(be)?;
         st.exists([id.as_bytes()]).map_err(be)
     }
 
     fn component(&self, component: &Digest) -> Result<Vec<Record>> {
-        let mut st =
-            self.tx.prepare_cached(&format!("SELECT {RECORD_COLS} FROM t_definition WHERE component = ?1 ORDER BY idx, id")).map_err(be)?;
-        let rows: Vec<_> = st.query_map([component.as_bytes()], |r| self.record_row(r)).map_err(be)?.collect();
-        rows.into_iter().map(|r| self.finish_record(r.map_err(be)?)).collect()
+        let mut st = self
+            .tx
+            .prepare_cached(&format!(
+                "SELECT {RECORD_COLS} FROM t_definition WHERE component = ?1 ORDER BY idx, id"
+            ))
+            .map_err(be)?;
+        let rows: Vec<_> = st
+            .query_map([component.as_bytes()], |r| self.record_row(r))
+            .map_err(be)?
+            .collect();
+        rows.into_iter()
+            .map(|r| self.finish_record(r.map_err(be)?))
+            .collect()
     }
 
     fn dependants(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT src FROM t_ref WHERE dst = ?1 ORDER BY src").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT src FROM t_ref WHERE dst = ?1 ORDER BY src")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn record_count(&self) -> Result<u64> {
-        self.tx.query_row("SELECT count(*) FROM t_definition", [], |r| u(r, 0)).map_err(be)
+        self.tx
+            .query_row("SELECT count(*) FROM t_definition", [], |r| u(r, 0))
+            .map_err(be)
     }
 
     fn records_of_kind(&self, kind: Option<&str>, limit: usize) -> Result<Vec<Digest>> {
-        let mut st =
-            self.tx.prepare_cached("SELECT id FROM t_definition WHERE (?1 IS NULL OR kind = ?1) ORDER BY id LIMIT ?2").map_err(be)?;
-        let v: Vec<_> = st.query_map(params![kind, limit.min(i64::MAX as usize) as i64], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT id FROM t_definition WHERE (?1 IS NULL OR kind = ?1) ORDER BY id LIMIT ?2",
+            )
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map(params![kind, limit.min(i64::MAX as usize) as i64], |r| {
+                r.get::<_, Vec<u8>>(0)
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn name(&self, path: &str) -> Result<Option<NameEntry>> {
         let mut st = self.tx.prepare_cached(NAME_EXACT_SQL).map_err(be)?;
-        st.query_row([path], Self::name_row).optional().map_err(be)?.map(Self::finish_name).transpose()
+        st.query_row([path], Self::name_row)
+            .optional()
+            .map_err(be)?
+            .map(Self::finish_name)
+            .transpose()
     }
 
     fn names_under(&self, prefix: &str, limit: usize) -> Result<Vec<NameEntry>> {
@@ -472,15 +588,28 @@ impl ReadTx for SqliteTx<'_> {
                 .map_err(be)?;
             rows.extend(st.query_map(params![limit], Self::name_row).map_err(be)?);
         } else {
-            let mut st =
-                self.tx.prepare_cached("SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = ?1").map_err(be)?;
+            let mut st = self
+                .tx
+                .prepare_cached(
+                    "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = ?1",
+                )
+                .map_err(be)?;
             rows.extend(st.query_map(params![prefix], Self::name_row).map_err(be)?);
             // `.` + 1 = `/`: every path under `ns.` sorts below `ns/`.
             let mut st = self.tx.prepare_cached(NAMES_BELOW_SQL).map_err(be)?;
             let rest = (limit - rows.len() as i64).max(0);
-            rows.extend(st.query_map(params![format!("{prefix}."), format!("{prefix}/"), rest], Self::name_row).map_err(be)?);
+            rows.extend(
+                st.query_map(
+                    params![format!("{prefix}."), format!("{prefix}/"), rest],
+                    Self::name_row,
+                )
+                .map_err(be)?,
+            );
         }
-        rows.into_iter().take(limit as usize).map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        rows.into_iter()
+            .take(limit as usize)
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn names_from(&self, base: &str, from: &str, limit: usize) -> Result<Vec<NameEntry>> {
@@ -496,8 +625,16 @@ impl ReadTx for SqliteTx<'_> {
                  ORDER BY path LIMIT ?3",
             )
             .map_err(be)?;
-        let v: Vec<_> = st.query_map(params![start, upper, limit.min(i64::MAX as usize) as i64], Self::name_row).map_err(be)?.collect();
-        v.into_iter().map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        let v: Vec<_> = st
+            .query_map(
+                params![start, upper, limit.min(i64::MAX as usize) as i64],
+                Self::name_row,
+            )
+            .map_err(be)?
+            .collect();
+        v.into_iter()
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn names_of(&self, target: &Digest) -> Result<Vec<NameEntry>> {
@@ -505,12 +642,19 @@ impl ReadTx for SqliteTx<'_> {
             .tx
             .prepare_cached("SELECT path, target_kind, target, visibility, seq FROM t_name WHERE target = ?1 ORDER BY path")
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([target.as_bytes()], Self::name_row).map_err(be)?.collect();
-        v.into_iter().map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        let v: Vec<_> = st
+            .query_map([target.as_bytes()], Self::name_row)
+            .map_err(be)?
+            .collect();
+        v.into_iter()
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn last_seq(&self) -> Result<u64> {
-        self.tx.query_row("SELECT coalesce(max(seq), 0) FROM t_log", [], |r| u(r, 0)).map_err(be)
+        self.tx
+            .query_row("SELECT coalesce(max(seq), 0) FROM t_log", [], |r| u(r, 0))
+            .map_err(be)
     }
 
     fn log_since(&self, seq: u64, limit: usize) -> Result<Vec<LogEntry>> {
@@ -519,17 +663,20 @@ impl ReadTx for SqliteTx<'_> {
             .prepare_cached("SELECT seq, op, subject, old, new, actor, at FROM t_log WHERE seq > ?1 ORDER BY seq LIMIT ?2")
             .map_err(be)?;
         let rows: Vec<_> = st
-            .query_map(params![seq as i64, limit.min(i64::MAX as usize) as i64], |r| {
-                Ok((
-                    u(r, 0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, Option<Vec<u8>>>(3)?,
-                    r.get::<_, Option<Vec<u8>>>(4)?,
-                    r.get::<_, String>(5)?,
-                    u(r, 6)?,
-                ))
-            })
+            .query_map(
+                params![seq as i64, limit.min(i64::MAX as usize) as i64],
+                |r| {
+                    Ok((
+                        u(r, 0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, Option<Vec<u8>>>(3)?,
+                        r.get::<_, Option<Vec<u8>>>(4)?,
+                        r.get::<_, String>(5)?,
+                        u(r, 6)?,
+                    ))
+                },
+            )
             .map_err(be)?
             .collect();
         rows.into_iter()
@@ -549,9 +696,21 @@ impl ReadTx for SqliteTx<'_> {
     }
 
     fn nominal(&self, id: &NominalId) -> Result<Option<Nominal>> {
-        let mut st = self.tx.prepare_cached("SELECT lang, kind, label, created_seq, version FROM t_nominal WHERE id = ?1").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT lang, kind, label, created_seq, version FROM t_nominal WHERE id = ?1",
+            )
+            .map_err(be)?;
         st.query_row([id.as_bytes()], |r| {
-            Ok(Nominal { id: *id, lang: r.get(0)?, kind: r.get(1)?, label: r.get(2)?, created_seq: u(r, 3)?, version: u(r, 4)? })
+            Ok(Nominal {
+                id: *id,
+                lang: r.get(0)?,
+                kind: r.get(1)?,
+                label: r.get(2)?,
+                created_seq: u(r, 3)?,
+                version: u(r, 4)?,
+            })
         })
         .optional()
         .map_err(be)
@@ -564,31 +723,61 @@ impl ReadTx for SqliteTx<'_> {
                 "SELECT member, added_seq FROM t_relation WHERE nominal = ?1 AND removed_seq IS NULL ORDER BY added_seq, member",
             )
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes()], |r| Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?))).map_err(be)?.collect();
+        let v: Vec<_> = st
+            .query_map([id.as_bytes()], |r| Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?)))
+            .map_err(be)?
+            .collect();
         v.into_iter()
             .map(|r| {
                 let (m, a) = r.map_err(be)?;
-                Ok(RelationEntry { nominal: *id, member: dg(m)?, added_seq: a, removed_seq: None })
+                Ok(RelationEntry {
+                    nominal: *id,
+                    member: dg(m)?,
+                    added_seq: a,
+                    removed_seq: None,
+                })
             })
             .collect()
     }
 
     fn lineages_of(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT lineage FROM t_lineage WHERE id = ?1 ORDER BY lineage").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT lineage FROM t_lineage WHERE id = ?1 ORDER BY lineage")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn lineage(&self, lineage: &Digest) -> Result<Vec<LineageEntry>> {
-        let mut st = self.tx.prepare_cached("SELECT id, seq, supersedes FROM t_lineage WHERE lineage = ?1 ORDER BY seq, id").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT id, seq, supersedes FROM t_lineage WHERE lineage = ?1 ORDER BY seq, id",
+            )
+            .map_err(be)?;
         let v: Vec<_> = st
-            .query_map([lineage.as_bytes()], |r| Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?, r.get::<_, Option<Vec<u8>>>(2)?)))
+            .query_map([lineage.as_bytes()], |r| {
+                Ok((
+                    r.get::<_, Vec<u8>>(0)?,
+                    u(r, 1)?,
+                    r.get::<_, Option<Vec<u8>>>(2)?,
+                ))
+            })
             .map_err(be)?
             .collect();
         v.into_iter()
             .map(|r| {
                 let (id, seq, sup) = r.map_err(be)?;
-                Ok(LineageEntry { lineage: *lineage, id: dg(id)?, seq, supersedes: opt_dg(sup)? })
+                Ok(LineageEntry {
+                    lineage: *lineage,
+                    id: dg(id)?,
+                    seq,
+                    supersedes: opt_dg(sup)?,
+                })
             })
             .collect()
     }
@@ -598,7 +787,10 @@ impl ReadTx for SqliteTx<'_> {
             .tx
             .prepare_cached("SELECT nominal FROM t_relation WHERE member = ?1 AND removed_seq IS NULL ORDER BY nominal")
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let v: Vec<_> = st
+            .query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
@@ -613,8 +805,14 @@ impl ReadTx for SqliteTx<'_> {
     }
 
     fn annotation_ids(&self) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT id FROM t_annotation ORDER BY id").map_err(be)?;
-        let v: Vec<_> = st.query_map([], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT id FROM t_annotation ORDER BY id")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
@@ -665,7 +863,12 @@ impl ReadTx for SqliteTx<'_> {
     }
 
     fn meta(&self, key: &str) -> Result<Option<Vec<u8>>> {
-        self.tx.query_row("SELECT value FROM t_meta WHERE key = ?1", [key], |r| r.get(0)).optional().map_err(be)
+        self.tx
+            .query_row("SELECT value FROM t_meta WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(be)
     }
 
     fn meta_prefix(&self, prefix: &str) -> Result<Vec<(String, Vec<u8>)>> {
@@ -673,42 +876,68 @@ impl ReadTx for SqliteTx<'_> {
         // P-232): keys from the prefix up to its successor.
         let mut st = self.tx.prepare_cached(META_PREFIX_SQL).map_err(be)?;
         let v: Vec<_> = st
-            .query_map(params![prefix, prefix_successor(prefix)], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))
+            .query_map(params![prefix, prefix_successor(prefix)], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+            })
             .map_err(be)?
             .collect();
         v.into_iter().map(|r| r.map_err(be)).collect()
     }
 
     fn kind_of(&self, id: &Digest) -> Result<Option<String>> {
-        let mut st = self.tx.prepare_cached("SELECT kind FROM t_definition WHERE id = ?1").map_err(be)?;
-        st.query_row([id.as_bytes()], |r| r.get(0)).optional().map_err(be)
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT kind FROM t_definition WHERE id = ?1")
+            .map_err(be)?;
+        st.query_row([id.as_bytes()], |r| r.get(0))
+            .optional()
+            .map_err(be)
     }
 
     fn refs_of(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT dst FROM t_ref WHERE src = ?1 ORDER BY dst").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT dst FROM t_ref WHERE src = ?1 ORDER BY dst")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn all_kinds(&self) -> Result<Vec<(Digest, String)>> {
         // Read in place: no `Vec` per id.
-        let mut st = self.tx.prepare_cached("SELECT id, kind FROM t_definition").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT id, kind FROM t_definition")
+            .map_err(be)?;
         let mut rows = st.query([]).map_err(be)?;
         let mut out: Vec<(Digest, String)> = Vec::new();
         while let Some(r) = rows.next().map_err(be)? {
             let id = blob_dg(r.get_ref(0).map_err(be)?)?;
-            let k = r.get_ref(1).map_err(be)?.as_str().map_err(|e| StoreError::Codec(e.to_string()))?;
+            let k = r
+                .get_ref(1)
+                .map_err(be)?
+                .as_str()
+                .map_err(|e| StoreError::Codec(e.to_string()))?;
             out.push((id, k.to_string()));
         }
         Ok(out)
     }
 
     fn all_refs(&self) -> Result<Vec<(Digest, Digest)>> {
-        let mut st = self.tx.prepare_cached("SELECT src, dst FROM t_ref").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT src, dst FROM t_ref")
+            .map_err(be)?;
         let mut rows = st.query([]).map_err(be)?;
         let mut out = Vec::new();
         while let Some(r) = rows.next().map_err(be)? {
-            out.push((blob_dg(r.get_ref(0).map_err(be)?)?, blob_dg(r.get_ref(1).map_err(be)?)?));
+            out.push((
+                blob_dg(r.get_ref(0).map_err(be)?)?,
+                blob_dg(r.get_ref(1).map_err(be)?)?,
+            ));
         }
         Ok(out)
     }
@@ -742,11 +971,17 @@ impl WriteTx for SqliteTx<'_> {
         if n == 0 {
             return Ok(());
         }
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_ref(src, dst) VALUES (?1, ?2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("INSERT OR IGNORE INTO t_ref(src, dst) VALUES (?1, ?2)")
+            .map_err(be)?;
         for d in &r.refs {
             st.execute([r.id.as_bytes(), d.as_bytes()]).map_err(be)?;
         }
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_nominal_ref(src, dst) VALUES (?1, ?2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("INSERT OR IGNORE INTO t_nominal_ref(src, dst) VALUES (?1, ?2)")
+            .map_err(be)?;
         for d in &r.nominal_refs {
             st.execute([r.id.as_bytes(), d.as_bytes()]).map_err(be)?;
         }
@@ -770,7 +1005,11 @@ impl WriteTx for SqliteTx<'_> {
     }
 
     fn remove_name(&mut self, path: &str) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_name WHERE path = ?1").map_err(be)?.execute([path]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_name WHERE path = ?1")
+            .map_err(be)?
+            .execute([path])
+            .map_err(be)?;
         Ok(())
     }
 
@@ -843,7 +1082,12 @@ impl WriteTx for SqliteTx<'_> {
                 digests_blob(&a.inputs)
             ])
             .map_err(be)?;
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_annotation_subject(subject, id) VALUES (?1, ?2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "INSERT OR IGNORE INTO t_annotation_subject(subject, id) VALUES (?1, ?2)",
+            )
+            .map_err(be)?;
         for s in &a.subjects {
             st.execute([s.as_bytes(), a.id.as_bytes()]).map_err(be)?;
         }
@@ -851,15 +1095,26 @@ impl WriteTx for SqliteTx<'_> {
     }
 
     fn remove_record(&mut self, id: &Digest) -> Result<()> {
-        for q in ["DELETE FROM t_ref WHERE src = ?1", "DELETE FROM t_nominal_ref WHERE src = ?1", "DELETE FROM t_definition WHERE id = ?1"]
-        {
-            self.tx.prepare_cached(q).map_err(be)?.execute(params![id.as_bytes()]).map_err(be)?;
+        for q in [
+            "DELETE FROM t_ref WHERE src = ?1",
+            "DELETE FROM t_nominal_ref WHERE src = ?1",
+            "DELETE FROM t_definition WHERE id = ?1",
+        ] {
+            self.tx
+                .prepare_cached(q)
+                .map_err(be)?
+                .execute(params![id.as_bytes()])
+                .map_err(be)?;
         }
         Ok(())
     }
 
     fn remove_fact(&mut self, id: &Digest) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_fact WHERE id = ?1").map_err(be)?.execute(params![id.as_bytes()]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_fact WHERE id = ?1")
+            .map_err(be)?
+            .execute(params![id.as_bytes()])
+            .map_err(be)?;
         Ok(())
     }
 
@@ -894,7 +1149,11 @@ impl WriteTx for SqliteTx<'_> {
     }
 
     fn remove_meta(&mut self, key: &str) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_meta WHERE key = ?1").map_err(be)?.execute([key]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_meta WHERE key = ?1")
+            .map_err(be)?
+            .execute([key])
+            .map_err(be)?;
         Ok(())
     }
 }
@@ -929,10 +1188,19 @@ mod prefix_tests {
         for sql in [NAME_EXACT_SQL, NAMES_BELOW_SQL, META_PREFIX_SQL] {
             let mut st = conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
             let nulls = vec![rusqlite::types::Null; st.parameter_count()];
-            let plan: Vec<String> =
-                st.query_map(rusqlite::params_from_iter(nulls), |r| r.get::<_, String>(3)).unwrap().map(|r| r.unwrap()).collect();
-            assert!(plan.iter().all(|d| !d.starts_with("SCAN")), "{sql}: {plan:?}");
-            assert!(plan.iter().any(|d| d.starts_with("SEARCH")), "{sql}: {plan:?}");
+            let plan: Vec<String> = st
+                .query_map(rusqlite::params_from_iter(nulls), |r| r.get::<_, String>(3))
+                .unwrap()
+                .map(|r| r.unwrap())
+                .collect();
+            assert!(
+                plan.iter().all(|d| !d.starts_with("SCAN")),
+                "{sql}: {plan:?}"
+            );
+            assert!(
+                plan.iter().any(|d| d.starts_with("SEARCH")),
+                "{sql}: {plan:?}"
+            );
         }
     }
 
@@ -940,7 +1208,11 @@ mod prefix_tests {
     fn successors() {
         assert_eq!(prefix_successor(""), None);
         assert_eq!(prefix_successor("ns/"), Some("ns0".into()));
-        assert_eq!(prefix_successor("a\u{D7FF}"), Some("a\u{E000}".into()), "surrogates skipped");
+        assert_eq!(
+            prefix_successor("a\u{D7FF}"),
+            Some("a\u{E000}".into()),
+            "surrogates skipped"
+        );
         assert_eq!(prefix_successor("a\u{10FFFF}"), Some("b".into()));
         assert_eq!(prefix_successor("\u{10FFFF}"), None);
     }

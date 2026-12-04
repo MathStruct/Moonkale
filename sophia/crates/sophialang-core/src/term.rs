@@ -22,15 +22,26 @@ pub struct Binder {
 
 impl Binder {
     pub fn named(name: impl Into<String>) -> Self {
-        Binder { name: name.into(), ..Default::default() }
+        Binder {
+            name: name.into(),
+            ..Default::default()
+        }
     }
 
     pub fn erased(name: impl Into<String>) -> Self {
-        Binder { name: name.into(), usage: Usage::Zero, implicit: false }
+        Binder {
+            name: name.into(),
+            usage: Usage::Zero,
+            implicit: false,
+        }
     }
 
     pub fn implicit(name: impl Into<String>) -> Self {
-        Binder { name: name.into(), usage: Usage::Zero, implicit: true }
+        Binder {
+            name: name.into(),
+            usage: Usage::Zero,
+            implicit: true,
+        }
     }
 }
 
@@ -148,15 +159,27 @@ impl Term {
     }
 
     pub fn lam(name: &str, body: Term) -> Term {
-        Term::Lam { binder: Binder::named(name), domain: None, body: Box::new(body) }
+        Term::Lam {
+            binder: Binder::named(name),
+            domain: None,
+            body: Box::new(body),
+        }
     }
 
     pub fn lam_typed(name: &str, domain: Term, body: Term) -> Term {
-        Term::Lam { binder: Binder::named(name), domain: Some(Box::new(domain)), body: Box::new(body) }
+        Term::Lam {
+            binder: Binder::named(name),
+            domain: Some(Box::new(domain)),
+            body: Box::new(body),
+        }
     }
 
     pub fn pi(name: &str, domain: Term, codomain: Term) -> Term {
-        Term::Pi { binder: Binder::named(name), domain: Box::new(domain), codomain: Box::new(codomain) }
+        Term::Pi {
+            binder: Binder::named(name),
+            domain: Box::new(domain),
+            codomain: Box::new(codomain),
+        }
     }
 
     pub fn arrow(domain: Term, codomain: Term) -> Term {
@@ -186,11 +209,28 @@ impl Term {
     pub fn children(&self) -> Vec<&Term> {
         match self {
             Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => vec![ty],
-            Term::Lam { domain, body, .. } => domain.iter().map(|d| d.as_ref()).chain([body.as_ref()]).collect(),
+            Term::Lam { domain, body, .. } => domain
+                .iter()
+                .map(|d| d.as_ref())
+                .chain([body.as_ref()])
+                .collect(),
             Term::App(h, args) => std::iter::once(h.as_ref()).chain(args.iter()).collect(),
-            Term::Pi { domain, codomain, .. } => vec![domain, codomain],
-            Term::Let { ty, value, body, .. } => ty.iter().map(|t| t.as_ref()).chain([value.as_ref(), body.as_ref()]).collect(),
-            Term::Match { scrutinee, data, motive, cases } => std::iter::once(scrutinee.as_ref())
+            Term::Pi {
+                domain, codomain, ..
+            } => vec![domain, codomain],
+            Term::Let {
+                ty, value, body, ..
+            } => ty
+                .iter()
+                .map(|t| t.as_ref())
+                .chain([value.as_ref(), body.as_ref()])
+                .collect(),
+            Term::Match {
+                scrutinee,
+                data,
+                motive,
+                cases,
+            } => std::iter::once(scrutinee.as_ref())
                 .chain(data.iter().map(|d| d.as_ref()))
                 .chain(motive.iter().map(|m| m.as_ref()))
                 .chain(cases.iter().map(|c| &c.body))
@@ -249,18 +289,27 @@ impl Term {
                 take(h);
                 args.iter_mut().for_each(&mut take);
             }
-            Term::Pi { domain, codomain, .. } => {
+            Term::Pi {
+                domain, codomain, ..
+            } => {
                 take(domain);
                 take(codomain);
             }
-            Term::Let { ty, value, body, .. } => {
+            Term::Let {
+                ty, value, body, ..
+            } => {
                 if let Some(t) = ty {
                     take(t);
                 }
                 take(value);
                 take(body);
             }
-            Term::Match { scrutinee, data, motive, cases } => {
+            Term::Match {
+                scrutinee,
+                data,
+                motive,
+                cases,
+            } => {
                 take(scrutinee);
                 if let Some(d) = data {
                     take(d);
@@ -322,16 +371,44 @@ fn shallow(t: &Term) -> Term {
         Term::Member(x) => Term::Member(*x),
         Term::Draft(x) => Term::Draft(*x),
         Term::Nominal(x) => Term::Nominal(*x),
-        Term::Con { index, .. } => Term::Con { ty: p(), index: *index },
-        Term::Lam { binder, domain, .. } => Term::Lam { binder: binder.clone(), domain: domain.as_ref().map(|_| p()), body: p() },
+        Term::Con { index, .. } => Term::Con {
+            ty: p(),
+            index: *index,
+        },
+        Term::Lam { binder, domain, .. } => Term::Lam {
+            binder: binder.clone(),
+            domain: domain.as_ref().map(|_| p()),
+            body: p(),
+        },
         Term::App(_, args) => Term::App(p(), args.iter().map(|_| Term::Prop).collect()),
-        Term::Pi { binder, .. } => Term::Pi { binder: binder.clone(), domain: p(), codomain: p() },
-        Term::Let { binder, ty, .. } => Term::Let { binder: binder.clone(), ty: ty.as_ref().map(|_| p()), value: p(), body: p() },
-        Term::Match { data, motive, cases, .. } => Term::Match {
+        Term::Pi { binder, .. } => Term::Pi {
+            binder: binder.clone(),
+            domain: p(),
+            codomain: p(),
+        },
+        Term::Let { binder, ty, .. } => Term::Let {
+            binder: binder.clone(),
+            ty: ty.as_ref().map(|_| p()),
+            value: p(),
+            body: p(),
+        },
+        Term::Match {
+            data,
+            motive,
+            cases,
+            ..
+        } => Term::Match {
             scrutinee: p(),
             data: data.as_ref().map(|_| p()),
             motive: motive.as_ref().map(|_| p()),
-            cases: cases.iter().map(|c| Case { constructor: c.constructor, binders: c.binders.clone(), body: Term::Prop }).collect(),
+            cases: cases
+                .iter()
+                .map(|c| Case {
+                    constructor: c.constructor,
+                    binders: c.binders.clone(),
+                    body: Term::Prop,
+                })
+                .collect(),
         },
         Term::Type(x) => Term::Type(*x),
         Term::Prop => Term::Prop,
@@ -347,11 +424,28 @@ fn shallow(t: &Term) -> Term {
 fn slots(t: &mut Term) -> Vec<&mut Term> {
     match t {
         Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => vec![ty],
-        Term::Lam { domain, body, .. } => domain.iter_mut().map(|d| d.as_mut()).chain([body.as_mut()]).collect(),
+        Term::Lam { domain, body, .. } => domain
+            .iter_mut()
+            .map(|d| d.as_mut())
+            .chain([body.as_mut()])
+            .collect(),
         Term::App(h, args) => std::iter::once(h.as_mut()).chain(args.iter_mut()).collect(),
-        Term::Pi { domain, codomain, .. } => vec![domain, codomain],
-        Term::Let { ty, value, body, .. } => ty.iter_mut().map(|t| t.as_mut()).chain([value.as_mut(), body.as_mut()]).collect(),
-        Term::Match { scrutinee, data, motive, cases } => std::iter::once(scrutinee.as_mut())
+        Term::Pi {
+            domain, codomain, ..
+        } => vec![domain, codomain],
+        Term::Let {
+            ty, value, body, ..
+        } => ty
+            .iter_mut()
+            .map(|t| t.as_mut())
+            .chain([value.as_mut(), body.as_mut()])
+            .collect(),
+        Term::Match {
+            scrutinee,
+            data,
+            motive,
+            cases,
+        } => std::iter::once(scrutinee.as_mut())
             .chain(data.iter_mut().map(|d| d.as_mut()))
             .chain(motive.iter_mut().map(|m| m.as_mut()))
             .chain(cases.iter_mut().map(|c| &mut c.body))
@@ -403,15 +497,49 @@ fn same_node(a: &Term, b: &Term) -> bool {
         | (Term::Type(x), Term::Type(y)) => x == y,
         (Term::Ref(x), Term::Ref(y)) | (Term::Nominal(x), Term::Nominal(y)) => x == y,
         (Term::Con { index: x, .. }, Term::Con { index: y, .. }) => x == y,
-        (Term::Lam { binder: x, domain: dx, .. }, Term::Lam { binder: y, domain: dy, .. }) => x == y && dx.is_some() == dy.is_some(),
+        (
+            Term::Lam {
+                binder: x,
+                domain: dx,
+                ..
+            },
+            Term::Lam {
+                binder: y,
+                domain: dy,
+                ..
+            },
+        ) => x == y && dx.is_some() == dy.is_some(),
         (Term::App(_, x), Term::App(_, y)) => x.len() == y.len(),
         (Term::Pi { binder: x, .. }, Term::Pi { binder: y, .. }) => x == y,
-        (Term::Let { binder: x, ty: tx, .. }, Term::Let { binder: y, ty: ty_, .. }) => x == y && tx.is_some() == ty_.is_some(),
-        (Term::Match { data: dx, motive: mx, cases: cx, .. }, Term::Match { data: dy, motive: my, cases: cy, .. }) => {
+        (
+            Term::Let {
+                binder: x, ty: tx, ..
+            },
+            Term::Let {
+                binder: y, ty: ty_, ..
+            },
+        ) => x == y && tx.is_some() == ty_.is_some(),
+        (
+            Term::Match {
+                data: dx,
+                motive: mx,
+                cases: cx,
+                ..
+            },
+            Term::Match {
+                data: dy,
+                motive: my,
+                cases: cy,
+                ..
+            },
+        ) => {
             dx.is_some() == dy.is_some()
                 && mx.is_some() == my.is_some()
                 && cx.len() == cy.len()
-                && cx.iter().zip(cy).all(|(a, b)| a.constructor == b.constructor && a.binders == b.binders)
+                && cx
+                    .iter()
+                    .zip(cy)
+                    .all(|(a, b)| a.constructor == b.constructor && a.binders == b.binders)
         }
         (Term::Prop, Term::Prop) => true,
         (Term::Lit(x), Term::Lit(y)) => x == y,
@@ -452,7 +580,12 @@ impl std::hash::Hash for Term {
                 Term::App(_, args) => args.len().hash(state),
                 Term::Pi { binder, .. } => binder.hash(state),
                 Term::Let { binder, ty, .. } => (binder, ty.is_some()).hash(state),
-                Term::Match { data, motive, cases, .. } => {
+                Term::Match {
+                    data,
+                    motive,
+                    cases,
+                    ..
+                } => {
                     (data.is_some(), motive.is_some(), cases.len()).hash(state);
                     for c in cases {
                         (c.constructor, &c.binders).hash(state);
@@ -477,7 +610,13 @@ impl std::fmt::Debug for Term {
             opt(o.as_deref())
         }
         fn one(t: &Term, alt: bool) -> DNode<'_, Term> {
-            let l = |v: &dyn std::fmt::Debug| DNode::Leaf(if alt { format!("{v:#?}") } else { format!("{v:?}") });
+            let l = |v: &dyn std::fmt::Debug| {
+                DNode::Leaf(if alt {
+                    format!("{v:#?}")
+                } else {
+                    format!("{v:?}")
+                })
+            };
             let c = DNode::Child;
             match t {
                 Term::Var(x) => DNode::Tuple("Var", vec![l(x)]),
@@ -485,18 +624,56 @@ impl std::fmt::Debug for Term {
                 Term::Member(x) => DNode::Tuple("Member", vec![l(x)]),
                 Term::Draft(x) => DNode::Tuple("Draft", vec![l(x)]),
                 Term::Nominal(x) => DNode::Tuple("Nominal", vec![l(x)]),
-                Term::Con { ty, index } => DNode::Struct("Con", vec![("ty", c(ty)), ("index", l(index))]),
-                Term::Lam { binder, domain, body } => {
-                    DNode::Struct("Lam", vec![("binder", l(binder)), ("domain", ob(domain)), ("body", c(body))])
+                Term::Con { ty, index } => {
+                    DNode::Struct("Con", vec![("ty", c(ty)), ("index", l(index))])
                 }
-                Term::App(h, args) => DNode::Tuple("App", vec![c(h), DNode::List(args.iter().map(c).collect())]),
-                Term::Pi { binder, domain, codomain } => {
-                    DNode::Struct("Pi", vec![("binder", l(binder)), ("domain", c(domain)), ("codomain", c(codomain))])
+                Term::Lam {
+                    binder,
+                    domain,
+                    body,
+                } => DNode::Struct(
+                    "Lam",
+                    vec![
+                        ("binder", l(binder)),
+                        ("domain", ob(domain)),
+                        ("body", c(body)),
+                    ],
+                ),
+                Term::App(h, args) => {
+                    DNode::Tuple("App", vec![c(h), DNode::List(args.iter().map(c).collect())])
                 }
-                Term::Let { binder, ty, value, body } => {
-                    DNode::Struct("Let", vec![("binder", l(binder)), ("ty", ob(ty)), ("value", c(value)), ("body", c(body))])
-                }
-                Term::Match { scrutinee, data, motive, cases } => DNode::Struct(
+                Term::Pi {
+                    binder,
+                    domain,
+                    codomain,
+                } => DNode::Struct(
+                    "Pi",
+                    vec![
+                        ("binder", l(binder)),
+                        ("domain", c(domain)),
+                        ("codomain", c(codomain)),
+                    ],
+                ),
+                Term::Let {
+                    binder,
+                    ty,
+                    value,
+                    body,
+                } => DNode::Struct(
+                    "Let",
+                    vec![
+                        ("binder", l(binder)),
+                        ("ty", ob(ty)),
+                        ("value", c(value)),
+                        ("body", c(body)),
+                    ],
+                ),
+                Term::Match {
+                    scrutinee,
+                    data,
+                    motive,
+                    cases,
+                } => DNode::Struct(
                     "Match",
                     vec![
                         ("scrutinee", c(scrutinee)),
@@ -510,7 +687,11 @@ impl std::fmt::Debug for Term {
                                     .map(|k| {
                                         DNode::Struct(
                                             "Case",
-                                            vec![("constructor", l(&k.constructor)), ("binders", l(&k.binders)), ("body", c(&k.body))],
+                                            vec![
+                                                ("constructor", l(&k.constructor)),
+                                                ("binders", l(&k.binders)),
+                                                ("body", c(&k.body)),
+                                            ],
                                         )
                                     })
                                     .collect(),

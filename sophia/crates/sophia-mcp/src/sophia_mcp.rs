@@ -90,7 +90,11 @@ impl Config {
     /// Defaults: 512 MiB per query, 1 000 rows, 10 s, 200 nodes, reader
     /// `agent`, read-only.
     pub fn new(store: impl Into<PathBuf>, worker: impl Into<PathBuf>) -> Self {
-        let limits = Limits { max_rows: 1_000, deadline: Some(std::time::Duration::from_secs(10)), ..Limits::default() };
+        let limits = Limits {
+            max_rows: 1_000,
+            deadline: Some(std::time::Duration::from_secs(10)),
+            ..Limits::default()
+        };
         Config {
             store: store.into(),
             backend: Kind::Sqlite,
@@ -210,7 +214,11 @@ impl SophiaServer {
     pub fn open(config: Config) -> Result<Self, String> {
         let kind = config.backend;
         if !kind.exists(&config.store) {
-            return Err(format!("no {} store at {}", kind.as_str(), config.store.display()));
+            return Err(format!(
+                "no {} store at {}",
+                kind.as_str(),
+                config.store.display()
+            ));
         }
         let writes = config.allow_edits || config.allow_removals;
         if writes && !kind.serves_writes() {
@@ -240,7 +248,10 @@ impl SophiaServer {
             max_nodes: config.max_nodes,
             config,
         };
-        Ok(SophiaServer { inner: Arc::new(inner), tool_router: router })
+        Ok(SophiaServer {
+            inner: Arc::new(inner),
+            tool_router: router,
+        })
     }
 
     /// Refuses a call of a class the server was not started for. The router
@@ -249,14 +260,21 @@ impl SophiaServer {
         if self.inner.config.allows(c) {
             Ok(())
         } else {
-            let flag = if c == Class::Write { "--allow-edits" } else { "--allow-removals" };
+            let flag = if c == Class::Write {
+                "--allow-edits"
+            } else {
+                "--allow-removals"
+            };
             Err(format!("this server was started without {flag}"))
         }
     }
 
     /// Serves MCP on stdin and stdout until the client closes the stream.
     pub async fn serve_stdio(self) -> Result<(), String> {
-        let running = self.serve(rmcp::transport::stdio()).await.map_err(|e| e.to_string())?;
+        let running = self
+            .serve(rmcp::transport::stdio())
+            .await
+            .map_err(|e| e.to_string())?;
         running.waiting().await.map_err(|e| e.to_string())?;
         Ok(())
     }
@@ -272,13 +290,23 @@ impl SophiaServer {
 
     /// The `run` tool's work: a stored query by name or id, with its
     /// parameters in order. An `Id` parameter is a hex id or a name path.
-    pub fn run_stored(&self, name: &str, params: &[Json], max_rows: Option<usize>) -> Result<Json, String> {
+    pub fn run_stored(
+        &self,
+        name: &str,
+        params: &[Json],
+        max_rows: Option<usize>,
+    ) -> Result<Json, String> {
         let store = self.inner.iface.store();
         let p = sophia_query::load(store, name).map_err(|e| format!("cannot load {name}: {e}"))?;
         let sorts = &p.query.params;
         if params.len() != sorts.len() {
             let want: Vec<&str> = sorts.iter().map(|s| s.as_str()).collect();
-            return Err(format!("{name} takes {} parameter(s) ({}), given {}", sorts.len(), want.join(", "), params.len()));
+            return Err(format!(
+                "{name} takes {} parameter(s) ({}), given {}",
+                sorts.len(),
+                want.join(", "),
+                params.len()
+            ));
         }
         let mut vals = Vec::with_capacity(params.len());
         for (k, (v, s)) in params.iter().zip(sorts).enumerate() {
@@ -288,7 +316,11 @@ impl SophiaServer {
                 (Sort::Text, Json::String(t)) => Val::Text(t.clone()),
                 (Sort::Id, Json::String(t)) => match t.parse::<Digest>() {
                     Ok(d) => Val::Id(d),
-                    Err(_) => match store.resolve(t).map_err(|e| e.to_string())?.map(|n| n.target) {
+                    Err(_) => match store
+                        .resolve(t)
+                        .map_err(|e| e.to_string())?
+                        .map(|n| n.target)
+                    {
                         // A definition or a nominal entity: both are `Id`s (SPEC-007 §2).
                         Some(Target::Content(d) | Target::Nominal(d)) => Val::Id(d),
                         None => return Err(format!("parameter {}: no name {t}", k + 1)),
@@ -300,13 +332,19 @@ impl SophiaServer {
         self.run_prepared(&p, &vals, max_rows)
     }
 
-    fn run_prepared(&self, p: &Prepared, params: &[Val], max_rows: Option<usize>) -> Result<Json, String> {
+    fn run_prepared(
+        &self,
+        p: &Prepared,
+        params: &[Val],
+        max_rows: Option<usize>,
+    ) -> Result<Json, String> {
         let i = &self.inner;
         let mut limits = i.limits;
         if let Some(m) = max_rows {
             limits.max_rows = m.min(limits.max_rows);
         }
-        let rows = run_bounded(&i.bound, &i.store, p, params, limits, Strategy::Auto).map_err(|e| format!("query failed: {e}"))?;
+        let rows = run_bounded(&i.bound, &i.store, p, params, limits, Strategy::Auto)
+            .map_err(|e| format!("query failed: {e}"))?;
         // Id cells print as hex; `ids` says what each one is.
         let mut ids = BTreeMap::new();
         let out: Vec<Json> = rows
@@ -339,13 +377,21 @@ impl SophiaServer {
 
     /// The `show` tool's work.
     pub fn show_text(&self, path: &str) -> Result<Json, String> {
-        let (text, version) = self.inner.iface.fetch_text(&Key::name(path)).map_err(|e| e.to_string())?;
+        let (text, version) = self
+            .inner
+            .iface
+            .fetch_text(&Key::name(path))
+            .map_err(|e| e.to_string())?;
         Ok(json!({ "path": path, "version": version, "text": text }))
     }
 
     /// The `list` tool's work.
     pub fn list_namespace(&self, namespace: &str) -> Result<Json, String> {
-        let key = if namespace.is_empty() { self.inner.iface.root() } else { Key::ns(namespace) };
+        let key = if namespace.is_empty() {
+            self.inner.iface.root()
+        } else {
+            Key::ns(namespace)
+        };
         let mut g = self.inner.iface.children(&key).map_err(|e| e.to_string())?;
         self.cap(&mut g);
         Ok(json!({
@@ -356,7 +402,12 @@ impl SophiaServer {
     }
 
     /// The `context` tool's work.
-    pub fn context_of(&self, path: &str, depth: Option<u32>, direction: Option<&str>) -> Result<Json, String> {
+    pub fn context_of(
+        &self,
+        path: &str,
+        depth: Option<u32>,
+        direction: Option<&str>,
+    ) -> Result<Json, String> {
         let depth = depth.unwrap_or(1);
         if !(1..=MAX_DEPTH).contains(&depth) {
             return Err(format!("depth must be 1 to {MAX_DEPTH}"));
@@ -369,12 +420,23 @@ impl SophiaServer {
         };
         let i = &self.inner.iface;
         let key = Key::name(path);
-        let name = i.node(&key).map_err(|e| e.to_string())?.ok_or_else(|| format!("no name {path}"))?;
+        let name = i
+            .node(&key)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| format!("no name {path}"))?;
         // Walk from what the name points to: from the name itself, `in`
         // would only reach the namespaces above it (Codex's review, B-062).
-        let first = i.neighbours(&key, 1, Direction::Out, self.inner.max_nodes).map_err(|e| e.to_string())?;
-        let names = first.edges.into_iter().find(|e| e.from == key && e.kind == "Names").ok_or_else(|| format!("{path} names nothing"))?;
-        let mut g = i.neighbours(&names.to, depth, dir, self.inner.max_nodes).map_err(|e| e.to_string())?;
+        let first = i
+            .neighbours(&key, 1, Direction::Out, self.inner.max_nodes)
+            .map_err(|e| e.to_string())?;
+        let names = first
+            .edges
+            .into_iter()
+            .find(|e| e.from == key && e.kind == "Names")
+            .ok_or_else(|| format!("{path} names nothing"))?;
+        let mut g = i
+            .neighbours(&names.to, depth, dir, self.inner.max_nodes)
+            .map_err(|e| e.to_string())?;
         if !g.nodes.iter().any(|n| n.key == key) {
             g.nodes.insert(0, name);
         }
@@ -393,14 +455,19 @@ impl SophiaServer {
         let store = self.inner.iface.store();
         let subject = match path.parse::<Digest>() {
             Ok(d) => d,
-            Err(_) => match store.resolve(path).map_err(|e| e.to_string())?.map(|n| n.target) {
+            Err(_) => match store
+                .resolve(path)
+                .map_err(|e| e.to_string())?
+                .map(|n| n.target)
+            {
                 Some(Target::Content(d) | Target::Nominal(d)) => d,
                 None => return Err(format!("no name {path}")),
             },
         };
         let keep = |k: &str| kind.is_none_or(|want| want == k);
-        let (facts, annotations) =
-            store.read(|tx| Ok((tx.facts_of(&subject)?, tx.annotations_of(&subject)?))).map_err(|e| e.to_string())?;
+        let (facts, annotations) = store
+            .read(|tx| Ok((tx.facts_of(&subject)?, tx.annotations_of(&subject)?)))
+            .map_err(|e| e.to_string())?;
         let cap = self.inner.max_nodes;
         let mut cut = false;
         let mut fs = Vec::new();
@@ -429,7 +496,12 @@ impl SophiaServer {
             .filter(|a| keep(&a.kind))
             .take(self.inner.max_nodes)
             .map(|a| {
-                let with: Vec<String> = a.subjects.iter().filter(|s| **s != subject).map(|s| s.to_hex()).collect();
+                let with: Vec<String> = a
+                    .subjects
+                    .iter()
+                    .filter(|s| **s != subject)
+                    .map(|s| s.to_hex())
+                    .collect();
                 cut |= with.len() > cap;
                 json!({
                     "id": a.id.to_hex(),
@@ -457,25 +529,49 @@ impl SophiaServer {
     /// name is still at `version` (from `show`).
     pub fn edit_text(&self, path: &str, version: u64, text: &str) -> Result<Json, String> {
         self.permit(Class::Write)?;
-        let w = self.inner.iface.write_text(&Key::name(path), version, text).map_err(|e| edit_error(&e, text))?;
+        let w = self
+            .inner
+            .iface
+            .write_text(&Key::name(path), version, text)
+            .map_err(|e| edit_error(&e, text))?;
         Ok(written_json(path, &w))
     }
 
     /// The `add` and `save_query` tools' work: new definitions under
     /// `namespace` (empty: the root), named `name`.
-    pub fn add_text(&self, namespace: &str, name: &str, text: &str, query_only: bool) -> Result<Json, String> {
+    pub fn add_text(
+        &self,
+        namespace: &str,
+        name: &str,
+        text: &str,
+        query_only: bool,
+    ) -> Result<Json, String> {
         self.permit(Class::Write)?;
         if name.is_empty() || name.contains(['.', '/']) {
-            return Err(format!("name must be one segment, without . or /: {name:?}"));
+            return Err(format!(
+                "name must be one segment, without . or /: {name:?}"
+            ));
         }
         if query_only {
-            let first = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("");
+            let first = text
+                .lines()
+                .map(str::trim)
+                .find(|l| !l.is_empty() && !l.starts_with('#'))
+                .unwrap_or("");
             if !(first.starts_with("query ") || first.starts_with("select ")) {
                 return Err("a query starts with `query` or `select`".into());
             }
         }
-        let parent = if namespace.is_empty() { self.inner.iface.root() } else { Key::ns(namespace) };
-        let (key, mut w) = self.inner.iface.create_text(&parent, name, text).map_err(|e| edit_error(&e, text))?;
+        let parent = if namespace.is_empty() {
+            self.inner.iface.root()
+        } else {
+            Key::ns(namespace)
+        };
+        let (key, mut w) = self
+            .inner
+            .iface
+            .create_text(&parent, name, text)
+            .map_err(|e| edit_error(&e, text))?;
         // The name the text defined (it may not be `name`), and its version
         // token: `create_text` gives 0 for code, which `edit` would refuse
         // (Codex's review of B-063).
@@ -483,14 +579,22 @@ impl SophiaServer {
             Key::Derived(s) => s.strip_prefix("name:").unwrap_or(s).to_string(),
             Key::Content(d) => d.to_hex(),
         };
-        w.version = self.inner.iface.text_token(&path).map_err(|e| e.to_string())?;
+        w.version = self
+            .inner
+            .iface
+            .text_token(&path)
+            .map_err(|e| e.to_string())?;
         Ok(written_json(&path, &w))
     }
 
     /// The `rename` tool's work.
     pub fn rename_name(&self, path: &str, to: &str) -> Result<Json, String> {
         self.permit(Class::Remove)?;
-        let key = self.inner.iface.rename(&Key::name(path), &sophia_interface::path_to_moonkale(to)).map_err(|e| edit_error(&e, ""))?;
+        let key = self
+            .inner
+            .iface
+            .rename(&Key::name(path), &sophia_interface::path_to_moonkale(to))
+            .map_err(|e| edit_error(&e, ""))?;
         let new = match key {
             Key::Derived(s) => s.strip_prefix("name:").unwrap_or(&s).to_string(),
             Key::Content(d) => d.to_hex(),
@@ -501,7 +605,10 @@ impl SophiaServer {
     /// The `delete` tool's work: the name goes, the definition stays.
     pub fn delete_name(&self, path: &str) -> Result<Json, String> {
         self.permit(Class::Remove)?;
-        self.inner.iface.delete(&Key::name(path)).map_err(|e| edit_error(&e, ""))?;
+        self.inner
+            .iface
+            .delete(&Key::name(path))
+            .map_err(|e| edit_error(&e, ""))?;
         Ok(json!({ "deleted": path }))
     }
 
@@ -516,10 +623,24 @@ impl SophiaServer {
 /// Nodes with a short reference each (`n0`, `n1`, …) and edges between those
 /// references, so an agent reads labels, not 64-digit ids.
 fn subgraph_json(g: &Subgraph) -> Json {
-    let refs: BTreeMap<&Key, String> = g.nodes.iter().enumerate().map(|(k, n)| (&n.key, format!("n{k}"))).collect();
-    let nodes: Vec<Json> = g.nodes.iter().map(|n| node_json(n, &refs[&n.key])).collect();
-    let edges: Vec<Json> =
-        g.edges.iter().filter_map(|e| Some(json!({ "from": refs.get(&e.from)?, "kind": e.kind, "to": refs.get(&e.to)? }))).collect();
+    let refs: BTreeMap<&Key, String> = g
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(k, n)| (&n.key, format!("n{k}")))
+        .collect();
+    let nodes: Vec<Json> = g
+        .nodes
+        .iter()
+        .map(|n| node_json(n, &refs[&n.key]))
+        .collect();
+    let edges: Vec<Json> = g
+        .edges
+        .iter()
+        .filter_map(|e| {
+            Some(json!({ "from": refs.get(&e.from)?, "kind": e.kind, "to": refs.get(&e.to)? }))
+        })
+        .collect();
     json!({ "nodes": nodes, "edges": edges, "truncated": g.truncated })
 }
 
@@ -590,9 +711,16 @@ fn render(r: Result<Json, String>) -> Result<String, String> {
 }
 
 /// Runs blocking store work off the async runtime's threads.
-async fn blocking(server: &SophiaServer, f: impl FnOnce(&SophiaServer) -> Result<Json, String> + Send + 'static) -> Result<String, String> {
+async fn blocking(
+    server: &SophiaServer,
+    f: impl FnOnce(&SophiaServer) -> Result<Json, String> + Send + 'static,
+) -> Result<String, String> {
     let s = server.clone();
-    render(tokio::task::spawn_blocking(move || f(&s)).await.map_err(|e| format!("internal error: {e}"))?)
+    render(
+        tokio::task::spawn_blocking(move || f(&s))
+            .await
+            .map_err(|e| format!("internal error: {e}"))?,
+    )
 }
 
 #[tool_router]
@@ -610,7 +738,10 @@ impl SophiaServer {
         annotations(read_only_hint = true)
     )]
     async fn run(&self, Parameters(a): Parameters<RunArgs>) -> Result<String, String> {
-        blocking(self, move |s| s.run_stored(&a.name, &a.params.unwrap_or_default(), a.max_rows)).await
+        blocking(self, move |s| {
+            s.run_stored(&a.name, &a.params.unwrap_or_default(), a.max_rows)
+        })
+        .await
     }
 
     #[tool(
@@ -626,7 +757,10 @@ impl SophiaServer {
         annotations(read_only_hint = false, destructive_hint = false)
     )]
     async fn add(&self, Parameters(a): Parameters<AddArgs>) -> Result<String, String> {
-        blocking(self, move |s| s.add_text(&a.namespace, &a.name, &a.text, false)).await
+        blocking(self, move |s| {
+            s.add_text(&a.namespace, &a.name, &a.text, false)
+        })
+        .await
     }
 
     #[tool(
@@ -634,7 +768,10 @@ impl SophiaServer {
         annotations(read_only_hint = false, destructive_hint = false)
     )]
     async fn save_query(&self, Parameters(a): Parameters<AddArgs>) -> Result<String, String> {
-        blocking(self, move |s| s.add_text(&a.namespace, &a.name, &a.text, true)).await
+        blocking(self, move |s| {
+            s.add_text(&a.namespace, &a.name, &a.text, true)
+        })
+        .await
     }
 
     #[tool(
@@ -666,7 +803,10 @@ impl SophiaServer {
         annotations(read_only_hint = true)
     )]
     async fn list(&self, Parameters(a): Parameters<ListArgs>) -> Result<String, String> {
-        blocking(self, move |s| s.list_namespace(a.namespace.as_deref().unwrap_or(""))).await
+        blocking(self, move |s| {
+            s.list_namespace(a.namespace.as_deref().unwrap_or(""))
+        })
+        .await
     }
 
     #[tool(
@@ -674,7 +814,10 @@ impl SophiaServer {
         annotations(read_only_hint = true)
     )]
     async fn context(&self, Parameters(a): Parameters<ContextArgs>) -> Result<String, String> {
-        blocking(self, move |s| s.context_of(&a.path, a.depth, a.direction.as_deref())).await
+        blocking(self, move |s| {
+            s.context_of(&a.path, a.depth, a.direction.as_deref())
+        })
+        .await
     }
 
     #[tool(
@@ -702,6 +845,7 @@ impl ServerHandler for SophiaServer {
             (false, true) => " Names can be renamed and deleted here, but not edited.",
             (true, true) => " Edit with show then edit (quote the version), add and save_query; rename and delete move or remove names.",
         });
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_instructions(text)
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_instructions(text)
     }
 }

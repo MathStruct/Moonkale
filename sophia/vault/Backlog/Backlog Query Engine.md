@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: the query engine and the agents' interface. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: the query engine and the agents' interface. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Query engine and agents
 

@@ -112,7 +112,10 @@ fn float(s: &str) -> Option<f64> {
         "NaN" | "NaN32" => return Some(f64::NAN),
         _ => {}
     }
-    if !s.bytes().all(|b| b.is_ascii_digit() || b"+-.ef".contains(&b)) {
+    if !s
+        .bytes()
+        .all(|b| b.is_ascii_digit() || b"+-.ef".contains(&b))
+    {
         return None;
     }
     // A Float32 is read as one, then widened: its decimal is the shortest
@@ -143,26 +146,41 @@ fn unescape(s: &str) -> String {
 }
 
 pub fn parse_layers(tsv: &str) -> Layers {
-    let mut l = Layers { zygote: parse_derivatives(tsv), ..Layers::default() };
+    let mut l = Layers {
+        zygote: parse_derivatives(tsv),
+        ..Layers::default()
+    };
     for line in tsv.lines() {
         let f: Vec<&str> = line.split('\t').collect();
         match f.as_slice() {
-            ["enzyme", label, target, ty, status, first, export, raw_bytes, raw_digest, addresses, described, bytes, d] => {
-                l.enzyme.push(EnzymeRow {
-                    label: label.to_string(),
-                    target: target.to_string(),
-                    argtype: ty.to_string(),
-                    status: status.to_string(),
-                    ns_first: first.parse().unwrap_or(0),
-                    ns_export: export.parse().unwrap_or(0),
-                    raw_bytes: raw_bytes.parse().unwrap_or(0),
-                    raw_digest: raw_digest.to_string(),
-                    addresses: addresses.parse().unwrap_or(0),
-                    described: described.parse().unwrap_or(0),
-                    bytes: bytes.parse().unwrap_or(0),
-                    digest: d.to_string(),
-                })
-            }
+            [
+                "enzyme",
+                label,
+                target,
+                ty,
+                status,
+                first,
+                export,
+                raw_bytes,
+                raw_digest,
+                addresses,
+                described,
+                bytes,
+                d,
+            ] => l.enzyme.push(EnzymeRow {
+                label: label.to_string(),
+                target: target.to_string(),
+                argtype: ty.to_string(),
+                status: status.to_string(),
+                ns_first: first.parse().unwrap_or(0),
+                ns_export: export.parse().unwrap_or(0),
+                raw_bytes: raw_bytes.parse().unwrap_or(0),
+                raw_digest: raw_digest.to_string(),
+                addresses: addresses.parse().unwrap_or(0),
+                described: described.parse().unwrap_or(0),
+                bytes: bytes.parse().unwrap_or(0),
+                digest: d.to_string(),
+            }),
             ["point", label, target, ty, x, zy, en, reference] => l.points.push(Point {
                 label: label.to_string(),
                 target: target.to_string(),
@@ -183,7 +201,14 @@ pub fn parse_layers(tsv: &str) -> Layers {
 
 /// A piece of Zygote's program as a record.
 pub fn piece_record(text: &str) -> Record {
-    single(JULIA_IR, PIECE_NORMALISER, PIECE, text.as_bytes().to_vec(), Vec::new(), Vec::new())
+    single(
+        JULIA_IR,
+        PIECE_NORMALISER,
+        PIECE,
+        text.as_bytes().to_vec(),
+        Vec::new(),
+        Vec::new(),
+    )
 }
 
 /// Zygote's program as a record: its root (the gradient's own instance) and,
@@ -207,12 +232,26 @@ pub fn zygote_program(d: &Derived, pieces: &HashMap<String, Digest>) -> Option<R
         c.close(o);
         refs.insert(*id);
     }
-    Some(single(JULIA_IR, PROGRAM_NORMALISER, PROGRAM, c.finish(), Vec::new(), refs.into_iter().collect()))
+    Some(single(
+        JULIA_IR,
+        PROGRAM_NORMALISER,
+        PROGRAM,
+        c.finish(),
+        Vec::new(),
+        refs.into_iter().collect(),
+    ))
 }
 
 /// Enzyme's program as a record: the normalised module text.
 pub fn enzyme_program(text: &str) -> Record {
-    single(LLVM_IR, MODULE_NORMALISER, PROGRAM, text.as_bytes().to_vec(), Vec::new(), Vec::new())
+    single(
+        LLVM_IR,
+        MODULE_NORMALISER,
+        PROGRAM,
+        text.as_bytes().to_vec(),
+        Vec::new(),
+        Vec::new(),
+    )
 }
 
 /// How far apart the gradients are, in units of `eps(T) · max(1, |ref|)`.
@@ -238,7 +277,11 @@ fn eps(argtype: &str) -> Option<f64> {
 }
 
 pub fn agreement(points: &[&Point]) -> Agreement {
-    let mut a = Agreement { points: points.len(), tested: !points.is_empty(), ..Agreement::default() };
+    let mut a = Agreement {
+        points: points.len(),
+        tested: !points.is_empty(),
+        ..Agreement::default()
+    };
     for p in points {
         let Some(e) = eps(&p.argtype) else {
             a.tested = false;
@@ -272,8 +315,14 @@ pub fn agreement(points: &[&Point]) -> Agreement {
 fn payload(points: &[&Point]) -> Vec<u8> {
     let mut c = Canonical::new();
     c.str("obligation", "gradient(zygote, x) = gradient(enzyme, x)");
-    c.str("tolerance", &format!("{TOLERANCE_ULPS} eps(T) max(1, |ref|)"));
-    c.str("reference", "central difference of f, h = 2^-120, 512-bit BigFloat");
+    c.str(
+        "tolerance",
+        &format!("{TOLERANCE_ULPS} eps(T) max(1, |ref|)"),
+    );
+    c.str(
+        "reference",
+        "central difference of f, h = 2^-120, 512-bit BigFloat",
+    );
     for p in points {
         let o = c.open("point");
         c.u64("x", p.x.to_bits());
@@ -324,7 +373,10 @@ impl LayerReport {
 
 fn sha256(text: &str) -> String {
     use sha2::Digest as _;
-    sha2::Sha256::digest(text.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    sha2::Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn digest(s: &str) -> Option<Digest> {
@@ -336,7 +388,10 @@ fn versions(o: &Oracle, label: &str, names: &[&str]) -> String {
     names
         .iter()
         .map(|n| {
-            let ver = v.and_then(|s| s.iter().find(|(p, _)| p == n)).map(|(_, x)| x.as_str()).unwrap_or("?");
+            let ver = v
+                .and_then(|s| s.iter().find(|(p, _)| p == n))
+                .map(|(_, x)| x.as_str())
+                .unwrap_or("?");
             format!("{n} {ver}")
         })
         .collect::<Vec<_>>()
@@ -361,15 +416,34 @@ impl Derivation<'_> {
         c.str("mode", self.mode);
         c.str("argtype", argtype);
         c.field("program", program.id.as_bytes());
-        let version =
-            self.versions.split(", ").find_map(|v| v.split_once(' ').filter(|(n, _)| *n == self.tool).map(|(_, x)| x)).unwrap_or("?");
-        Fact::new(DERIVED, root, c.finish(), (self.tool, version), inputs.to_vec(), 0)
+        let version = self
+            .versions
+            .split(", ")
+            .find_map(|v| {
+                v.split_once(' ')
+                    .filter(|(n, _)| *n == self.tool)
+                    .map(|(_, x)| x)
+            })
+            .unwrap_or("?");
+        Fact::new(
+            DERIVED,
+            root,
+            c.finish(),
+            (self.tool, version),
+            inputs.to_vec(),
+            0,
+        )
     }
 }
 
 /// Builds E-6's store objects from `layer_programs.jl`'s output for the package at
 /// `dir` (module `module`), whose label in the output is `label`.
-pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result<(Layers, DerivativeLedger, LayerReport), ModuleError> {
+pub fn layer_records(
+    module: &str,
+    label: &str,
+    dir: &Path,
+    tsv: &str,
+) -> Result<(Layers, DerivativeLedger, LayerReport), ModuleError> {
     let l = parse_layers(tsv);
     let (_, ledger) = derivative_ledger(module, &[(label, dir.to_path_buf())], tsv)?;
     let mut report = LayerReport::default();
@@ -381,17 +455,28 @@ pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result
         piece_ids.insert(d.clone(), r.id);
         seen.insert(r.id, r);
     }
-    let zygote_versions = versions(&l.zygote, label, &["julia", "Zygote", "ChainRulesCore", "ChainRules", "IRTools"]);
+    let zygote_versions = versions(
+        &l.zygote,
+        label,
+        &["julia", "Zygote", "ChainRulesCore", "ChainRules", "IRTools"],
+    );
     let enzyme_versions = versions(&l.zygote, label, &["julia", "Enzyme", "EnzymeCore", "LLVM"]);
     let mut used = BTreeSet::new();
     for e in l.enzyme.iter().filter(|e| e.label == label) {
         let skip = |why: &str| (e.target.clone(), e.argtype.clone(), why.to_string());
-        let Some(d) = l.zygote.derived.iter().find(|d| d.label == label && d.target == e.target && d.argtype == e.argtype) else {
+        let Some(d) = l
+            .zygote
+            .derived
+            .iter()
+            .find(|d| d.label == label && d.target == e.target && d.argtype == e.argtype)
+        else {
             report.skipped.push(skip("no Zygote row"));
             continue;
         };
         if !d.complete {
-            report.skipped.push(skip("Zygote's program is not complete (runtime dispatch)"));
+            report
+                .skipped
+                .push(skip("Zygote's program is not complete (runtime dispatch)"));
             continue;
         }
         if e.status != "ok" {
@@ -403,7 +488,9 @@ pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result
             continue;
         };
         if sha256(text) != e.digest {
-            report.skipped.push(skip("the module text does not match its digest"));
+            report
+                .skipped
+                .push(skip("the module text does not match its digest"));
             continue;
         }
         let Some(row) = ledger.row(label, &e.target, &e.argtype) else {
@@ -413,7 +500,10 @@ pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result
         // Which of several methods a gradient starts from is dispatch, which
         // the ids do not say: no subject for the fact.
         if row.roots.len() > 1 {
-            report.skipped.push(skip(&format!("f has {} methods: the gradient's is decided by dispatch", row.roots.len())));
+            report.skipped.push(skip(&format!(
+                "f has {} methods: the gradient's is decided by dispatch",
+                row.roots.len()
+            )));
             continue;
         }
         let Some(root) = row.roots.first().and_then(|r| digest(r)) else {
@@ -427,17 +517,45 @@ pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result
         let enzyme = enzyme_program(text);
         // The closure's ids, sorted (a refused definition has none and is
         // left out; the fixture has none).
-        let inputs: Vec<Input> = row.closure_ids.iter().filter_map(|i| digest(i)).map(Input::Content).collect();
+        let inputs: Vec<Input> = row
+            .closure_ids
+            .iter()
+            .filter_map(|i| digest(i))
+            .map(Input::Content)
+            .collect();
         let facts = [
-            Derivation { layer: JULIA_IR, tool: "Zygote", versions: &zygote_versions, mode: "reverse, Context{false}" }
-                .fact(&e.argtype, &zygote, root, &inputs),
-            Derivation { layer: LLVM_IR, tool: "Enzyme", versions: &enzyme_versions, mode: "Reverse, Active return, Active argument" }
-                .fact(&e.argtype, &enzyme, root, &inputs),
+            Derivation {
+                layer: JULIA_IR,
+                tool: "Zygote",
+                versions: &zygote_versions,
+                mode: "reverse, Context{false}",
+            }
+            .fact(&e.argtype, &zygote, root, &inputs),
+            Derivation {
+                layer: LLVM_IR,
+                tool: "Enzyme",
+                versions: &enzyme_versions,
+                mode: "Reverse, Active return, Active argument",
+            }
+            .fact(&e.argtype, &enzyme, root, &inputs),
         ];
-        let points: Vec<&Point> = l.points.iter().filter(|p| p.label == label && p.target == e.target && p.argtype == e.argtype).collect();
+        let points: Vec<&Point> = l
+            .points
+            .iter()
+            .filter(|p| p.label == label && p.target == e.target && p.argtype == e.argtype)
+            .collect();
         let agreement = agreement(&points);
-        let kind = if agreement.tested { EQUIVALENT_TESTED } else { EQUIVALENT_FAILED };
-        let mut annotation = Annotation::new(kind, vec![zygote.id, enzyme.id], payload(&points), Some(CHECKER));
+        let kind = if agreement.tested {
+            EQUIVALENT_TESTED
+        } else {
+            EQUIVALENT_FAILED
+        };
+        let mut annotation = Annotation::new(
+            kind,
+            vec![zygote.id, enzyme.id],
+            payload(&points),
+            Some(CHECKER),
+        );
         annotation.status = if agreement.tested { "tested" } else { "failed" }.into();
         annotation.inputs = vec![root];
         used.extend(zygote.refs.iter().copied());
@@ -452,14 +570,21 @@ pub fn layer_records(module: &str, label: &str, dir: &Path, tsv: &str) -> Result
             agreement,
         });
     }
-    report.pieces = seen.into_values().filter(|r| used.contains(&r.id)).collect();
+    report.pieces = seen
+        .into_values()
+        .filter(|r| used.contains(&r.id))
+        .collect();
     Ok((l, ledger, report))
 }
 
 /// Writes the report into a store: the records, the facts, the annotations.
 pub fn store_layers<B: Backend>(store: &Store<B>, report: &LayerReport) -> Result<(), StoreError> {
     store.put_records(&report.records())?;
-    let facts: Vec<Fact> = report.pairs.iter().flat_map(|p| p.facts.iter().cloned()).collect();
+    let facts: Vec<Fact> = report
+        .pairs
+        .iter()
+        .flat_map(|p| p.facts.iter().cloned())
+        .collect();
     store.record_facts(&facts)?;
     let anns: Vec<Annotation> = report.pairs.iter().map(|p| p.annotation.clone()).collect();
     store.annotate_many(&anns)?;

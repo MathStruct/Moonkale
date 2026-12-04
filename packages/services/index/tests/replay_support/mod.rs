@@ -315,9 +315,9 @@ async fn switch(
     index: usize,
     output: &mut impl Write,
 ) -> Result<(tempfile::TempDir, FolderStore, BTreeMap<String, String>)> {
-    s.take_truth(&[])?;
+    s.take_truth(&[], &[])?;
     let t = store(fresh.path())?;
-    t.take_truth(&[])?;
+    t.take_truth(&[], &[])?;
     let diff = compare(s, &t)?;
     outcome.findings += diff.len();
     let since = |s: &Store<Sqlite>| -> Result<Option<String>> {
@@ -351,7 +351,7 @@ async fn give_back(
             sophia_store::folder::source_record(&path, &text).id,
         ));
     }
-    let removed = s.give_truth(&exported)?;
+    let removed = s.give_truth(&exported, &[])?;
     let fresh = tempfile::Builder::new()
         .prefix("given-")
         .tempdir_in(scratch)?;

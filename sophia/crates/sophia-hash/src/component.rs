@@ -102,7 +102,10 @@ impl Budget {
     pub const DEFAULT: Budget = Budget { remaining: 1 << 28 };
 
     fn spend(&mut self, n: usize) -> Result<(), OrderError> {
-        self.remaining = self.remaining.checked_sub(n as u64).ok_or(OrderError::BudgetExhausted)?;
+        self.remaining = self
+            .remaining
+            .checked_sub(n as u64)
+            .ok_or(OrderError::BudgetExhausted)?;
         Ok(())
     }
 }
@@ -138,7 +141,12 @@ pub struct Ordered {
 ///   references (indices into `0..n`).
 /// - `encode(m, index)` writes member `m`'s canonical bytes, with every
 ///   reference to a member `k` written as `index[k]`.
-pub fn canonical_order<R, E>(n: usize, refs: R, encode: E, budget: &mut Budget) -> Result<Ordered, OrderError>
+pub fn canonical_order<R, E>(
+    n: usize,
+    refs: R,
+    encode: E,
+    budget: &mut Budget,
+) -> Result<Ordered, OrderError>
 where
     R: Fn(usize) -> Vec<usize>,
     E: Fn(usize, &[u32]) -> Vec<u8>,
@@ -147,7 +155,12 @@ where
     if n == 1 {
         let bytes = encode(0, &[0]);
         budget.spend(bytes.len())?;
-        return Ok(Ordered { index: vec![0], serialisation: bytes.clone(), bytes: vec![bytes], classes: 1 });
+        return Ok(Ordered {
+            index: vec![0],
+            serialisation: bytes.clone(),
+            bytes: vec![bytes],
+            classes: 1,
+        });
     }
 
     let refs: Vec<Vec<usize>> = (0..n).map(&refs).collect();
@@ -195,24 +208,42 @@ where
     }
 
     let (serialisation, bytes) = best.expect("n > 0");
-    let min_index: Vec<u32> = (0..n).map(|m| ties.iter().map(|ix| ix[m]).min().expect("one root")).collect();
+    let min_index: Vec<u32> = (0..n)
+        .map(|m| ties.iter().map(|ix| ix[m]).min().expect("one root"))
+        .collect();
     let mut distinct: Vec<u32> = min_index.clone();
     distinct.sort_unstable();
     distinct.dedup();
     if distinct.len() == n {
         // No symmetry: the winning traversal is the canonical order.
-        return Ok(Ordered { index: min_index, bytes, serialisation, classes: n as u32 });
+        return Ok(Ordered {
+            index: min_index,
+            bytes,
+            serialisation,
+            classes: n as u32,
+        });
     }
     // The quotient: dense class numbers, and the serialisation over classes.
-    let class: Vec<u32> = min_index.iter().map(|i| distinct.binary_search(i).unwrap() as u32).collect();
+    let class: Vec<u32> = min_index
+        .iter()
+        .map(|i| distinct.binary_search(i).unwrap() as u32)
+        .collect();
     let bytes: Vec<Vec<u8>> = (0..n).map(|m| encode(m, &class)).collect();
     let mut serialisation = Vec::new();
     for c in 0..distinct.len() as u32 {
-        let rep = class.iter().position(|&k| k == c).expect("every class has a member");
+        let rep = class
+            .iter()
+            .position(|&k| k == c)
+            .expect("every class has a member");
         serialisation.extend_from_slice(&bytes[rep]);
     }
     budget.spend(serialisation.len())?;
-    Ok(Ordered { index: class, bytes, serialisation, classes: distinct.len() as u32 })
+    Ok(Ordered {
+        index: class,
+        bytes,
+        serialisation,
+        classes: distinct.len() as u32,
+    })
 }
 
 #[cfg(test)]
@@ -220,7 +251,13 @@ mod tests {
     use super::*;
 
     fn scc(n: usize, edges: &[(usize, usize)]) -> Vec<Vec<usize>> {
-        strongly_connected(n, |v| edges.iter().filter(move |e| e.0 == v).map(|e| e.1).collect::<Vec<_>>())
+        strongly_connected(n, |v| {
+            edges
+                .iter()
+                .filter(move |e| e.0 == v)
+                .map(|e| e.1)
+                .collect::<Vec<_>>()
+        })
     }
 
     #[test]
@@ -253,7 +290,13 @@ mod tests {
             }
             v
         };
-        canonical_order(labels.len(), |m| refs[m].clone(), encode, &mut Budget::default()).unwrap()
+        canonical_order(
+            labels.len(),
+            |m| refs[m].clone(),
+            encode,
+            &mut Budget::default(),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -292,7 +335,10 @@ mod tests {
     fn partial_symmetry_keeps_the_rest_distinct() {
         // a ↔ b symmetric, both calling c, c calling a: a and b are one class.
         let o = order_of(&["s", "s", "c"], &[vec![1, 2], vec![0, 2], vec![0]]);
-        assert_eq!(o.classes, 3, "c reaches a but not b, so a and b differ structurally");
+        assert_eq!(
+            o.classes, 3,
+            "c reaches a but not b, so a and b differ structurally"
+        );
         let o2 = order_of(&["s", "s"], &[vec![1, 1], vec![0, 0]]);
         assert_eq!(o2.classes, 1);
     }

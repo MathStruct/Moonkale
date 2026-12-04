@@ -5,7 +5,7 @@
 > an answer. Numbered `RQ-nnn`; the template is `vault/templates/Research Question Template.md`.
 > Asked for by Daniel on 2026-10-25 (SR-147), after the section in Lenticulum.jl's vault.
 
-This is not the [[Problem Log]]. A problem (`SP-nnn`) is something in the code or the project that
+This is not the [[Sophia Problem Log]]. A problem (`SP-nnn`) is something in the code or the project that
 needs a decision or an implementation. A research question is mathematics, computer science or an
 experiment whose answer nobody here knows, and which could be a paper, a thesis chapter, or a long
 afternoon. Questions come up during implementation and while discussing the theory; when one is

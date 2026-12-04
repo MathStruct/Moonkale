@@ -47,7 +47,7 @@ A survey of existing systems and research adjacent to the goals in [[The Origina
 | **Cross-language equivalence with proofs** | theory only (multi-language semantics) | **none** |
 | **Attach proofs to an interchange format** | — | **none** |
 
-The last three rows are where this project would be doing something new. Everything above them can and should be borrowed rather than reinvented — which is also the ordering argument in [[Roadmap]].
+The last three rows are where this project would be doing something new. Everything above them can and should be borrowed rather than reinvented — which is also the ordering argument in [[Sophia Roadmap]].
 
 ## Related
 

@@ -23,7 +23,10 @@ fn main() {
     let ingest = t.elapsed();
     if args.iter().any(|a| a == "--rows") {
         for r in &l.rows {
-            println!("{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}", r.file, r.line, r.k, r.by, r.owner, r.sig, r.outcome, r.detail);
+            println!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}",
+                r.file, r.line, r.k, r.by, r.owner, r.sig, r.outcome, r.detail
+            );
         }
         return;
     }
@@ -31,13 +34,27 @@ fn main() {
     if let Some(m) = args.get(3).filter(|a| !a.starts_with("--")) {
         let f = sophia_ingest::expansion::faithful(&tsv, &std::fs::read_to_string(m).unwrap());
         let differ: Vec<_> = f.iter().filter(|x| !x.2).collect();
-        println!("forms whose records made the form's methods: {} of {}", f.len() - differ.len(), f.len());
+        println!(
+            "forms whose records made the form's methods: {} of {}",
+            f.len() - differ.len(),
+            f.len()
+        );
         for x in differ.iter().take(5) {
             println!("  differs: {}:{}", x.0, x.1);
         }
     }
-    println!("{} forms compared ({} records), {} not found, {} on shared lines", l.forms, l.records, l.unmatched.len(), l.ambiguous.len());
-    println!("records not stable: {}; not parsed back or failed: {}", l.unstable.len(), l.not_ok.len());
+    println!(
+        "{} forms compared ({} records), {} not found, {} on shared lines",
+        l.forms,
+        l.records,
+        l.unmatched.len(),
+        l.ambiguous.len()
+    );
+    println!(
+        "records not stable: {}; not parsed back or failed: {}",
+        l.unstable.len(),
+        l.not_ok.len()
+    );
     for x in l.not_ok.iter().take(5) {
         println!("  {x:?}");
     }
@@ -45,36 +62,63 @@ fn main() {
     for (k, v) in l.tally() {
         println!("  {v:6}  {k:?}");
     }
-    println!("bindings made by records: {} ({} named by a definition of the expansion)", l.bindings, l.bindings_covered);
+    println!(
+        "bindings made by records: {} ({} named by a definition of the expansion)",
+        l.bindings, l.bindings_covered
+    );
     println!(
         "definitions: as written {} ({} templates); in the expansions {} ({} refused)",
         l.definitions_before, l.templates_before, l.definitions_after, l.refused_after
     );
-    println!("bytes: as written {}, expansions {}", l.bytes_before, l.bytes_after);
+    println!(
+        "bytes: as written {}, expansions {}",
+        l.bytes_before, l.bytes_after
+    );
     println!(
         "julia: expansion {:.1} ms, evaluation {:.1} ms; sophia (two ingests) {:.1} ms",
         l.ns_expand as f64 / 1e6,
         l.ns_eval as f64 / 1e6,
         ingest.as_secs_f64() * 1e3
     );
-    let addresses: std::collections::HashSet<_> = l.transformations.iter().map(|x| x.address).collect();
-    println!("transformation records: {} ({} distinct addresses)", l.transformations.len(), addresses.len());
+    let addresses: std::collections::HashSet<_> =
+        l.transformations.iter().map(|x| x.address).collect();
+    println!(
+        "transformation records: {} ({} distinct addresses)",
+        l.transformations.len(),
+        addresses.len()
+    );
     // Equal addresses must give equal outputs (E-4's failure condition).
-    println!("records whose address is shared with a different text: {}", l.clashes.len());
+    println!(
+        "records whose address is shared with a different text: {}",
+        l.clashes.len()
+    );
     for x in l.clashes.iter().take(4) {
         println!("  {}:{} k={}", x.0, x.1, x.2);
     }
     let mut by: BTreeMap<(String, String), usize> = BTreeMap::new();
     for r in &l.rows {
-        *by.entry((r.by.clone(), format!("{:?}", r.outcome))).or_default() += 1;
+        *by.entry((r.by.clone(), format!("{:?}", r.outcome)))
+            .or_default() += 1;
     }
     println!("methods by macro and outcome:");
     for ((m, o), n) in by {
         println!("  {n:6}  {m}  {o}");
     }
-    let open: Vec<_> = l.rows.iter().filter(|r| matches!(r.outcome, MethodOutcome::Open | MethodOutcome::RecoveredRefused)).collect();
+    let open: Vec<_> = l
+        .rows
+        .iter()
+        .filter(|r| {
+            matches!(
+                r.outcome,
+                MethodOutcome::Open | MethodOutcome::RecoveredRefused
+            )
+        })
+        .collect();
     println!("open or refused (first 15 of {}):", open.len());
     for r in open.iter().take(15) {
-        println!("  {}:{} k={} {} {}{} {:?} {}", r.file, r.line, r.k, r.by, r.owner, r.sig, r.outcome, r.detail);
+        println!(
+            "  {}:{} k={} {} {}{} {:?} {}",
+            r.file, r.line, r.k, r.by, r.owner, r.sig, r.outcome, r.detail
+        );
     }
 }

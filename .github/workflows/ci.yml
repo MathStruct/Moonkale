@@ -1,16 +1,49 @@
 name: CI
 
-# Milestone 18, phase 0: the safety net for the library refactor.
-#   lint  — rustfmt, the layering rules (tools/check-deps.py), the colour ratchet (tools/check-colors.py)
-#   test  — cargo test, clippy -D warnings, the web client for wasm32
-#   e2e   — a smoke batch of the browser suites against `dx serve`
+# Path-filtered CI for the unified Moonkale + Sophia repository:
+# - Pure vault / Quartz / documentation edits are ignored at the workflow trigger
+#   level (handled exclusively by deploy.yml).
+# - `changes` classifies touched paths (`tools/ci-changes.py`) so Sophia-only
+#   commits run Sophia + bridge tests in minutes without launching 60-minute
+#   browser suites, fuzzers, or Windows/macOS builds, and Moonkale-only UI
+#   commits skip standalone Sophia backends/wasm jobs.
 # Tags are built by release.yml, not here.
 
 on:
   push:
     branches: ["**"]
     tags-ignore: ["**"]
+    paths-ignore:
+      - "markdown/**"
+      - "site/**"
+      - "sophia/vault/**"
+      - "sophia/meta/**"
+      - "sophia/attic/**"
+      - "sophia/crates/**/*.md"
+      - "sophia/experiments/**/*.md"
+      - "sophia/*.md"
+      - "README.md"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "LICENSE"
+      - ".obsidian/**"
+      - ".tikz-cache/**"
   pull_request:
+    paths-ignore:
+      - "markdown/**"
+      - "site/**"
+      - "sophia/vault/**"
+      - "sophia/meta/**"
+      - "sophia/attic/**"
+      - "sophia/crates/**/*.md"
+      - "sophia/experiments/**/*.md"
+      - "sophia/*.md"
+      - "README.md"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - "LICENSE"
+      - ".obsidian/**"
+      - ".tikz-cache/**"
   workflow_dispatch:
 
 concurrency:
@@ -26,8 +59,33 @@ env:
   DX_VERSION: 0.7.10
 
 jobs:
+  changes:
+    name: scope changed paths
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      any_code: ${{ steps.scope.outputs.any_code }}
+      moonkale_rust: ${{ steps.scope.outputs.moonkale_rust }}
+      sophia_rust: ${{ steps.scope.outputs.sophia_rust }}
+      sophia_bridge: ${{ steps.scope.outputs.sophia_bridge }}
+      js: ${{ steps.scope.outputs.js }}
+      fuzz: ${{ steps.scope.outputs.fuzz }}
+      deps: ${{ steps.scope.outputs.deps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD_SHA: ${{ github.sha }}
+        run: python3 tools/ci-changes.py
+
   lint:
     name: fmt + layering
+    needs: changes
+    if: needs.changes.outputs.any_code == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -42,13 +100,53 @@ jobs:
         run: python3 tools/check-colors.py
       - name: UI strings in English, German and Chinese, every id used and defined (spec 030)
         run: python3 tools/check-strings.py
-      - name: Vault front matter parses (one bad page stops the site build)
+      - name: Vault front matter parses (Moonkale + Sophia)
         run: |
           python3 -c 'import yaml' 2>/dev/null || pip install pyyaml
           python3 tools/check-frontmatter.py
 
+  sophia:
+    name: Sophia crates + wasm + bridge
+    needs: changes
+    if: needs.changes.outputs.sophia_rust == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci-sophia
+      - name: Drop DuckDB source trees the cache restored incomplete
+        shell: bash
+        run: |
+          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
+            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
+          done
+      - name: clippy (Sophia crates, all features)
+        run: |
+          cargo clippy -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli --all-targets --all-features --locked -- -D warnings
+      - name: cargo test (Sophia crates, all features)
+        run: |
+          cargo test -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli --all-features --locked
+      - name: Moonkale <-> Sophia adapter & history replay
+        run: |
+          cargo test -p moonkale-sources-sophia --locked
+          cargo test -p moonkale-index --features sophia --test history_replay --locked
+      - name: Sophia interface wasm32 tests under Node
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.100 --locked || cargo install wasm-bindgen-cli --locked
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="wasm-bindgen-test-runner" cargo test -p sophia-interface --target wasm32-unknown-unknown --no-default-features --features sqlite --test wasm_read --test wasm_deep --locked
+
   content-id-dependencies:
     name: Content-id dependency audit
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +161,8 @@ jobs:
 
   security:
     name: Dependency security + vendored checksums
+    needs: changes
+    if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -89,6 +189,8 @@ jobs:
 
   fuzz:
     name: Fuzz ${{ matrix.target }} (advisory)
+    needs: changes
+    if: needs.changes.outputs.fuzz == 'true'
     runs-on: ubuntu-24.04
     continue-on-error: true
     timeout-minutes: 20
@@ -127,6 +229,8 @@ jobs:
 
   math-renderer:
     name: KaTeX renderer + bundle consistency
+    needs: changes
+    if: needs.changes.outputs.js == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -153,6 +257,8 @@ jobs:
 
   portable:
     name: Portable ${{ matrix.os }} (advisory)
+    needs: changes
+    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.sophia_bridge == 'true'
     runs-on: ${{ matrix.os }}
     continue-on-error: true
     timeout-minutes: 45
@@ -173,14 +279,14 @@ jobs:
       - name: Remote platform branches (library tests; SSH shim requires Unix)
         if: ${{ !cancelled() }}
         run: cargo test -p moonkale-remote --lib --locked
-      # release.yml uses desktop's default distribution features, without julia.
-      # LadybugDB is a Linux-only desktop dependency (P-144), not a distribution feature.
       - name: Desktop extension distribution (release defaults)
         if: ${{ !cancelled() }}
         run: cargo check -p moonkale-distribution --locked
 
   test:
-    name: test + clippy + wasm check
+    name: Moonkale test + clippy + wasm check
+    needs: changes
+    if: needs.changes.outputs.moonkale_rust == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -191,7 +297,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-          # rust-analyzer: packages/services/lsp-local/tests/rust_analyzer.rs talks to a real one.
           components: clippy, rust-analyzer
       - name: System libraries (WebKitGTK 4.1, libxdo; clang for RocksDB's bindgen and wasm C code)
         run: |
@@ -201,15 +306,13 @@ jobs:
         with:
           shared-key: ci-test
       - name: Drop DuckDB source trees the cache restored incomplete
-        # libduckdb-sys treats a tree without .complete as unfinished and its
-        # rename onto it fails with ENOTEMPTY.
         shell: bash
         run: |
           for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
             if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
           done
-      - name: cargo test
-        run: cargo test --workspace --locked
+      - name: cargo test (Moonkale crates + Sophia core/interface)
+        run: cargo test --workspace --exclude sophia-bench --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --locked
       - name: Sophia folder history replay (hermetic)
         run: cargo test -p moonkale-index --features sophia --test history_replay --locked
       - name: Content identities and lossless Rust syntax (off by default)
@@ -226,8 +329,8 @@ jobs:
         run: cargo test -p moonkale-ext-host --features wasmtime --locked
       - name: The state store's reference (redb) and recommended (SQLite) backends through the conformance suite
         run: cargo test -p moonkale-state -p moonkale-state-stores --features moonkale-state-stores/redb,moonkale-state-stores/sqlite --locked
-      - name: clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: clippy (Moonkale crates + Sophia core/interface)
+        run: cargo clippy --workspace --exclude sophia-bench --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --all-targets --locked -- -D warnings
       - name: The minimum distribution (no optional extension) builds
         run: cargo check -p moonkale-distribution --no-default-features --locked
       - name: The distribution with Lux.jl from MathStruct/moonkale-julia (by tag, feature julia)
@@ -241,8 +344,10 @@ jobs:
       - run: df -h /
         if: always()
 
-  e2e:
+  e2e-moonkale:
     name: ${{ matrix.check_name }}
+    needs: changes
+    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.js == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -258,19 +363,10 @@ jobs:
             features: julia,structural-edits
             browser: chromium
             suites: structural-edits graph-rename group-history graph-a11y
-          # ADR-0029 gate 3: the web client reads the Sophia folder store through the server.
-          - name: sophia
-            check_name: browser Sophia folder store
-            features: sophia
-            browser: chromium
-            suites: sophia-folder
     env:
-      # Both attempts share one hour, so a retry after a stall still has time for a
-      # cold build; a launched backend gets two minutes to answer.
       SERVE_WAIT: 3600
       SERVE_BACKEND_WAIT: 120
       SERVE_ATTEMPTS: 2
-      # Keep the list short: each suite drives the real app; the full set is run-all.sh without arguments.
       SUITES: ${{ matrix.suites }}
       SERVE_FEATURES: ${{ matrix.features }}
     steps:
@@ -295,8 +391,6 @@ jobs:
         with:
           shared-key: ci-e2e
       - name: Drop DuckDB source trees the cache restored incomplete
-        # libduckdb-sys treats a tree without .complete as unfinished and its
-        # rename onto it fails with ENOTEMPTY.
         shell: bash
         run: |
           for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
@@ -315,11 +409,6 @@ jobs:
       - name: Fixture
         run: packages/web/tests/e2e/fixture.sh "$MOONKALE_E2E/m2root"
       - name: Start the web build (dx serve)
-        # A cold cache (after a Cargo.lock change) rebuilds the bundled C++
-        # stores (DuckDB, RocksDB, LadybugDB) and takes longer than serve.sh's
-        # 20-minute default; launched apps have a separate two-minute budget.
-        # A build stall is still caught by SERVE_STALL: no change in the dx log
-        # or the target dir, and no CPU used, for 20 minutes. Above SERVE_WAIT.
         timeout-minutes: 65
         run: packages/web/tests/e2e/serve.sh start
       - name: Suites
@@ -336,6 +425,73 @@ jobs:
         if: always()
         with:
           name: e2e-shots-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/e2e/shots
+            ${{ runner.temp }}/e2e/dx-*.log
+          retention-days: 7
+      - name: Stop the server
+        if: always()
+        run: packages/web/tests/e2e/serve.sh stop
+
+  e2e-sophia:
+    name: browser Sophia folder store
+    needs: changes
+    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.sophia_bridge == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      SERVE_WAIT: 3600
+      SERVE_BACKEND_WAIT: 120
+      SERVE_ATTEMPTS: 2
+      SUITES: sophia-folder
+      SERVE_FEATURES: sophia
+    steps:
+      - uses: actions/checkout@v4
+      - name: Startup recovery tests
+        run: python3 packages/web/tests/e2e/test-serve.py
+      - name: Working directory for the suites
+        run: echo "MOONKALE_E2E=$RUNNER_TEMP/e2e" >> "$GITHUB_ENV"
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev pkg-config binutils clang libclang-dev
+      - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
+      - name: Dioxus CLI
+        run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci-e2e-sophia
+      - name: Drop DuckDB source trees the cache restored incomplete
+        shell: bash
+        run: |
+          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
+            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright (chromium)
+        run: |
+          mkdir -p "$MOONKALE_E2E/e2e"
+          cd "$MOONKALE_E2E/e2e" && npm init -y >/dev/null && npm i playwright && npm audit --omit=dev --audit-level=high && npx playwright install --with-deps chromium
+      - name: Fixture
+        run: packages/web/tests/e2e/fixture.sh "$MOONKALE_E2E/m2root"
+      - name: Start the web build (dx serve)
+        timeout-minutes: 65
+        run: packages/web/tests/e2e/serve.sh start
+      - name: Suites
+        run: packages/web/tests/e2e/run-all.sh $SUITES
+      - name: Server log and screenshots on failure
+        if: failure()
+        run: tail -n 100 "$MOONKALE_E2E"/dx-*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-shots-sophia
           path: |
             ${{ runner.temp }}/e2e/shots
             ${{ runner.temp }}/e2e/dx-*.log

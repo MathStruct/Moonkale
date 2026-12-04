@@ -4,7 +4,7 @@
 >
 > Theory (CT-ML wiki): [Institution](https://mathstruct.org/CategoryTheory-ML-Wiki/Institution)
 
-The Metamath frontend — the [[Roadmap|M0]] target. Source: `metamath.rs` (comments only).
+The Metamath frontend — the [[Sophia Roadmap|M0]] target. Source: `metamath.rs` (comments only).
 
 ## Why start with a language unlike the target
 
@@ -36,5 +36,5 @@ Types, effects, dispatch, lowering, optimisation, equivalence, or generated-code
 
 ## Related
 
-- [[Roadmap]] · [[Graph Schema]] · [[canonical]] · [[Cycle Hashing]]
+- [[Sophia Roadmap]] · [[Graph Schema]] · [[canonical]] · [[Cycle Hashing]]
 - [[Proof Assistant]] · [[State of the Art - Proof-Carrying Code and Verified Compilation]]

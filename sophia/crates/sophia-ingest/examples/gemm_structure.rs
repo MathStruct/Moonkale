@@ -48,7 +48,10 @@ fn loop_level(lang: &str, n: Syntax) -> usize {
         ("julia", "while_statement") => 1,
         ("julia", "for_statement") => {
             let mut c = n.walk();
-            n.named_children(&mut c).filter(|k| k.kind() == "for_binding").count().max(1)
+            n.named_children(&mut c)
+                .filter(|k| k.kind() == "for_binding")
+                .count()
+                .max(1)
         }
         _ => 0,
     }
@@ -67,7 +70,9 @@ fn callee(lang: &str, n: Syntax, src: &str) -> Option<String> {
             "identifier" | "field_identifier" | "operator" => return Some(text(f)),
             "scoped_identifier" => f = f.child_by_field_name("name")?,
             "field_expression" if lang == "rust" => f = f.child_by_field_name("field")?,
-            "field_expression" => f = f.named_child(u32::try_from(f.named_child_count().checked_sub(1)?).ok()?)?,
+            "field_expression" => {
+                f = f.named_child(u32::try_from(f.named_child_count().checked_sub(1)?).ok()?)?
+            }
             "generic_function" => f = f.child_by_field_name("function")?,
             "parametrized_type_expression" => f = f.named_child(0)?,
             _ => return None,
@@ -90,7 +95,8 @@ fn features(lang: &str, n: Syntax, src: &str, depth: usize, d: &mut D) {
         }
         ("rust", "macro_invocation") => {
             if let Some(m) = n.child_by_field_name("macro") {
-                d.calls.insert(format!("{}!", &src[m.start_byte()..m.end_byte()]));
+                d.calls
+                    .insert(format!("{}!", &src[m.start_byte()..m.end_byte()]));
             }
         }
         ("rust", "token_tree") => {
@@ -120,7 +126,11 @@ fn short(path: &str) -> String {
 type Files = Vec<(String, String)>;
 
 /// Every definition of one corpus, with the ids the store will give them.
-fn read_corpus(lang: &str, name: &str, path: &Path) -> Result<(Vec<D>, Files), Box<dyn std::error::Error>> {
+fn read_corpus(
+    lang: &str,
+    name: &str,
+    path: &Path,
+) -> Result<(Vec<D>, Files), Box<dyn std::error::Error>> {
     let mut out = Vec::new();
     // (file, start, end) -> id or refusal
     let mut status: HashMap<(String, usize, usize), Result<Digest, String>> = HashMap::new();
@@ -132,7 +142,10 @@ fn read_corpus(lang: &str, name: &str, path: &Path) -> Result<(Vec<D>, Files), B
                 status.insert((p.clone(), def.start, def.end), Ok(rec.id));
             }
         }
-        disc.files.iter().map(|f| (f.path.clone(), f.text.clone())).collect()
+        disc.files
+            .iter()
+            .map(|f| (f.path.clone(), f.text.clone()))
+            .collect()
     } else {
         let mut files = Vec::new();
         let mut stack = vec![path.to_path_buf()];
@@ -158,12 +171,17 @@ fn read_corpus(lang: &str, name: &str, path: &Path) -> Result<(Vec<D>, Files), B
                 }
             }
             for (def, why) in f.refused {
-                status.entry((p.clone(), def.start, def.end)).or_insert(Err(why));
+                status
+                    .entry((p.clone(), def.start, def.end))
+                    .or_insert(Err(why));
             }
         }
         let tree = parse(lang, src, &mut Budget::new())?;
         for (def, node) in sophia_ingest::code::definitions(lang, tree.root_node(), src) {
-            let st = status.get(&(p.clone(), def.start, def.end)).cloned().unwrap_or(Err("no id in module mode".into()));
+            let st = status
+                .get(&(p.clone(), def.start, def.end))
+                .cloned()
+                .unwrap_or(Err("no id in module mode".into()));
             let mut d = D {
                 corpus: name.into(),
                 file: short(p),
@@ -195,7 +213,11 @@ fn reaches_loop(defs: &[D], by_name: &HashMap<(&str, &str), Vec<usize>>, i: usiz
     let mut stack = vec![i];
     while let Some(j) = stack.pop() {
         for c in &defs[j].calls {
-            for &k in by_name.get(&(defs[j].corpus.as_str(), c.as_str())).into_iter().flatten() {
+            for &k in by_name
+                .get(&(defs[j].corpus.as_str(), c.as_str()))
+                .into_iter()
+                .flatten()
+            {
                 if seen.insert(k) {
                     if defs[k].depth >= 1 {
                         return true;
@@ -221,7 +243,17 @@ const CALLS: &str = "    calls(a, b) = refs(a, b)
 
 fn run(store: &Store<Sqlite>, text: &str) -> Result<BTreeSet<Digest>, Box<dyn std::error::Error>> {
     let q = prepare_text(text)?;
-    let rows = store.read(|tx| Ok(q.run(tx, &[], Limits { max_rows: usize::MAX, ..Limits::default() }, Strategy::Auto)))??;
+    let rows = store.read(|tx| {
+        Ok(q.run(
+            tx,
+            &[],
+            Limits {
+                max_rows: usize::MAX,
+                ..Limits::default()
+            },
+            Strategy::Auto,
+        ))
+    })??;
     Ok(rows
         .rows
         .into_iter()
@@ -247,7 +279,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut defs: Vec<D> = Vec::new();
     for spec in corpora {
-        let [lang, name, path] = spec.splitn(3, ':').collect::<Vec<_>>()[..] else { return Err(format!("bad corpus {spec}").into()) };
+        let [lang, name, path] = spec.splitn(3, ':').collect::<Vec<_>>()[..] else {
+            return Err(format!("bad corpus {spec}").into());
+        };
         let (ds, files) = read_corpus(lang, name, Path::new(path))?;
         defs.extend(ds);
         let r = if lang == "julia" {
@@ -271,15 +305,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             continue;
         }
         let f: Vec<&str> = line.split('\t').collect();
-        let [corpus, file, name, role] = f[..] else { return Err(format!("bad label line {line:?}").into()) };
-        let hit = defs.iter_mut().filter(|d| d.corpus == corpus && d.file == file && d.name == name).fold(0, |n, d| {
-            d.roles.push(role.into());
-            n + 1
-        });
+        let [corpus, file, name, role] = f[..] else {
+            return Err(format!("bad label line {line:?}").into());
+        };
+        let hit = defs
+            .iter_mut()
+            .filter(|d| d.corpus == corpus && d.file == file && d.name == name)
+            .fold(0, |n, d| {
+                d.roles.push(role.into());
+                n + 1
+            });
         if hit == 0 {
             return Err(format!("label matches no definition: {line}").into());
         }
-        labelled.entry((corpus.into(), role.into())).or_default().insert(format!("{file}:{name}"));
+        labelled
+            .entry((corpus.into(), role.into()))
+            .or_default()
+            .insert(format!("{file}:{name}"));
     }
 
     // Name-free loop facts on the stored definitions.
@@ -287,15 +329,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for d in &defs {
         // Containers get no facts, so the store query excludes them as the
         // source predicate does (Mistral's F3 on B-023).
-        let Some(id) = d.id.filter(|_| !CONTAINERS.contains(&d.kind.as_str())) else { continue };
+        let Some(id) = d.id.filter(|_| !CONTAINERS.contains(&d.kind.as_str())) else {
+            continue;
+        };
         for k in 1..=d.depth.min(4) {
-            facts.push(Fact::new(&format!("e2_depth_ge{k}"), id, Vec::new(), ("e2-gemm-structure", "0"), vec![Input::Content(id)], 0));
+            facts.push(Fact::new(
+                &format!("e2_depth_ge{k}"),
+                id,
+                Vec::new(),
+                ("e2-gemm-structure", "0"),
+                vec![Input::Content(id)],
+                0,
+            ));
         }
     }
     store.record_facts(&facts)?;
 
     // Per-definition table.
-    let mut tsv = String::from("corpus\tfile\tname\tkind\tstatus\tdepth\tloops\tmacro_loops\troles\tcalls\n");
+    let mut tsv =
+        String::from("corpus\tfile\tname\tkind\tstatus\tdepth\tloops\tmacro_loops\troles\tcalls\n");
     for d in &defs {
         tsv += &format!(
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
@@ -318,7 +370,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cov: BTreeMap<(&str, bool, &str), usize> = BTreeMap::new();
     for d in &defs {
         if matches!(d.kind.as_str(), "function_item" | "function_definition") {
-            *cov.entry((d.corpus.as_str(), d.depth > 0, d.status.as_str())).or_default() += 1;
+            *cov.entry((d.corpus.as_str(), d.depth > 0, d.status.as_str()))
+                .or_default() += 1;
         }
     }
     for ((c, l, s), n) in &cov {
@@ -328,29 +381,53 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Coverage of the labelled definitions.
     println!("\n## Labelled definitions (corpus, role: in store / labelled; depth, macro loops)");
     for ((corpus, role), names) in &labelled {
-        let ds: Vec<&D> = defs.iter().filter(|d| &d.corpus == corpus && d.roles.contains(role)).collect();
+        let ds: Vec<&D> = defs
+            .iter()
+            .filter(|d| &d.corpus == corpus && d.roles.contains(role))
+            .collect();
         let stored = ds.iter().filter(|d| d.id.is_some()).count();
-        let detail: Vec<String> =
-            ds.iter().map(|d| format!("{}:{} {} d={} m={}", d.file, d.name, d.status, d.depth, d.macro_loops)).collect();
-        println!("{corpus}\t{role}\t{stored}/{} ({} names)\t{}", ds.len(), names.len(), detail.join("; "));
+        let detail: Vec<String> = ds
+            .iter()
+            .map(|d| {
+                format!(
+                    "{}:{} {} d={} m={}",
+                    d.file, d.name, d.status, d.depth, d.macro_loops
+                )
+            })
+            .collect();
+        println!(
+            "{corpus}\t{role}\t{stored}/{} ({} names)\t{}",
+            ds.len(),
+            names.len(),
+            detail.join("; ")
+        );
     }
 
     // The two predicates, on the source and in the store.
     let mut by_name: HashMap<(&str, &str), Vec<usize>> = HashMap::new();
     for (i, d) in defs.iter().enumerate() {
-        by_name.entry((d.corpus.as_str(), d.name.as_str())).or_default().push(i);
+        by_name
+            .entry((d.corpus.as_str(), d.name.as_str()))
+            .or_default()
+            .push(i);
     }
-    let below: Vec<bool> = (0..defs.len()).map(|i| reaches_loop(&defs, &by_name, i)).collect();
+    let below: Vec<bool> = (0..defs.len())
+        .map(|i| reaches_loop(&defs, &by_name, i))
+        .collect();
     let preds: [(&str, &[&str], String); 2] = [
         (
             "nest-over-nest",
             &["driver"],
-            format!("query e2_nest_over_nest()\n{CALLS}    select a where fact(_, :e2_depth_ge2, a) && below(a)\nend"),
+            format!(
+                "query e2_nest_over_nest()\n{CALLS}    select a where fact(_, :e2_depth_ge2, a) && below(a)\nend"
+            ),
         ),
         (
             "leaf-nest",
             &["pack", "macrokernel", "microkernel", "naive"],
-            format!("query e2_leaf_nest()\n{CALLS}    select a where fact(_, :e2_depth_ge2, a) && !below(a)\nend"),
+            format!(
+                "query e2_leaf_nest()\n{CALLS}    select a where fact(_, :e2_depth_ge2, a) && !below(a)\nend"
+            ),
         ),
     ];
     let mut by_id: HashMap<Digest, Vec<usize>> = HashMap::new();
@@ -359,27 +436,54 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             by_id.entry(id).or_default().push(i);
         }
     }
-    println!("\n## Predicates (per corpus: matched, of them labelled with an expected role; expected roles found / labelled)");
+    println!(
+        "\n## Predicates (per corpus: matched, of them labelled with an expected role; expected roles found / labelled)"
+    );
     let corpora_names: BTreeSet<&str> = defs.iter().map(|d| d.corpus.as_str()).collect();
     for (pname, expected, query) in &preds {
         let source: BTreeSet<usize> = (0..defs.len())
-            .filter(|&i| !CONTAINERS.contains(&defs[i].kind.as_str()) && defs[i].depth >= 2 && (below[i] == (*pname == "nest-over-nest")))
+            .filter(|&i| {
+                !CONTAINERS.contains(&defs[i].kind.as_str())
+                    && defs[i].depth >= 2
+                    && (below[i] == (*pname == "nest-over-nest"))
+            })
             .collect();
         let t = std::time::Instant::now();
         let ids = run(&store, query)?;
         let elapsed = t.elapsed();
-        let in_store: BTreeSet<usize> = ids.iter().flat_map(|id| by_id.get(id).cloned().unwrap_or_default()).collect();
+        let in_store: BTreeSet<usize> = ids
+            .iter()
+            .flat_map(|id| by_id.get(id).cloned().unwrap_or_default())
+            .collect();
         println!("{pname} (query {:.1?}):", elapsed);
         for c in &corpora_names {
             for (level, set) in [("source", &source), ("store", &in_store)] {
-                let m: Vec<usize> = set.iter().copied().filter(|&i| defs[i].corpus == *c).collect();
-                let good = m.iter().filter(|&&i| defs[i].roles.iter().any(|r| expected.contains(&r.as_str()))).count();
+                let m: Vec<usize> = set
+                    .iter()
+                    .copied()
+                    .filter(|&i| defs[i].corpus == *c)
+                    .collect();
+                let good = m
+                    .iter()
+                    .filter(|&&i| defs[i].roles.iter().any(|r| expected.contains(&r.as_str())))
+                    .count();
                 let want: Vec<usize> = (0..defs.len())
-                    .filter(|&i| defs[i].corpus == *c && defs[i].roles.iter().any(|r| expected.contains(&r.as_str())))
+                    .filter(|&i| {
+                        defs[i].corpus == *c
+                            && defs[i].roles.iter().any(|r| expected.contains(&r.as_str()))
+                    })
                     .collect();
                 let found = want.iter().filter(|i| m.contains(i)).count();
-                let names: Vec<String> =
-                    m.iter().map(|&i| format!("{}{}", defs[i].name, if defs[i].roles.is_empty() { "" } else { "*" })).collect();
+                let names: Vec<String> = m
+                    .iter()
+                    .map(|&i| {
+                        format!(
+                            "{}{}",
+                            defs[i].name,
+                            if defs[i].roles.is_empty() { "" } else { "*" }
+                        )
+                    })
+                    .collect();
                 println!(
                     "  {c}\t{level}\tmatched {}\tlabelled-expected {good}\trecall {found}/{}\t{}",
                     m.len(),

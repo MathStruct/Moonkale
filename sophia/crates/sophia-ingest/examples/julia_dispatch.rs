@@ -18,9 +18,18 @@ fn main() {
     for (k, v) in ledger.tally() {
         println!("  {v:6}  {k:?}");
     }
-    println!("  lines of Julia methods inside no Sophia definition: {}", ledger.julia_method_lines_outside);
-    println!("  lines with several Sophia definitions (not compared): {}", ledger.julia_lines_ambiguous);
-    println!("  Sophia definitions with no Julia method: {}", ledger.sophia_without_julia);
+    println!(
+        "  lines of Julia methods inside no Sophia definition: {}",
+        ledger.julia_method_lines_outside
+    );
+    println!(
+        "  lines with several Sophia definitions (not compared): {}",
+        ledger.julia_lines_ambiguous
+    );
+    println!(
+        "  Sophia definitions with no Julia method: {}",
+        ledger.sophia_without_julia
+    );
     // Part 4: what a second method for each single-definition function
     // would move (ids that contain its id).
     let mut dep = ledger.dependants.clone();
@@ -42,14 +51,20 @@ fn main() {
     }
     if args.iter().any(|a| a == "--rows") {
         for r in &ledger.rows {
-            println!("{}:{}\t{}\t{}\t{:?}\t{}", r.file, r.line, r.caller, r.name, r.outcome, r.detail);
+            println!(
+                "{}:{}\t{}\t{}\t{:?}\t{}",
+                r.file, r.line, r.caller, r.name, r.outcome, r.detail
+            );
         }
         return;
     }
     // Examples of every outcome except the expected ones.
     let mut by: BTreeMap<_, Vec<String>> = BTreeMap::new();
     for r in &ledger.rows {
-        by.entry(r.outcome).or_default().push(format!("{}:{} {} → {}: {}", r.file, r.line, r.caller, r.name, r.detail));
+        by.entry(r.outcome).or_default().push(format!(
+            "{}:{} {} → {}: {}",
+            r.file, r.line, r.caller, r.name, r.detail
+        ));
     }
     for (k, v) in by {
         println!("{k:?}, e.g.");

@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use sophia_hash::Digest;
 use sophia_ingest::derivative::parse_derivatives;
 use sophia_ingest::layers::{
-    Agreement, DERIVED, EQUIVALENT_TESTED, LLVM_IR, LayerReport, Layers, Point, TOLERANCE_ULPS, agreement, layer_records, parse_layers,
-    split_module, store_layers,
+    Agreement, DERIVED, EQUIVALENT_TESTED, LLVM_IR, LayerReport, Layers, Point, TOLERANCE_ULPS,
+    agreement, layer_records, parse_layers, split_module, store_layers,
 };
 use sophia_query::{Limits, Strategy, Val, prepare_text};
 use sophia_store::{Backend, Store, Verification};
@@ -38,13 +38,23 @@ const TARGETS: [&str; 9] = ["f1", "f2", "f3", "f4", "g", "sq", "h", "p", "q"];
 #[test]
 fn both_layers_for_every_complete_gradient() {
     let (l, r) = report();
-    let got: BTreeSet<(String, String)> = r.pairs.iter().map(|p| (p.target.clone(), p.argtype.clone())).collect();
-    let want: BTreeSet<(String, String)> =
-        TARGETS.iter().flat_map(|t| ["Float64", "Float32"].map(|ty| (t.to_string(), ty.to_string()))).collect();
+    let got: BTreeSet<(String, String)> = r
+        .pairs
+        .iter()
+        .map(|p| (p.target.clone(), p.argtype.clone()))
+        .collect();
+    let want: BTreeSet<(String, String)> = TARGETS
+        .iter()
+        .flat_map(|t| ["Float64", "Float32"].map(|ty| (t.to_string(), ty.to_string())))
+        .collect();
     assert_eq!(got, want);
     // `dyn` (runtime dispatch): Zygote's program is incomplete, and Enzyme
     // refuses it outright.
-    let skipped: BTreeSet<_> = r.skipped.iter().map(|s| (s.0.as_str(), s.1.as_str())).collect();
+    let skipped: BTreeSet<_> = r
+        .skipped
+        .iter()
+        .map(|s| (s.0.as_str(), s.1.as_str()))
+        .collect();
     assert_eq!(skipped, [("dyn", "Float64"), ("dyn", "Float32")].into());
     for e in l.enzyme.iter().filter(|e| e.target == "dyn") {
         assert_eq!(e.status, "refused:NonInferredActiveReturn");
@@ -54,14 +64,29 @@ fn both_layers_for_every_complete_gradient() {
         assert_eq!(p.enzyme.lang, LLVM_IR);
         assert_ne!(p.zygote.id, p.enzyme.id);
         // Each fact by its own tool, at its own version (not EnzymeCore's).
-        assert_eq!((p.facts[0].by.as_str(), p.facts[0].by_version.as_str()), ("Zygote", "0.7.18"));
-        assert_eq!((p.facts[1].by.as_str(), p.facts[1].by_version.as_str()), ("Enzyme", "0.13.216"));
+        assert_eq!(
+            (p.facts[0].by.as_str(), p.facts[0].by_version.as_str()),
+            ("Zygote", "0.7.18")
+        );
+        assert_eq!(
+            (p.facts[1].by.as_str(), p.facts[1].by_version.as_str()),
+            ("Enzyme", "0.13.216")
+        );
         // Every piece the program names is a stored piece.
-        assert!(p.zygote.refs.iter().all(|i| r.pieces.iter().any(|x| x.id == *i)));
+        assert!(
+            p.zygote
+                .refs
+                .iter()
+                .all(|i| r.pieces.iter().any(|x| x.id == *i))
+        );
     }
     // Every program is its own record: `p` and `q` share a closure but not a
     // derivative, and `f3 = sq + 1` has `sq`'s derivative under another name.
-    let ids: BTreeSet<Digest> = r.pairs.iter().flat_map(|p| [p.zygote.id, p.enzyme.id]).collect();
+    let ids: BTreeSet<Digest> = r
+        .pairs
+        .iter()
+        .flat_map(|p| [p.zygote.id, p.enzyme.id])
+        .collect();
     assert_eq!(ids.len(), 36);
 }
 
@@ -70,22 +95,46 @@ fn the_two_layers_agree_at_every_point() {
     let (_, r) = report();
     for p in &r.pairs {
         assert_eq!(p.agreement.points, 10, "{} {}", p.target, p.argtype);
-        assert!(p.agreement.tested, "{} {} {:?}", p.target, p.argtype, p.agreement);
+        assert!(
+            p.agreement.tested,
+            "{} {} {:?}",
+            p.target, p.argtype, p.agreement
+        );
         assert_eq!(p.annotation.kind, EQUIVALENT_TESTED);
         assert_eq!(p.annotation.status, "tested");
         assert_eq!(p.annotation.subjects, vec![p.zygote.id, p.enzyme.id]);
         assert_eq!(p.annotation.inputs, vec![p.root]);
     }
-    let worst = r.pairs.iter().map(|p| p.agreement.between).fold(0.0, f64::max);
+    let worst = r
+        .pairs
+        .iter()
+        .map(|p| p.agreement.between)
+        .fold(0.0, f64::max);
     assert!(worst < 1.1, "{worst}");
     // Far from the reference in both, together: `f2 = g ∘ sq` at Float32 is
     // ill-conditioned for large x (sin of x²), not wrong in either system.
-    let f2 = r.pairs.iter().find(|p| p.target == "f2" && p.argtype == "Float32").unwrap();
-    assert!(f2.agreement.zygote > 16.0 && f2.agreement.enzyme > 16.0, "{:?}", f2.agreement);
+    let f2 = r
+        .pairs
+        .iter()
+        .find(|p| p.target == "f2" && p.argtype == "Float32")
+        .unwrap();
+    assert!(
+        f2.agreement.zygote > 16.0 && f2.agreement.enzyme > 16.0,
+        "{:?}",
+        f2.agreement
+    );
 }
 
 fn pt(argtype: &str, z: Option<f64>, e: Option<f64>, r: f64) -> Point {
-    Point { label: "base".into(), target: "f".into(), argtype: argtype.into(), x: 1.0, zygote: z, enzyme: e, reference: r }
+    Point {
+        label: "base".into(),
+        target: "f".into(),
+        argtype: argtype.into(),
+        x: 1.0,
+        zygote: z,
+        enzyme: e,
+        reference: r,
+    }
 }
 
 #[test]
@@ -98,7 +147,12 @@ fn agreement_edge_cases() {
     let missing = pt("Float64", None, Some(1.0), 1.0);
     let int = pt("Int64", Some(1.0), Some(1.0), 1.0);
     // Scaled by |ref| when it is above 1.
-    let big = pt("Float32", Some(1000.0), Some(1000.0 + 1000.0 * 3.0 * f32::EPSILON as f64), 1000.0);
+    let big = pt(
+        "Float32",
+        Some(1000.0),
+        Some(1000.0 + 1000.0 * 3.0 * f32::EPSILON as f64),
+        1000.0,
+    );
     assert!(agreement(&[&ok]).tested);
     assert!(agreement(&[&at]).tested);
     assert!(agreement(&[&big]).tested);
@@ -108,7 +162,11 @@ fn agreement_edge_cases() {
     assert!(!agreement(&[&int]).tested);
     // `f64::max` ignores NaN: an unreadable reference must still fail.
     assert!(!agreement(&[&pt("Float64", Some(1.0), Some(1.0), f64::NAN)]).tested);
-    assert_eq!(agreement(&[]), Agreement::default(), "no points is not a test");
+    assert_eq!(
+        agreement(&[]),
+        Agreement::default(),
+        "no points is not a test"
+    );
 }
 
 #[test]
@@ -119,7 +177,12 @@ fn normalised_modules_are_reproducible_across_session_histories() {
         l.enzyme
             .iter()
             .filter(|e| e.status == "ok")
-            .map(|e| ((e.target.clone(), e.argtype.clone()), (e.raw_digest.clone(), e.digest.clone())))
+            .map(|e| {
+                (
+                    (e.target.clone(), e.argtype.clone()),
+                    (e.raw_digest.clone(), e.digest.clone()),
+                )
+            })
             .collect()
     };
     let (ka, kb) = (key(&a), key(&b));
@@ -154,7 +217,10 @@ fn addresses(text: &str) -> Vec<u64> {
         let b = line.as_bytes();
         let mut i = 0;
         while i < b.len() {
-            if b[i].is_ascii_digit() && (i == 0 || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'.' || b[i - 1] == b'-')) {
+            if b[i].is_ascii_digit()
+                && (i == 0
+                    || !(b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'.' || b[i - 1] == b'-'))
+            {
                 let s = i;
                 while i < b.len() && b[i].is_ascii_digit() {
                     i += 1;
@@ -182,15 +248,36 @@ fn every_address_is_named() {
     }
     for p in &r.pairs {
         let text = std::str::from_utf8(&p.enzyme.bytes).unwrap();
-        assert_eq!(addresses(text), Vec::<u64>::new(), "{} {}", p.target, p.argtype);
-        assert!(!text.contains("{obj "), "an object the normaliser could not name");
+        assert_eq!(
+            addresses(text),
+            Vec::<u64>::new(),
+            "{} {}",
+            p.target,
+            p.argtype
+        );
+        assert!(
+            !text.contains("{obj "),
+            "an object the normaliser could not name"
+        );
     }
     // The finder finds what the normaliser leaves: an address it would have
     // replaced, a call it could not name, a pointer in constant data.
-    assert_eq!(addresses("store ptr inttoptr (i64 140737185820208 to ptr)"), vec![140737185820208]);
-    assert_eq!(addresses("call void inttoptr (i64 8192 to ptr)()"), vec![8192]);
-    assert_eq!(addresses("@_j_const_2 = constant [1 x ptr] [ptr inttoptr (i64 4294967296 to ptr)]"), vec![4294967296]);
-    assert_eq!(addresses("@_j_const_1 = private constant [1 x i64] [i64 17592186044416]"), Vec::<u64>::new());
+    assert_eq!(
+        addresses("store ptr inttoptr (i64 140737185820208 to ptr)"),
+        vec![140737185820208]
+    );
+    assert_eq!(
+        addresses("call void inttoptr (i64 8192 to ptr)()"),
+        vec![8192]
+    );
+    assert_eq!(
+        addresses("@_j_const_2 = constant [1 x ptr] [ptr inttoptr (i64 4294967296 to ptr)]"),
+        vec![4294967296]
+    );
+    assert_eq!(
+        addresses("@_j_const_1 = private constant [1 x i64] [i64 17592186044416]"),
+        Vec::<u64>::new()
+    );
 }
 
 #[test]
@@ -198,7 +285,11 @@ fn loading_enzyme_leaves_zygotes_programs_as_e5_found_them() {
     let layers = parse_derivatives(&read("layers/truth.tsv"));
     let e5 = parse_derivatives(&read("rules/truth.tsv"));
     let programs = |o: &sophia_ingest::derivative::Oracle| -> BTreeMap<(String, String), Digest> {
-        o.derived.iter().filter(|d| d.label == "base").map(|d| ((d.target.clone(), d.argtype.clone()), d.output())).collect()
+        o.derived
+            .iter()
+            .filter(|d| d.label == "base")
+            .map(|d| ((d.target.clone(), d.argtype.clone()), d.output()))
+            .collect()
     };
     assert_eq!(programs(&layers).len(), 20);
     assert_eq!(programs(&layers), programs(&e5));
@@ -207,7 +298,10 @@ fn loading_enzyme_leaves_zygotes_programs_as_e5_found_them() {
     // `frule` (for `ignore_derivatives`): E-5's `Tables` key would re-key
     // every derivative, its `Rules` key none.
     let tables = |o: &sophia_ingest::derivative::Oracle| -> BTreeMap<String, usize> {
-        o.tables["base"].iter().map(|(n, k, _)| (n.clone(), *k)).collect()
+        o.tables["base"]
+            .iter()
+            .map(|(n, k, _)| (n.clone(), *k))
+            .collect()
     };
     let (a, b) = (tables(&layers), tables(&e5));
     for (n, k) in &b {
@@ -233,7 +327,20 @@ fn modules_share_functions_only_by_text() {
 
 fn ids(store: &Store<impl Backend>, text: &str) -> BTreeSet<Digest> {
     let q = prepare_text(text).unwrap();
-    let rows = store.read(|tx| Ok(q.run(tx, &[], Limits { max_rows: usize::MAX, ..Limits::default() }, Strategy::Auto).unwrap())).unwrap();
+    let rows = store
+        .read(|tx| {
+            Ok(q.run(
+                tx,
+                &[],
+                Limits {
+                    max_rows: usize::MAX,
+                    ..Limits::default()
+                },
+                Strategy::Auto,
+            )
+            .unwrap())
+        })
+        .unwrap();
     rows.rows
         .into_iter()
         .map(|r| match &r[0] {
@@ -271,9 +378,21 @@ fn round_trip<B: Backend>(store: Store<B>) {
     assert_eq!(store.last_seq().unwrap(), seq);
     // Queries see both: the programs with a tested equivalence, and the
     // functions with a derived program.
-    let tested = ids(&store, "query tested()\n select p where annotation(_, \"equivalent-tested\", p)\nend");
-    assert_eq!(tested, r.pairs.iter().flat_map(|p| [p.zygote.id, p.enzyme.id]).collect());
-    let derived = ids(&store, &format!("query derived()\n select f where fact(_, \"{DERIVED}\", f)\nend"));
+    let tested = ids(
+        &store,
+        "query tested()\n select p where annotation(_, \"equivalent-tested\", p)\nend",
+    );
+    assert_eq!(
+        tested,
+        r.pairs
+            .iter()
+            .flat_map(|p| [p.zygote.id, p.enzyme.id])
+            .collect()
+    );
+    let derived = ids(
+        &store,
+        &format!("query derived()\n select f where fact(_, \"{DERIVED}\", f)\nend"),
+    );
     assert_eq!(derived, r.pairs.iter().map(|p| p.root).collect());
     assert_eq!(derived.len(), 9);
 }
@@ -289,10 +408,18 @@ macro_rules! suite {
     };
 }
 
-suite!(round_trip_sqlite, |p: &Path| sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap());
-suite!(round_trip_redb, |p: &Path| sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap());
-suite!(round_trip_lmdb, |p: &Path| sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("s.lmdb"), 1 << 30).unwrap());
-suite!(round_trip_duckdb, |p: &Path| sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap());
+suite!(round_trip_sqlite, |p: &Path| {
+    sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap()
+});
+suite!(round_trip_redb, |p: &Path| {
+    sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap()
+});
+suite!(round_trip_lmdb, |p: &Path| {
+    sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("s.lmdb"), 1 << 30).unwrap()
+});
+suite!(round_trip_duckdb, |p: &Path| {
+    sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap()
+});
 
 // Review findings (Codex, 2026-11-19): each test fails without its fix.
 
@@ -301,7 +428,13 @@ suite!(round_trip_duckdb, |p: &Path| sophia_store::duckdb_store::DuckDb::open(p.
 fn edited(prefix: &str, needle: &str, f: impl Fn(&str) -> String) -> String {
     read("layers/truth.tsv")
         .lines()
-        .map(|l| if l.starts_with(prefix) && l.contains(needle) { f(l) } else { l.to_string() })
+        .map(|l| {
+            if l.starts_with(prefix) && l.contains(needle) {
+                f(l)
+            } else {
+                l.to_string()
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -368,17 +501,29 @@ fn a_function_with_several_methods_gets_no_fact() {
     let dir = Path::new(DIR).join("rules/variants/method_g32");
     let (_, _, r) = layer_records("Rules", "base", &dir, &read("layers/truth.tsv")).unwrap();
     assert!(pair(&r, "g", "Float64").is_none() && pair(&r, "g", "Float32").is_none());
-    assert!(r.skipped.iter().any(|s| s.0 == "g" && s.2.contains("methods")), "{:?}", r.skipped);
+    assert!(
+        r.skipped
+            .iter()
+            .any(|s| s.0 == "g" && s.2.contains("methods")),
+        "{:?}",
+        r.skipped
+    );
     assert!(pair(&r, "f1", "Float64").is_some());
 }
 
 #[test]
 fn a_module_text_must_match_its_digest() {
     // Finding 10: text substituted under an unchanged digest.
-    let tsv = edited("module\t", "diffejulia_g_", |l| l.replacen("fmul", "fadd", 1));
+    let tsv = edited("module\t", "diffejulia_g_", |l| {
+        l.replacen("fmul", "fadd", 1)
+    });
     let r = records(&tsv);
     assert!(pair(&r, "g", "Float64").is_none() || pair(&r, "g", "Float32").is_none());
-    assert!(r.skipped.iter().any(|s| s.2.contains("digest")), "{:?}", r.skipped);
+    assert!(
+        r.skipped.iter().any(|s| s.2.contains("digest")),
+        "{:?}",
+        r.skipped
+    );
     // The fixture's texts all match.
     assert_eq!(records(&read("layers/truth.tsv")).pairs.len(), 18);
 }
@@ -403,14 +548,24 @@ fn a_failed_test_is_stored_as_failed() {
         .join("\n");
     let r = records(&tsv);
     let h = pair(&r, "h", "Float64").unwrap().clone();
-    assert_eq!((h.annotation.kind.as_str(), h.annotation.status.as_str()), (sophia_ingest::layers::EQUIVALENT_FAILED, "failed"));
+    assert_eq!(
+        (h.annotation.kind.as_str(), h.annotation.status.as_str()),
+        (sophia_ingest::layers::EQUIVALENT_FAILED, "failed")
+    );
     let dir = tempfile::tempdir().unwrap();
-    let store = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("s.sqlite")).unwrap());
+    let store =
+        Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("s.sqlite")).unwrap());
     let (_, root) = sophia_ingest::module::package_root(&base()).unwrap();
     sophia_ingest::store_module(&store, "Rules", &root).unwrap();
     store_layers(&store, &r).unwrap();
-    assert_eq!(store.read(|tx| tx.annotations_of(&h.enzyme.id)).unwrap(), vec![h.annotation.clone()]);
-    let tested = ids(&store, "query tested()\n select p where annotation(_, \"equivalent-tested\", p)\nend");
+    assert_eq!(
+        store.read(|tx| tx.annotations_of(&h.enzyme.id)).unwrap(),
+        vec![h.annotation.clone()]
+    );
+    let tested = ids(
+        &store,
+        "query tested()\n select p where annotation(_, \"equivalent-tested\", p)\nend",
+    );
     assert_eq!(tested.len(), 34);
     assert!(!tested.contains(&h.zygote.id) && !tested.contains(&h.enzyme.id));
 }

@@ -94,13 +94,17 @@ impl Record {
     /// Recomputes the id from the stored bytes of the whole component. The
     /// store is not trusted: any record can be re-verified this way.
     pub fn verify(members_in_canonical_order: &[&Record]) -> bool {
-        let Some(first) = members_in_canonical_order.first() else { return false };
+        let Some(first) = members_in_canonical_order.first() else {
+            return false;
+        };
         let mut ser = Vec::new();
         for r in members_in_canonical_order {
             ser.extend_from_slice(&r.bytes);
         }
         let c = component_digest(&first.lang, &first.normaliser, &ser);
-        members_in_canonical_order.iter().all(|r| r.component == c && r.id == member_digest(&c, r.index))
+        members_in_canonical_order
+            .iter()
+            .all(|r| r.component == c && r.id == member_digest(&c, r.index))
     }
 }
 
@@ -118,12 +122,21 @@ mod tests {
 
     #[test]
     fn language_and_normaliser_are_part_of_identity() {
-        assert_ne!(component_digest("a", "n@0", b"x"), component_digest("b", "n@0", b"x"));
-        assert_ne!(component_digest("a", "n@0", b"x"), component_digest("a", "n@1", b"x"));
+        assert_ne!(
+            component_digest("a", "n@0", b"x"),
+            component_digest("b", "n@0", b"x")
+        );
+        assert_ne!(
+            component_digest("a", "n@0", b"x"),
+            component_digest("a", "n@1", b"x")
+        );
     }
 
     #[test]
     fn nominal_ids_depend_on_the_nonce() {
-        assert_ne!(nominal_id("l", "generic", &[0; 32]), nominal_id("l", "generic", &[1; 32]));
+        assert_ne!(
+            nominal_id("l", "generic", &[0; 32]),
+            nominal_id("l", "generic", &[1; 32])
+        );
     }
 }

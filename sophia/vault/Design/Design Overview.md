@@ -45,7 +45,7 @@ Every arrow in that diagram is a *stored relation*, not a transient step inside 
 | [[Tests and Documentation as Nodes]] | Non-compiled statements in the graph |
 | [[Content-Addressed Precompilation]] | The original Julia motivation, made precise |
 | [[Query Cookbook]] | Concrete queries in Cypher, Datalog and SQL |
-| [[Roadmap]] | Milestones M0–M7 |
+| [[Sophia Roadmap]] | Milestones M0–M7 |
 | [[Open Problems and Risks]] | Honest list of what may sink this |
 | [[Glossary]] | Project vocabulary |
 

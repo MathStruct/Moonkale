@@ -61,13 +61,19 @@ pub struct Tuning {
 
 impl Default for Tuning {
     fn default() -> Self {
-        Tuning { anti_join_after: 256, prefix_paths: true }
+        Tuning {
+            anti_join_after: 256,
+            prefix_paths: true,
+        }
     }
 }
 
 impl Tuning {
     /// Tuple at a time throughout: the executor before B-014.
-    pub const TUPLE_AT_A_TIME: Tuning = Tuning { anti_join_after: u64::MAX, prefix_paths: false };
+    pub const TUPLE_AT_A_TIME: Tuning = Tuning {
+        anti_join_after: u64::MAX,
+        prefix_paths: false,
+    };
 }
 
 impl Default for Limits {
@@ -104,7 +110,10 @@ pub struct Stats {
 
 /// Estimated heap and inline bytes of one tuple.
 pub(crate) fn tuple_bytes(t: &[Val]) -> u64 {
-    let heap: usize = t.iter().map(|v| if let Val::Text(s) = v { s.len() } else { 0 }).sum();
+    let heap: usize = t
+        .iter()
+        .map(|v| if let Val::Text(s) = v { s.len() } else { 0 })
+        .sum();
     (std::mem::size_of::<Vec<Val>>() + std::mem::size_of_val(t) + heap) as u64
 }
 
@@ -122,7 +131,9 @@ impl Rel {
         }
         let i = self.tuples.len();
         for (cols, idx) in self.index.iter_mut() {
-            idx.entry(cols.iter().map(|&c| t[c].clone()).collect()).or_default().push(i);
+            idx.entry(cols.iter().map(|&c| t[c].clone()).collect())
+                .or_default()
+                .push(i);
         }
         self.set.insert(t.clone());
         self.tuples.push(t);
@@ -167,14 +178,22 @@ fn steps(body: &[Literal], order: &[usize], vars: u32, initially: &[bool]) -> Ve
         .iter()
         .map(|&i| {
             let cols = match &body[i] {
-                Literal::Pos(a) | Literal::Neg(a) => {
-                    a.args.iter().enumerate().filter(|(_, t)| plan::is_bound(t, &bound)).map(|(c, _)| c).collect()
-                }
+                Literal::Pos(a) | Literal::Neg(a) => a
+                    .args
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, t)| plan::is_bound(t, &bound))
+                    .map(|(c, _)| c)
+                    .collect(),
                 _ => Vec::new(),
             };
             let anti = match &body[i] {
                 Literal::Neg(a) => {
-                    let mut free: Vec<&Term> = a.args.iter().filter(|t| !plan::is_bound(t, &bound)).collect();
+                    let mut free: Vec<&Term> = a
+                        .args
+                        .iter()
+                        .filter(|t| !plan::is_bound(t, &bound))
+                        .collect();
                     let n = free.len();
                     free.sort_by_key(|t| match t {
                         Term::Var(v) => *v,
@@ -187,7 +206,12 @@ fn steps(body: &[Literal], order: &[usize], vars: u32, initially: &[bool]) -> Ve
             };
             let prefix = plan::name_prefix(body, i, &bound).cloned();
             plan::bind(&body[i], &mut bound);
-            Step { lit: i, bound_cols: cols, prefix, anti }
+            Step {
+                lit: i,
+                bound_cols: cols,
+                prefix,
+                anti,
+            }
         })
         .collect()
 }
@@ -330,37 +354,64 @@ impl<'a> Exec<'a> {
             }
             (Base::Def, 1) => {
                 if let Some(k) = text(key) {
-                    out.extend(tx.records_of_kind(Some(k), usize::MAX)?.into_iter().map(|d| vec![Val::Id(d), key.clone()]));
+                    out.extend(
+                        tx.records_of_kind(Some(k), usize::MAX)?
+                            .into_iter()
+                            .map(|d| vec![Val::Id(d), key.clone()]),
+                    );
                 }
             }
             (Base::Refs, 0) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.refs_of(d)?.into_iter().map(|r| vec![key.clone(), Val::Id(r)]));
+                    out.extend(
+                        tx.refs_of(d)?
+                            .into_iter()
+                            .map(|r| vec![key.clone(), Val::Id(r)]),
+                    );
                 }
             }
             (Base::Refs, 1) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.dependants(d)?.into_iter().map(|r| vec![Val::Id(r), key.clone()]));
+                    out.extend(
+                        tx.dependants(d)?
+                            .into_iter()
+                            .map(|r| vec![Val::Id(r), key.clone()]),
+                    );
                 }
             }
             (Base::Name, 0) => {
                 if let Some(p) = text(key) {
-                    out.extend(tx.name(p)?.map(|n| vec![key.clone(), Val::Id(n.target.digest())]));
+                    out.extend(
+                        tx.name(p)?
+                            .map(|n| vec![key.clone(), Val::Id(n.target.digest())]),
+                    );
                 }
             }
             (Base::Name, 1) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.names_of(d)?.into_iter().map(|n| vec![Val::Text(n.path), key.clone()]));
+                    out.extend(
+                        tx.names_of(d)?
+                            .into_iter()
+                            .map(|n| vec![Val::Text(n.path), key.clone()]),
+                    );
                 }
             }
             (Base::Member, 0) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.relation(d)?.into_iter().map(|e| vec![key.clone(), Val::Id(e.member)]));
+                    out.extend(
+                        tx.relation(d)?
+                            .into_iter()
+                            .map(|e| vec![key.clone(), Val::Id(e.member)]),
+                    );
                 }
             }
             (Base::Member, 1) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.memberships_of(d)?.into_iter().map(|n| vec![Val::Id(n), key.clone()]));
+                    out.extend(
+                        tx.memberships_of(d)?
+                            .into_iter()
+                            .map(|n| vec![Val::Id(n), key.clone()]),
+                    );
                 }
             }
             (Base::Nominal, 0) => {
@@ -369,34 +420,53 @@ impl<'a> Exec<'a> {
                 }
             }
             (Base::Uses, 0) => {
-                if let Some(d) = id(key) {
-                    if let Some(r) = tx.record(d)? {
-                        out.extend(r.nominal_refs.into_iter().map(|n| vec![key.clone(), Val::Id(n)]));
-                    }
+                if let Some(d) = id(key)
+                    && let Some(r) = tx.record(d)?
+                {
+                    out.extend(
+                        r.nominal_refs
+                            .into_iter()
+                            .map(|n| vec![key.clone(), Val::Id(n)]),
+                    );
                 }
             }
             (Base::Annotation, 0) => {
-                if let Some(d) = id(key) {
-                    if let Some(a) = tx.annotation(d)? {
-                        out.extend(a.subjects.iter().map(|s| vec![key.clone(), Val::Text(a.kind.clone()), Val::Id(*s)]));
-                    }
+                if let Some(d) = id(key)
+                    && let Some(a) = tx.annotation(d)?
+                {
+                    out.extend(
+                        a.subjects
+                            .iter()
+                            .map(|s| vec![key.clone(), Val::Text(a.kind.clone()), Val::Id(*s)]),
+                    );
                 }
             }
             (Base::Annotation, 2) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.annotations_of(d)?.into_iter().map(|a| vec![Val::Id(a.id), Val::Text(a.kind), key.clone()]));
+                    out.extend(
+                        tx.annotations_of(d)?
+                            .into_iter()
+                            .map(|a| vec![Val::Id(a.id), Val::Text(a.kind), key.clone()]),
+                    );
                 }
             }
             (Base::Fact, 2) => {
                 if let Some(d) = id(key) {
-                    out.extend(tx.facts_of(d)?.into_iter().map(|f| vec![Val::Id(f.id), Val::Text(f.kind), key.clone()]));
+                    out.extend(
+                        tx.facts_of(d)?
+                            .into_iter()
+                            .map(|f| vec![Val::Id(f.id), Val::Text(f.kind), key.clone()]),
+                    );
                 }
             }
             _ => unreachable!("no access path for column {col} of {}", b.name()),
         }
         let out = Rc::new(out);
         self.charge(out.iter().map(|t| tuple_bytes(t)).sum::<u64>() + 64)?;
-        self.memo.entry((b, col)).or_default().insert(key.clone(), out.clone());
+        self.memo
+            .entry((b, col))
+            .or_default()
+            .insert(key.clone(), out.clone());
         Ok(out)
     }
 
@@ -405,7 +475,9 @@ impl<'a> Exec<'a> {
     /// [`ReadTx::names_from`] from `prefix` under its namespace, stopping at
     /// the first path past the range. Memoised per prefix.
     fn names_with_prefix(&mut self, prefix: &Val) -> Result<Rc<Vec<Tuple>>, Error> {
-        let Some(p) = text(prefix) else { return Ok(Rc::new(Vec::new())) };
+        let Some(p) = text(prefix) else {
+            return Ok(Rc::new(Vec::new()));
+        };
         if let Some(r) = self.prefixed.get(p) {
             return Ok(r.clone());
         }
@@ -462,7 +534,10 @@ impl<'a> Exec<'a> {
             return Ok(None);
         }
         let all = self.scan(b)?;
-        let set: HashSet<Tuple> = all.iter().map(|t| cols.iter().map(|&c| t[c].clone()).collect()).collect();
+        let set: HashSet<Tuple> = all
+            .iter()
+            .map(|t| cols.iter().map(|&c| t[c].clone()).collect())
+            .collect();
         self.charge(set.iter().map(|k| tuple_bytes(k)).sum::<u64>())?;
         self.stats.anti_joins += 1;
         let set = Rc::new(set);
@@ -478,8 +553,16 @@ impl<'a> Exec<'a> {
         self.stats.scans += 1;
         let tx = self.tx;
         let out: Vec<Tuple> = match b {
-            Base::Def => tx.all_kinds()?.into_iter().map(|(d, k)| vec![Val::Id(d), Val::Text(k)]).collect(),
-            Base::Refs => tx.all_refs()?.into_iter().map(|(a, b)| vec![Val::Id(a), Val::Id(b)]).collect(),
+            Base::Def => tx
+                .all_kinds()?
+                .into_iter()
+                .map(|(d, k)| vec![Val::Id(d), Val::Text(k)])
+                .collect(),
+            Base::Refs => tx
+                .all_refs()?
+                .into_iter()
+                .map(|(a, b)| vec![Val::Id(a), Val::Id(b)])
+                .collect(),
             Base::Name => tx
                 .names_under("", usize::MAX)?
                 .into_iter()
@@ -493,7 +576,11 @@ impl<'a> Exec<'a> {
             Base::Member => {
                 let mut out = Vec::new();
                 for n in tx.nominal_ids()? {
-                    out.extend(tx.relation(&n)?.into_iter().map(|e| vec![Val::Id(n), Val::Id(e.member)]));
+                    out.extend(
+                        tx.relation(&n)?
+                            .into_iter()
+                            .map(|e| vec![Val::Id(n), Val::Id(e.member)]),
+                    );
                 }
                 out
             }
@@ -508,7 +595,11 @@ impl<'a> Exec<'a> {
                 let mut out = Vec::new();
                 for d in tx.records_of_kind(None, usize::MAX)? {
                     if let Some(r) = tx.record(&d)? {
-                        out.extend(r.nominal_refs.into_iter().map(|n| vec![Val::Id(d), Val::Id(n)]));
+                        out.extend(
+                            r.nominal_refs
+                                .into_iter()
+                                .map(|n| vec![Val::Id(d), Val::Id(n)]),
+                        );
                     }
                 }
                 out
@@ -516,14 +607,22 @@ impl<'a> Exec<'a> {
             Base::Annotation => {
                 let mut out = Vec::new();
                 for s in self.all_subjects()? {
-                    out.extend(tx.annotations_of(&s)?.into_iter().map(|a| vec![Val::Id(a.id), Val::Text(a.kind), Val::Id(s)]));
+                    out.extend(
+                        tx.annotations_of(&s)?
+                            .into_iter()
+                            .map(|a| vec![Val::Id(a.id), Val::Text(a.kind), Val::Id(s)]),
+                    );
                 }
                 out
             }
             Base::Fact => {
                 let mut out = Vec::new();
                 for s in self.all_subjects()? {
-                    out.extend(tx.facts_of(&s)?.into_iter().map(|f| vec![Val::Id(f.id), Val::Text(f.kind), Val::Id(s)]));
+                    out.extend(
+                        tx.facts_of(&s)?
+                            .into_iter()
+                            .map(|f| vec![Val::Id(f.id), Val::Text(f.kind), Val::Id(s)]),
+                    );
                 }
                 out
             }
@@ -569,21 +668,38 @@ impl<'a> Exec<'a> {
     fn tick(&mut self) -> Result<(), Error> {
         self.stats.steps += 1;
         if self.stats.steps > self.limits.max_steps_k.saturating_mul(1000) {
-            return Err(Error::Limit(format!("more than {}k join steps", self.limits.max_steps_k)));
+            return Err(Error::Limit(format!(
+                "more than {}k join steps",
+                self.limits.max_steps_k
+            )));
         }
-        if self.stats.steps % 4096 == 0 {
+        if self.stats.steps.is_multiple_of(4096) {
             if self.cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
                 return Err(Error::Limit("cancelled".into()));
             }
-            if self.limits.deadline.is_some_and(|d| self.started.is_some_and(|s| s.elapsed() > d)) {
-                return Err(Error::Limit(format!("over the deadline of {:?}", self.limits.deadline.unwrap())));
+            if self
+                .limits
+                .deadline
+                .is_some_and(|d| self.started.is_some_and(|s| s.elapsed() > d))
+            {
+                return Err(Error::Limit(format!(
+                    "over the deadline of {:?}",
+                    self.limits.deadline.unwrap()
+                )));
             }
         }
         Ok(())
     }
 
     /// Candidate tuples for an atom given the bound columns.
-    fn candidates(&mut self, a: &Atom, step: &Step, env: &[Option<Val>], rels: &Rels, delta_lit: bool) -> Result<Cand, Error> {
+    fn candidates(
+        &mut self,
+        a: &Atom,
+        step: &Step,
+        env: &[Option<Val>],
+        rels: &Rels,
+        delta_lit: bool,
+    ) -> Result<Cand, Error> {
         let cols = &step.bound_cols;
         let params = self.params;
         match a.pred {
@@ -595,12 +711,18 @@ impl<'a> Exec<'a> {
                     }
                 }
                 if let (Some(s), true) = (&step.prefix, self.tuning.prefix_paths) {
-                    return Ok(Cand::Owned(self.names_with_prefix(val(params, s, env).unwrap())?));
+                    return Ok(Cand::Owned(
+                        self.names_with_prefix(val(params, s, env).unwrap())?,
+                    ));
                 }
                 Ok(Cand::Owned(self.scan(b)?))
             }
             Pred::Local(p) => {
-                let rel = if delta_lit { &rels.delta[p as usize] } else { &rels.full[p as usize] };
+                let rel = if delta_lit {
+                    &rels.delta[p as usize]
+                } else {
+                    &rels.full[p as usize]
+                };
                 if cols.is_empty() {
                     return Ok(Cand::All(rel.tuples.len()));
                 }
@@ -608,7 +730,10 @@ impl<'a> Exec<'a> {
                 let hit = if let [c] = cols[..] {
                     ix.get(std::slice::from_ref(val(params, &a.args[c], env).unwrap()))
                 } else {
-                    let key: Tuple = cols.iter().map(|&c| val(params, &a.args[c], env).unwrap().clone()).collect();
+                    let key: Tuple = cols
+                        .iter()
+                        .map(|&c| val(params, &a.args[c], env).unwrap().clone())
+                        .collect();
                     ix.get(&key)
                 };
                 Ok(Cand::Some(hit.cloned().unwrap_or_default()))
@@ -637,7 +762,11 @@ impl<'a> Exec<'a> {
                 let is_delta = delta == Some(step.lit);
                 let cands = self.candidates(a, step, env, rels, is_delta)?;
                 let rel = match a.pred {
-                    Pred::Local(p) => Some(if is_delta { &rels.delta[p as usize] } else { &rels.full[p as usize] }),
+                    Pred::Local(p) => Some(if is_delta {
+                        &rels.delta[p as usize]
+                    } else {
+                        &rels.full[p as usize]
+                    }),
                     _ => None,
                 };
                 let n = cands.len();
@@ -664,7 +793,11 @@ impl<'a> Exec<'a> {
                     if let [c] = step.bound_cols[..] {
                         set.contains(std::slice::from_ref(val(params, &a.args[c], env).unwrap()))
                     } else {
-                        let key: Tuple = step.bound_cols.iter().map(|&c| val(params, &a.args[c], env).unwrap().clone()).collect();
+                        let key: Tuple = step
+                            .bound_cols
+                            .iter()
+                            .map(|&c| val(params, &a.args[c], env).unwrap().clone())
+                            .collect();
                         set.contains(&key)
                     }
                 } else {
@@ -703,7 +836,10 @@ impl<'a> Exec<'a> {
                     }
                     (Some(a), None) | (None, Some(a)) => {
                         let a = a.clone();
-                        let Term::Var(v) = (if val(params, x, env).is_none() { x } else { y }) else { unreachable!() };
+                        let Term::Var(v) = (if val(params, x, env).is_none() { x } else { y })
+                        else {
+                            unreachable!()
+                        };
                         env[*v as usize] = Some(a);
                         self.join(body, steps, at + 1, delta, env, rels, emit)?;
                         env[*v as usize] = None;
@@ -773,26 +909,43 @@ pub struct Evaluated {
 /// [`crate::check::stratify`]).
 pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated, Error> {
     if exec.params.len() != q.params.len() {
-        return Err(Error::Check(format!("the query takes {} parameters, {} given", q.params.len(), exec.params.len())));
+        return Err(Error::Check(format!(
+            "the query takes {} parameters, {} given",
+            q.params.len(),
+            exec.params.len()
+        )));
     }
     for (i, (v, s)) in exec.params.iter().zip(&q.params).enumerate() {
         if v.sort() != *s {
-            return Err(Error::Check(format!("parameter {} must be {}, not {}", i + 1, s.as_str(), v.sort().as_str())));
+            return Err(Error::Check(format!(
+                "parameter {} must be {}, not {}",
+                i + 1,
+                s.as_str(),
+                v.sort().as_str()
+            )));
         }
     }
     let n = q.preds.len();
-    let mut rels = Rels { full: (0..n).map(|_| Rel::default()).collect(), delta: (0..n).map(|_| Rel::default()).collect() };
+    let mut rels = Rels {
+        full: (0..n).map(|_| Rel::default()).collect(),
+        delta: (0..n).map(|_| Rel::default()).collect(),
+    };
     let params = exec.params;
 
     for stratum in strata {
         let in_s = |p: u32| stratum.contains(&p);
-        let rules: Vec<usize> = (0..q.rules.len()).filter(|&i| in_s(q.rules[i].head)).collect();
+        let rules: Vec<usize> = (0..q.rules.len())
+            .filter(|&i| in_s(q.rules[i].head))
+            .collect();
         let recursive = |r: &Rule| {
             r.body
                 .iter()
                 .enumerate()
                 .filter_map(|(i, l)| match l {
-                    Literal::Pos(Atom { pred: Pred::Local(p), .. }) if in_s(*p) => Some(i),
+                    Literal::Pos(Atom {
+                        pred: Pred::Local(p),
+                        ..
+                    }) if in_s(*p) => Some(i),
                     _ => None,
                 })
                 .collect::<Vec<_>>()
@@ -804,11 +957,22 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
             let order = plan::order(&r.args, &r.body, &mut bound, first).expect("checked");
             steps(&r.body, &order, r.vars, &[])
         };
-        let first_round: Vec<Variant> = rules.iter().map(|&i| Variant { rule: i, delta: None, steps: plan(&q.rules[i], None) }).collect();
+        let first_round: Vec<Variant> = rules
+            .iter()
+            .map(|&i| Variant {
+                rule: i,
+                delta: None,
+                steps: plan(&q.rules[i], None),
+            })
+            .collect();
         let later: Vec<Variant> = rules
             .iter()
             .flat_map(|&i| recursive(&q.rules[i]).into_iter().map(move |d| (i, d)))
-            .map(|(i, d)| Variant { rule: i, delta: Some(d), steps: plan(&q.rules[i], Some(d)) })
+            .map(|(i, d)| Variant {
+                rule: i,
+                delta: Some(d),
+                steps: plan(&q.rules[i], Some(d)),
+            })
             .collect();
 
         let mut round = 0;
@@ -821,8 +985,14 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
             for v in variants {
                 let r = &q.rules[v.rule];
                 for s in &v.steps {
-                    if let Literal::Pos(Atom { pred: Pred::Local(p), .. }) | Literal::Neg(Atom { pred: Pred::Local(p), .. }) =
-                        &r.body[s.lit]
+                    if let Literal::Pos(Atom {
+                        pred: Pred::Local(p),
+                        ..
+                    })
+                    | Literal::Neg(Atom {
+                        pred: Pred::Local(p),
+                        ..
+                    }) = &r.body[s.lit]
                     {
                         let b = rels.full[*p as usize].ensure_index(&s.bound_cols);
                         exec.charge(b)?;
@@ -853,7 +1023,9 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                         // The fresh list and set now, the full list and set
                         // after the round: four copies.
                         if derived > max_derived {
-                            return Err(Error::Limit(format!("more than {max_derived} derived tuples")));
+                            return Err(Error::Limit(format!(
+                                "more than {max_derived} derived tuples"
+                            )));
                         }
                         charge(&held, 4 * b, max_bytes)?;
                     }
@@ -871,7 +1043,11 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                     rels.full[p as usize].insert(t.clone());
                 }
                 any |= !new.tuples.is_empty();
-                rels.delta[p as usize] = Rel { tuples: new.tuples, set: new.set, index: HashMap::new() };
+                rels.delta[p as usize] = Rel {
+                    tuples: new.tuples,
+                    set: new.set,
+                    index: HashMap::new(),
+                };
             }
             round += 1;
             if !any || later.is_empty() {
@@ -893,7 +1069,15 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
     let order = plan::order(&out_terms, &s.body, &mut bound, None).expect("checked");
     let st = steps(&s.body, &order, s.vars, &[]);
     for step in &st {
-        if let Literal::Pos(Atom { pred: Pred::Local(p), .. }) | Literal::Neg(Atom { pred: Pred::Local(p), .. }) = &s.body[step.lit] {
+        if let Literal::Pos(Atom {
+            pred: Pred::Local(p),
+            ..
+        })
+        | Literal::Neg(Atom {
+            pred: Pred::Local(p),
+            ..
+        }) = &s.body[step.lit]
+        {
             let b = rels.full[*p as usize].ensure_index(&step.bound_cols);
             exec.charge(b)?;
         }
@@ -909,8 +1093,12 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
         // the group. Counting distinct values per group does not need the
         // distinct rows first. Groups plus distinct counted values are
         // bounded like derived tuples.
-        let group_cols: Vec<usize> = (0..s.outputs.len()).filter(|&i| matches!(s.outputs[i], Output::Var(_))).collect();
-        let count_cols: Vec<usize> = (0..s.outputs.len()).filter(|&i| matches!(s.outputs[i], Output::Count(_))).collect();
+        let group_cols: Vec<usize> = (0..s.outputs.len())
+            .filter(|&i| matches!(s.outputs[i], Output::Var(_)))
+            .collect();
+        let count_cols: Vec<usize> = (0..s.outputs.len())
+            .filter(|&i| matches!(s.outputs[i], Output::Count(_)))
+            .collect();
         let cap = exec.limits.max_derived;
         let mut entries: u64 = 0;
         let mut groups: Vec<(Tuple, Vec<HashSet<Val>>)> = Vec::new();
@@ -921,7 +1109,13 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                 let hit = if let [c] = group_cols[..] {
                     gi.get(std::slice::from_ref(get(c))).copied()
                 } else {
-                    gi.get(&group_cols.iter().map(|&c| get(c).clone()).collect::<Tuple>()).copied()
+                    gi.get(
+                        &group_cols
+                            .iter()
+                            .map(|&c| get(c).clone())
+                            .collect::<Tuple>(),
+                    )
+                    .copied()
                 };
                 let g = match hit {
                     Some(g) => g,
@@ -943,7 +1137,9 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                     }
                 }
                 if entries > cap {
-                    return Err(Error::Limit(format!("more than {cap} groups and distinct values while counting")));
+                    return Err(Error::Limit(format!(
+                        "more than {cap} groups and distinct values while counting"
+                    )));
                 }
                 Ok(())
             };
@@ -1004,7 +1200,10 @@ mod tests {
     use super::*;
 
     fn neg(args: Vec<Term>) -> Literal {
-        Literal::Neg(Atom { pred: Pred::Base(Base::Refs), args })
+        Literal::Neg(Atom {
+            pred: Pred::Base(Base::Refs),
+            args,
+        })
     }
 
     /// An anti-join answers a negation only when its unbound arguments are
@@ -1012,13 +1211,19 @@ mod tests {
     /// self-reference, which the projection on no columns cannot see.
     #[test]
     fn anti_join_needs_distinct_free_variables() {
-        let def = Literal::Pos(Atom { pred: Pred::Base(Base::Def), args: vec![Term::Var(0), Term::Var(1)] });
+        let def = Literal::Pos(Atom {
+            pred: Pred::Base(Base::Def),
+            args: vec![Term::Var(0), Term::Var(1)],
+        });
         for (lit, anti) in [
             (neg(vec![Term::Var(2), Term::Var(2)]), false),
             (neg(vec![Term::Var(2), Term::Var(3)]), true),
             (neg(vec![Term::Var(0), Term::Var(0)]), true),
             (neg(vec![Term::Var(2), Term::Var(0)]), true),
-            (neg(vec![Term::Const(Val::Id(Digest::of(b"x"))), Term::Var(2)]), true),
+            (
+                neg(vec![Term::Const(Val::Id(Digest::of(b"x"))), Term::Var(2)]),
+                true,
+            ),
         ] {
             let body = vec![def.clone(), lit];
             let st = steps(&body, &[0, 1], 4, &[]);

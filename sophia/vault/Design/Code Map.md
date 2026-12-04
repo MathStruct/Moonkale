@@ -4,7 +4,7 @@
 
 Every source file in the repository has a markdown sibling of the same name describing what it is for. Because the vault root is the repository root, those siblings are ordinary vault notes and link into the rest of the design. This note is the index of them.
 
-**All code files are comments only.** Nothing is implemented, nothing is meant to run. See [[Repository Layout]] for the tree and the Rust/Julia split, and [[Roadmap]] for the order in which these would actually be written.
+**All code files are comments only.** Nothing is implemented, nothing is meant to run. See [[Repository Layout]] for the tree and the Rust/Julia split, and [[Sophia Roadmap]] for the order in which these would actually be written.
 
 ## Rust — `crates/` (implemented, 2026-10-20)
 
@@ -101,7 +101,7 @@ The comment-only Julia skeleton (`src/*.jl`, `Project.toml`) was deleted on 2026
 
 ## Reading order for someone new
 
-1. [[Status]] and [[SPEC-001 Sophia Store v0]]: what the system is now
+1. [[Sophia Status]] and [[SPEC-001 Sophia Store v0]]: what the system is now
 2. [[sophia_hash]] → [[canonical]] → [[component]] → [[merkle]]: how identity works, and what can go wrong with it
 3. [[sophialang_core]] → [[term]] → [[encode]] → [[normalise]]: the first language
 4. [[sophia_store]] → [[backend]] → [[logic]] → [[sqlite]] / [[redb_store]]: how it is stored, and the measurements ([[Benchmark Results]])
@@ -116,6 +116,6 @@ Three files, for three different reasons:
 
 ## Related
 
-- [[Repository Layout]] · [[Design Overview]] · [[Roadmap]]
+- [[Repository Layout]] · [[Design Overview]] · [[Sophia Roadmap]]
 - [[Tests and Documentation as Nodes]] — these paired files are a manual, filesystem-level version of the `DOCUMENTS` edge
 | `sophia-ingest` | `tests/bindings.rs` | [[code]] | Julia names equal Moonkale's golden `bindings.tsv` (SPEC-009 §8) |

@@ -4,13 +4,13 @@
 >
 > Theory (CT-ML wiki): [Category with Families](https://mathstruct.org/CategoryTheory-ML-Wiki/Category-with-Families) · [E-Graph](https://mathstruct.org/CategoryTheory-ML-Wiki/E-Graph) · [Logical Relations](https://mathstruct.org/CategoryTheory-ML-Wiki/Logical-Relations)
 
-[[The Original Idea]] says of its own goals: "we do not know whether they are viable". This note is the attempt to say *which* parts, and how one would find out. Nothing here is an argument against building it; everything here is an argument for the ordering in [[Roadmap]].
+[[The Original Idea]] says of its own goals: "we do not know whether they are viable". This note is the attempt to say *which* parts, and how one would find out. Nothing here is an argument against building it; everything here is an argument for the ordering in [[Sophia Roadmap]].
 
 ## Tier 1 — could invalidate the architecture
 
 ### Query cost may exceed recomputation cost
 
-Reconstructing a function's IR from $10^4$–$10^6$ nodes via database queries may simply be slower than re-running a frontend on the source text. Compilers throw IR away not only out of carelessness but because regenerating it is cheap. **Test at [[Roadmap|M2]].** Mitigations are in [[Compilation as Query]]; the fallback (persist core terms, cache IR) preserves most of the value.
+Reconstructing a function's IR from $10^4$–$10^6$ nodes via database queries may simply be slower than re-running a frontend on the source text. Compilers throw IR away not only out of carelessness but because regenerating it is cheap. **Test at [[Sophia Roadmap|M2]].** Mitigations are in [[Compilation as Query]]; the fallback (persist core terms, cache IR) preserves most of the value.
 
 ### Canonicalisation is in the [[Trusted Computing Base]] and is hard to get right
 
@@ -22,7 +22,7 @@ $10^7$–$10^8$ nodes for a mid-sized package with IR persisted ([[Graph Schema]
 
 ### The C++ frontend is enormous
 
-C++ has no realistic parser other than Clang, its semantics contain [[Cross-Language Semantic Hazards|undefined behaviour]] that must be explicitly modelled, and templates mean the elaborated form depends on instantiation context. `Clang_jll` being in `Project.toml` suggests awareness of this. Realistic scope: a subset, via a Clang plugin, at [[Roadmap|M6]], never "C++ support".
+C++ has no realistic parser other than Clang, its semantics contain [[Cross-Language Semantic Hazards|undefined behaviour]] that must be explicitly modelled, and templates mean the elaborated form depends on instantiation context. `Clang_jll` being in `Project.toml` suggests awareness of this. Realistic scope: a subset, via a Clang plugin, at [[Sophia Roadmap|M6]], never "C++ support".
 
 ## Tier 2 — could shrink the goal to something much smaller
 
@@ -64,11 +64,11 @@ This is the deepest problem in the whole project and it has no clean answer. The
 
 ## The strongest argument for proceeding
 
-Strip out everything cross-language and everything proof-related, and what remains is: *a content-addressed, queryable store of code with exact dependency tracking and exact test/compilation invalidation.* That artifact is independently valuable, is reachable by [[Roadmap|M3]], and is what makes the riskier tiers affordable to attempt. The project should be structured so that failure at M6 is a disappointment rather than a write-off.
+Strip out everything cross-language and everything proof-related, and what remains is: *a content-addressed, queryable store of code with exact dependency tracking and exact test/compilation invalidation.* That artifact is independently valuable, is reachable by [[Sophia Roadmap|M3]], and is what makes the riskier tiers affordable to attempt. The project should be structured so that failure at M6 is a disappointment rather than a write-off.
 
 ## Related
 
-- [[Roadmap]]
+- [[Sophia Roadmap]]
 - [[Trusted Computing Base]]
 - [[Cross-Language Semantic Hazards]]
 - [[Equivalence and Witnesses]]

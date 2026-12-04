@@ -63,7 +63,10 @@ pub struct SExpr {
 
 impl Default for SExpr {
     fn default() -> Self {
-        SExpr { kind: SKind::Prop, span: Span::default() }
+        SExpr {
+            kind: SKind::Prop,
+            span: Span::default(),
+        }
     }
 }
 
@@ -74,12 +77,25 @@ impl SExpr {
             b.ty.as_deref()
         }
         match &self.kind {
-            SKind::Hole(e) | SKind::Unsafe(_, e) | SKind::ConIndex(e, _) | SKind::Implicit(e) | SKind::Usage(_, e) => vec![e],
+            SKind::Hole(e)
+            | SKind::Unsafe(_, e)
+            | SKind::ConIndex(e, _)
+            | SKind::Implicit(e)
+            | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_ref()).chain(args.iter()).collect(),
             SKind::BinOp(_, l, r) | SKind::Annot(l, r) => vec![l, r],
-            SKind::Lam(b, body) | SKind::Pi(b, body) => bty(b).into_iter().chain([body.as_ref()]).collect(),
-            SKind::Let(b, v, body) => bty(b).into_iter().chain([v.as_ref(), body.as_ref()]).collect(),
-            SKind::Match { scrutinee, data, cases } => {
+            SKind::Lam(b, body) | SKind::Pi(b, body) => {
+                bty(b).into_iter().chain([body.as_ref()]).collect()
+            }
+            SKind::Let(b, v, body) => bty(b)
+                .into_iter()
+                .chain([v.as_ref(), body.as_ref()])
+                .collect(),
+            SKind::Match {
+                scrutinee,
+                data,
+                cases,
+            } => {
                 let mut v: Vec<&SExpr> = vec![scrutinee];
                 v.extend(data.as_deref());
                 for c in cases {
@@ -95,12 +111,30 @@ impl SExpr {
     /// The same subexpressions, mutable, in the same order.
     fn slots(&mut self) -> Vec<&mut SExpr> {
         match &mut self.kind {
-            SKind::Hole(e) | SKind::Unsafe(_, e) | SKind::ConIndex(e, _) | SKind::Implicit(e) | SKind::Usage(_, e) => vec![e],
+            SKind::Hole(e)
+            | SKind::Unsafe(_, e)
+            | SKind::ConIndex(e, _)
+            | SKind::Implicit(e)
+            | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_mut()).chain(args.iter_mut()).collect(),
             SKind::BinOp(_, l, r) | SKind::Annot(l, r) => vec![l, r],
-            SKind::Lam(b, body) | SKind::Pi(b, body) => b.ty.as_deref_mut().into_iter().chain([body.as_mut()]).collect(),
-            SKind::Let(b, v, body) => b.ty.as_deref_mut().into_iter().chain([v.as_mut(), body.as_mut()]).collect(),
-            SKind::Match { scrutinee, data, cases } => {
+            SKind::Lam(b, body) | SKind::Pi(b, body) => {
+                b.ty.as_deref_mut()
+                    .into_iter()
+                    .chain([body.as_mut()])
+                    .collect()
+            }
+            SKind::Let(b, v, body) => {
+                b.ty.as_deref_mut()
+                    .into_iter()
+                    .chain([v.as_mut(), body.as_mut()])
+                    .collect()
+            }
+            SKind::Match {
+                scrutinee,
+                data,
+                cases,
+            } => {
                 let mut v: Vec<&mut SExpr> = vec![scrutinee];
                 v.extend(data.as_deref_mut());
                 for c in cases {
@@ -116,7 +150,10 @@ impl SExpr {
     /// This node with every subexpression replaced by a placeholder.
     fn shallow(&self) -> SExpr {
         let p = || Box::new(SExpr::default());
-        let b = |b: &SBinder| SBinder { ty: b.ty.as_ref().map(|_| p()), ..b.clone_shallow() };
+        let b = |b: &SBinder| SBinder {
+            ty: b.ty.as_ref().map(|_| p()),
+            ..b.clone_shallow()
+        };
         let kind = match &self.kind {
             SKind::Path(x) => SKind::Path(x.clone()),
             SKind::HashRef(x) => SKind::HashRef(x.clone()),
@@ -134,7 +171,9 @@ impl SExpr {
             SKind::Unsafe(a, _) => SKind::Unsafe(*a, p()),
             SKind::ConIndex(_, j) => SKind::ConIndex(p(), *j),
             SKind::Member(k) => SKind::Member(*k),
-            SKind::Call(_, args) => SKind::Call(p(), args.iter().map(|_| SExpr::default()).collect()),
+            SKind::Call(_, args) => {
+                SKind::Call(p(), args.iter().map(|_| SExpr::default()).collect())
+            }
             SKind::BinOp(op, _, _) => SKind::BinOp(op.clone(), p(), p()),
             SKind::Lam(x, _) => SKind::Lam(b(x), p()),
             SKind::Pi(x, _) => SKind::Pi(b(x), p()),
@@ -156,26 +195,46 @@ impl SExpr {
             SKind::Implicit(_) => SKind::Implicit(p()),
             SKind::Usage(u, _) => SKind::Usage(*u, p()),
         };
-        SExpr { kind, span: self.span }
+        SExpr {
+            kind,
+            span: self.span,
+        }
     }
 
     /// Everything but the subexpressions is equal.
     fn same_node(&self, o: &SExpr) -> bool {
         let sb = |a: &SBinder, b: &SBinder| {
-            a.name == b.name && a.usage == b.usage && a.implicit == b.implicit && a.span == b.span && a.ty.is_some() == b.ty.is_some()
+            a.name == b.name
+                && a.usage == b.usage
+                && a.implicit == b.implicit
+                && a.span == b.span
+                && a.ty.is_some() == b.ty.is_some()
         };
         self.span == o.span
             && match (&self.kind, &o.kind) {
-                (SKind::Hole(_), SKind::Hole(_)) | (SKind::Annot(..), SKind::Annot(..)) | (SKind::Implicit(_), SKind::Implicit(_)) => true,
+                (SKind::Hole(_), SKind::Hole(_))
+                | (SKind::Annot(..), SKind::Annot(..))
+                | (SKind::Implicit(_), SKind::Implicit(_)) => true,
                 (SKind::Unsafe(a, _), SKind::Unsafe(b, _)) => a == b,
                 (SKind::ConIndex(_, a), SKind::ConIndex(_, b)) => a == b,
                 (SKind::Usage(a, _), SKind::Usage(b, _)) => a == b,
                 (SKind::Call(_, a), SKind::Call(_, b)) => a.len() == b.len(),
                 (SKind::BinOp(a, ..), SKind::BinOp(b, ..)) => a == b,
-                (SKind::Lam(a, _), SKind::Lam(b, _)) | (SKind::Pi(a, _), SKind::Pi(b, _)) | (SKind::Let(a, ..), SKind::Let(b, ..)) => {
-                    sb(a, b)
-                }
-                (SKind::Match { data: da, cases: ca, .. }, SKind::Match { data: db, cases: cb, .. }) => {
+                (SKind::Lam(a, _), SKind::Lam(b, _))
+                | (SKind::Pi(a, _), SKind::Pi(b, _))
+                | (SKind::Let(a, ..), SKind::Let(b, ..)) => sb(a, b),
+                (
+                    SKind::Match {
+                        data: da,
+                        cases: ca,
+                        ..
+                    },
+                    SKind::Match {
+                        data: db,
+                        cases: cb,
+                        ..
+                    },
+                ) => {
                     da.is_some() == db.is_some()
                         && ca.len() == cb.len()
                         && ca.iter().zip(cb).all(|(x, y)| {
@@ -216,7 +275,8 @@ impl SKind {
     fn leaf_eq(&self, o: &SKind) -> bool {
         match (self, o) {
             (SKind::Path(a), SKind::Path(b)) => a == b,
-            (SKind::HashRef(a), SKind::HashRef(b)) | (SKind::NominalRef(a), SKind::NominalRef(b)) => a == b,
+            (SKind::HashRef(a), SKind::HashRef(b))
+            | (SKind::NominalRef(a), SKind::NominalRef(b)) => a == b,
             (SKind::Str(a), SKind::Str(b)) | (SKind::Prim(a), SKind::Prim(b)) => a == b,
             (SKind::Int(a), SKind::Int(b)) => a == b,
             (SKind::UInt(a), SKind::UInt(b)) | (SKind::Float(a), SKind::Float(b)) => a == b,
@@ -232,7 +292,13 @@ impl SKind {
 impl SBinder {
     /// The binder without its type.
     fn clone_shallow(&self) -> SBinder {
-        SBinder { name: self.name.clone(), ty: None, usage: self.usage, implicit: self.implicit, span: self.span }
+        SBinder {
+            name: self.name.clone(),
+            ty: None,
+            usage: self.usage,
+            implicit: self.implicit,
+            span: self.span,
+        }
     }
 }
 
@@ -292,7 +358,13 @@ impl std::fmt::Debug for SExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         use sophialang_core::debug::{DNode, opt, render};
         fn binder(b: &SBinder, alt: bool) -> DNode<'_, SExpr> {
-            let l = |v: &dyn std::fmt::Debug| DNode::Leaf(if alt { format!("{v:#?}") } else { format!("{v:?}") });
+            let l = |v: &dyn std::fmt::Debug| {
+                DNode::Leaf(if alt {
+                    format!("{v:#?}")
+                } else {
+                    format!("{v:?}")
+                })
+            };
             DNode::Struct(
                 "SBinder",
                 vec![
@@ -305,7 +377,13 @@ impl std::fmt::Debug for SExpr {
             )
         }
         fn one(e: &SExpr, alt: bool) -> DNode<'_, SExpr> {
-            let l = |v: &dyn std::fmt::Debug| DNode::Leaf(if alt { format!("{v:#?}") } else { format!("{v:?}") });
+            let l = |v: &dyn std::fmt::Debug| {
+                DNode::Leaf(if alt {
+                    format!("{v:#?}")
+                } else {
+                    format!("{v:?}")
+                })
+            };
             fn c(x: &SExpr) -> DNode<'_, SExpr> {
                 DNode::Child(x)
             }
@@ -326,12 +404,19 @@ impl std::fmt::Debug for SExpr {
                 SKind::Unsafe(a, x) => DNode::Tuple("Unsafe", vec![l(a), c(x)]),
                 SKind::ConIndex(x, j) => DNode::Tuple("ConIndex", vec![c(x), l(j)]),
                 SKind::Member(k) => DNode::Tuple("Member", vec![l(k)]),
-                SKind::Call(h, args) => DNode::Tuple("Call", vec![c(h), DNode::List(args.iter().map(c).collect())]),
+                SKind::Call(h, args) => DNode::Tuple(
+                    "Call",
+                    vec![c(h), DNode::List(args.iter().map(c).collect())],
+                ),
                 SKind::BinOp(op, a, b) => DNode::Tuple("BinOp", vec![l(op), c(a), c(b)]),
                 SKind::Lam(b, x) => DNode::Tuple("Lam", vec![binder(b, alt), c(x)]),
                 SKind::Pi(b, x) => DNode::Tuple("Pi", vec![binder(b, alt), c(x)]),
                 SKind::Let(b, v, x) => DNode::Tuple("Let", vec![binder(b, alt), c(v), c(x)]),
-                SKind::Match { scrutinee, data, cases } => DNode::Struct(
+                SKind::Match {
+                    scrutinee,
+                    data,
+                    cases,
+                } => DNode::Struct(
                     "Match",
                     vec![
                         ("scrutinee", c(scrutinee)),
@@ -346,7 +431,15 @@ impl std::fmt::Debug for SExpr {
                                             "SCase",
                                             vec![
                                                 ("pattern", l(&k.pattern)),
-                                                ("binders", DNode::List(k.binders.iter().map(|b| binder(b, alt)).collect())),
+                                                (
+                                                    "binders",
+                                                    DNode::List(
+                                                        k.binders
+                                                            .iter()
+                                                            .map(|b| binder(b, alt))
+                                                            .collect(),
+                                                    ),
+                                                ),
                                                 ("body", c(&k.body)),
                                                 ("span", l(&k.span)),
                                             ],

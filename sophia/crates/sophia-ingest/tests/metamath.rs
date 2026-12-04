@@ -20,13 +20,20 @@ th1 $p |- t = t $=
 "#;
 
 fn ids(text: &str) -> Vec<(String, sophia_hash::Digest, String)> {
-    parse(text).unwrap().into_iter().map(|a| (a.label, a.record.id, a.record.kind)).collect()
+    parse(text)
+        .unwrap()
+        .into_iter()
+        .map(|a| (a.label, a.record.id, a.record.kind))
+        .collect()
 }
 
 #[test]
 fn demo_parses_with_kinds_and_references() {
     let a = parse(DEMO).unwrap();
-    let kinds: Vec<(&str, &str)> = a.iter().map(|x| (x.label.as_str(), x.role.as_str())).collect();
+    let kinds: Vec<(&str, &str)> = a
+        .iter()
+        .map(|x| (x.label.as_str(), x.role.as_str()))
+        .collect();
     assert_eq!(
         kinds,
         vec![
@@ -44,7 +51,10 @@ fn demo_parses_with_kinds_and_references() {
     let proof = th1.proof.as_ref().expect("a theorem has a proof record");
     assert_eq!(proof.kind, "proof");
     let by = |l: &str| a.iter().find(|x| x.label == l).unwrap().record.id;
-    assert!(!proof.refs.contains(&th1.record.id), "a proof uses, it does not reference, what it proves");
+    assert!(
+        !proof.refs.contains(&th1.record.id),
+        "a proof uses, it does not reference, what it proves"
+    );
     for l in ["tze", "tpl", "weq", "wim", "a1", "a2", "mp"] {
         assert!(proof.refs.contains(&by(l)), "th1's proof uses {l}");
     }
@@ -81,11 +91,26 @@ fn a_changed_statement_changes_its_id_and_its_dependants() {
     let a = ids(DEMO);
     let b = ids(&changed);
     let _ = (&a[0].2, &b[0].2);
-    let get = |v: &[(String, sophia_hash::Digest, String)], l: &str| v.iter().find(|x| x.0 == l).unwrap().1;
+    let get = |v: &[(String, sophia_hash::Digest, String)], l: &str| {
+        v.iter().find(|x| x.0 == l).unwrap().1
+    };
     assert_eq!(get(&a, "a1"), get(&b, "a1"));
     assert_ne!(get(&a, "a2"), get(&b, "a2"));
-    assert_eq!(get(&a, "th1"), get(&b, "th1"), "th1's statement does not mention a2");
-    let proof = |text: &str| parse(text).unwrap().last().unwrap().proof.as_ref().unwrap().id;
+    assert_eq!(
+        get(&a, "th1"),
+        get(&b, "th1"),
+        "th1's statement does not mention a2"
+    );
+    let proof = |text: &str| {
+        parse(text)
+            .unwrap()
+            .last()
+            .unwrap()
+            .proof
+            .as_ref()
+            .unwrap()
+            .id
+    };
     assert_ne!(proof(DEMO), proof(&changed), "Merkle: th1's proof uses a2");
 }
 
@@ -99,7 +124,10 @@ fn another_proof_of_the_same_statement_shares_the_statement() {
     let a = parse(DEMO).unwrap();
     let b = parse(&compressed).unwrap();
     assert_eq!(a.last().unwrap().record.id, b.last().unwrap().record.id);
-    assert_ne!(a.last().unwrap().proof.as_ref().unwrap().id, b.last().unwrap().proof.as_ref().unwrap().id);
+    assert_ne!(
+        a.last().unwrap().proof.as_ref().unwrap().id,
+        b.last().unwrap().proof.as_ref().unwrap().id
+    );
 }
 
 #[test]
@@ -113,7 +141,10 @@ fn repeated_theorems_are_one_record() {
     let r = sophia_ingest::store_metamath(&s, "demo", &a, 1000).unwrap();
     assert_eq!(r.assertions, 9);
     assert_eq!(r.proofs, 2);
-    assert_eq!(r.new_records, 9, "8 statements and 1 proof: th2 and its proof are th1's");
+    assert_eq!(
+        r.new_records, 9,
+        "8 statements and 1 proof: th2 and its proof are th1's"
+    );
     let t1 = s.resolve(&name_for("demo", "th1")).unwrap().unwrap().target;
     let t2 = s.resolve(&name_for("demo", "th2")).unwrap().unwrap().target;
     assert_eq!(t1, t2);
@@ -122,13 +153,31 @@ fn repeated_theorems_are_one_record() {
     let anns = s.read(|tx| tx.annotations_of(&t1.digest())).unwrap();
     assert_eq!(anns.len(), 1, "th1 is proved, not assumed");
     assert_eq!(anns[0].kind, "proof");
-    let p = s.resolve(&sophia_ingest::metamath::proof_name_for("demo", "th1")).unwrap().unwrap().target.digest();
+    let p = s
+        .resolve(&sophia_ingest::metamath::proof_name_for("demo", "th1"))
+        .unwrap()
+        .unwrap()
+        .target
+        .digest();
     assert_eq!(anns[0].subjects, vec![t1.digest(), p]);
-    assert_eq!(s.read(|tx| tx.annotation(&anns[0].id)).unwrap().as_ref(), Some(&anns[0]));
+    assert_eq!(
+        s.read(|tx| tx.annotation(&anns[0].id)).unwrap().as_ref(),
+        Some(&anns[0])
+    );
     // The library is three collections.
-    let coll = |w: &str| s.resolve(&sophia_ingest::library_collection("demo", w)).unwrap().unwrap().target.digest();
+    let coll = |w: &str| {
+        s.resolve(&sophia_ingest::library_collection("demo", w))
+            .unwrap()
+            .unwrap()
+            .target
+            .digest()
+    };
     assert_eq!(s.methods(&coll("axioms")).unwrap().len(), 3, "a1, a2, mp");
-    assert_eq!(s.methods(&coll("proofs")).unwrap(), vec![p], "th1 and th2 share one proof");
+    assert_eq!(
+        s.methods(&coll("proofs")).unwrap(),
+        vec![p],
+        "th1 and th2 share one proof"
+    );
     assert!(s.methods(&coll("definitions")).unwrap().is_empty());
 }
 
@@ -143,7 +192,11 @@ fn compressed_proofs_decode() {
     let th1 = a.last().unwrap();
     assert_eq!(th1.role, "theorem");
     assert_eq!(th1.record.kind, "statement");
-    assert_eq!(th1.proof.as_ref().unwrap().refs.len(), 7, "the 7 used assertions");
+    assert_eq!(
+        th1.proof.as_ref().unwrap().refs.len(),
+        7,
+        "the 7 used assertions"
+    );
 }
 
 #[test]
@@ -163,11 +216,18 @@ fn set_mm_and_iset_mm_parse() {
     let home = std::env::var("HOME").unwrap();
     for db in ["set.mm", "iset.mm"] {
         let path = format!("{home}/.cache/sophia-corpora/set.mm/{db}");
-        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
         let t = std::time::Instant::now();
         let a = parse(&text).unwrap();
         let distinct: std::collections::HashSet<_> = a.iter().map(|x| x.record.id).collect();
-        eprintln!("{db}: {} assertions, {} distinct, parsed in {:.2?}", a.len(), distinct.len(), t.elapsed());
+        eprintln!(
+            "{db}: {} assertions, {} distinct, parsed in {:.2?}",
+            a.len(),
+            distinct.len(),
+            t.elapsed()
+        );
         assert!(a.len() > 10_000);
     }
 }

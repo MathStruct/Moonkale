@@ -37,3 +37,7 @@
 - name: security
   color: b60205
   description: A weakness - Security.md rule 7 files every found one as an issue
+
+- name: sophia
+  color: "5319e7"
+  description: "Sophia content-addressed code store, query engine & sophialang"

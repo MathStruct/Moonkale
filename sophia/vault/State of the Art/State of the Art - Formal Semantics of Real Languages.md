@@ -25,7 +25,7 @@ How much is actually known, formally, about the languages this project cares abo
 Three consequences:
 
 1. **Do not attempt a full semantics for either.** Specify [[Core Calculus|SC]] properly, and let each frontend cover an explicitly bounded subset. The subset boundary must be *enforced* — ingestion of anything outside it should fail loudly rather than silently producing a term whose meaning is guessed.
-2. **The elaboration function is the de facto semantics** of the ingested subset, and it is unverified. Differential testing (run the original, run the extracted core term, compare) is the only realistic validation. That makes a good conformance-suite investment the highest-value engineering after [[Roadmap|M0]].
+2. **The elaboration function is the de facto semantics** of the ingested subset, and it is unverified. Differential testing (run the original, run the extracted core term, compare) is the only realistic validation. That makes a good conformance-suite investment the highest-value engineering after [[Sophia Roadmap|M0]].
 3. **WebAssembly and LLVM IR are the well-founded meeting points.** If a cross-language claim must rest on something with a real semantics, it will rest on one of those, not on Julia or C++ directly. Worth remembering when choosing where in the layer cake to state an equivalence.
 
 ## The encouraging half

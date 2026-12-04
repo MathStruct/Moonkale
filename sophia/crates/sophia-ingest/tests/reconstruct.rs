@@ -27,7 +27,11 @@ th1 $p |- t = t $=
 "#;
 
 fn manifest_of<B: Backend>(s: &Store<B>, name: &str) -> sophia_hash::Digest {
-    s.resolve(name).unwrap().unwrap_or_else(|| panic!("no {name}")).target.digest()
+    s.resolve(name)
+        .unwrap()
+        .unwrap_or_else(|| panic!("no {name}"))
+        .target
+        .digest()
 }
 
 /// Julia modules (the golden fixtures): every record rebuilt and identical,
@@ -36,7 +40,8 @@ fn manifest_of<B: Backend>(s: &Store<B>, name: &str) -> sophia_hash::Digest {
 fn julia_modules_rebuild<B: Backend>(s: Store<B>) {
     let mut rebuilt = std::collections::BTreeSet::new();
     for root in ["Geo", "Callable", "Macros"] {
-        sophia_ingest::store_module(&s, root, &Path::new(MODULES).join(format!("{root}.jl"))).unwrap();
+        sophia_ingest::store_module(&s, root, &Path::new(MODULES).join(format!("{root}.jl")))
+            .unwrap();
         let m = manifest_of(&s, &format!("ingest.jl.{root}"));
         let rec = reconstruct(&s, &m).unwrap();
         assert!(rec.ok(), "{root}: {rec:?}");
@@ -47,7 +52,10 @@ fn julia_modules_rebuild<B: Backend>(s: Store<B>) {
             let src = s.record(&f.source).unwrap().unwrap();
             assert!(sophia_hash::Record::verify(&[&src]), "{}", f.path);
         }
-        assert!(sophia_hash::Record::verify(&[&s.record(&m).unwrap().unwrap()]));
+        assert!(sophia_hash::Record::verify(&[&s
+            .record(&m)
+            .unwrap()
+            .unwrap()]));
     }
     let stored: std::collections::BTreeSet<_> = s
         .read(|tx| {
@@ -63,7 +71,10 @@ fn julia_modules_rebuild<B: Backend>(s: Store<B>) {
         .into_iter()
         .collect();
     assert!(!stored.is_empty());
-    assert_eq!(stored, rebuilt, "every stored Julia record is derivable from stored sources");
+    assert_eq!(
+        stored, rebuilt,
+        "every stored Julia record is derivable from stored sources"
+    );
     // Every one can be shown as the text it was read from: a source-span
     // fact into a stored source, whose text contains the definition's name.
     for id in &stored {
@@ -76,13 +87,21 @@ fn julia_modules_rebuild<B: Backend>(s: Store<B>) {
             .filter(|f| f.kind == sophia_store::SOURCE_SPAN)
             .map(|f| {
                 let sp = sophia_store::SourceSpan::decode(&f.value).unwrap();
-                let src = s.record(&sp.source).unwrap().expect("the span's source is stored");
+                let src = s
+                    .record(&sp.source)
+                    .unwrap()
+                    .expect("the span's source is stored");
                 assert_eq!(src.lang, source::SOURCE_LANG);
                 String::from_utf8(src.bytes[sp.start as usize..sp.end as usize].to_vec()).unwrap()
             })
             .collect();
         assert!(!texts.is_empty(), "{name}: no source span");
-        assert!(texts.iter().any(|t| t.contains(name.rsplit('.').next().unwrap())), "{name}: {texts:?}");
+        assert!(
+            texts
+                .iter()
+                .any(|t| t.contains(name.rsplit('.').next().unwrap())),
+            "{name}: {texts:?}"
+        );
     }
 }
 
@@ -91,7 +110,10 @@ fn metamath_rebuilds<B: Backend>(s: Store<B>) {
     let (r, m) = sophia_ingest::store_metamath_source(&s, "demo", DEMO, 100).unwrap();
     let rec = reconstruct(&s, &m).unwrap();
     assert!(rec.ok(), "{rec:?}");
-    assert_eq!(rec.rebuilt, r.new_records, "statements and proofs, each once");
+    assert_eq!(
+        rec.rebuilt, r.new_records,
+        "statements and proofs, each once"
+    );
 }
 
 /// The check is not vacuous: a manifest whose source differs from what was
@@ -153,7 +175,18 @@ macro_rules! suite {
     };
 }
 
-suite!(sqlite, |p: &Path| sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap());
-suite!(redb, |p: &Path| sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap());
-suite!(lmdb, |p: &Path| sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("s.lmdb"), 1 << 30).unwrap());
-suite!(duckdb, |p: &Path| sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap());
+suite!(sqlite, |p: &Path| sophia_store::sqlite::Sqlite::open(
+    p.join("s.sqlite")
+)
+.unwrap());
+suite!(redb, |p: &Path| sophia_store::redb_store::Redb::open(
+    p.join("s.redb")
+)
+.unwrap());
+suite!(lmdb, |p: &Path| {
+    sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("s.lmdb"), 1 << 30).unwrap()
+});
+suite!(duckdb, |p: &Path| sophia_store::duckdb_store::DuckDb::open(
+    p.join("s.duckdb")
+)
+.unwrap());

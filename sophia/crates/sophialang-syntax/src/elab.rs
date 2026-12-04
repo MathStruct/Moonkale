@@ -5,7 +5,9 @@
 
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
-use sophialang_core::{Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, Term, Usage};
+use sophialang_core::{
+    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, Term, Usage,
+};
 
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
@@ -64,10 +66,10 @@ impl Scope {
         self.names.push(n);
     }
     fn pop(&mut self) {
-        if let Some(n) = self.names.pop() {
-            if let Some(v) = self.at.get_mut(&n) {
-                v.pop();
-            }
+        if let Some(n) = self.names.pop()
+            && let Some(v) = self.at.get_mut(&n)
+        {
+            v.pop();
         }
     }
     fn truncate(&mut self, len: usize) {
@@ -93,10 +95,19 @@ type R<T> = Result<T, Diagnostic>;
 pub fn elaborate(env: &dyn Env, ns: &str, items: &[SItem]) -> R<(Vec<Item>, Vec<Diagnostic>)> {
     for (i, a) in items.iter().enumerate() {
         if items[..i].iter().any(|b| b.name == a.name) {
-            return Err(Diagnostic::error(a.name_span, format!("`{}` is defined twice in this text", a.name)));
+            return Err(Diagnostic::error(
+                a.name_span,
+                format!("`{}` is defined twice in this text", a.name),
+            ));
         }
     }
-    let mut e = Elab { env, ns, items, scope: Scope::default(), warnings: Vec::new() };
+    let mut e = Elab {
+        env,
+        ns,
+        items,
+        scope: Scope::default(),
+        warnings: Vec::new(),
+    };
     let out = items.iter().map(|it| e.item(it)).collect::<R<Vec<_>>>()?;
     Ok((out, e.warnings))
 }
@@ -118,7 +129,11 @@ impl Elab<'_> {
                         Some(t) => self.expr(t)?,
                         None => any(),
                     });
-                    binders.push(Binder { name: p.name.clone(), usage: p.usage, implicit: p.implicit });
+                    binders.push(Binder {
+                        name: p.name.clone(),
+                        usage: p.usage,
+                        implicit: p.implicit,
+                    });
                     self.scope.push(p.name.clone());
                 }
                 let ret = self.expr(ret)?;
@@ -126,11 +141,19 @@ impl Elab<'_> {
                 self.scope.clear();
                 let mut ty = ret;
                 for (b, d) in binders.iter().zip(domains).rev() {
-                    ty = Term::Pi { binder: b.clone(), domain: Box::new(d), codomain: Box::new(ty) };
+                    ty = Term::Pi {
+                        binder: b.clone(),
+                        domain: Box::new(d),
+                        codomain: Box::new(ty),
+                    };
                 }
                 let mut value = body;
                 for b in binders.iter().rev() {
-                    value = Term::Lam { binder: Binder::named(b.name.clone()), domain: None, body: Box::new(value) };
+                    value = Term::Lam {
+                        binder: Binder::named(b.name.clone()),
+                        domain: None,
+                        body: Box::new(value),
+                    };
                 }
                 Definition::method(ty, value)
             }
@@ -144,35 +167,79 @@ impl Elab<'_> {
             }
             SBody::Data { ty, constructors } => {
                 let ty = self.expr(ty)?;
-                let cs = constructors.iter().map(|(n, t)| Ok(Constructor { name: n.clone(), ty: self.expr(t)? })).collect::<R<Vec<_>>>()?;
+                let cs = constructors
+                    .iter()
+                    .map(|(n, t)| {
+                        Ok(Constructor {
+                            name: n.clone(),
+                            ty: self.expr(t)?,
+                        })
+                    })
+                    .collect::<R<Vec<_>>>()?;
                 Definition::data(ty, cs)
             }
             SBody::Layout { fields } => Definition {
                 kind: Kind::Layout,
                 ty: None,
-                body: Body::Fields(fields.iter().map(|(n, t)| Ok(Field { name: n.clone(), ty: self.expr(t)? })).collect::<R<_>>()?),
+                body: Body::Fields(
+                    fields
+                        .iter()
+                        .map(|(n, t)| {
+                            Ok(Field {
+                                name: n.clone(),
+                                ty: self.expr(t)?,
+                            })
+                        })
+                        .collect::<R<_>>()?,
+                ),
             },
             SBody::Relation { ty } => {
-                let signature = Definition { kind: Kind::Relation, ty: Some(self.expr(ty)?), body: Body::None };
+                let signature = Definition {
+                    kind: Kind::Relation,
+                    ty: Some(self.expr(ty)?),
+                    body: Body::None,
+                };
                 return Ok(Item::Relation { name, signature });
             }
             SBody::Postulate { ty } => Definition::postulate(self.expr(ty)?),
             SBody::Test { body } => Definition::test(self.expr(body)?),
-            SBody::Rule { vars, weight, head, premises } => {
+            SBody::Rule {
+                vars,
+                weight,
+                head,
+                premises,
+            } => {
                 let weight = match weight {
                     None => None,
                     Some(w) => match &self.expr(w)? {
                         Term::Lit(l) => Some(l.clone()),
-                        _ => return Err(Diagnostic::error(w.span, "a rule weight must be a literal")),
+                        _ => {
+                            return Err(Diagnostic::error(
+                                w.span,
+                                "a rule weight must be a literal",
+                            ));
+                        }
                     },
                 };
                 for v in vars {
                     self.scope.push(v.name.clone());
                 }
                 let head = self.expr(head)?;
-                let premises = premises.iter().map(|p| self.expr(p)).collect::<R<Vec<_>>>()?;
+                let premises = premises
+                    .iter()
+                    .map(|p| self.expr(p))
+                    .collect::<R<Vec<_>>>()?;
                 let vars = vars.iter().map(|v| Binder::named(v.name.clone())).collect();
-                Definition { kind: Kind::Rule, ty: None, body: Body::Rule { vars, head, premises, weight } }
+                Definition {
+                    kind: Kind::Rule,
+                    ty: None,
+                    body: Body::Rule {
+                        vars,
+                        head,
+                        premises,
+                        weight,
+                    },
+                }
             }
         };
         Ok(Item::Definition { name, def })
@@ -183,7 +250,10 @@ impl Elab<'_> {
     }
 
     fn item_index(&self, name: &str) -> Option<u32> {
-        self.items.iter().position(|it| it.name == name).map(|i| i as u32)
+        self.items
+            .iter()
+            .position(|it| it.name == name)
+            .map(|i| i as u32)
     }
 
     fn found(f: Found) -> Term {
@@ -197,7 +267,9 @@ impl Elab<'_> {
     fn ctor_names(&self, ty: &Term) -> Option<Vec<String>> {
         match ty {
             Term::Draft(i) => match &self.items.get(*i as usize)?.body {
-                SBody::Data { constructors, .. } => Some(constructors.iter().map(|c| c.0.clone()).collect()),
+                SBody::Data { constructors, .. } => {
+                    Some(constructors.iter().map(|c| c.0.clone()).collect())
+                }
                 _ => None,
             },
             Term::Ref(d) => self.env.constructors(d),
@@ -208,10 +280,10 @@ impl Elab<'_> {
     /// Resolves a non-local path to a term, or `None`.
     fn path(&self, path: &[String]) -> Option<Term> {
         let joined = path.join(".");
-        if path.len() == 1 {
-            if let Some(i) = self.item_index(&path[0]) {
-                return Some(Term::Draft(i));
-            }
+        if path.len() == 1
+            && let Some(i) = self.item_index(&path[0])
+        {
+            return Some(Term::Draft(i));
         }
         if let Some(f) = resolve_global(self.env, self.ns, &joined) {
             return Some(Self::found(f));
@@ -219,17 +291,26 @@ impl Elab<'_> {
         // `T.c`: constructor `c` of data type `T`.
         if path.len() >= 2 {
             let (last, init) = path.split_last().unwrap();
-            if let Some(ty) = self.path(init) {
-                if let Some(j) = self.ctor_names(&ty).and_then(|cs| cs.iter().position(|c| c == last)) {
-                    return Some(Term::Con { ty: Box::new(ty), index: j as u32 });
-                }
+            if let Some(ty) = self.path(init)
+                && let Some(j) = self
+                    .ctor_names(&ty)
+                    .and_then(|cs| cs.iter().position(|c| c == last))
+            {
+                return Some(Term::Con {
+                    ty: Box::new(ty),
+                    index: j as u32,
+                });
             }
         }
         None
     }
 
     fn binder(b: &SBinder) -> Binder {
-        Binder { name: b.name.clone(), usage: b.usage, implicit: b.implicit }
+        Binder {
+            name: b.name.clone(),
+            usage: b.usage,
+            implicit: b.implicit,
+        }
     }
 
     /// Elaborates an expression with an explicit stack of steps instead of
@@ -264,25 +345,40 @@ impl Elab<'_> {
         };
         match &e.kind {
             SKind::Path(p) => {
-                if p.len() == 1 {
-                    if let Some(i) = self.local(&p[0]) {
-                        return leaf(vals, Term::Var(i));
-                    }
+                if p.len() == 1
+                    && let Some(i) = self.local(&p[0])
+                {
+                    return leaf(vals, Term::Var(i));
                 }
                 let t = match self.path(p) {
                     Some(t) => t,
                     None => {
-                        self.warnings.push(Diagnostic::warning(e.span, format!("`{}` is not defined; stored as unresolved", p.join("."))));
+                        self.warnings.push(Diagnostic::warning(
+                            e.span,
+                            format!("`{}` is not defined; stored as unresolved", p.join(".")),
+                        ));
                         Term::Unresolved(p.clone())
                     }
                 };
                 return leaf(vals, t);
             }
             SKind::HashRef(h) => {
-                return leaf(vals, Term::Ref(h.parse::<Digest>().map_err(|_| Diagnostic::error(e.span, "bad content id"))?));
+                return leaf(
+                    vals,
+                    Term::Ref(
+                        h.parse::<Digest>()
+                            .map_err(|_| Diagnostic::error(e.span, "bad content id"))?,
+                    ),
+                );
             }
             SKind::NominalRef(h) => {
-                return leaf(vals, Term::Nominal(h.parse::<Digest>().map_err(|_| Diagnostic::error(e.span, "bad nominal id"))?));
+                return leaf(
+                    vals,
+                    Term::Nominal(
+                        h.parse::<Digest>()
+                            .map_err(|_| Diagnostic::error(e.span, "bad nominal id"))?,
+                    ),
+                );
             }
             SKind::Int(v) => return leaf(vals, Term::Lit(Lit::Int64(*v))),
             SKind::UInt(v) => return leaf(vals, Term::Lit(Lit::UInt64(*v))),
@@ -302,7 +398,9 @@ impl Elab<'_> {
                 seq.extend(args.iter().map(Step::Eval));
                 seq.push(Step::Build(Build::App(args.len())));
             }
-            SKind::BinOp(op, l, r) => seq.extend([Step::Eval(l), Step::Eval(r), Step::Build(Build::BinOp(op))]),
+            SKind::BinOp(op, l, r) => {
+                seq.extend([Step::Eval(l), Step::Eval(r), Step::Build(Build::BinOp(op))])
+            }
             SKind::Lam(b, body) => {
                 seq.extend(b.ty.iter().map(|t| Step::Eval(t)));
                 seq.extend([Step::Push(b.name.clone()), Step::Eval(body), Step::Pop]);
@@ -315,17 +413,27 @@ impl Elab<'_> {
             }
             SKind::Let(b, value, body) => {
                 seq.extend(b.ty.iter().map(|t| Step::Eval(t)));
-                seq.extend([Step::Eval(value), Step::Push(b.name.clone()), Step::Eval(body), Step::Pop]);
+                seq.extend([
+                    Step::Eval(value),
+                    Step::Push(b.name.clone()),
+                    Step::Eval(body),
+                    Step::Pop,
+                ]);
                 seq.push(Step::Build(Build::Let(Self::binder(b), b.ty.is_some())));
             }
-            SKind::Match { scrutinee, data, .. } => {
+            SKind::Match {
+                scrutinee, data, ..
+            } => {
                 seq.push(Step::Eval(scrutinee));
                 seq.extend(data.iter().map(|d| Step::Eval(d)));
                 // Constructor names come from the elaborated data type.
                 seq.push(Step::MatchCases(e));
             }
             SKind::Annot(..) | SKind::Implicit(_) | SKind::Usage(..) => {
-                return Err(Diagnostic::error(e.span, "a binder form is only allowed before `->` or `-->`"));
+                return Err(Diagnostic::error(
+                    e.span,
+                    "a binder form is only allowed before `->` or `-->`",
+                ));
             }
         }
         steps.extend(seq.into_iter().rev());
@@ -335,8 +443,14 @@ impl Elab<'_> {
     /// A match's cases, once its scrutinee and data type are elaborated (on
     /// top of `vals`): constructors resolved by name, bodies scheduled.
     fn plan_cases<'e>(&mut self, e: &'e SExpr, steps: &mut Vec<Step<'e>>, vals: &[Term]) -> R<()> {
-        let SKind::Match { data, cases, .. } = &e.kind else { return Ok(()) };
-        let names = if data.is_some() { vals.last().and_then(|d| self.ctor_names(d)) } else { None };
+        let SKind::Match { data, cases, .. } = &e.kind else {
+            return Ok(());
+        };
+        let names = if data.is_some() {
+            vals.last().and_then(|d| self.ctor_names(d))
+        } else {
+            None
+        };
         let mut seq: Vec<Step<'e>> = Vec::new();
         let mut meta = Vec::new();
         for c in cases {
@@ -345,16 +459,31 @@ impl Elab<'_> {
                 Pattern::Name(n) => names
                     .as_ref()
                     .and_then(|ns| ns.iter().position(|x| x == n))
-                    .ok_or_else(|| Diagnostic::error(c.span, format!("`{n}` is not a constructor of the matched type")))?
-                    as u32,
+                    .ok_or_else(|| {
+                        Diagnostic::error(
+                            c.span,
+                            format!("`{n}` is not a constructor of the matched type"),
+                        )
+                    })? as u32,
             };
             let n0 = self.scope.len();
             seq.extend(c.binders.iter().map(|b| Step::Push(b.name.clone())));
             seq.extend([Step::Eval(&c.body), Step::Truncate(n0)]);
-            let binders = c.binders.iter().map(|b| Binder { name: b.name.clone(), usage: Usage::Many, implicit: false }).collect();
+            let binders = c
+                .binders
+                .iter()
+                .map(|b| Binder {
+                    name: b.name.clone(),
+                    usage: Usage::Many,
+                    implicit: false,
+                })
+                .collect();
             meta.push((constructor, binders));
         }
-        seq.push(Step::Build(Build::Match { has_data: data.is_some(), cases: meta }));
+        seq.push(Step::Build(Build::Match {
+            has_data: data.is_some(),
+            cases: meta,
+        }));
         steps.extend(seq.into_iter().rev());
         Ok(())
     }
@@ -365,7 +494,10 @@ impl Elab<'_> {
         match b {
             Build::Hole => Term::Hole(Box::new(pop())),
             Build::Unsafe(a) => Term::Unsafe(a, Box::new(pop())),
-            Build::Con(j) => Term::Con { ty: Box::new(pop()), index: j },
+            Build::Con(j) => Term::Con {
+                ty: Box::new(pop()),
+                index: j,
+            },
             Build::App(n) => {
                 let mut args: Vec<Term> = (0..n).map(|_| pop()).collect();
                 args.reverse();
@@ -379,28 +511,61 @@ impl Elab<'_> {
             }
             Build::Lam(binder, has_domain) => {
                 let body = pop();
-                let domain = if has_domain { Some(Box::new(pop())) } else { None };
-                Term::Lam { binder, domain, body: Box::new(body) }
+                let domain = if has_domain {
+                    Some(Box::new(pop()))
+                } else {
+                    None
+                };
+                Term::Lam {
+                    binder,
+                    domain,
+                    body: Box::new(body),
+                }
             }
             Build::Pi(binder, has_domain) => {
                 let codomain = pop();
                 let domain = if has_domain { pop() } else { any() };
-                Term::Pi { binder, domain: Box::new(domain), codomain: Box::new(codomain) }
+                Term::Pi {
+                    binder,
+                    domain: Box::new(domain),
+                    codomain: Box::new(codomain),
+                }
             }
             Build::Let(binder, has_ty) => {
                 let body = pop();
                 let value = pop();
                 let ty = if has_ty { Some(Box::new(pop())) } else { None };
-                Term::Let { binder, ty, value: Box::new(value), body: Box::new(body) }
+                Term::Let {
+                    binder,
+                    ty,
+                    value: Box::new(value),
+                    body: Box::new(body),
+                }
             }
             Build::Match { has_data, cases } => {
                 let mut bodies: Vec<Term> = (0..cases.len()).map(|_| pop()).collect();
                 bodies.reverse();
-                let data = if has_data { Some(Box::new(pop())) } else { None };
+                let data = if has_data {
+                    Some(Box::new(pop()))
+                } else {
+                    None
+                };
                 let scrutinee = pop();
-                let cases =
-                    cases.into_iter().zip(bodies).map(|((constructor, binders), body)| Case { constructor, binders, body }).collect();
-                Term::Match { scrutinee: Box::new(scrutinee), data, motive: None, cases }
+                let cases = cases
+                    .into_iter()
+                    .zip(bodies)
+                    .map(|((constructor, binders), body)| Case {
+                        constructor,
+                        binders,
+                        body,
+                    })
+                    .collect();
+                Term::Match {
+                    scrutinee: Box::new(scrutinee),
+                    data,
+                    motive: None,
+                    cases,
+                }
             }
         }
     }
@@ -427,5 +592,8 @@ enum Build<'e> {
     Lam(Binder, bool),
     Pi(Binder, bool),
     Let(Binder, bool),
-    Match { has_data: bool, cases: Vec<(u32, Vec<Binder>)> },
+    Match {
+        has_data: bool,
+        cases: Vec<(u32, Vec<Binder>)>,
+    },
 }

@@ -23,17 +23,23 @@ struct Tally {
 impl Tally {
     fn add(&mut self, r: &sophia_hash::Record) {
         self.records += 1;
-        self.bytes += (r.bytes.len() + r.display.len() + 32 * (r.refs.len() + r.nominal_refs.len())) as u64;
+        self.bytes +=
+            (r.bytes.len() + r.display.len() + 32 * (r.refs.len() + r.nominal_refs.len())) as u64;
     }
 }
 
 fn main() -> Result<(), StoreError> {
-    let path = std::env::args().nth(1).expect("usage: folder_garbage STORE.sqlite");
+    let path = std::env::args()
+        .nth(1)
+        .expect("usage: folder_garbage STORE.sqlite");
     let store = Store::new(Sqlite::open(&path)?);
     if std::env::args().nth(2).as_deref() == Some("--collect") {
         let t = std::time::Instant::now();
         let n = store.collect_folder()?;
-        println!("collected {n} records in {:.2} s", t.elapsed().as_secs_f64());
+        println!(
+            "collected {n} records in {:.2} s",
+            t.elapsed().as_secs_f64()
+        );
     }
     store.read(|tx| {
         // Roots: current file manifests, names and current memberships.
@@ -43,7 +49,9 @@ fn main() -> Result<(), StoreError> {
         for (_, id) in &files {
             let id = Digest::from_slice(id).ok_or_else(|| StoreError::Codec("file key".into()))?;
             stack.push(id);
-            let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+            let r = tx
+                .record(&id)?
+                .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
             let m = FileManifest::decode(&r.bytes)?;
             stack.extend(m.source);
             stack.extend(m.names.iter().map(|(_, d)| *d));
@@ -82,7 +90,9 @@ fn main() -> Result<(), StoreError> {
         let mut facts = (0u64, 0u64);
         let mut ids = String::new();
         for d in &all {
-            let r = tx.record(d)?.ok_or_else(|| StoreError::NotFound(d.to_hex()))?;
+            let r = tx
+                .record(d)?
+                .ok_or_else(|| StoreError::NotFound(d.to_hex()))?;
             let state = if live.contains(d) {
                 "live"
             } else if history.contains(d) {
@@ -100,7 +110,11 @@ fn main() -> Result<(), StoreError> {
                 ids.push_str(&format!("{state}\t{}\n", d.to_hex()));
             }
             let n = tx.facts_of(d)?.len() as u64;
-            if live.contains(d) { facts.0 += n } else { facts.1 += n }
+            if live.contains(d) {
+                facts.0 += n
+            } else {
+                facts.1 += n
+            }
         }
         let log = tx.log_since(0, usize::MAX)?;
         let mut ops: BTreeMap<String, u64> = BTreeMap::new();
@@ -108,8 +122,17 @@ fn main() -> Result<(), StoreError> {
             *ops.entry(format!("{:?}", e.op)).or_default() += 1;
         }
         println!("store: {path}");
-        println!("files: {}, names: {}, records: {}, log entries: {}", files.len(), names.len(), all.len(), log.len());
-        println!("{:<13} {:<28} {:>9} {:>14}", "state", "class", "records", "payload bytes");
+        println!(
+            "files: {}, names: {}, records: {}, log entries: {}",
+            files.len(),
+            names.len(),
+            all.len(),
+            log.len()
+        );
+        println!(
+            "{:<13} {:<28} {:>9} {:>14}",
+            "state", "class", "records", "payload bytes"
+        );
         let (mut tr, mut tb) = (BTreeMap::<&str, u64>::new(), BTreeMap::<&str, u64>::new());
         for ((state, class), t) in &by {
             println!("{state:<13} {class:<28} {:>9} {:>14}", t.records, t.bytes);
@@ -119,7 +142,10 @@ fn main() -> Result<(), StoreError> {
         for (state, r) in &tr {
             println!("{state:<13} {:<28} {r:>9} {:>14}", "total", tb[state]);
         }
-        println!("facts about live records: {}, about the rest: {}", facts.0, facts.1);
+        println!(
+            "facts about live records: {}, about the rest: {}",
+            facts.0, facts.1
+        );
         println!("log by op: {ops:?}");
         if let Some(out) = std::env::args().nth(2).filter(|a| a != "--collect") {
             std::fs::write(out, ids).map_err(|e| StoreError::Codec(e.to_string()))?;

@@ -25,8 +25,16 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] =
-        [Kind::Method, Kind::Constant, Kind::Data, Kind::Layout, Kind::Relation, Kind::Rule, Kind::Test, Kind::Postulate];
+    pub const ALL: [Kind; 8] = [
+        Kind::Method,
+        Kind::Constant,
+        Kind::Data,
+        Kind::Layout,
+        Kind::Relation,
+        Kind::Rule,
+        Kind::Test,
+        Kind::Postulate,
+    ];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -89,7 +97,12 @@ pub enum Body {
     Term(Term),
     Constructors(Vec<Constructor>),
     Fields(Vec<Field>),
-    Rule { vars: Vec<Binder>, head: Term, premises: Vec<Term>, weight: Option<Lit> },
+    Rule {
+        vars: Vec<Binder>,
+        head: Term,
+        premises: Vec<Term>,
+        weight: Option<Lit>,
+    },
 }
 
 /// A sophialang definition: a kind, an optional declared type, a body.
@@ -102,23 +115,43 @@ pub struct Definition {
 
 impl Definition {
     pub fn method(signature: Term, body: Term) -> Self {
-        Definition { kind: Kind::Method, ty: Some(signature), body: Body::Term(body) }
+        Definition {
+            kind: Kind::Method,
+            ty: Some(signature),
+            body: Body::Term(body),
+        }
     }
 
     pub fn constant(ty: Term, value: Term) -> Self {
-        Definition { kind: Kind::Constant, ty: Some(ty), body: Body::Term(value) }
+        Definition {
+            kind: Kind::Constant,
+            ty: Some(ty),
+            body: Body::Term(value),
+        }
     }
 
     pub fn postulate(ty: Term) -> Self {
-        Definition { kind: Kind::Postulate, ty: Some(ty), body: Body::None }
+        Definition {
+            kind: Kind::Postulate,
+            ty: Some(ty),
+            body: Body::None,
+        }
     }
 
     pub fn data(ty: Term, constructors: Vec<Constructor>) -> Self {
-        Definition { kind: Kind::Data, ty: Some(ty), body: Body::Constructors(constructors) }
+        Definition {
+            kind: Kind::Data,
+            ty: Some(ty),
+            body: Body::Constructors(constructors),
+        }
     }
 
     pub fn test(body: Term) -> Self {
-        Definition { kind: Kind::Test, ty: None, body: Body::Term(body) }
+        Definition {
+            kind: Kind::Test,
+            ty: None,
+            body: Body::Term(body),
+        }
     }
 
     /// Every top-level term of the definition, in canonical stream order.
@@ -150,13 +183,39 @@ impl Definition {
         let body = match self.body {
             Body::None => Body::None,
             Body::Term(t) => Body::Term(t.map(f)),
-            Body::Constructors(cs) => Body::Constructors(cs.into_iter().map(|c| Constructor { ty: c.ty.map(f), ..c }).collect()),
-            Body::Fields(fs) => Body::Fields(fs.into_iter().map(|x| Field { ty: x.ty.map(f), ..x }).collect()),
-            Body::Rule { vars, head, premises, weight } => {
-                Body::Rule { vars, head: head.map(f), premises: premises.into_iter().map(|p| p.map(f)).collect(), weight }
-            }
+            Body::Constructors(cs) => Body::Constructors(
+                cs.into_iter()
+                    .map(|c| Constructor {
+                        ty: c.ty.map(f),
+                        ..c
+                    })
+                    .collect(),
+            ),
+            Body::Fields(fs) => Body::Fields(
+                fs.into_iter()
+                    .map(|x| Field {
+                        ty: x.ty.map(f),
+                        ..x
+                    })
+                    .collect(),
+            ),
+            Body::Rule {
+                vars,
+                head,
+                premises,
+                weight,
+            } => Body::Rule {
+                vars,
+                head: head.map(f),
+                premises: premises.into_iter().map(|p| p.map(f)).collect(),
+                weight,
+            },
         };
-        Definition { kind: self.kind, ty, body }
+        Definition {
+            kind: self.kind,
+            ty,
+            body,
+        }
     }
 
     /// Whether the definition contains holes or unresolved names.

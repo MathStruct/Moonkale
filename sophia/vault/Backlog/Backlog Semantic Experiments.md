@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: the semantic boundary experiments. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: the semantic boundary experiments. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139)
 

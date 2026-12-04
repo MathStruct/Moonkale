@@ -51,7 +51,7 @@ include-dev = true
 # Permissive licences in the current graph, including bundled C/data licences.
 allow = ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause",
          "BSD-3-Clause", "ISC", "Zlib", "CC0-1.0", "Unicode-3.0",
-         "CDLA-Permissive-2.0", "BSL-1.0"]
+         "CDLA-Permissive-2.0", "BSL-1.0", "OLDAP-2.8"]
 exceptions = [
     # Existing HelixDB dev/optional backend; AGPL obligations remain. This is
     # a baseline of the existing tree, not permission to add AGPL dependencies.
@@ -78,7 +78,6 @@ allow-git = [
     "https://github.com/HelixDB/helix-db", # embedded backend, locked revision
     "https://github.com/HelixDB/slatedb.git", # HelixDB transitive, locked revision
     "https://github.com/MathStruct/moonkale-julia", # optional Julia libraries, locked tag
-    "https://github.com/MathStruct/Sophia.git", # optional Sophia stores (WP-68), locked revision
 ]
 
 # HelixDB's pinned tree has no per-crate license fields; its root LICENSE

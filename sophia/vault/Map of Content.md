@@ -4,7 +4,7 @@
 
 ## Now: Sophia and sophialang (2026-10-20)
 
-The current work. **Sophia** is the content-addressed store for code in every language; **sophialang** is its own language. The first priority is the interface to Moonkale. Start at [[Status]].
+The current work. **Sophia** is the content-addressed store for code in every language; **sophialang** is its own language. The first priority is the interface to Moonkale. Start at [[Sophia Status]].
 
 - **Requirements and coordination:** [[Requirements]] (SR-nn, each with its origin) · [[Moonkale Interface Needs]]
 - **Specifications** ([[Specifications]]): [[SPEC-001 Sophia Store v0]] · [[SPEC-002 Sophialang Principles]] · [[SPEC-003 Sophialang Core v0]] · [[SPEC-004 Moonkale Interface]] · [[SPEC-005 Rendering Profiles]] · [[SPEC-006 Worlds, Artifacts and Evidence]] · [[SPEC-007 Sophia Query Language]] · [[SPEC-008 Module-Level Julia Resolution]] · [[SPEC-009 Moonkale Folder Store]] · [[SPEC-010 Store-Truth Folders and Generated Files]]
@@ -14,7 +14,7 @@ The current work. **Sophia** is the content-addressed store for code in every la
 - **Storage and materialisation** (what is kept, what is recomputed): [[Storage and Materialization]] · [[Object Categories]] · [[Current Inventory]] · [[Object Lifecycle]] · [[Materialization Policy]] · [[Garbage Collection]] · [[Compression]] · [[AD as a Materialization Case]] · [[Storage Measurements]]
 - **Languages** (support levels L1–L6, one folder each): [[Languages]] · Julia: [[Julia Overview]], [[Julia Parsing and Normalization]], [[Julia Name Resolution]], [[Julia Multiple Dispatch and World Age]], [[Julia Macros and Generated Functions]], [[Julia Types]], [[Julia AD and Compiler Backends]], [[Julia Conformance]], [[Julia SophiaLang Interoperability]] · [[SophiaLang Overview]] · [[Sophia Query Overview]] · [[Metamath Overview]] · [[Rust Overview]] · [[Python Overview]] · [[Lisp Overview]] · [[Lean Overview]]
 - **Plans and measurements:** [[Milestones]] · [[Semantic Boundary Experiments]] · [[Real Code Corpora]] · [[Benchmark Plan]] · [[Benchmark Results]]
-- **Problems:** [[Problem Log]] (SP-001 to SP-015)
+- **Problems:** [[Sophia Problem Log]] (SP-001 to SP-015)
 - **Research questions** ([[Research Questions]]): [[RQ-001 Recursive Groups up to Bisimilarity]] · [[RQ-002 When Incremental Collection Equals a Fresh Build]] · [[RQ-003 Core Terms or Surface Syntax for Language Models]]
 - [[Reading of the Earlier Vault]]: where the notes below may have misread Daniel. Read the sections below as ideas, not requirements.
 
@@ -48,7 +48,7 @@ The current work. **Sophia** is the content-addressed store for code in every la
 
 ## 4. Plans and risks
 
-14. [[Roadmap]] — milestones M0–M7, and why M3 is where the project justifies itself
+14. [[Sophia Roadmap]] — milestones M0–M7, and why M3 is where the project justifies itself
 15. [[Open Problems and Risks]] — what may sink it
 16. [[Repository Layout]] — where code and notes live; [[Code Map]] — the per-file design notes
 

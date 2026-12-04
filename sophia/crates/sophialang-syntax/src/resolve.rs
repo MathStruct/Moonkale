@@ -39,8 +39,8 @@ impl Env for EmptyEnv {
 
 /// Built-in nominal entities with intrinsic names (types and operators).
 pub const BUILTINS: [&str; 22] = [
-    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=",
-    "getindex", "length", "map",
+    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "+", "-", "*",
+    "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map",
 ];
 
 /// Infix operators and their precedence (higher binds tighter).
@@ -80,7 +80,10 @@ pub fn candidates(ns: &str, path: &str) -> Vec<String> {
 
 /// Resolves a path in a namespace, through the store then the built-ins.
 pub fn resolve_global(env: &dyn Env, ns: &str, path: &str) -> Option<Found> {
-    candidates(ns, path).iter().find_map(|c| env.lookup(c)).or_else(|| builtin_named(path).map(Found::Nominal))
+    candidates(ns, path)
+        .iter()
+        .find_map(|c| env.lookup(c))
+        .or_else(|| builtin_named(path).map(Found::Nominal))
 }
 
 /// Shortest ways to write `abs` from inside `ns`: the suffixes of the path,

@@ -58,13 +58,22 @@ pub fn proof_checks(
             *ok &= !failed.contains(&a.label);
         }
     }
-    let unknown = failed.iter().filter(|l| !known.contains(l.as_str())).cloned().collect();
+    let unknown = failed
+        .iter()
+        .filter(|l| !known.contains(l.as_str()))
+        .cloned()
+        .collect();
     let body = payload(checker);
     let anns = verdict
         .into_iter()
         .map(|(proof, ok)| {
             let kind = if ok { CHECKED } else { CHECK_FAILED };
-            let mut a = Annotation::new(kind, vec![proof], body.clone(), Some((&checker.name, &checker.version)));
+            let mut a = Annotation::new(
+                kind,
+                vec![proof],
+                body.clone(),
+                Some((&checker.name, &checker.version)),
+            );
             a.status = if ok { "checked" } else { "failed" }.into();
             a.inputs = inputs.to_vec();
             a

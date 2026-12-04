@@ -25,7 +25,9 @@ use sophia_store::Store;
 
 fn arg(name: &str) -> Option<String> {
     let args: Vec<String> = std::env::args().collect();
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
 }
 
 fn main() {
@@ -48,9 +50,19 @@ fn main() {
 
     let text = std::fs::read_to_string(&file).unwrap();
     let parsed = sophia_ingest::metamath::parse(&text).unwrap();
-    let id_of: HashMap<String, Digest> = parsed.iter().map(|a| (a.label.clone(), a.record.id)).collect();
-    let role: HashMap<String, String> = parsed.iter().map(|a| (a.label.clone(), a.role.clone())).collect();
-    let theorems: Vec<String> = parsed.iter().filter(|a| a.proof.is_some()).map(|a| a.label.clone()).collect();
+    let id_of: HashMap<String, Digest> = parsed
+        .iter()
+        .map(|a| (a.label.clone(), a.record.id))
+        .collect();
+    let role: HashMap<String, String> = parsed
+        .iter()
+        .map(|a| (a.label.clone(), a.role.clone()))
+        .collect();
+    let theorems: Vec<String> = parsed
+        .iter()
+        .filter(|a| a.proof.is_some())
+        .map(|a| a.label.clone())
+        .collect();
 
     // The sample: named labels, then a seeded draw (xorshift) over theorems.
     let mut labels: Vec<String> = positional[1..].to_vec();
@@ -69,16 +81,33 @@ fn main() {
     let store = Store::new(sophia_store::lmdb_store::Lmdb::open(dir.path().join("mm")).unwrap());
     let t = Instant::now();
     sophia_ingest::store_metamath(&store, &db, &parsed, 1000).unwrap();
-    eprintln!("ingested {} assertions in {:.1?}", parsed.len(), t.elapsed());
+    eprintln!(
+        "ingested {} assertions in {:.1?}",
+        parsed.len(),
+        t.elapsed()
+    );
     let rests = prepare_text(
         "query rests_on(proof::Id, coll::Text)\n below(x) = refs(proof, x)\n below(y) = below(x) && def(x, :proof) && refs(x, y)\n select s where below(s) && def(s, :statement) && member(c, s) && name(coll, c)\nend",
     )
     .unwrap();
-    let limits = Limits { max_rows: usize::MAX, ..Limits::default() };
+    let limits = Limits {
+        max_rows: usize::MAX,
+        ..Limits::default()
+    };
     let ask = |label: &str, which: &str| -> BTreeSet<Digest> {
-        let proof = store.resolve(&sophia_ingest::metamath::proof_name_for(&db, label)).unwrap().unwrap().target.digest();
-        let args = vec![Val::Id(proof), Val::Text(sophia_ingest::library_collection(&db, which))];
-        let rows = store.read(|tx| Ok(rests.run(tx, &args, limits, Strategy::Auto).unwrap())).unwrap();
+        let proof = store
+            .resolve(&sophia_ingest::metamath::proof_name_for(&db, label))
+            .unwrap()
+            .unwrap()
+            .target
+            .digest();
+        let args = vec![
+            Val::Id(proof),
+            Val::Text(sophia_ingest::library_collection(&db, which)),
+        ];
+        let rows = store
+            .read(|tx| Ok(rests.run(tx, &args, limits, Strategy::Auto).unwrap()))
+            .unwrap();
         rows.rows
             .into_iter()
             .map(|r| match &r[0] {
@@ -88,21 +117,37 @@ fn main() {
             .collect()
     };
     let t = Instant::now();
-    let sophia: Vec<(BTreeSet<Digest>, BTreeSet<Digest>)> = labels.iter().map(|l| (ask(l, "axioms"), ask(l, "definitions"))).collect();
+    let sophia: Vec<(BTreeSet<Digest>, BTreeSet<Digest>)> = labels
+        .iter()
+        .map(|l| (ask(l, "axioms"), ask(l, "definitions")))
+        .collect();
     let sophia_time = t.elapsed();
 
     // metamath.exe, one session for all labels.
     let mm_dir = std::path::Path::new(&file).parent().unwrap();
-    let mut child =
-        Command::new(&exe).current_dir(mm_dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+    let mut child = Command::new(&exe)
+        .current_dir(mm_dir)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
     // Commands are written from a thread: metamath.exe's output fills its
     // pipe long before thousands of commands are written, so writing
     // everything before reading would deadlock.
     let mut stdin = child.stdin.take().unwrap();
-    let name = std::path::Path::new(&file).file_name().unwrap().to_string_lossy().to_string();
+    let name = std::path::Path::new(&file)
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .to_string();
     let commands = labels.clone();
     let writer = std::thread::spawn(move || {
-        writeln!(stdin, "set scroll continuous\nset width 100000\nread \"{name}\"").unwrap();
+        writeln!(
+            stdin,
+            "set scroll continuous\nset width 100000\nread \"{name}\""
+        )
+        .unwrap();
         for l in &commands {
             writeln!(stdin, "show trace_back {l} /axioms /essential").unwrap();
         }
@@ -131,7 +176,11 @@ fn main() {
             current = Some(l);
         } else if let Some(l) = &current {
             // `(None)`: the theorem assumes no axioms.
-            mm.get_mut(l).unwrap().extend(line.split_whitespace().filter(|w| *w != "(None)").map(String::from));
+            mm.get_mut(l).unwrap().extend(
+                line.split_whitespace()
+                    .filter(|w| *w != "(None)")
+                    .map(String::from),
+            );
         }
     }
 
@@ -144,26 +193,43 @@ fn main() {
             continue;
         };
         let pick = |r: &str| -> BTreeSet<Digest> {
-            theirs.iter().filter(|x| role.get(*x).map(String::as_str) == Some(r)).map(|x| id_of[x]).collect()
+            theirs
+                .iter()
+                .filter(|x| role.get(*x).map(String::as_str) == Some(r))
+                .map(|x| id_of[x])
+                .collect()
         };
         let (mm_ax, mm_df) = (pick("axiom"), pick("definition"));
         // A theorem that proves syntax (`$p wff …`: weq, wel, bj-0 in
         // set.mm) has syntax constructors among its essential steps, and
         // metamath.exe lists them; Sophia's question is about axioms and
         // definitions only.
-        let others: Vec<&String> =
-            theirs.iter().filter(|x| !matches!(role.get(*x).map(String::as_str), Some("axiom" | "definition" | "syntax"))).collect();
+        let others: Vec<&String> = theirs
+            .iter()
+            .filter(|x| {
+                !matches!(
+                    role.get(*x).map(String::as_str),
+                    Some("axiom" | "definition" | "syntax")
+                )
+            })
+            .collect();
         ax_total += mm_ax.len();
         df_total += mm_df.len();
         if *ax == mm_ax && *df == mm_df && others.is_empty() {
             agree += 1;
         } else {
             let name = |d: &Digest| {
-                let mut n: Vec<&String> = id_of.iter().filter(|(_, v)| *v == d).map(|(k, _)| k).collect();
+                let mut n: Vec<&String> = id_of
+                    .iter()
+                    .filter(|(_, v)| *v == d)
+                    .map(|(k, _)| k)
+                    .collect();
                 n.sort();
                 n.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("=")
             };
-            let diff = |a: &BTreeSet<Digest>, b: &BTreeSet<Digest>| a.difference(b).map(name).collect::<Vec<_>>().join(" ");
+            let diff = |a: &BTreeSet<Digest>, b: &BTreeSet<Digest>| {
+                a.difference(b).map(name).collect::<Vec<_>>().join(" ")
+            };
             println!(
                 "{l}: DIFFER axioms only-sophia [{}] only-mm [{}]; definitions only-sophia [{}] only-mm [{}]; unclassified {others:?}",
                 diff(ax, &mm_ax),

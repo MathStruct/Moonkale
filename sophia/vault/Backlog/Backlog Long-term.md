@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: long-term directions, not planned, listed so they have a row. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: long-term directions, not planned, listed so they have a row. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Long-term directions (not planned; listed so they have a row)
 

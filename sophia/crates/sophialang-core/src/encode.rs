@@ -25,7 +25,11 @@ pub enum Resolved {
 /// Encodes a definition. `draft(i)` says how `Term::Draft(i)` is written;
 /// definitions without drafts may pass a function that panics.
 pub fn encode(def: &Definition, draft: &dyn Fn(u32) -> Resolved) -> Vec<u8> {
-    let mut e = Encoder { w: Writer::with_capacity(256), holes: 0, draft };
+    let mut e = Encoder {
+        w: Writer::with_capacity(256),
+        holes: 0,
+        draft,
+    };
     e.definition(def);
     e.w.finish()
 }
@@ -77,7 +81,12 @@ impl Encoder<'_> {
                 }
                 self.w.close(o);
             }
-            Body::Rule { vars, head, premises, weight } => {
+            Body::Rule {
+                vars,
+                head,
+                premises,
+                weight,
+            } => {
                 let o = self.w.open("rule");
                 let ov = self.w.open("vars");
                 for b in vars {
@@ -182,7 +191,11 @@ impl Encoder<'_> {
                     work.push(W::CloseAfter(o, *index));
                     work.push(W::Visit(ty));
                 }
-                Term::Lam { binder, domain, body } => {
+                Term::Lam {
+                    binder,
+                    domain,
+                    body,
+                } => {
                     let o = self.w.open("l");
                     self.binder(binder);
                     work.push(W::Close(o));
@@ -197,14 +210,23 @@ impl Encoder<'_> {
                     work.extend(args.iter().rev().map(W::Visit));
                     work.push(W::Visit(h));
                 }
-                Term::Pi { binder, domain, codomain } => {
+                Term::Pi {
+                    binder,
+                    domain,
+                    codomain,
+                } => {
                     let o = self.w.open("p");
                     self.binder(binder);
                     work.push(W::Close(o));
                     work.push(W::Visit(codomain));
                     work.push(W::Visit(domain));
                 }
-                Term::Let { binder, ty, value, body } => {
+                Term::Let {
+                    binder,
+                    ty,
+                    value,
+                    body,
+                } => {
                     let o = self.w.open("e");
                     self.binder(binder);
                     work.push(W::Close(o));
@@ -214,7 +236,12 @@ impl Encoder<'_> {
                         work.push(W::Wrap("ty", t));
                     }
                 }
-                Term::Match { scrutinee, data, motive, cases } => {
+                Term::Match {
+                    scrutinee,
+                    data,
+                    motive,
+                    cases,
+                } => {
                     let o = self.w.open("x");
                     work.push(W::Close(o));
                     work.extend(cases.iter().rev().map(W::Case));
@@ -268,8 +295,8 @@ pub enum DecodeError {
 /// Fields whose payload is a sequence of fields (definition structure and
 /// terms); every other tag is a leaf.
 const CONTAINERS: [&str; 26] = [
-    "def", "ty", "body", "term", "cons", "con", "fields", "field", "rule", "vars", "prem", "weight", "c", "l", "dom", "a", "p", "e", "x",
-    "data", "mot", "case", "bs", "?", "!", "U",
+    "def", "ty", "body", "term", "cons", "con", "fields", "field", "rule", "vars", "prem",
+    "weight", "c", "l", "dom", "a", "p", "e", "x", "data", "mot", "case", "bs", "?", "!", "U",
 ];
 
 /// The definitions called directly in canonical bytes: the `Ref` heads of
@@ -309,8 +336,15 @@ pub fn decode(bytes: &[u8]) -> Result<Definition, DecodeError> {
     let mut r = Reader::new(bytes);
     let mut d = r.enter("def")?;
     let kind = d.expect_str("kind")?;
-    let kind = Kind::parse(kind).ok_or_else(|| DecodeError::Unknown { what: "kind", found: kind.into() })?;
-    let ty = if d.peek_tag()? == "ty" { Some(term(&mut d.enter("ty")?)?) } else { None };
+    let kind = Kind::parse(kind).ok_or_else(|| DecodeError::Unknown {
+        what: "kind",
+        found: kind.into(),
+    })?;
+    let ty = if d.peek_tag()? == "ty" {
+        Some(term(&mut d.enter("ty")?)?)
+    } else {
+        None
+    };
     let mut b = d.enter("body")?;
     let body = match b.peek_tag()? {
         "none" => {
@@ -322,7 +356,10 @@ pub fn decode(bytes: &[u8]) -> Result<Definition, DecodeError> {
             let mut cs = b.enter("cons")?;
             let mut out = Vec::new();
             while !cs.is_empty() {
-                out.push(Constructor { name: String::new(), ty: term(&mut cs.enter("con")?)? });
+                out.push(Constructor {
+                    name: String::new(),
+                    ty: term(&mut cs.enter("con")?)?,
+                });
             }
             Body::Constructors(out)
         }
@@ -332,7 +369,10 @@ pub fn decode(bytes: &[u8]) -> Result<Definition, DecodeError> {
             while !fs.is_empty() {
                 let mut f = fs.enter("field")?;
                 let name = f.expect_str("name")?.to_string();
-                out.push(Field { name, ty: term(&mut f)? });
+                out.push(Field {
+                    name,
+                    ty: term(&mut f)?,
+                });
             }
             Body::Fields(out)
         }
@@ -349,32 +389,56 @@ pub fn decode(bytes: &[u8]) -> Result<Definition, DecodeError> {
             while !ps.is_empty() {
                 premises.push(term(&mut ps)?);
             }
-            let weight = if !ru.is_empty() { Some(lit_in(&mut ru.enter("weight")?)?) } else { None };
-            Body::Rule { vars, head, premises, weight }
+            let weight = if !ru.is_empty() {
+                Some(lit_in(&mut ru.enter("weight")?)?)
+            } else {
+                None
+            };
+            Body::Rule {
+                vars,
+                head,
+                premises,
+                weight,
+            }
         }
-        other => return Err(DecodeError::Unknown { what: "body", found: other.into() }),
+        other => {
+            return Err(DecodeError::Unknown {
+                what: "body",
+                found: other.into(),
+            });
+        }
     };
     Ok(Definition { kind, ty, body })
 }
 
 fn binder(r: &mut Reader) -> Result<Binder, DecodeError> {
     let p = r.expect("B")?;
-    let [u, i] = p else { return Err(DecodeError::Malformed("binder")) };
+    let [u, i] = p else {
+        return Err(DecodeError::Malformed("binder"));
+    };
     let usage = match u {
         0 => Usage::Zero,
         1 => Usage::One,
         2 => Usage::Many,
         _ => return Err(DecodeError::Malformed("usage")),
     };
-    Ok(Binder { name: String::new(), usage, implicit: *i != 0 })
+    Ok(Binder {
+        name: String::new(),
+        usage,
+        implicit: *i != 0,
+    })
 }
 
 fn u64_of(p: &[u8]) -> Result<u64, DecodeError> {
-    Ok(u64::from_le_bytes(p.try_into().map_err(|_| DecodeError::Malformed("u64"))?))
+    Ok(u64::from_le_bytes(
+        p.try_into().map_err(|_| DecodeError::Malformed("u64"))?,
+    ))
 }
 
 fn u32_of(p: &[u8]) -> Result<u32, DecodeError> {
-    Ok(u32::from_le_bytes(p.try_into().map_err(|_| DecodeError::Malformed("u32"))?))
+    Ok(u32::from_le_bytes(
+        p.try_into().map_err(|_| DecodeError::Malformed("u32"))?,
+    ))
 }
 
 fn digest_of(p: &[u8]) -> Result<Digest, DecodeError> {
@@ -383,7 +447,10 @@ fn digest_of(p: &[u8]) -> Result<Digest, DecodeError> {
 
 fn lit_in(r: &mut Reader) -> Result<Lit, DecodeError> {
     let (tag, p) = r.next()?;
-    lit(tag, p)?.ok_or_else(|| DecodeError::Unknown { what: "literal", found: tag.into() })
+    lit(tag, p)?.ok_or_else(|| DecodeError::Unknown {
+        what: "literal",
+        found: tag.into(),
+    })
 }
 
 fn lit(tag: &str, p: &[u8]) -> Result<Option<Lit>, DecodeError> {
@@ -391,7 +458,9 @@ fn lit(tag: &str, p: &[u8]) -> Result<Option<Lit>, DecodeError> {
         "i64" => Lit::Int64(u64_of(p)? as i64),
         "u64" => Lit::UInt64(u64_of(p)?),
         "f64" => Lit::Float64(u64_of(p)?),
-        "str" => Lit::String(String::from_utf8(p.to_vec()).map_err(|_| DecodeError::Malformed("string"))?),
+        "str" => Lit::String(
+            String::from_utf8(p.to_vec()).map_err(|_| DecodeError::Malformed("string"))?,
+        ),
         "bool" => match p {
             [0] => Lit::Bool(false),
             [1] => Lit::Bool(true),
@@ -489,7 +558,13 @@ struct Frame<'a> {
 /// Reads a leaf term whole, or opens a frame for a composite one.
 fn start<'a>(r: &mut Reader<'a>) -> Result<Started<'a>, DecodeError> {
     let tag = r.peek_tag()?;
-    let frame = |kind, r| Ok(Started::Frame(Frame { kind, r, kids: Vec::new() }));
+    let frame = |kind, r| {
+        Ok(Started::Frame(Frame {
+            kind,
+            r,
+            kids: Vec::new(),
+        }))
+    };
     Ok(Started::Done(match tag {
         "v" => Term::Var(r.expect_u32("v")?),
         "r" => Term::Ref(digest_of(r.expect("r")?)?),
@@ -514,7 +589,17 @@ fn start<'a>(r: &mut Reader<'a>) -> Result<Started<'a>, DecodeError> {
             let has_ty = e.peek_tag()? == "ty";
             return frame(Shape::Let { binder, has_ty }, e);
         }
-        "x" => return frame(Shape::Match { stage: 0, data: None, motive: None, cases: Vec::new() }, r.enter("x")?),
+        "x" => {
+            return frame(
+                Shape::Match {
+                    stage: 0,
+                    data: None,
+                    motive: None,
+                    cases: Vec::new(),
+                },
+                r.enter("x")?,
+            );
+        }
         "t" => Term::Type(r.expect_u32("t")?),
         "P" => {
             r.expect("P")?;
@@ -537,14 +622,20 @@ fn start<'a>(r: &mut Reader<'a>) -> Result<Started<'a>, DecodeError> {
         "U" => {
             let mut u = r.enter("U")?;
             let a = u.expect_str("aspect")?;
-            let a = Aspect::parse(a).ok_or_else(|| DecodeError::Unknown { what: "aspect", found: a.into() })?;
+            let a = Aspect::parse(a).ok_or_else(|| DecodeError::Unknown {
+                what: "aspect",
+                found: a.into(),
+            })?;
             return frame(Shape::Unsafe(a), u);
         }
         _ => {
             let (tag, p) = r.next()?;
             return lit(tag, p)?
                 .map(|l| Started::Done(Term::Lit(l)))
-                .ok_or_else(|| DecodeError::Unknown { what: "term", found: tag.into() });
+                .ok_or_else(|| DecodeError::Unknown {
+                    what: "term",
+                    found: tag.into(),
+                });
         }
     }))
 }
@@ -552,7 +643,15 @@ fn start<'a>(r: &mut Reader<'a>) -> Result<Started<'a>, DecodeError> {
 impl<'a> Frame<'a> {
     fn accept(&mut self, out: Out) {
         match (&mut self.kind, out) {
-            (Shape::Match { stage, data, motive, cases }, out) => match (*stage, out) {
+            (
+                Shape::Match {
+                    stage,
+                    data,
+                    motive,
+                    cases,
+                },
+                out,
+            ) => match (*stage, out) {
                 (0, Out::Term(t)) => {
                     self.kids.push(t);
                     *stage = 1;
@@ -576,7 +675,8 @@ impl<'a> Frame<'a> {
     /// The next subterm to read, or the finished term.
     fn next(&mut self) -> Result<Next<'a>, DecodeError> {
         let n = self.kids.len();
-        let child = |r: &mut Reader<'a>| -> Result<Next<'a>, DecodeError> { Ok(Next::Child(start(r)?)) };
+        let child =
+            |r: &mut Reader<'a>| -> Result<Next<'a>, DecodeError> { Ok(Next::Child(start(r)?)) };
         let wrapped = |r: &mut Reader<'a>, tag: &str| -> Result<Next<'a>, DecodeError> {
             let mut w = r.enter(tag)?;
             Ok(Next::Child(start(&mut w)?))
@@ -585,13 +685,24 @@ impl<'a> Frame<'a> {
         let done = |t: Term| Ok(Next::Finished(Out::Term(t)));
         let res = match &mut self.kind {
             Shape::Con if n == 0 => child(&mut self.r),
-            Shape::Con => done(Term::Con { ty: Box::new(kids.pop().unwrap_or_default()), index: self.r.expect_u32("i")? }),
+            Shape::Con => done(Term::Con {
+                ty: Box::new(kids.pop().unwrap_or_default()),
+                index: self.r.expect_u32("i")?,
+            }),
             Shape::Lam { has_dom: true, .. } if n == 0 => wrapped(&mut self.r, "dom"),
             Shape::Lam { has_dom, .. } if n < 1 + *has_dom as usize => child(&mut self.r),
             Shape::Lam { binder, has_dom } => {
                 let body = kids.pop().unwrap_or_default();
-                let domain = if *has_dom { kids.pop().map(Box::new) } else { None };
-                done(Term::Lam { binder: binder.clone(), domain, body: Box::new(body) })
+                let domain = if *has_dom {
+                    kids.pop().map(Box::new)
+                } else {
+                    None
+                };
+                done(Term::Lam {
+                    binder: binder.clone(),
+                    domain,
+                    body: Box::new(body),
+                })
             }
             Shape::App if n == 0 || !self.r.is_empty() => child(&mut self.r),
             Shape::App => {
@@ -602,22 +713,44 @@ impl<'a> Frame<'a> {
             Shape::Pi { binder } => {
                 let codomain = kids.pop().unwrap_or_default();
                 let domain = kids.pop().unwrap_or_default();
-                done(Term::Pi { binder: binder.clone(), domain: Box::new(domain), codomain: Box::new(codomain) })
+                done(Term::Pi {
+                    binder: binder.clone(),
+                    domain: Box::new(domain),
+                    codomain: Box::new(codomain),
+                })
             }
             Shape::Let { has_ty: true, .. } if n == 0 => wrapped(&mut self.r, "ty"),
             Shape::Let { has_ty, .. } if n < 2 + *has_ty as usize => child(&mut self.r),
             Shape::Let { binder, has_ty } => {
                 let body = kids.pop().unwrap_or_default();
                 let value = kids.pop().unwrap_or_default();
-                let ty = if *has_ty { kids.pop().map(Box::new) } else { None };
-                done(Term::Let { binder: binder.clone(), ty, value: Box::new(value), body: Box::new(body) })
+                let ty = if *has_ty {
+                    kids.pop().map(Box::new)
+                } else {
+                    None
+                };
+                done(Term::Let {
+                    binder: binder.clone(),
+                    ty,
+                    value: Box::new(value),
+                    body: Box::new(body),
+                })
             }
-            Shape::Match { stage, data, motive, cases } => loop {
+            Shape::Match {
+                stage,
+                data,
+                motive,
+                cases,
+            } => loop {
                 match *stage {
                     0 => break child(&mut self.r),
-                    1 if !self.r.is_empty() && self.r.peek_tag()? == "data" => break wrapped(&mut self.r, "data"),
+                    1 if !self.r.is_empty() && self.r.peek_tag()? == "data" => {
+                        break wrapped(&mut self.r, "data");
+                    }
                     1 => *stage = 2,
-                    2 if !self.r.is_empty() && self.r.peek_tag()? == "mot" => break wrapped(&mut self.r, "mot"),
+                    2 if !self.r.is_empty() && self.r.peek_tag()? == "mot" => {
+                        break wrapped(&mut self.r, "mot");
+                    }
                     2 => *stage = 3,
                     _ if !self.r.is_empty() => {
                         let mut c = self.r.enter("case")?;
@@ -628,7 +761,10 @@ impl<'a> Frame<'a> {
                             binders.push(binder(&mut bs)?);
                         }
                         break Ok(Next::Child(Started::Frame(Frame {
-                            kind: Shape::Case { constructor, binders },
+                            kind: Shape::Case {
+                                constructor,
+                                binders,
+                            },
                             r: c,
                             kids: Vec::new(),
                         })));
@@ -645,7 +781,10 @@ impl<'a> Frame<'a> {
                 }
             },
             Shape::Case { .. } if n == 0 => child(&mut self.r),
-            Shape::Case { constructor, binders } => Ok(Next::Finished(Out::Case(Case {
+            Shape::Case {
+                constructor,
+                binders,
+            } => Ok(Next::Finished(Out::Case(Case {
                 constructor: *constructor,
                 binders: std::mem::take(binders),
                 body: kids.pop().unwrap_or_default(),
@@ -682,7 +821,11 @@ pub fn for_each_name(def: &mut Definition, f: &mut impl FnMut(&mut String)) {
             // Children pushed in reverse, so they are visited in order.
             match t {
                 Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => stack.push(W::T(ty)),
-                Term::Lam { binder, domain, body } => {
+                Term::Lam {
+                    binder,
+                    domain,
+                    body,
+                } => {
                     f(&mut binder.name);
                     stack.push(W::T(body));
                     if let Some(d) = domain {
@@ -693,12 +836,21 @@ pub fn for_each_name(def: &mut Definition, f: &mut impl FnMut(&mut String)) {
                     stack.extend(args.iter_mut().rev().map(W::T));
                     stack.push(W::T(h));
                 }
-                Term::Pi { binder, domain, codomain } => {
+                Term::Pi {
+                    binder,
+                    domain,
+                    codomain,
+                } => {
                     f(&mut binder.name);
                     stack.push(W::T(codomain));
                     stack.push(W::T(domain));
                 }
-                Term::Let { binder, ty, value, body } => {
+                Term::Let {
+                    binder,
+                    ty,
+                    value,
+                    body,
+                } => {
                     f(&mut binder.name);
                     stack.push(W::T(body));
                     stack.push(W::T(value));
@@ -706,7 +858,12 @@ pub fn for_each_name(def: &mut Definition, f: &mut impl FnMut(&mut String)) {
                         stack.push(W::T(t));
                     }
                 }
-                Term::Match { scrutinee, data, motive, cases } => {
+                Term::Match {
+                    scrutinee,
+                    data,
+                    motive,
+                    cases,
+                } => {
                     stack.extend(cases.iter_mut().rev().map(W::C));
                     if let Some(m) = motive {
                         stack.push(W::T(m));
@@ -733,7 +890,12 @@ pub fn for_each_name(def: &mut Definition, f: &mut impl FnMut(&mut String)) {
             }
         }
         Body::Fields(fs) => fs.iter_mut().for_each(|x| term(&mut x.ty, f)),
-        Body::Rule { vars, head, premises, .. } => {
+        Body::Rule {
+            vars,
+            head,
+            premises,
+            ..
+        } => {
             vars.iter_mut().for_each(|b| f(&mut b.name));
             term(head, f);
             premises.iter_mut().for_each(|p| term(p, f));

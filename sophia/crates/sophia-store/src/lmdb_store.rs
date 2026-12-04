@@ -41,15 +41,27 @@ impl Lmdb {
         // SAFETY: heed requires that the same environment is not opened twice
         // in one process with different options, and that the file is not
         // modified by other means while mapped. The store owns its directory.
-        let env =
-            unsafe { EnvOpenOptions::new().map_size(map_size).max_dbs(Table::ALL.len() as u32 + 4).open(path.as_ref()) }.map_err(be)?;
+        let env = unsafe {
+            EnvOpenOptions::new()
+                .map_size(map_size)
+                .max_dbs(Table::ALL.len() as u32 + 4)
+                .open(path.as_ref())
+        }
+        .map_err(be)?;
         let mut w = env.write_txn().map_err(be)?;
         let mut dbs = Vec::new();
         for t in Table::ALL {
-            dbs.push(env.create_database::<Bytes, Bytes>(&mut w, Some(t.name())).map_err(be)?);
+            dbs.push(
+                env.create_database::<Bytes, Bytes>(&mut w, Some(t.name()))
+                    .map_err(be)?,
+            );
         }
         w.commit().map_err(be)?;
-        Ok(Lmdb { env, dbs, path: path.as_ref().to_path_buf() })
+        Ok(Lmdb {
+            env,
+            dbs,
+            path: path.as_ref().to_path_buf(),
+        })
     }
 
     /// Opens an existing environment **read-only**: nothing is created and
@@ -68,17 +80,33 @@ impl Lmdb {
         let r = env.read_txn().map_err(be)?;
         let mut dbs = Vec::new();
         for t in Table::ALL {
-            let db = env.open_database::<Bytes, Bytes>(&r, Some(t.name())).map_err(be)?;
-            dbs.push(db.ok_or_else(|| StoreError::Backend(format!("no table {} in {}", t.name(), path.as_ref().display())))?);
+            let db = env
+                .open_database::<Bytes, Bytes>(&r, Some(t.name()))
+                .map_err(be)?;
+            dbs.push(db.ok_or_else(|| {
+                StoreError::Backend(format!(
+                    "no table {} in {}",
+                    t.name(),
+                    path.as_ref().display()
+                ))
+            })?);
         }
         r.commit().map_err(be)?;
-        Ok(Lmdb { env, dbs, path: path.as_ref().to_path_buf() })
+        Ok(Lmdb {
+            env,
+            dbs,
+            path: path.as_ref().to_path_buf(),
+        })
     }
 
     /// Calls `f` with each record's stored bytes, borrowed straight from the
     /// memory map, inside one read transaction: no copy, no decode. For the
     /// zero-copy measurements of [[Zero-Copy Storage of Canonical Graphs]].
-    pub fn with_record_bytes(&self, ids: &[sophia_hash::Digest], mut f: impl FnMut(Option<&[u8]>)) -> Result<()> {
+    pub fn with_record_bytes(
+        &self,
+        ids: &[sophia_hash::Digest],
+        mut f: impl FnMut(Option<&[u8]>),
+    ) -> Result<()> {
         let txn = self.env.read_txn().map_err(be)?;
         let db = self.db(Table::Rec);
         for id in ids {
@@ -92,10 +120,20 @@ impl Lmdb {
     }
 }
 
-fn scan(db: Db, txn: &RoTxn, from: &[u8], prefix: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+fn scan(
+    db: Db,
+    txn: &RoTxn,
+    from: &[u8],
+    prefix: &[u8],
+    limit: usize,
+) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
     let mut out = Vec::new();
     // LMDB rejects zero-length keys, also as a range start.
-    let start = if from.is_empty() { Bound::Unbounded } else { Bound::Included(from) };
+    let start = if from.is_empty() {
+        Bound::Unbounded
+    } else {
+        Bound::Included(from)
+    };
     let range = (start, Bound::Unbounded);
     for item in db.range(txn, &range).map_err(be)? {
         let (k, v) = item.map_err(be)?;
@@ -114,15 +152,31 @@ struct LmdbRead<'a> {
 
 impl Kv for LmdbRead<'_> {
     fn get(&self, t: Table, k: &[u8]) -> Result<Option<Vec<u8>>> {
-        Ok(self.store.db(t).get(&self.txn, k).map_err(be)?.map(<[u8]>::to_vec))
+        Ok(self
+            .store
+            .db(t)
+            .get(&self.txn, k)
+            .map_err(be)?
+            .map(<[u8]>::to_vec))
     }
 
-    fn scan(&self, t: Table, from: &[u8], prefix: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+    fn scan(
+        &self,
+        t: Table,
+        from: &[u8],
+        prefix: &[u8],
+        limit: usize,
+    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
         scan(self.store.db(t), &self.txn, from, prefix, limit)
     }
 
     fn last_key(&self, t: Table) -> Result<Option<Vec<u8>>> {
-        Ok(self.store.db(t).last(&self.txn).map_err(be)?.map(|(k, _)| k.to_vec()))
+        Ok(self
+            .store
+            .db(t)
+            .last(&self.txn)
+            .map_err(be)?
+            .map(|(k, _)| k.to_vec()))
     }
 
     fn len(&self, t: Table) -> Result<u64> {
@@ -137,15 +191,31 @@ struct LmdbWrite<'a> {
 
 impl Kv for LmdbWrite<'_> {
     fn get(&self, t: Table, k: &[u8]) -> Result<Option<Vec<u8>>> {
-        Ok(self.store.db(t).get(&self.txn, k).map_err(be)?.map(<[u8]>::to_vec))
+        Ok(self
+            .store
+            .db(t)
+            .get(&self.txn, k)
+            .map_err(be)?
+            .map(<[u8]>::to_vec))
     }
 
-    fn scan(&self, t: Table, from: &[u8], prefix: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
+    fn scan(
+        &self,
+        t: Table,
+        from: &[u8],
+        prefix: &[u8],
+        limit: usize,
+    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
         scan(self.store.db(t), &self.txn, from, prefix, limit)
     }
 
     fn last_key(&self, t: Table) -> Result<Option<Vec<u8>>> {
-        Ok(self.store.db(t).last(&self.txn).map_err(be)?.map(|(k, _)| k.to_vec()))
+        Ok(self
+            .store
+            .db(t)
+            .last(&self.txn)
+            .map_err(be)?
+            .map(|(k, _)| k.to_vec()))
     }
 
     fn len(&self, t: Table) -> Result<u64> {
@@ -159,7 +229,11 @@ impl KvWrite for LmdbWrite<'_> {
     }
 
     fn del(&mut self, t: Table, k: &[u8]) -> Result<()> {
-        self.store.db(t).delete(&mut self.txn, k).map_err(be).map(|_| ())
+        self.store
+            .db(t)
+            .delete(&mut self.txn, k)
+            .map_err(be)
+            .map(|_| ())
     }
 }
 
@@ -169,12 +243,18 @@ impl Backend for Lmdb {
     }
 
     fn read<R>(&self, f: impl FnOnce(&dyn ReadTx) -> Result<R>) -> Result<R> {
-        let r = LmdbRead { store: self, txn: self.env.read_txn().map_err(be)? };
+        let r = LmdbRead {
+            store: self,
+            txn: self.env.read_txn().map_err(be)?,
+        };
         f(&r)
     }
 
     fn write<R>(&self, f: impl FnOnce(&mut dyn WriteTx) -> Result<R>) -> Result<R> {
-        let mut w = LmdbWrite { store: self, txn: self.env.write_txn().map_err(be)? };
+        let mut w = LmdbWrite {
+            store: self,
+            txn: self.env.write_txn().map_err(be)?,
+        };
         let out = f(&mut w);
         match out {
             Ok(v) => {
@@ -189,6 +269,8 @@ impl Backend for Lmdb {
     }
 
     fn size_on_disk(&self) -> Option<u64> {
-        std::fs::metadata(self.path.join("data.mdb")).ok().map(|m| m.len())
+        std::fs::metadata(self.path.join("data.mdb"))
+            .ok()
+            .map(|m| m.len())
     }
 }

@@ -18,7 +18,14 @@ fn rows() -> BTreeMap<(String, usize, usize), (String, String, String)> {
         .filter(|l| !l.starts_with('#') && !l.is_empty())
         .map(|l| {
             let c: Vec<&str> = l.split('\t').collect();
-            ((c[0].to_string(), c[1].parse().unwrap(), c[2].parse().unwrap()), (c[3].into(), c[4].into(), c[5].into()))
+            (
+                (
+                    c[0].to_string(),
+                    c[1].parse().unwrap(),
+                    c[2].parse().unwrap(),
+                ),
+                (c[3].into(), c[4].into(), c[5].into()),
+            )
         })
         .collect()
 }
@@ -27,9 +34,15 @@ fn rows() -> BTreeMap<(String, usize, usize), (String, String, String)> {
 fn ours(d: &sophia_ingest::code::Def, pkg: &str) -> (String, String, String) {
     let b = binding(d, pkg);
     let path = b.as_ref().map(|b| match b {
-        sophia_ingest::Binding::Method(k) | sophia_ingest::Binding::Named(k) => entity_path("jl", k),
+        sophia_ingest::Binding::Method(k) | sophia_ingest::Binding::Named(k) => {
+            entity_path("jl", k)
+        }
     });
-    (format!("{:?}", d.name), format!("{b:?}"), format!("{path:?}"))
+    (
+        format!("{:?}", d.name),
+        format!("{b:?}"),
+        format!("{path:?}"),
+    )
 }
 
 fn check(
@@ -40,7 +53,12 @@ fn check(
 ) -> usize {
     for d in defs {
         let key = (file.to_string(), d.start, d.end);
-        let want = golden.get(&key).unwrap_or_else(|| panic!("{file} {}..{} ({}) is not in bindings.tsv", d.start, d.end, d.name));
+        let want = golden.get(&key).unwrap_or_else(|| {
+            panic!(
+                "{file} {}..{} ({}) is not in bindings.tsv",
+                d.start, d.end, d.name
+            )
+        });
         assert_eq!(&ours(d, pkg), want, "{file} {}..{}", d.start, d.end);
     }
     defs.len()
@@ -55,7 +73,12 @@ fn julia_names_match_moonkales_golden_bindings() {
     for f in ["geometry.jl", "scopes.jl"] {
         let src = std::fs::read_to_string(format!("{GOLDEN}/{f}")).unwrap();
         let file = sophia_ingest::code::file("julia", &src).unwrap();
-        let defs: Vec<_> = file.defs.iter().cloned().chain(file.refused.iter().map(|(d, _)| d.clone())).collect();
+        let defs: Vec<_> = file
+            .defs
+            .iter()
+            .cloned()
+            .chain(file.refused.iter().map(|(d, _)| d.clone()))
+            .collect();
         checked += check(f, &defs, "Fixture", &golden);
     }
     // Packages: their files read through `module::discover`, named under the root module.
@@ -69,7 +92,10 @@ fn julia_names_match_moonkales_golden_bindings() {
         let d = sophia_ingest::module::discover(&Path::new(GOLDEN).join(dir).join(root)).unwrap();
         let r = sophia_ingest::module::ingest(&d).unwrap();
         for (path, items) in &r.files {
-            let name = format!("{dir}/{}", Path::new(path).file_name().unwrap().to_string_lossy());
+            let name = format!(
+                "{dir}/{}",
+                Path::new(path).file_name().unwrap().to_string_lossy()
+            );
             // A file included by several roots (`Dyn.jl` includes `types.jl`
             // too) is recorded under the first, as in Moonkale's run.
             if !seen.insert(name.clone()) {
@@ -80,5 +106,8 @@ fn julia_names_match_moonkales_golden_bindings() {
         }
     }
     let julia_rows = golden.keys().filter(|(f, _, _)| f.ends_with(".jl")).count();
-    assert_eq!(checked, julia_rows, "every Julia row of bindings.tsv is checked");
+    assert_eq!(
+        checked, julia_rows,
+        "every Julia row of bindings.tsv is checked"
+    );
 }

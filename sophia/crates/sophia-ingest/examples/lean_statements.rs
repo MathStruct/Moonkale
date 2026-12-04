@@ -125,9 +125,14 @@ fn str_after<'a>(s: &'a str, key: &str) -> Option<&'a str> {
 /// The integers of the array after `"key":[`.
 fn ints_in(s: &str, key: &str) -> Vec<u32> {
     let pat = format!("\"{key}\":[");
-    let Some(i) = s.find(&pat).map(|i| i + pat.len()) else { return Vec::new() };
+    let Some(i) = s.find(&pat).map(|i| i + pat.len()) else {
+        return Vec::new();
+    };
     let e = s[i..].find(']').unwrap_or(0);
-    s[i..i + e].split(',').filter_map(|t| t.trim().parse().ok()).collect()
+    s[i..i + e]
+        .split(',')
+        .filter_map(|t| t.trim().parse().ok())
+        .collect()
 }
 
 /// The line's kind: its first key other than `ie`.
@@ -191,8 +196,16 @@ impl Lib {
         match self.levels.get(l as usize).copied().unwrap_or(Level::Zero) {
             Level::Zero => h(&[b"z"]),
             Level::Succ(a) => h(&[b"s", &self.level_hash(a, params)]),
-            Level::Max(a, b) => h(&[b"m", &self.level_hash(a, params), &self.level_hash(b, params)]),
-            Level::IMax(a, b) => h(&[b"i", &self.level_hash(a, params), &self.level_hash(b, params)]),
+            Level::Max(a, b) => h(&[
+                b"m",
+                &self.level_hash(a, params),
+                &self.level_hash(b, params),
+            ]),
+            Level::IMax(a, b) => h(&[
+                b"i",
+                &self.level_hash(a, params),
+                &self.level_hash(b, params),
+            ]),
             Level::Param(n) => match params {
                 None => h(&[b"p", &self.name_hash[n as usize]]),
                 Some([]) => h(&[b"p"]),
@@ -208,25 +221,52 @@ impl Lib {
     /// 3 binders with universe names erased, 4 binders with universes by
     /// position (`params`). `lh` hashes a level under the mode.
     fn node_hash(&self, n: &Node, mode: u8, child: impl Fn(u32) -> H, lh: impl Fn(u32) -> H) -> H {
-        let name = |x: u32| if mode == 0 { self.name_hash[x as usize] } else { [0; 16] };
+        let name = |x: u32| {
+            if mode == 0 {
+                self.name_hash[x as usize]
+            } else {
+                [0; 16]
+            }
+        };
         let bi = if mode <= 1 { n.bi } else { 0 };
         match n.kind {
             BVAR => h(&[b"v", &n.a.to_le_bytes()]),
             SORT => h(&[b"S", &lh(n.a)]),
             CONST => {
-                let us: Vec<H> = self.pool[n.a as usize..(n.a + n.b) as usize].iter().map(|&l| lh(l)).collect();
+                let us: Vec<H> = self.pool[n.a as usize..(n.a + n.b) as usize]
+                    .iter()
+                    .map(|&l| lh(l))
+                    .collect();
                 let mut parts: Vec<&[u8]> = vec![b"c", &self.name_hash[n.x as usize]];
                 parts.extend(us.iter().map(|u| u.as_slice()));
                 h(&parts)
             }
             APP => h(&[b"a", &child(n.a), &child(n.b)]),
-            LAM | PI => h(&[if n.kind == LAM { b"l" } else { b"P" }, &child(n.a), &child(n.b), &name(n.x), &[bi]]),
-            LET => h(&[b"L", &child(n.a), &child(n.b), &child(n.c), &name(n.x), &[n.bi]]),
+            LAM | PI => h(&[
+                if n.kind == LAM { b"l" } else { b"P" },
+                &child(n.a),
+                &child(n.b),
+                &name(n.x),
+                &[bi],
+            ]),
+            LET => h(&[
+                b"L",
+                &child(n.a),
+                &child(n.b),
+                &child(n.c),
+                &name(n.x),
+                &[n.bi],
+            ]),
             NAT => h(&[b"n", self.lits[n.x as usize].as_bytes()]),
             STR => h(&[b"t", self.lits[n.x as usize].as_bytes()]),
             // Metadata does not change a term's meaning to the kernel.
             MDATA => child(n.a),
-            PROJ => h(&[b"j", &self.name_hash[n.x as usize], &n.b.to_le_bytes(), &child(n.a)]),
+            PROJ => h(&[
+                b"j",
+                &self.name_hash[n.x as usize],
+                &n.b.to_le_bytes(),
+                &child(n.a),
+            ]),
             _ => h(&[b"?"]),
         }
     }
@@ -241,7 +281,12 @@ impl Lib {
             }
             stamp[x as usize] = epoch;
             out.push(x);
-            stack.extend(self.nodes[x as usize].children().into_iter().filter(|&c| c != NONE));
+            stack.extend(
+                self.nodes[x as usize]
+                    .children()
+                    .into_iter()
+                    .filter(|&c| c != NONE),
+            );
         }
         out.sort_unstable();
         out
@@ -276,7 +321,12 @@ impl Lib {
         let order = self.reach(d.ty, stamp, epoch);
         let mut memo: HashMap<u32, H> = HashMap::with_capacity(order.len());
         for &x in &order {
-            let hx = self.node_hash(&self.nodes[x as usize], 4, |c| memo[&c], |l| self.level_hash(l, Some(&d.lparams)));
+            let hx = self.node_hash(
+                &self.nodes[x as usize],
+                4,
+                |c| memo[&c],
+                |l| self.level_hash(l, Some(&d.lparams)),
+            );
             memo.insert(x, hx);
         }
         h(&[&memo[&d.ty], &(d.lparams.len() as u32).to_le_bytes()])
@@ -306,11 +356,19 @@ fn read(path: &str) -> Lib {
         by_name: HashMap::new(),
     };
     let decl_from = |v: &serde_json::Value, kind: Kind| -> Decl {
-        let u = |k: &str| v.get(k).and_then(|x| x.as_u64()).map(|x| x as u32).unwrap_or(NONE);
+        let u = |k: &str| {
+            v.get(k)
+                .and_then(|x| x.as_u64())
+                .map(|x| x as u32)
+                .unwrap_or(NONE)
+        };
         Decl {
             name: u("name"),
             kind,
-            lparams: v["levelParams"].as_array().map(|a| a.iter().map(|x| x.as_u64().unwrap() as u32).collect()).unwrap_or_default(),
+            lparams: v["levelParams"]
+                .as_array()
+                .map(|a| a.iter().map(|x| x.as_u64().unwrap() as u32).collect())
+                .unwrap_or_default(),
             ty: u("type"),
             value: u("value"),
             group: Vec::new(),
@@ -324,7 +382,10 @@ fn read(path: &str) -> Lib {
                 let v: serde_json::Value = serde_json::from_str(&line).unwrap();
                 let i = v["in"].as_u64().unwrap() as usize;
                 let (pre, comp) = if let Some(s) = v.get("str") {
-                    (s["pre"].as_u64().unwrap() as u32, s["str"].as_str().unwrap().to_string())
+                    (
+                        s["pre"].as_u64().unwrap() as u32,
+                        s["str"].as_str().unwrap().to_string(),
+                    )
                 } else {
                     let s = &v["num"];
                     (s["pre"].as_u64().unwrap() as u32, format!("#{}", s["i"]))
@@ -371,7 +432,11 @@ fn read(path: &str) -> Lib {
                     "quot" => push(decl_from(body, Kind::Quotient), &mut lib),
                     _ => {
                         let first = lib.decls.len() as u32;
-                        for (key, kind) in [("types", Kind::Inductive), ("ctors", Kind::Constructor), ("recs", Kind::Recursor)] {
+                        for (key, kind) in [
+                            ("types", Kind::Inductive),
+                            ("ctors", Kind::Constructor),
+                            ("recs", Kind::Recursor),
+                        ] {
                             for t in body[key].as_array().into_iter().flatten() {
                                 push(decl_from(t, kind), &mut lib);
                             }
@@ -385,8 +450,16 @@ fn read(path: &str) -> Lib {
             }
             "meta" => {}
             _ => {
-                let Some(ie) = int_after(&line, "ie") else { continue };
-                let mut n = Node { a: NONE, b: NONE, c: NONE, x: NONE, ..Default::default() };
+                let Some(ie) = int_after(&line, "ie") else {
+                    continue;
+                };
+                let mut n = Node {
+                    a: NONE,
+                    b: NONE,
+                    c: NONE,
+                    x: NONE,
+                    ..Default::default()
+                };
                 match k {
                     "bvar" => (n.kind, n.a) = (BVAR, int_after(&line, "bvar").unwrap()),
                     "sort" => (n.kind, n.a) = (SORT, int_after(&line, "sort").unwrap()),
@@ -398,7 +471,13 @@ fn read(path: &str) -> Lib {
                         n.b = us.len() as u32;
                         lib.pool.extend(us);
                     }
-                    "app" => (n.kind, n.a, n.b) = (APP, int_after(&line, "fn").unwrap(), int_after(&line, "arg").unwrap()),
+                    "app" => {
+                        (n.kind, n.a, n.b) = (
+                            APP,
+                            int_after(&line, "fn").unwrap(),
+                            int_after(&line, "arg").unwrap(),
+                        )
+                    }
                     "lam" | "forallE" => {
                         n.kind = if k == "lam" { LAM } else { PI };
                         n.a = int_after(&line, "type").unwrap();
@@ -479,10 +558,16 @@ fn main() {
 
     // Sanity: declaration names are unique as strings (the name table is shared).
     let mut seen: HashSet<H> = HashSet::new();
-    let dup_names = lib.decls.iter().filter(|d| !seen.insert(lib.name_hash[d.name as usize])).count();
+    let dup_names = lib
+        .decls
+        .iter()
+        .filter(|d| !seen.insert(lib.name_hash[d.name as usize]))
+        .count();
     println!("declaration names that repeat as strings: {dup_names}");
 
-    let thms: Vec<u32> = (0..lib.decls.len() as u32).filter(|&i| lib.decls[i as usize].kind == Kind::Theorem).collect();
+    let thms: Vec<u32> = (0..lib.decls.len() as u32)
+        .filter(|&i| lib.decls[i as usize].kind == Kind::Theorem)
+        .collect();
 
     // ---- 1. Statement hashes in modes 0..=3 over the nodes theorem types reach.
     let t1 = Instant::now();
@@ -498,20 +583,40 @@ fn main() {
             }
             dense[x as usize] = 0;
             order.push(x);
-            stack.extend(lib.nodes[x as usize].children().into_iter().filter(|&c| c != NONE));
+            stack.extend(
+                lib.nodes[x as usize]
+                    .children()
+                    .into_iter()
+                    .filter(|&c| c != NONE),
+            );
         }
     }
     order.sort_unstable();
     // The hash pass needs every child numbered below its parent (lean4export
     // writes and numbers children first); checked, not assumed.
-    let backward = order.iter().filter(|&&x| lib.nodes[x as usize].children().iter().any(|&c| c != NONE && c >= x)).count();
-    assert_eq!(backward, 0, "{backward} statement nodes have a child numbered at or above them");
+    let backward = order
+        .iter()
+        .filter(|&&x| {
+            lib.nodes[x as usize]
+                .children()
+                .iter()
+                .any(|&c| c != NONE && c >= x)
+        })
+        .count();
+    assert_eq!(
+        backward, 0,
+        "{backward} statement nodes have a child numbered at or above them"
+    );
     for (i, &x) in order.iter().enumerate() {
         dense[x as usize] = i as u32;
     }
     let lcache: [Vec<H>; 2] = [
-        (0..lib.levels.len() as u32).map(|l| lib.level_hash(l, None)).collect(),
-        (0..lib.levels.len() as u32).map(|l| lib.level_hash(l, Some(&[]))).collect(),
+        (0..lib.levels.len() as u32)
+            .map(|l| lib.level_hash(l, None))
+            .collect(),
+        (0..lib.levels.len() as u32)
+            .map(|l| lib.level_hash(l, Some(&[])))
+            .collect(),
     ];
     let mut hs: Vec<Vec<H>> = vec![vec![[0; 16]; order.len()]; 4];
     for mode in 0..4u8 {
@@ -519,17 +624,33 @@ fn main() {
         for (i, &x) in order.iter().enumerate() {
             let v = {
                 let hm = &hs[mode as usize];
-                lib.node_hash(&lib.nodes[x as usize], mode, |c| hm[dense[c as usize] as usize], |l| lcache[li][l as usize])
+                lib.node_hash(
+                    &lib.nodes[x as usize],
+                    mode,
+                    |c| hm[dense[c as usize] as usize],
+                    |l| lcache[li][l as usize],
+                )
             };
             hs[mode as usize][i] = v;
         }
     }
-    println!("statement graph: {} nodes hashed in 4 modes in {:.1?}", order.len(), t1.elapsed());
+    println!(
+        "statement graph: {} nodes hashed in 4 modes in {:.1?}",
+        order.len(),
+        t1.elapsed()
+    );
     // Distinct hashes per mode: if the export shares every repeated subterm, mode 0
     // has one hash per node; each further mode can only merge.
-    for (m, label) in ["exact", "alpha", "binders", "universes erased"].iter().enumerate() {
+    for (m, label) in ["exact", "alpha", "binders", "universes erased"]
+        .iter()
+        .enumerate()
+    {
         let d: HashSet<&H> = hs[m].iter().collect();
-        println!("  distinct {label:<17} {:>10} ({} nodes merged)", d.len(), order.len() - d.len());
+        println!(
+            "  distinct {label:<17} {:>10} ({} nodes merged)",
+            d.len(),
+            order.len() - d.len()
+        );
     }
 
     let groups_of = |key: &dyn Fn(u32) -> H| -> Vec<Vec<u32>> {
@@ -563,12 +684,19 @@ fn main() {
         move |d: u32| -> H {
             let (lib, hs, dense) = (libr, hsr, denser);
             let dd = &lib.decls[d as usize];
-            h(&[&hs[m][dense[dd.ty as usize] as usize], &(dd.lparams.len() as u32).to_le_bytes()])
+            h(&[
+                &hs[m][dense[dd.ty as usize] as usize],
+                &(dd.lparams.len() as u32).to_le_bytes(),
+            ])
         }
     };
     let exact = groups_of(&|d| {
         let dd = &lib.decls[d as usize];
-        let ps: Vec<u8> = dd.lparams.iter().flat_map(|p| lib.name_hash[*p as usize]).collect();
+        let ps: Vec<u8> = dd
+            .lparams
+            .iter()
+            .flat_map(|p| lib.name_hash[*p as usize])
+            .collect();
         h(&[&hs[0][dense[dd.ty as usize] as usize], &ps])
     });
     report("exact", &exact);
@@ -581,7 +709,9 @@ fn main() {
         let mut m: HashMap<H, Vec<u32>> = HashMap::new();
         for &d in g {
             epoch += 1;
-            m.entry(lib.positional_hash(&lib.decls[d as usize], &mut stamp, epoch)).or_default().push(d);
+            m.entry(lib.positional_hash(&lib.decls[d as usize], &mut stamp, epoch))
+                .or_default()
+                .push(d);
         }
         uni.extend(m.into_values().filter(|v| v.len() > 1));
     }
@@ -602,9 +732,15 @@ fn main() {
             }
             x = lib.nodes[x as usize].a;
         }
-        (x != NONE && lib.nodes[x as usize].kind == CONST).then(|| lib.by_name.get(&lib.nodes[x as usize].x).copied()).flatten()
+        (x != NONE && lib.nodes[x as usize].kind == CONST)
+            .then(|| lib.by_name.get(&lib.nodes[x as usize].x).copied())
+            .flatten()
     };
-    let generated = |d: u32| lib.components(lib.decls[d as usize].name).iter().any(|c| generated_component(c));
+    let generated = |d: u32| {
+        lib.components(lib.decls[d as usize].name)
+            .iter()
+            .any(|c| generated_component(c))
+    };
     let mut causes: HashMap<&str, (usize, usize)> = HashMap::new();
     let mut extra_by_cause: HashMap<&str, usize> = HashMap::new();
     let mut gen_patterns: HashMap<String, usize> = HashMap::new();
@@ -612,7 +748,11 @@ fn main() {
     let mut dup_citing = 0usize;
     let mut dup_independent = 0usize;
     let mut out = BufWriter::new(std::fs::File::create(outdir.join("groups.tsv")).unwrap());
-    writeln!(out, "group\tcause\tsize\tmembers (name [g]=generated [→x]=alias of x)").unwrap();
+    writeln!(
+        out,
+        "group\tcause\tsize\tmembers (name [g]=generated [→x]=alias of x)"
+    )
+    .unwrap();
     for (gi, g) in uni.iter().enumerate() {
         let user: Vec<u32> = g.iter().copied().filter(|&d| !generated(d)).collect();
         for &d in g.iter().filter(|&&d| generated(d)) {
@@ -620,7 +760,13 @@ fn main() {
                 .components(lib.decls[d as usize].name)
                 .iter()
                 .filter(|c| generated_component(c))
-                .map(|c| if c.starts_with('#') { "#n".to_string() } else { c.to_string() })
+                .map(|c| {
+                    if c.starts_with('#') {
+                        "#n".to_string()
+                    } else {
+                        c.to_string()
+                    }
+                })
                 .collect();
             *gen_patterns.entry(pat.join(".")).or_default() += 1;
         }
@@ -636,14 +782,18 @@ fn main() {
             r
         }
         for &d in g {
-            if let Some(t) = alias_target(d) {
-                if parent.contains_key(&t) {
-                    let (a, b) = (find(&mut parent, d), find(&mut parent, t));
-                    parent.insert(a, b);
-                }
+            if let Some(t) = alias_target(d)
+                && parent.contains_key(&t)
+            {
+                let (a, b) = (find(&mut parent, d), find(&mut parent, t));
+                parent.insert(a, b);
             }
         }
-        let roots: HashSet<u32> = user.clone().into_iter().map(|d| find(&mut parent, d)).collect();
+        let roots: HashSet<u32> = user
+            .clone()
+            .into_iter()
+            .map(|d| find(&mut parent, d))
+            .collect();
         let cause = if user.len() <= 1 {
             "generated"
         } else if roots.len() == 1 {
@@ -659,7 +809,9 @@ fn main() {
             let cites = user.iter().any(|&d| {
                 epoch += 1;
                 let bare = alias_target(d);
-                lib.consts(lib.decls[d as usize].value, &mut stamp, epoch).iter().any(|c| *c != d && g.contains(c) && Some(*c) != bare)
+                lib.consts(lib.decls[d as usize].value, &mut stamp, epoch)
+                    .iter()
+                    .any(|c| *c != d && g.contains(c) && Some(*c) != bare)
             });
             if vals.len() < user.len() {
                 same_proof += 1;
@@ -692,7 +844,10 @@ fn main() {
     println!("causes at the `universes` level (groups, theorems, theorems beyond one per group):");
     for c in ["generated", "alias", "duplicate"] {
         let (gs, ts) = causes.get(c).copied().unwrap_or_default();
-        println!("  {c:<10} {gs:>7} {ts:>7} {:>7}", extra_by_cause.get(c).copied().unwrap_or(0));
+        println!(
+            "  {c:<10} {gs:>7} {ts:>7} {:>7}",
+            extra_by_cause.get(c).copied().unwrap_or(0)
+        );
     }
     println!(
         "  duplicate groups: {same_proof} with two hand-named members of the same proof node, {dup_citing} others where a proof mentions another member (not as a bare alias), {dup_independent} with independent proofs"
@@ -701,7 +856,11 @@ fn main() {
     gp.sort_by_key(|(_, v)| std::cmp::Reverse(*v));
     println!(
         "  generated-name components in groups (top 15): {}",
-        gp.iter().take(15).map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", ")
+        gp.iter()
+            .take(15)
+            .map(|(k, v)| format!("{k} {v}"))
+            .collect::<Vec<_>>()
+            .join(", ")
     );
 
     // ---- 3. Dependencies.
@@ -713,9 +872,14 @@ fn main() {
         epoch += 1;
         ty_refs.push(lib.consts(d.ty, &mut stamp, epoch));
         epoch += 1;
-        val_refs.push(if d.value == NONE { Vec::new() } else { lib.consts(d.value, &mut stamp, epoch) });
+        val_refs.push(if d.value == NONE {
+            Vec::new()
+        } else {
+            lib.consts(d.value, &mut stamp, epoch)
+        });
     }
-    let (mut s_counts, mut p_counts, mut p_only_counts, mut p_thm_counts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut s_counts, mut p_counts, mut p_only_counts, mut p_thm_counts) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut stmt_subset = 0usize;
     for &d in &thms {
         let (s, p) = (&ty_refs[d as usize], &val_refs[d as usize]);
@@ -727,10 +891,16 @@ fn main() {
         s_counts.push(s.len());
         p_counts.push(p.len());
         p_only_counts.push(only);
-        p_thm_counts.push(p.iter().filter(|&&x| lib.decls[x as usize].kind == Kind::Theorem).count());
+        p_thm_counts.push(
+            p.iter()
+                .filter(|&&x| lib.decls[x as usize].kind == Kind::Theorem)
+                .count(),
+        );
     }
     let mean = |v: &[usize]| v.iter().sum::<usize>() as f64 / v.len().max(1) as f64;
-    println!("dependencies per theorem (distinct constants mentioned directly), mean / median / max:");
+    println!(
+        "dependencies per theorem (distinct constants mentioned directly), mean / median / max:"
+    );
     for (label, v) in [
         ("statement", &mut s_counts),
         ("proof", &mut p_counts),
@@ -741,13 +911,20 @@ fn main() {
         let max = v.iter().copied().max().unwrap_or(0);
         println!("  {label:<25} {m:>7.1} {:>5} {max:>6}", median(v));
     }
-    println!("  theorems whose proof mentions every constant of their statement: {} of {}", stmt_subset, thms.len());
+    println!(
+        "  theorems whose proof mentions every constant of their statement: {} of {}",
+        stmt_subset,
+        thms.len()
+    );
 
     // Closure a statement needs: from every theorem's type, follow types of
     // everything reached, bodies of definitions (not of theorems or opaques),
     // and every declaration of a reached inductive group.
     let mut in_stmt = vec![false; nd];
-    let mut stack: Vec<u32> = thms.iter().flat_map(|&d| ty_refs[d as usize].iter().copied()).collect();
+    let mut stack: Vec<u32> = thms
+        .iter()
+        .flat_map(|&d| ty_refs[d as usize].iter().copied())
+        .collect();
     while let Some(x) = stack.pop() {
         if in_stmt[x as usize] {
             continue;
@@ -762,7 +939,10 @@ fn main() {
     }
     // Reached from proofs: the same closure started from theorem values.
     let mut in_proof = vec![false; nd];
-    let mut stack: Vec<u32> = thms.iter().flat_map(|&d| val_refs[d as usize].iter().copied()).collect();
+    let mut stack: Vec<u32> = thms
+        .iter()
+        .flat_map(|&d| val_refs[d as usize].iter().copied())
+        .collect();
     while let Some(x) = stack.pop() {
         if in_proof[x as usize] {
             continue;
@@ -783,18 +963,36 @@ fn main() {
         e[2] += (in_proof[i] && !in_stmt[i]) as usize;
         e[3] += (!in_proof[i] && !in_stmt[i]) as usize;
     }
-    println!("declarations by what reaches them (closure: types, definition bodies, inductive groups):");
-    println!("  {:<12} {:>8} {:>16} {:>16} {:>16}", "kind", "all", "statements", "only proofs", "neither");
+    println!(
+        "declarations by what reaches them (closure: types, definition bodies, inductive groups):"
+    );
+    println!(
+        "  {:<12} {:>8} {:>16} {:>16} {:>16}",
+        "kind", "all", "statements", "only proofs", "neither"
+    );
     let mut ks: Vec<_> = by_kind.into_iter().collect();
     ks.sort_by_key(|(_, v)| std::cmp::Reverse(v[0]));
     for (k, v) in ks {
-        println!("  {:<12} {:>8} {:>16} {:>16} {:>16}", format!("{k:?}"), v[0], v[1], v[2], v[3]);
+        println!(
+            "  {:<12} {:>8} {:>16} {:>16} {:>16}",
+            format!("{k:?}"),
+            v[0],
+            v[1],
+            v[2],
+            v[3]
+        );
     }
 
     // Axioms behind each declaration, through types and values of everything
     // (theorems included: a proof that uses an axiom rests on it).
-    let axioms: Vec<u32> = (0..nd as u32).filter(|&i| lib.decls[i as usize].kind == Kind::Axiom).collect();
-    assert!(axioms.len() <= 64, "{} axioms: the bit set holds 64", axioms.len());
+    let axioms: Vec<u32> = (0..nd as u32)
+        .filter(|&i| lib.decls[i as usize].kind == Kind::Axiom)
+        .collect();
+    assert!(
+        axioms.len() <= 64,
+        "{} axioms: the bit set holds 64",
+        axioms.len()
+    );
     let mut bits = vec![0u64; nd];
     for (j, &a) in axioms.iter().enumerate() {
         bits[a as usize] |= 1 << j;
@@ -803,7 +1001,13 @@ fn main() {
     // inductive group (a constructor's type). Iterated to a fixpoint: the first
     // round settles everything that refers only backwards in the file.
     let forward = (0..nd)
-        .map(|i| ty_refs[i].iter().chain(&val_refs[i]).filter(|&&r| r as usize >= i && !lib.decls[i].group.contains(&r)).count())
+        .map(|i| {
+            ty_refs[i]
+                .iter()
+                .chain(&val_refs[i])
+                .filter(|&&r| r as usize >= i && !lib.decls[i].group.contains(&r))
+                .count()
+        })
         .sum::<usize>();
     let mut rounds = 0;
     loop {
@@ -811,7 +1015,11 @@ fn main() {
         let mut changed = false;
         for i in 0..nd {
             let mut b = bits[i];
-            for &r in ty_refs[i].iter().chain(&val_refs[i]).chain(&lib.decls[i].group) {
+            for &r in ty_refs[i]
+                .iter()
+                .chain(&val_refs[i])
+                .chain(&lib.decls[i].group)
+            {
                 b |= bits[r as usize];
             }
             if b != bits[i] {
@@ -823,12 +1031,29 @@ fn main() {
             break;
         }
     }
-    println!("axioms behind theorems ({forward} forward references outside inductive groups; fixpoint after {rounds} rounds):");
+    println!(
+        "axioms behind theorems ({forward} forward references outside inductive groups; fixpoint after {rounds} rounds):"
+    );
     for (j, &a) in axioms.iter().enumerate() {
-        let c = thms.iter().filter(|&&d| bits[d as usize] & (1 << j) != 0).count();
-        println!("  {:<24} {c:>7} theorems ({})", lib.name(lib.decls[a as usize].name), pct(c, thms.len()));
+        let c = thms
+            .iter()
+            .filter(|&&d| bits[d as usize] & (1 << j) != 0)
+            .count();
+        println!(
+            "  {:<24} {c:>7} theorems ({})",
+            lib.name(lib.decls[a as usize].name),
+            pct(c, thms.len())
+        );
     }
     let none = thms.iter().filter(|&&d| bits[d as usize] == 0).count();
-    println!("  {:<24} {none:>7} theorems ({})", "(no axiom)", pct(none, thms.len()));
-    println!("dependencies in {:.1?}; total {:.1?}", t3.elapsed(), t.elapsed());
+    println!(
+        "  {:<24} {none:>7} theorems ({})",
+        "(no axiom)",
+        pct(none, thms.len())
+    );
+    println!(
+        "dependencies in {:.1?}; total {:.1?}",
+        t3.elapsed(),
+        t.elapsed()
+    );
 }

@@ -12,20 +12,31 @@ fn b01_hash(c: &mut Criterion) {
     for size in [32usize, 64, 256, 1024, 4096, 65536] {
         let data = vec![7u8; size];
         g.throughput(Throughput::Bytes(size as u64));
-        g.bench_with_input(BenchmarkId::from_parameter(size), &data, |b, d| b.iter(|| Digest::of(black_box(d))));
+        g.bench_with_input(BenchmarkId::from_parameter(size), &data, |b, d| {
+            b.iter(|| Digest::of(black_box(d)))
+        });
     }
     g.finish();
 }
 
 /// B-02: normalise (encode + order + hash) definitions of typical size.
 fn b02_normalise(c: &mut Criterion) {
-    let program = generate(1, 1000, Shape { recursive_fraction: 0.0, ..Shape::default() });
+    let program = generate(
+        1,
+        1000,
+        Shape {
+            recursive_fraction: 0.0,
+            ..Shape::default()
+        },
+    );
     // Make each definition standalone: drafts become fixed refs.
     let defs: Vec<_> = program
         .into_iter()
         .map(|(_, d)| {
             d.map_terms(&mut |t| match t {
-                sophialang_core::Term::Draft(j) => sophialang_core::Term::Ref(Digest::of(&j.to_le_bytes())),
+                sophialang_core::Term::Draft(j) => {
+                    sophialang_core::Term::Ref(Digest::of(&j.to_le_bytes()))
+                }
                 t => t,
             })
         })
@@ -46,7 +57,8 @@ fn b02_normalise(c: &mut Criterion) {
 fn b04_lookup(c: &mut Criterion) {
     let program = generate(2, 10_000, Shape::default());
     let dir = tempfile::tempdir().unwrap();
-    let sqlite = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("b.sqlite")).unwrap());
+    let sqlite =
+        Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("b.sqlite")).unwrap());
     let redb = Store::new(sophia_store::redb_store::Redb::open(dir.path().join("b.redb")).unwrap());
     let records = ingest(&sqlite, &program, 1000);
     ingest(&redb, &program, 1000);
@@ -90,7 +102,9 @@ fn b04_lookup(c: &mut Criterion) {
                     .unwrap()
                 })
             });
-            g.bench_function(concat!($label, "/closure of last"), |b| b.iter(|| $s.read(|tx| closure(tx, &root)).unwrap()));
+            g.bench_function(concat!($label, "/closure of last"), |b| {
+                b.iter(|| $s.read(|tx| closure(tx, &root)).unwrap())
+            });
         };
     }
     per_backend!("sqlite", sqlite);

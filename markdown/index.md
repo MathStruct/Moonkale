@@ -33,7 +33,7 @@ It is written in Rust with [Dioxus](https://dioxuslabs.com), targets desktop, we
 
 | | |
 |---|---|
-| [[Home\|Vault home]] | full map of contents |
+| [[Home\|Vault home]] | full map of contents · **[[Sophia]]** (the content-addressed code store & sophialang) |
 | Architecture | [[Overview]] · [[Project Structure]] · [[Platform Matrix]] · [[Graph-Native Model]] · [[Data Sources]] · [[Projects and Sources]] · [[Internal State]] · [[Security]] · [[Julia and Lenticulum]] · [[Publishing Sources]] · [[Remote and Server Modes]] · [[Annotations]] · [[Indexing]] · [[Extension System]] · [[JS Interop Boundary]] · [[JavaScript Inventory]] · [[LLM and RAG]] · [[Agent Sessions and Profiles]] · [[LSP and Terminal]] · [[Debugging and Logging]] · [[Version Management]] · [[Collaboration]] |
 | Editors | [[Code Editor]] · [[Code Editor Implementations]] · [[Markdown and Typst Editor]] · [[Table Editor]] · [[Graph View]] · [[Flow Editor]] · [[Terminal]] · [[Unicode Input]] · [[Case Selector]] · [[Markdown Diagrams and Math]] · [[Notebook Editor]] |
 | Extensions | [[Extension Catalogue]] · [[Writing an Extension]] · [[Contribution Points]] · [[Manifest Reference]] · [[Host API Reference]] · [[Publishing and Platforms]] · [[Claude Code Extension]] |

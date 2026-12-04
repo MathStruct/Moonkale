@@ -25,7 +25,7 @@ u \arrow[dr, twoheadrightarrow, dashed] & & v \arrow[dl, twoheadrightarrow, dash
 
 **Newman's lemma**: for a terminating system, *local* confluence (the diamond for single steps) implies confluence. This makes confluence checkable, because local confluence reduces to checking finitely many **critical pairs** — the overlaps between left-hand sides. **Knuth–Bendix completion** is the procedure that takes a set of equations and tries to orient them into a confluent terminating system by adding rules for critical pairs that do not join; it may loop forever, which is a fair summary of the general difficulty.
 
-Why this matters for Sophia: the canonicaliser *is* a rewriting system, and it must be terminating and confluent, or hashing is nondeterministic and the entire store is unsound. That is the property the [[Roadmap|M0]] determinism test is checking for.
+Why this matters for Sophia: the canonicaliser *is* a rewriting system, and it must be terminating and confluent, or hashing is nondeterministic and the entire store is unsound. That is the property the [[Sophia Roadmap|M0]] determinism test is checking for.
 
 ## Related
 

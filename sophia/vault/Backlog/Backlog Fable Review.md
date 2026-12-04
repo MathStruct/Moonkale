@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: the open findings of Fable's review. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: the open findings of Fable's review. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Open findings of Fable's review
 

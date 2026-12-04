@@ -27,12 +27,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     for r in &l.files {
         if all || r.outcome != IncludeOutcome::Knows {
-            println!("{:?}\t{}\tJulia {:?}\tSophia {:?}", r.outcome, r.file, r.julia, r.sophia);
+            println!(
+                "{:?}\t{}\tJulia {:?}\tSophia {:?}",
+                r.outcome, r.file, r.julia, r.sophia
+            );
         }
     }
     for r in &l.methods {
         if all || r.outcome != PlaceOutcome::Knows {
-            println!("{:?}\t{}:{}\t{}.{}\t{}", r.outcome, r.file, r.line, r.module, r.name, r.detail);
+            println!(
+                "{:?}\t{}:{}\t{}.{}\t{}",
+                r.outcome, r.file, r.line, r.module, r.name, r.detail
+            );
         }
     }
     for f in &l.moved {

@@ -56,7 +56,10 @@ pub enum Error {
 
 impl Error {
     pub(crate) fn parse(at: usize, message: impl Into<String>) -> Self {
-        Error::Parse { at, message: message.into() }
+        Error::Parse {
+            at,
+            message: message.into(),
+        }
     }
 }
 
@@ -107,9 +110,20 @@ pub fn prepare(q: &Query, names: &Names) -> Result<Prepared> {
     let id = canon::query_id(&bytes);
     let magic = magic::rewrite(&query, &names).map(|(q, pred_names)| {
         let strata = check::stratify(&q).expect("the rewrite checks stratification");
-        Program { query: q, pred_names, strata }
+        Program {
+            query: q,
+            pred_names,
+            strata,
+        }
     });
-    Ok(Prepared { query, names, checked, bytes, id, magic })
+    Ok(Prepared {
+        query,
+        names,
+        checked,
+        bytes,
+        id,
+        magic,
+    })
 }
 
 /// Rows of a result.
@@ -192,9 +206,15 @@ impl Rows {
             while !row.is_empty() {
                 let (t, p) = row.next().map_err(e)?;
                 vals.push(match t {
-                    "id" => Val::Id(Digest::from_slice(p).ok_or_else(|| Error::Codec("id".into()))?),
-                    "s" => Val::Text(String::from_utf8(p.to_vec()).map_err(|_| Error::Codec("text".into()))?),
-                    _ => Val::Int(u64::from_le_bytes(p.try_into().map_err(|_| Error::Codec("int".into()))?) as i64),
+                    "id" => {
+                        Val::Id(Digest::from_slice(p).ok_or_else(|| Error::Codec("id".into()))?)
+                    }
+                    "s" => Val::Text(
+                        String::from_utf8(p.to_vec()).map_err(|_| Error::Codec("text".into()))?,
+                    ),
+                    _ => Val::Int(u64::from_le_bytes(
+                        p.try_into().map_err(|_| Error::Codec("int".into()))?,
+                    ) as i64),
                 });
             }
             out.rows.push(vals);
@@ -216,7 +236,11 @@ impl Prepared {
     pub fn program(&self, strategy: Strategy) -> Program {
         match (strategy, &self.magic) {
             (Strategy::Auto, Some(m)) => m.clone(),
-            _ => Program { query: self.query.clone(), pred_names: self.names.preds.clone(), strata: self.checked.strata.clone() },
+            _ => Program {
+                query: self.query.clone(),
+                pred_names: self.names.preds.clone(),
+                strata: self.checked.strata.clone(),
+            },
         }
     }
 
@@ -234,7 +258,13 @@ impl Prepared {
     }
 
     /// Runs the query with the native executor, inside one read transaction.
-    pub fn run(&self, tx: &dyn ReadTx, params: &[Val], limits: Limits, strategy: Strategy) -> Result<Rows> {
+    pub fn run(
+        &self,
+        tx: &dyn ReadTx,
+        params: &[Val],
+        limits: Limits,
+        strategy: Strategy,
+    ) -> Result<Rows> {
         self.run_inner(eval::Exec::new(tx, params, limits), strategy)
     }
 
@@ -248,14 +278,27 @@ impl Prepared {
         strategy: Strategy,
         cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<Rows> {
-        self.run_inner(eval::Exec::new(tx, params, limits).with_cancel(cancel), strategy)
+        self.run_inner(
+            eval::Exec::new(tx, params, limits).with_cancel(cancel),
+            strategy,
+        )
     }
 
     /// Like [`Prepared::run`], with other set-at-a-time choices
     /// ([`Tuning`]). The rows are the same; tests and benchmarks use it to
     /// compare the access strategies.
-    pub fn run_tuned(&self, tx: &dyn ReadTx, params: &[Val], limits: Limits, strategy: Strategy, tuning: Tuning) -> Result<Rows> {
-        self.run_inner(eval::Exec::new(tx, params, limits).with_tuning(tuning), strategy)
+    pub fn run_tuned(
+        &self,
+        tx: &dyn ReadTx,
+        params: &[Val],
+        limits: Limits,
+        strategy: Strategy,
+        tuning: Tuning,
+    ) -> Result<Rows> {
+        self.run_inner(
+            eval::Exec::new(tx, params, limits).with_tuning(tuning),
+            strategy,
+        )
     }
 
     fn run_inner(&self, mut exec: eval::Exec, strategy: Strategy) -> Result<Rows> {
@@ -277,12 +320,18 @@ impl Prepared {
     pub fn reads(&self) -> BTreeSet<ir::Base> {
         use ir::{Base, Literal, Pred};
         let mut out = BTreeSet::new();
-        for body in self.query.rules.iter().map(|r| &r.body).chain([&self.query.select.body]) {
+        for body in self
+            .query
+            .rules
+            .iter()
+            .map(|r| &r.body)
+            .chain([&self.query.select.body])
+        {
             for l in body {
-                if let Literal::Pos(a) | Literal::Neg(a) = l {
-                    if let Pred::Base(b) = a.pred {
-                        out.insert(b);
-                    }
+                if let Literal::Pos(a) | Literal::Neg(a) = l
+                    && let Pred::Base(b) = a.pred
+                {
+                    out.insert(b);
                 }
             }
         }
@@ -300,11 +349,25 @@ impl Prepared {
     }
 
     fn check_params(&self, params: &[Val]) -> Result<()> {
-        if params.len() != self.query.params.len() || params.iter().zip(&self.query.params).any(|(v, s)| v.sort() != *s) {
+        if params.len() != self.query.params.len()
+            || params
+                .iter()
+                .zip(&self.query.params)
+                .any(|(v, s)| v.sort() != *s)
+        {
             return Err(Error::Check(format!(
                 "the query takes parameters ({}), given ({})",
-                self.query.params.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "),
-                params.iter().map(|v| v.sort().as_str()).collect::<Vec<_>>().join(", ")
+                self.query
+                    .params
+                    .iter()
+                    .map(|s| s.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                params
+                    .iter()
+                    .map(|v| v.sort().as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             )));
         }
         Ok(())
@@ -329,13 +392,20 @@ impl Prepared {
     /// Prepares a stored query from its record.
     pub fn from_record(r: &Record) -> Result<Prepared> {
         if r.lang != canon::LANG {
-            return Err(Error::Check(format!("{} is a {} record, not a query", r.id.short(8), r.lang)));
+            return Err(Error::Check(format!(
+                "{} is a {} record, not a query",
+                r.id.short(8),
+                r.lang
+            )));
         }
         let q = canon::decode(&r.bytes)?;
         let names = canon::decode_names(&r.display)?;
         let p = prepare(&q, &names)?;
         if p.id != r.id {
-            return Err(Error::Codec(format!("stored query {} is not in canonical form", r.id.short(8))));
+            return Err(Error::Codec(format!(
+                "stored query {} is not in canonical form",
+                r.id.short(8)
+            )));
         }
         Ok(p)
     }
@@ -343,7 +413,13 @@ impl Prepared {
 
 /// A run with SQLite executing the SQL translation.
 #[cfg(feature = "sqlite")]
-pub fn run_sql(db: &sophia_store::sqlite::Sqlite, p: &Prepared, params: &[Val], limits: Limits, strategy: Strategy) -> Result<Rows> {
+pub fn run_sql(
+    db: &sophia_store::sqlite::Sqlite,
+    p: &Prepared,
+    params: &[Val],
+    limits: Limits,
+    strategy: Strategy,
+) -> Result<Rows> {
     use sophia_store::query::{QueryLimits, Value};
     let sql = p.to_sql(params, strategy)?;
     let ql = QueryLimits {
@@ -357,15 +433,28 @@ pub fn run_sql(db: &sophia_store::sqlite::Sqlite, p: &Prepared, params: &[Val], 
         let mut out = Vec::with_capacity(r.len());
         for (v, s) in r.into_iter().zip(&p.checked.columns) {
             out.push(match (v, s) {
-                (Value::Blob(b), Sort::Id) => Val::Id(Digest::from_slice(&b).ok_or_else(|| Error::Codec("id".into()))?),
+                (Value::Blob(b), Sort::Id) => {
+                    Val::Id(Digest::from_slice(&b).ok_or_else(|| Error::Codec("id".into()))?)
+                }
                 (Value::Text(t), Sort::Text) => Val::Text(t),
                 (Value::Int(i), Sort::Int) => Val::Int(i),
-                (v, s) => return Err(Error::Codec(format!("SQL returned {v:?} for a {} column", s.as_str()))),
+                (v, s) => {
+                    return Err(Error::Codec(format!(
+                        "SQL returned {v:?} for a {} column",
+                        s.as_str()
+                    )));
+                }
             });
         }
         rows.push(out);
     }
-    Ok(Rows { columns: p.columns(), sorts: p.checked.columns.clone(), rows, truncated: t.truncated, stats: Stats::default() })
+    Ok(Rows {
+        columns: p.columns(),
+        sorts: p.checked.columns.clone(),
+        rows,
+        truncated: t.truncated,
+        stats: Stats::default(),
+    })
 }
 
 /// The meta key under which a store keeps its random instance id.
@@ -379,13 +468,26 @@ const RESULT_CACHE: &str = "query-result/";
 
 /// A read set as two hex digits: bit `i` is `Base::ALL[i]`.
 pub fn read_set_tag(reads: &BTreeSet<ir::Base>) -> String {
-    let bits = ir::Base::ALL.iter().enumerate().filter(|(_, b)| reads.contains(b)).fold(0u8, |m, (i, _)| m | 1 << i);
+    let bits = ir::Base::ALL
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| reads.contains(b))
+        .fold(0u8, |m, (i, _)| m | 1 << i);
     format!("{bits:02x}")
 }
 
 fn read_set_of_tag(tag: &str) -> Option<BTreeSet<ir::Base>> {
-    let bits = u8::from_str_radix(tag, 16).ok().filter(|_| tag.len() == 2)?;
-    Some(ir::Base::ALL.iter().enumerate().filter(|(i, _)| bits & 1 << i != 0).map(|(_, b)| *b).collect())
+    let bits = u8::from_str_radix(tag, 16)
+        .ok()
+        .filter(|_| tag.len() == 2)?;
+    Some(
+        ir::Base::ALL
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| bits & 1 << i != 0)
+            .map(|(_, b)| *b)
+            .collect(),
+    )
 }
 
 /// The snapshot a result is identified against (SPEC-007 §4.3): the store
@@ -441,7 +543,12 @@ pub enum Cache {
 ///   write transaction, every entry whose snapshot is not the current one
 ///   for its read set, and every key not in this layout (older layouts), so
 ///   only current results stay (SP-014, option 2).
-pub fn run_cached<B: Backend>(store: &Store<B>, p: &Prepared, params: &[Val], limits: Limits) -> Result<(Rows, Digest, Cache)> {
+pub fn run_cached<B: Backend>(
+    store: &Store<B>,
+    p: &Prepared,
+    params: &[Val],
+    limits: Limits,
+) -> Result<(Rows, Digest, Cache)> {
     ensure_store_id(store)?;
     let reads = p.reads();
     let tag = read_set_tag(&reads);
@@ -450,10 +557,19 @@ pub fn run_cached<B: Backend>(store: &Store<B>, p: &Prepared, params: &[Val], li
         let inner = (|| -> Result<(Digest, Digest, Rows, Cache)> {
             let snap = snapshot(tx, &reads)?;
             let rid = canon::result_id(&p.id, &snap, params);
-            if let Some(bytes) = tx.meta(&format!("{RESULT_CACHE}{tag}/{}/{}", snap.to_hex(), rid.to_hex()))? {
+            if let Some(bytes) = tx.meta(&format!(
+                "{RESULT_CACHE}{tag}/{}/{}",
+                snap.to_hex(),
+                rid.to_hex()
+            ))? {
                 return Ok((snap, rid, Rows::decode(&bytes)?, Cache::Hit));
             }
-            Ok((snap, rid, p.run(tx, params, limits, Strategy::Auto)?, Cache::Miss))
+            Ok((
+                snap,
+                rid,
+                p.run(tx, params, limits, Strategy::Auto)?,
+                Cache::Miss,
+            ))
         })();
         inner.map_err(|e| {
             let msg = e.to_string();
@@ -470,34 +586,39 @@ pub fn run_cached<B: Backend>(store: &Store<B>, p: &Prepared, params: &[Val], li
         // evicts every entry that is not current for its read set (SP-014,
         // option 2). The current snapshots are those of this transaction.
         let mut failure: Option<Error> = None;
-        let written = store.backend().write(|tx| -> std::result::Result<(), StoreError> {
-            let mut current: BTreeMap<String, Option<String>> = BTreeMap::new();
-            for (k, _) in tx.meta_prefix(RESULT_CACHE)? {
-                let mut seg = k[RESULT_CACHE.len()..].split('/');
-                let keep = match (seg.next(), seg.next(), seg.next(), seg.next()) {
-                    (Some(t), Some(s), Some(_), None) => {
-                        if !current.contains_key(t) {
-                            let now = match read_set_of_tag(t) {
-                                Some(r) => Some(snapshot(&*tx, &r).map_err(|e| {
-                                    let msg = e.to_string();
-                                    failure = Some(e);
-                                    StoreError::Backend(msg)
-                                })?),
-                                None => None,
-                            };
-                            current.insert(t.to_string(), now.map(|d| d.to_hex()));
+        let written = store
+            .backend()
+            .write(|tx| -> std::result::Result<(), StoreError> {
+                let mut current: BTreeMap<String, Option<String>> = BTreeMap::new();
+                for (k, _) in tx.meta_prefix(RESULT_CACHE)? {
+                    let mut seg = k[RESULT_CACHE.len()..].split('/');
+                    let keep = match (seg.next(), seg.next(), seg.next(), seg.next()) {
+                        (Some(t), Some(s), Some(_), None) => {
+                            if !current.contains_key(t) {
+                                let now = match read_set_of_tag(t) {
+                                    Some(r) => Some(snapshot(&*tx, &r).map_err(|e| {
+                                        let msg = e.to_string();
+                                        failure = Some(e);
+                                        StoreError::Backend(msg)
+                                    })?),
+                                    None => None,
+                                };
+                                current.insert(t.to_string(), now.map(|d| d.to_hex()));
+                            }
+                            current[t].as_deref() == Some(s)
                         }
-                        current[t].as_deref() == Some(s)
+                        _ => false,
+                    };
+                    if !keep {
+                        tx.remove_meta(&k)?;
                     }
-                    _ => false,
-                };
-                if !keep {
-                    tx.remove_meta(&k)?;
                 }
-            }
-            tx.set_meta(&format!("{RESULT_CACHE}{tag}/{}/{}", snap.to_hex(), rid.to_hex()), &rows.encode())?;
-            Ok(())
-        });
+                tx.set_meta(
+                    &format!("{RESULT_CACHE}{tag}/{}/{}", snap.to_hex(), rid.to_hex()),
+                    &rows.encode(),
+                )?;
+                Ok(())
+            });
         if let Err(e) = written {
             return Err(failure.take().unwrap_or(Error::Store(e)));
         }
@@ -512,7 +633,10 @@ pub fn run_cached<B: Backend>(store: &Store<B>, p: &Prepared, params: &[Val], li
 /// Stores a query as a definition, optionally under a name. Returns its id.
 pub fn save<B: Backend>(store: &Store<B>, p: &Prepared, path: Option<&str>) -> Result<Digest> {
     let r = store.read(|tx| p.record(tx).map_err(|e| StoreError::Backend(e.to_string())))?;
-    let names: Vec<(String, usize, Visibility)> = path.map(|n| (n.to_string(), 0, Visibility::Public)).into_iter().collect();
+    let names: Vec<(String, usize, Visibility)> = path
+        .map(|n| (n.to_string(), 0, Visibility::Public))
+        .into_iter()
+        .collect();
     store.add(&[r], &names)?;
     Ok(p.id)
 }
@@ -526,6 +650,8 @@ pub fn load<B: Backend>(store: &Store<B>, id_or_path: &str) -> Result<Prepared> 
             _ => return Err(Error::Check(format!("no query named {id_or_path}"))),
         },
     };
-    let r = store.record(&id)?.ok_or_else(|| Error::Check(format!("no record {}", id.short(8))))?;
+    let r = store
+        .record(&id)?
+        .ok_or_else(|| Error::Check(format!("no record {}", id.short(8))))?;
     Prepared::from_record(&r)
 }

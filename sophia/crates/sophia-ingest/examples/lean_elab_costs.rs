@@ -47,7 +47,13 @@ struct Row {
 /// Runs `lean` in `root` with `args`; returns stdout and the wall time.
 fn lean(root: &Path, args: &[&str]) -> R<(String, f64)> {
     let start = Instant::now();
-    let out = Command::new("lake").arg("env").arg("lean").args(args).current_dir(root).stderr(Stdio::inherit()).output()?;
+    let out = Command::new("lake")
+        .arg("env")
+        .arg("lean")
+        .args(args)
+        .current_dir(root)
+        .stderr(Stdio::inherit())
+        .output()?;
     let wall = start.elapsed().as_secs_f64();
     if !out.status.success() {
         return Err(format!("lean {args:?} exited with {}", out.status).into());
@@ -88,7 +94,9 @@ fn parse(out: &str) -> R<(f64, Vec<Row>)> {
 
 /// `Lean.Parser.Command.theorem` -> `theorem`.
 fn short(kind: &str) -> String {
-    kind.strip_prefix("Lean.Parser.Command.").unwrap_or(kind).to_string()
+    kind.strip_prefix("Lean.Parser.Command.")
+        .unwrap_or(kind)
+        .to_string()
 }
 
 /// A command that declares something: Lean's `declaration` command (theorem,
@@ -96,8 +104,18 @@ fn short(kind: &str) -> String {
 /// axiom), or any command that added a constant (Mathlib's `irreducible_def`,
 /// `alias`, `mutual`, `initialize_simps_projections`, ...).
 fn is_declaration(r: &Row) -> bool {
-    const KINDS: [&str; 10] =
-        ["theorem", "definition", "instance", "abbrev", "structure", "classInductive", "inductive", "example", "opaque", "axiom"];
+    const KINDS: [&str; 10] = [
+        "theorem",
+        "definition",
+        "instance",
+        "abbrev",
+        "structure",
+        "classInductive",
+        "inductive",
+        "example",
+        "opaque",
+        "axiom",
+    ];
     r.added > 0 || KINDS.contains(&r.decl_kind.as_str())
 }
 
@@ -162,7 +180,9 @@ fn options(args: &[String]) -> R<(usize, u64)> {
 fn main() -> R<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 3 {
-        return Err("usage: lean_elab_costs OUTDIR MATHLIB_ROOT DRIVER [--sample N] [--seed S]".into());
+        return Err(
+            "usage: lean_elab_costs OUTDIR MATHLIB_ROOT DRIVER [--sample N] [--seed S]".into(),
+        );
     }
     let outdir = PathBuf::from(&args[0]);
     let root = PathBuf::from(&args[1]);
@@ -175,12 +195,22 @@ fn main() -> R<()> {
     walk(&root.join("Mathlib"), &root, &mut all)?;
     all.sort();
     let files = sample(&all, n, seed);
-    eprintln!("{} Mathlib files, sampling {} (seed {seed})", all.len(), files.len());
+    eprintln!(
+        "{} Mathlib files, sampling {} (seed {seed})",
+        all.len(),
+        files.len()
+    );
 
     let mut cmd_tsv = std::fs::File::create(outdir.join("commands.tsv"))?;
-    writeln!(cmd_tsv, "file\tindex\tline\tkind\tdecl_kind\tdeclaration\tconstants_added\terrors\tms\theartbeats")?;
+    writeln!(
+        cmd_tsv,
+        "file\tindex\tline\tkind\tdecl_kind\tdeclaration\tconstants_added\terrors\tms\theartbeats"
+    )?;
     let mut file_tsv = std::fs::File::create(outdir.join("files.tsv"))?;
-    writeln!(file_tsv, "file\tlines\twall_lean_s\theader_ms\tcommands\tdeclarations\tcommands_ms\tdeclarations_ms\terrors")?;
+    writeln!(
+        file_tsv,
+        "file\tlines\twall_lean_s\theader_ms\tcommands\tdeclarations\tcommands_ms\tdeclarations_ms\terrors"
+    )?;
 
     // (is a declaration, ms) of every command in the sample.
     let mut costs: Vec<(bool, f64)> = Vec::new();
@@ -196,7 +226,11 @@ fn main() -> R<()> {
         let (mut sum, mut sum_decl, mut decls) = (0.0, 0.0, 0);
         for (k, r) in rows.iter().enumerate() {
             let decl = is_declaration(r);
-            let kind = if r.kind == "declaration" || r.kind == "in" { &r.decl_kind } else { &r.kind };
+            let kind = if r.kind == "declaration" || r.kind == "in" {
+                &r.decl_kind
+            } else {
+                &r.kind
+            };
             let e = kinds.entry(kind.clone()).or_default();
             e.0 += 1;
             e.1 += r.ms;
@@ -216,7 +250,11 @@ fn main() -> R<()> {
         wall_total += wall;
         header_total += header;
         cmd_total += sum;
-        writeln!(file_tsv, "{f}\t{lines}\t{wall:.3}\t{header:.1}\t{}\t{decls}\t{sum:.1}\t{sum_decl:.1}\t0", rows.len())?;
+        writeln!(
+            file_tsv,
+            "{f}\t{lines}\t{wall:.3}\t{header:.1}\t{}\t{decls}\t{sum:.1}\t{sum_decl:.1}\t0",
+            rows.len()
+        )?;
         eprintln!(
             "[{}/{}] {f}: {lines} lines, {} commands, lean {wall:.2} s, imports {:.2} s, commands {:.2} s",
             fi + 1,
@@ -230,10 +268,17 @@ fn main() -> R<()> {
     // Summary: for declarations and for all commands, the share above each
     // threshold, by count and by time.
     let mut sum_tsv = std::fs::File::create(outdir.join("summary.tsv"))?;
-    writeln!(sum_tsv, "set\tthreshold_ms\tcount_above\tshare_count\tms_above\tshare_time\tshare_all_command_time")?;
+    writeln!(
+        sum_tsv,
+        "set\tthreshold_ms\tcount_above\tshare_count\tms_above\tshare_time\tshare_all_command_time"
+    )?;
     let all_ms: f64 = costs.iter().map(|c| c.1).sum();
     for (name, only_decl) in [("declarations", true), ("all commands", false)] {
-        let mut v: Vec<f64> = costs.iter().filter(|(d, _)| !only_decl || *d).map(|c| c.1).collect();
+        let mut v: Vec<f64> = costs
+            .iter()
+            .filter(|(d, _)| !only_decl || *d)
+            .map(|c| c.1)
+            .collect();
         v.sort_by(|a, b| a.total_cmp(b));
         let total: f64 = v.iter().sum();
         println!(

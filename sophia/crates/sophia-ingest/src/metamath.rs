@@ -65,7 +65,14 @@ pub struct Assertion {
     pub proof: Option<Record>,
 }
 
-fn record(id: Digest, component: Digest, kind: &str, bytes: Vec<u8>, display: Vec<u8>, refs: Vec<Digest>) -> Record {
+fn record(
+    id: Digest,
+    component: Digest,
+    kind: &str,
+    bytes: Vec<u8>,
+    display: Vec<u8>,
+    refs: Vec<Digest>,
+) -> Record {
     Record {
         id,
         lang: LANG.into(),
@@ -159,19 +166,45 @@ impl<'a> Parser<'a> {
     /// Mandatory hypotheses of an assertion with this statement, in order,
     /// and the mandatory disjoint pairs.
     fn mandatory(&self, stmt: &[&str]) -> (Vec<Mandatory>, Vec<(String, String)>) {
-        let mut used: BTreeSet<&str> = stmt.iter().copied().filter(|s| self.vars.contains(*s)).collect();
-        let essentials: Vec<_> = self.frames.iter().flat_map(|f| f.essentials.iter()).collect();
+        let mut used: BTreeSet<&str> = stmt
+            .iter()
+            .copied()
+            .filter(|s| self.vars.contains(*s))
+            .collect();
+        let essentials: Vec<_> = self
+            .frames
+            .iter()
+            .flat_map(|f| f.essentials.iter())
+            .collect();
         for (_, _, syms, _) in &essentials {
-            used.extend(syms.iter().map(String::as_str).filter(|s| self.vars.contains(*s)));
+            used.extend(
+                syms.iter()
+                    .map(String::as_str)
+                    .filter(|s| self.vars.contains(*s)),
+            );
         }
         let mut hyps: Vec<Mandatory> = Vec::new();
         for (var, label, tc, order) in self.active_floats() {
             if used.contains(var.as_str()) {
-                hyps.push((*order, label.clone(), Hyp::F { tc: tc.clone(), var: var.clone() }));
+                hyps.push((
+                    *order,
+                    label.clone(),
+                    Hyp::F {
+                        tc: tc.clone(),
+                        var: var.clone(),
+                    },
+                ));
             }
         }
         for (label, tc, syms, order) in essentials {
-            hyps.push((*order, label.clone(), Hyp::E { tc: tc.clone(), syms: syms.clone() }));
+            hyps.push((
+                *order,
+                label.clone(),
+                Hyp::E {
+                    tc: tc.clone(),
+                    syms: syms.clone(),
+                },
+            ));
         }
         hyps.sort_by_key(|h| h.0);
         let mut dv = Vec::new();
@@ -186,9 +219,19 @@ impl<'a> Parser<'a> {
     }
 
     fn assertion(&mut self, label: &str, kind_tok: &str) -> Result<(), MmError> {
-        let body = if kind_tok == "$a" { self.until("$.")? } else { self.until("$=")? };
-        let Some((&tc, stmt)) = body.split_first() else { return self.err("empty statement") };
-        let proof = if kind_tok == "$p" { Some(self.until("$.")?) } else { None };
+        let body = if kind_tok == "$a" {
+            self.until("$.")?
+        } else {
+            self.until("$=")?
+        };
+        let Some((&tc, stmt)) = body.split_first() else {
+            return self.err("empty statement");
+        };
+        let proof = if kind_tok == "$p" {
+            Some(self.until("$.")?)
+        } else {
+            None
+        };
         let (hyps, dv) = self.mandatory(stmt);
 
         // Variables by first occurrence: mandatory hypotheses, statement.
@@ -240,8 +283,11 @@ impl<'a> Parser<'a> {
                 }
             }
         }
-        let mut pairs: Vec<(u32, u32)> =
-            dv.iter().filter_map(|(a, b)| Some((*vnum.get(a)?, *vnum.get(b)?))).map(|(a, b)| (a.min(b), a.max(b))).collect();
+        let mut pairs: Vec<(u32, u32)> = dv
+            .iter()
+            .filter_map(|(a, b)| Some((*vnum.get(a)?, *vnum.get(b)?)))
+            .map(|(a, b)| (a.min(b), a.max(b)))
+            .collect();
         pairs.sort();
         pairs.dedup();
         for (a, b) in pairs {
@@ -300,8 +346,10 @@ impl<'a> Parser<'a> {
             let mut dummies: Vec<(String, u32)> = Vec::new();
             let mut steps: Vec<St> = Vec::new();
             let hyp_labels: Vec<&str> = hyps.iter().map(|h| h.1.as_str()).collect();
-            let floats: HashMap<String, (String, String)> =
-                self.active_floats().map(|(v, l, tc, _)| (l.clone(), (tc.clone(), v.clone()))).collect();
+            let floats: HashMap<String, (String, String)> = self
+                .active_floats()
+                .map(|(v, l, tc, _)| (l.clone(), (tc.clone(), v.clone())))
+                .collect();
             let mut step = |lab: &str, vnum: &mut HashMap<String, u32>| -> Result<St, MmError> {
                 let mut index_of = |u: (bool, Digest)| match uses.iter().position(|x| *x == u) {
                     Some(i) => i as u64,
@@ -333,11 +381,17 @@ impl<'a> Parser<'a> {
                     // An axiom, a definition, a syntax constructor: assumed.
                     St::Use(index_of((false, *d)))
                 } else {
-                    return Err(MmError::Syntax(format!("{label}: unknown label {lab} in proof"), self.pos));
+                    return Err(MmError::Syntax(
+                        format!("{label}: unknown label {lab} in proof"),
+                        self.pos,
+                    ));
                 })
             };
             if proof.first() == Some(&"(") {
-                let close = proof.iter().position(|t| *t == ")").ok_or(MmError::Syntax(format!("{label}: unclosed ("), self.pos))?;
+                let close = proof
+                    .iter()
+                    .position(|t| *t == ")")
+                    .ok_or(MmError::Syntax(format!("{label}: unclosed ("), self.pos))?;
                 let labels = &proof[1..close];
                 let letters: String = proof[close + 1..].concat();
                 let m = hyp_labels.len() as u64;
@@ -359,7 +413,12 @@ impl<'a> Parser<'a> {
                         b'U'..=b'Y' => num = num * 5 + (c - b'U') as u64 + 1,
                         b'Z' => steps.push(St::Save),
                         b'?' => steps.push(St::Unknown),
-                        _ => return self.err(format!("{label}: bad compressed proof character {}", c as char)),
+                        _ => {
+                            return self.err(format!(
+                                "{label}: bad compressed proof character {}",
+                                c as char
+                            ));
+                        }
                     }
                 }
             } else {
@@ -408,7 +467,12 @@ impl<'a> Parser<'a> {
             proof_record = Some(record(pid, pcomp, "proof", pbytes, display, refs));
         }
         self.ids.insert(label.to_string(), id);
-        self.out.push(Assertion { label: label.to_string(), role: role.into(), record: statement, proof: proof_record });
+        self.out.push(Assertion {
+            label: label.to_string(),
+            role: role.into(),
+            record: statement,
+            proof: proof_record,
+        });
         Ok(())
     }
 
@@ -443,18 +507,30 @@ impl<'a> Parser<'a> {
                     }
                 }
                 label => {
-                    let Some(&k) = self.toks.get(self.pos) else { return self.err("unexpected end") };
+                    let Some(&k) = self.toks.get(self.pos) else {
+                        return self.err("unexpected end");
+                    };
                     self.pos += 1;
                     match k {
                         "$f" => {
                             let v = self.until("$.")?;
-                            let [tc, var] = v[..] else { return self.err(format!("{label}: $f needs a typecode and a variable")) };
+                            let [tc, var] = v[..] else {
+                                return self
+                                    .err(format!("{label}: $f needs a typecode and a variable"));
+                            };
                             let order = self.order;
-                            self.frames.last_mut().unwrap().floats.push((var.into(), label.into(), tc.into(), order));
+                            self.frames.last_mut().unwrap().floats.push((
+                                var.into(),
+                                label.into(),
+                                tc.into(),
+                                order,
+                            ));
                         }
                         "$e" => {
                             let v = self.until("$.")?;
-                            let Some((tc, syms)) = v.split_first() else { return self.err("empty $e") };
+                            let Some((tc, syms)) = v.split_first() else {
+                                return self.err("empty $e");
+                            };
                             let order = self.order;
                             self.frames.last_mut().unwrap().essentials.push((
                                 label.into(),
@@ -497,7 +573,14 @@ pub fn proof_name_for(db: &str, label: &str) -> String {
 /// The store name for a label in a database: `mm.<db>.<label>`, with the
 /// label in backquotes when it is not a plain identifier.
 pub fn name_for(db: &str, label: &str) -> String {
-    let plain =
-        label.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && label.chars().all(|c| c.is_alphanumeric() || c == '_');
-    if plain { format!("mm.{db}.{label}") } else { format!("mm.{db}.`{label}`") }
+    let plain = label
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        && label.chars().all(|c| c.is_alphanumeric() || c == '_');
+    if plain {
+        format!("mm.{db}.{label}")
+    } else {
+        format!("mm.{db}.`{label}`")
+    }
 }

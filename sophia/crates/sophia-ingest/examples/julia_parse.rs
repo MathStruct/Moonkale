@@ -21,7 +21,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     for row in &ledger.rows {
         if row.outcome == ParseOutcome::Wrong || args.get(3).is_some_and(|s| s == "--rows") {
-            println!("{:?}\t{}:{}\t{}\t{}\t{}", row.outcome, row.file, row.line, row.name_byte, row.name, row.detail);
+            println!(
+                "{:?}\t{}:{}\t{}\t{}\t{}",
+                row.outcome, row.file, row.line, row.name_byte, row.name, row.detail
+            );
         }
     }
     for (file, first, last) in &ledger.julia_errors {

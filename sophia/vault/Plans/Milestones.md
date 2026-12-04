@@ -1,6 +1,6 @@
 #implementation #design
 
-> The plan, as milestones. Each one ends with something that runs, a set of passing tests and a recorded benchmark run. It follows Daniel's priorities of 2026-10-20: **the Moonkale interface first** (SR-63), then the language and individual languages; **several databases, compared** (SR-64); **sophialang before Metamath or a Lisp** (SR-65); **Rust only** (S-ADR-0004); an **extensive benchmark suite** (SR-72). It replaces the "Milestones" of 2026-10-17. The old Roadmap's M0 to M7 ([[Roadmap]]) are superseded; see [[Reading of the Earlier Vault]].
+> The plan, as milestones. Each one ends with something that runs, a set of passing tests and a recorded benchmark run. It follows Daniel's priorities of 2026-10-20: **the Moonkale interface first** (SR-63), then the language and individual languages; **several databases, compared** (SR-64); **sophialang before Metamath or a Lisp** (SR-65); **Rust only** (S-ADR-0004); an **extensive benchmark suite** (SR-72). It replaces the "Milestones" of 2026-10-17. The old Roadmap's M0 to M7 ([[Sophia Roadmap]]) are superseded; see [[Reading of the Earlier Vault]].
 >
 > Sources: original to this vault. code: `crates/`.
 

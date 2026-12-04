@@ -69,7 +69,13 @@ pub(crate) fn local_only(head: &[Term], body: &[Literal], vars: u32) -> Vec<Vec<
 /// then reads only the names that start with `s` (a range scan) instead of
 /// every name; the `startswith` literal still runs as a filter.
 pub(crate) fn name_prefix<'b>(body: &'b [Literal], i: usize, bound: &[bool]) -> Option<&'b Term> {
-    let Literal::Pos(Atom { pred: Pred::Base(Base::Name), args }) = &body[i] else { return None };
+    let Literal::Pos(Atom {
+        pred: Pred::Base(Base::Name),
+        args,
+    }) = &body[i]
+    else {
+        return None;
+    };
     let Term::Var(p) = args[0] else { return None };
     if bound[p as usize] || is_bound(&args[1], bound) {
         return None;
@@ -86,7 +92,11 @@ fn score(body: &[Literal], i: usize, bound: &[bool], local: &[u32]) -> Option<u3
     match l {
         Literal::Pos(a) => Some(match a.pred {
             Pred::Base(b) => {
-                let paths: Vec<usize> = access_columns(b).iter().copied().filter(|&c| is_bound(&a.args[c], bound)).collect();
+                let paths: Vec<usize> = access_columns(b)
+                    .iter()
+                    .copied()
+                    .filter(|&c| is_bound(&a.args[c], bound))
+                    .collect();
                 if paths.iter().any(|&c| !wide(b, c)) {
                     60 + nb(a)
                 } else if !paths.is_empty() || name_prefix(body, i, bound).is_some() {
@@ -113,13 +123,19 @@ fn score(body: &[Literal], i: usize, bound: &[bool], local: &[u32]) -> Option<u3
                 }
             }
         }),
-        Literal::Neg(a) => a.args.iter().all(|t| is_bound(t, bound) || matches!(t, Term::Var(v) if local.contains(v))).then_some(95),
+        Literal::Neg(a) => a
+            .args
+            .iter()
+            .all(|t| is_bound(t, bound) || matches!(t, Term::Var(v) if local.contains(v)))
+            .then_some(95),
         Literal::Eq(x, y) => match (is_bound(x, bound), is_bound(y, bound)) {
             (true, true) => Some(100),
             (true, false) | (false, true) => Some(90),
             _ => None,
         },
-        Literal::Ne(x, y) | Literal::StartsWith(x, y) => (is_bound(x, bound) && is_bound(y, bound)).then_some(100),
+        Literal::Ne(x, y) | Literal::StartsWith(x, y) => {
+            (is_bound(x, bound) && is_bound(y, bound)).then_some(100)
+        }
     }
 }
 
@@ -138,7 +154,12 @@ pub(crate) fn bind(l: &Literal, bound: &mut [bool]) {
 /// Orders a body. `bound` says which variables are bound on entry and is
 /// updated; `first` forces one positive literal to run first (the delta in
 /// semi-naive evaluation). Fails with a variable that no literal can bind.
-pub fn order(head: &[Term], body: &[Literal], bound: &mut [bool], first: Option<usize>) -> Result<Vec<usize>, u32> {
+pub fn order(
+    head: &[Term],
+    body: &[Literal],
+    bound: &mut [bool],
+    first: Option<usize>,
+) -> Result<Vec<usize>, u32> {
     let local = local_only(head, body, bound.len() as u32);
     let mut done = vec![false; body.len()];
     let mut out = Vec::with_capacity(body.len());
@@ -153,15 +174,19 @@ pub fn order(head: &[Term], body: &[Literal], bound: &mut [bool], first: Option<
             if done[i] {
                 continue;
             }
-            if let Some(s) = score(body, i, bound, &local[i]) {
-                if best.is_none_or(|(b, _)| s > b) {
-                    best = Some((s, i));
-                }
+            if let Some(s) = score(body, i, bound, &local[i])
+                && best.is_none_or(|(b, _)| s > b)
+            {
+                best = Some((s, i));
             }
         }
         let Some((_, i)) = best else {
             let i = (0..body.len()).find(|&i| !done[i]).unwrap();
-            let v = body[i].vars().into_iter().find(|v| !bound[*v as usize]).unwrap_or(0);
+            let v = body[i]
+                .vars()
+                .into_iter()
+                .find(|v| !bound[*v as usize])
+                .unwrap_or(0);
             return Err(v);
         };
         done[i] = true;
@@ -173,15 +198,27 @@ pub fn order(head: &[Term], body: &[Literal], bound: &mut [bool], first: Option<
 
 /// Safety (range restriction): every variable of the head is bound by the
 /// body, and every literal can run.
-pub fn check_safe(head: &[Term], body: &[Literal], vars: u32, names: &[String]) -> Result<(), String> {
-    let name = |v: u32| names.get(v as usize).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| format!("x{v}"));
+pub fn check_safe(
+    head: &[Term],
+    body: &[Literal],
+    vars: u32,
+    names: &[String],
+) -> Result<(), String> {
+    let name = |v: u32| {
+        names
+            .get(v as usize)
+            .filter(|n| !n.is_empty())
+            .cloned()
+            .unwrap_or_else(|| format!("x{v}"))
+    };
     let mut bound = vec![false; vars as usize];
-    order(head, body, &mut bound, None).map_err(|v| format!("`{}` is not bound by a positive literal", name(v)))?;
+    order(head, body, &mut bound, None)
+        .map_err(|v| format!("`{}` is not bound by a positive literal", name(v)))?;
     for t in head {
-        if let Term::Var(v) = t {
-            if !bound[*v as usize] {
-                return Err(format!("`{}` is not bound by a positive literal", name(*v)));
-            }
+        if let Term::Var(v) = t
+            && !bound[*v as usize]
+        {
+            return Err(format!("`{}` is not bound by a positive literal", name(*v)));
         }
     }
     Ok(())

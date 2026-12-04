@@ -26,7 +26,11 @@ fn digest(r: &mut Reader, tag: &str) -> Result<Digest> {
 
 fn opt_digest(r: &mut Reader, tag: &str) -> Result<Option<Digest>> {
     let p = r.expect(tag)?;
-    if p.is_empty() { Ok(None) } else { Digest::from_slice(p).map(Some).ok_or(bad("digest")) }
+    if p.is_empty() {
+        Ok(None)
+    } else {
+        Digest::from_slice(p).map(Some).ok_or(bad("digest"))
+    }
 }
 
 fn u64_field(r: &mut Reader, tag: &str) -> Result<u64> {
@@ -51,7 +55,9 @@ fn read_digests(r: &mut Reader, tag: &str) -> Result<Vec<Digest>> {
     if p.len() % 32 != 0 {
         return Err(bad("digest list"));
     }
-    Ok(p.chunks(32).map(|c| Digest::from_slice(c).unwrap()).collect())
+    Ok(p.chunks(32)
+        .map(|c| Digest::from_slice(c).unwrap())
+        .collect())
 }
 
 pub fn encode_record(r: &Record) -> Vec<u8> {
@@ -114,7 +120,12 @@ pub fn decode_name(b: &[u8]) -> Result<NameEntry> {
         _ => return Err(bad("target kind")),
     };
     let visibility = Visibility::parse(r.expect_str("visibility")?).ok_or(bad("visibility"))?;
-    Ok(NameEntry { path, target, visibility, seq: u64_field(&mut r, "seq")? })
+    Ok(NameEntry {
+        path,
+        target,
+        visibility,
+        seq: u64_field(&mut r, "seq")?,
+    })
 }
 
 fn opt(d: &Option<Digest>) -> &[u8] {
@@ -174,7 +185,12 @@ pub fn encode_relation(e: &RelationEntry) -> Vec<u8> {
     w.field("nominal", e.nominal.as_bytes());
     w.field("member", e.member.as_bytes());
     w.u64("added", e.added_seq);
-    w.field("removed", &e.removed_seq.map(|s| s.to_le_bytes().to_vec()).unwrap_or_default());
+    w.field(
+        "removed",
+        &e.removed_seq
+            .map(|s| s.to_le_bytes().to_vec())
+            .unwrap_or_default(),
+    );
     w.finish()
 }
 
@@ -184,8 +200,17 @@ pub fn decode_relation(b: &[u8]) -> Result<RelationEntry> {
     let member = digest(&mut r, "member")?;
     let added_seq = u64_field(&mut r, "added")?;
     let p = r.expect("removed")?;
-    let removed_seq = if p.is_empty() { None } else { Some(u64::from_le_bytes(p.try_into().map_err(|_| bad("u64"))?)) };
-    Ok(RelationEntry { nominal, member, added_seq, removed_seq })
+    let removed_seq = if p.is_empty() {
+        None
+    } else {
+        Some(u64::from_le_bytes(p.try_into().map_err(|_| bad("u64"))?))
+    };
+    Ok(RelationEntry {
+        nominal,
+        member,
+        added_seq,
+        removed_seq,
+    })
 }
 
 pub fn encode_lineage(e: &LineageEntry) -> Vec<u8> {
@@ -214,7 +239,10 @@ pub fn encode_annotation(a: &Annotation) -> Vec<u8> {
     digests(&mut w, "subjects", &a.subjects);
     w.field("payload", &a.payload);
     w.str("checker", a.checker.as_deref().unwrap_or(""));
-    w.str("checker_version", a.checker_version.as_deref().unwrap_or(""));
+    w.str(
+        "checker_version",
+        a.checker_version.as_deref().unwrap_or(""),
+    );
     w.str("status", &a.status);
     digests(&mut w, "inputs", &a.inputs);
     w.finish()
@@ -259,7 +287,10 @@ pub fn decode_inputs(b: &[u8]) -> Result<Vec<Input>> {
             "in" => out.push(Input::Content(digest(&mut r, "in")?)),
             "rel" => {
                 let mut x = r.enter("rel")?;
-                out.push(Input::Relation { nominal: digest(&mut x, "n")?, version: u64_field(&mut x, "v")? });
+                out.push(Input::Relation {
+                    nominal: digest(&mut x, "n")?,
+                    version: u64_field(&mut x, "v")?,
+                });
             }
             _ => return Err(bad("input")),
         }

@@ -47,7 +47,7 @@ Formulas are written in **Typst** (the site renders Typst first and falls back t
 
 ## Adding to it
 
-**Requirements come from Daniel.** An agent records what Daniel said, with the date and place, in [[Requirements]]. An agent's own proposals are marked as such until Daniel confirms them. A specification cites the requirements it meets. A decision is `proposed` until Daniel accepts it. Problems go in the [[Problem Log]]. A self-contained open question, one whose answer nobody here knows, goes in [[Research Questions]] (`RQ-nnn`). [[Status]] is kept current.
+**Requirements come from Daniel.** An agent records what Daniel said, with the date and place, in [[Requirements]]. An agent's own proposals are marked as such until Daniel confirms them. A specification cites the requirements it meets. A decision is `proposed` until Daniel accepts it. Problems go in the [[Sophia Problem Log]]. A self-contained open question, one whose answer nobody here knows, goes in [[Research Questions]] (`RQ-nnn`). [[Sophia Status]] is kept current.
 
 
 A new design decision gets a note in `vault/Design/` and a line in [[Map of Content]]. A new source file gets a `.md` sibling of the same name saying what it is meant to do. A new *general* concept — something true of programming languages or databases in general, not of Sophia — goes into the CT-ML wiki first, and the Sophia note links to it.

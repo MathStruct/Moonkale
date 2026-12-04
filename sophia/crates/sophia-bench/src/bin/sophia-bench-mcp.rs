@@ -25,13 +25,19 @@ use sophia_store::{Backend, Store};
 
 fn arg(name: &str) -> Option<String> {
     let args: Vec<String> = std::env::args().collect();
-    args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
+    args.iter()
+        .position(|a| a == name)
+        .and_then(|i| args.get(i + 1).cloned())
 }
 
 /// The B-17 workloads (`sophia-bench-report`), stored under `bench.<slug>`.
 /// The first three take a definition's id (one call per probe).
 const WORKLOADS: [(&str, &str, &str); 6] = [
-    ("direct dependants", "direct", "query direct(t::Id)\n select a where refs(a, t)\nend"),
+    (
+        "direct dependants",
+        "direct",
+        "query direct(t::Id)\n select a where refs(a, t)\nend",
+    ),
     (
         "transitive dependants",
         "dependants",
@@ -42,9 +48,21 @@ const WORKLOADS: [(&str, &str, &str); 6] = [
         "dependencies",
         "query dependencies(t::Id)\n dep(a, b) = refs(a, b)\n dep(a, c) = dep(a, b) && refs(b, c)\n select c where dep(t, c)\nend",
     ),
-    ("count by kind", "kinds", "select k, count(d) where def(d, k)"),
-    ("unreferenced definitions", "unreferenced", "select count(d) where def(d, _) && !refs(_, d)"),
-    ("names by prefix", "prefix", "select p where name(p, _) && startswith(p, \"gen.m00001\")"),
+    (
+        "count by kind",
+        "kinds",
+        "select k, count(d) where def(d, k)",
+    ),
+    (
+        "unreferenced definitions",
+        "unreferenced",
+        "select count(d) where def(d, _) && !refs(_, d)",
+    ),
+    (
+        "names by prefix",
+        "prefix",
+        "select p where name(p, _) && startswith(p, \"gen.m00001\")",
+    ),
 ];
 
 /// A query that reads one empty range: the worker's fixed cost.
@@ -77,7 +95,9 @@ fn cell(v: Vec<Duration>) -> String {
 /// The 1, 5 and 15 minute load averages: the bench is only meaningful on an
 /// otherwise idle machine.
 fn load() -> String {
-    std::fs::read_to_string("/proc/loadavg").map(|l| l.split_whitespace().take(3).collect::<Vec<_>>().join(" ")).unwrap_or_default()
+    std::fs::read_to_string("/proc/loadavg")
+        .map(|l| l.split_whitespace().take(3).collect::<Vec<_>>().join(" "))
+        .unwrap_or_default()
 }
 
 fn timed<T>(f: impl FnOnce() -> T) -> (Duration, T) {
@@ -93,8 +113,15 @@ fn path_of(kind: Kind, dir: &Path) -> PathBuf {
 
 /// Builds the store: the synthetic program, the six workloads stored as
 /// queries (so `run` finds them), the built-in rendering profiles.
-fn build(kind: Kind, path: &Path, program: &[(String, sophialang_core::Definition)]) -> Vec<sophia_hash::Digest> {
-    fn fill<B: Backend + Sync>(b: B, program: &[(String, sophialang_core::Definition)]) -> Vec<sophia_hash::Digest> {
+fn build(
+    kind: Kind,
+    path: &Path,
+    program: &[(String, sophialang_core::Definition)],
+) -> Vec<sophia_hash::Digest> {
+    fn fill<B: Backend + Sync>(
+        b: B,
+        program: &[(String, sophialang_core::Definition)],
+    ) -> Vec<sophia_hash::Digest> {
         let i = Interface::open(b, "bench").unwrap();
         let records = ingest(i.store(), program, 1000);
         for (_, slug, text) in WORKLOADS {
@@ -106,7 +133,10 @@ fn build(kind: Kind, path: &Path, program: &[(String, sophialang_core::Definitio
         Kind::Sqlite => fill(sophia_store::sqlite::Sqlite::open(path).unwrap(), program),
         Kind::Redb => fill(sophia_store::redb_store::Redb::open(path).unwrap(), program),
         Kind::Lmdb => fill(sophia_store::lmdb_store::Lmdb::open(path).unwrap(), program),
-        Kind::DuckDb => fill(sophia_store::duckdb_store::DuckDb::open(path).unwrap(), program),
+        Kind::DuckDb => fill(
+            sophia_store::duckdb_store::DuckDb::open(path).unwrap(),
+            program,
+        ),
     }
 }
 
@@ -133,25 +163,46 @@ impl Client {
             .unwrap_or_else(|e| panic!("cannot start {}: {e}", server.display()));
         let stdin = child.stdin.take().unwrap();
         let stdout = BufReader::new(child.stdout.take().unwrap());
-        let mut c = Client { child, stdin, stdout, next: 1 };
+        let mut c = Client {
+            child,
+            stdin,
+            stdout,
+            next: 1,
+        };
         let init = c.request(
             "initialize",
             json!({ "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "bench", "version": "0" } }),
         );
-        assert!(init["result"]["capabilities"]["tools"].is_object(), "{init}");
-        writeln!(c.stdin, "{}", json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).unwrap();
+        assert!(
+            init["result"]["capabilities"]["tools"].is_object(),
+            "{init}"
+        );
+        writeln!(
+            c.stdin,
+            "{}",
+            json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })
+        )
+        .unwrap();
         c
     }
 
     fn request(&mut self, method: &str, params: Value) -> Value {
         let id = self.next;
         self.next += 1;
-        writeln!(self.stdin, "{}", json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })).unwrap();
+        writeln!(
+            self.stdin,
+            "{}",
+            json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params })
+        )
+        .unwrap();
         self.stdin.flush().unwrap();
         let mut line = String::new();
         loop {
             line.clear();
-            assert!(self.stdout.read_line(&mut line).unwrap() > 0, "the server closed stdout");
+            assert!(
+                self.stdout.read_line(&mut line).unwrap() > 0,
+                "the server closed stdout"
+            );
             let v: Value = serde_json::from_str(&line).unwrap();
             if v["id"] == json!(id) {
                 return v;
@@ -162,7 +213,9 @@ impl Client {
     /// Calls a tool; returns its parsed answer, panicking on a tool error.
     fn call(&mut self, tool: &str, args: Value) -> Value {
         let r = self.request("tools/call", json!({ "name": tool, "arguments": args }));
-        let text = r["result"]["content"][0]["text"].as_str().unwrap_or_else(|| panic!("{tool}: {r}"));
+        let text = r["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{tool}: {r}"));
         assert_ne!(r["result"]["isError"], json!(true), "{tool}: {text}");
         serde_json::from_str(text).unwrap_or(Value::Null)
     }
@@ -178,9 +231,18 @@ fn rows_of(v: &Value) -> usize {
 }
 
 /// Prints the fixed-cost row and returns the workload rows.
-fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, worker: &Path, runs: usize) -> Vec<String> {
+fn measure(
+    kind: Kind,
+    path: &Path,
+    ids: &[sophia_hash::Digest],
+    server: &Path,
+    worker: &Path,
+    runs: usize,
+) -> Vec<String> {
     let mut rng = Rng::new(0x5150);
-    let probes: Vec<sophia_hash::Digest> = (0..PROBES).map(|_| ids[rng.below(ids.len() as u64) as usize]).collect();
+    let probes: Vec<sophia_hash::Digest> = (0..PROBES)
+        .map(|_| ids[rng.below(ids.len() as u64) as usize])
+        .collect();
     let config = {
         let mut c = Config::new(path, worker);
         c.backend = kind;
@@ -194,28 +256,51 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
 
     // Fixed costs.
     let (open_t, ()) = {
-        let v: Vec<Duration> = (0..runs.max(5)).map(|_| timed(|| drop(AnyBackend::open(kind, path, false).unwrap())).0).collect();
+        let v: Vec<Duration> = (0..runs.max(5))
+            .map(|_| timed(|| drop(AnyBackend::open(kind, path, false).unwrap())).0)
+            .collect();
         (stats(v).0, ())
     };
     let local = Store::new(AnyBackend::open(kind, path, false).unwrap());
-    let prep: Vec<Duration> = (0..runs * PROBES).map(|_| timed(|| prepare_text(WORKLOADS[1].2).unwrap()).0).collect();
+    let prep: Vec<Duration> = (0..runs * PROBES)
+        .map(|_| timed(|| prepare_text(WORKLOADS[1].2).unwrap()).0)
+        .collect();
     let empty = prepare_text(EMPTY).unwrap();
-    let empty_local: Vec<Duration> =
-        (0..runs * PROBES).map(|_| timed(|| local.read(|tx| Ok(empty.run(tx, &[], limits, Strategy::Auto))).unwrap().unwrap()).0).collect();
+    let empty_local: Vec<Duration> = (0..runs * PROBES)
+        .map(|_| {
+            timed(|| {
+                local
+                    .read(|tx| Ok(empty.run(tx, &[], limits, Strategy::Auto)))
+                    .unwrap()
+                    .unwrap()
+            })
+            .0
+        })
+        .collect();
     // The worker process alone: started with its bound and an empty
     // request, which it refuses and exits; waited for by its exit, not
     // polled as `run_bounded` does.
     let spawn: Vec<Duration> = (0..runs * PROBES)
         .map(|_| {
             timed(|| {
-                let o = Command::new(worker).arg(config.max_memory.to_string()).stdin(Stdio::null()).output().unwrap();
-                assert!(o.status.success() && !o.stdout.is_empty(), "the worker's answer to an empty request");
+                let o = Command::new(worker)
+                    .arg(config.max_memory.to_string())
+                    .stdin(Stdio::null())
+                    .output()
+                    .unwrap();
+                assert!(
+                    o.status.success() && !o.stdout.is_empty(),
+                    "the worker's answer to an empty request"
+                );
             })
             .0
         })
         .collect();
-    let empty_worker: Vec<Duration> =
-        (0..runs * PROBES).map(|_| timed(|| run_bounded(&bound, &file, &empty, &[], limits, Strategy::Auto).unwrap()).0).collect();
+    let empty_worker: Vec<Duration> = (0..runs * PROBES)
+        .map(|_| {
+            timed(|| run_bounded(&bound, &file, &empty, &[], limits, Strategy::Auto).unwrap()).0
+        })
+        .collect();
     let starts: Vec<Duration> = (0..runs.max(5))
         .map(|_| {
             let (t, c) = timed(|| Client::start(server, worker, kind, path));
@@ -225,15 +310,27 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
         .collect();
     // In-process layers first: LMDB lets one process open an environment
     // only once, so `local` is closed before the server's own open below.
-    let prepared: Vec<Prepared> = WORKLOADS.iter().map(|(_, _, t)| prepare_text(t).unwrap()).collect();
+    let prepared: Vec<Prepared> = WORKLOADS
+        .iter()
+        .map(|(_, _, t)| prepare_text(t).unwrap())
+        .collect();
     let calls = |p: &Prepared| -> Vec<(Vec<Val>, Value)> {
         if p.query.params.is_empty() {
             vec![(vec![], json!([]))]
         } else {
-            probes.iter().map(|d| (vec![Val::Id(*d)], json!([d.to_hex()]))).collect()
+            probes
+                .iter()
+                .map(|d| (vec![Val::Id(*d)], json!([d.to_hex()])))
+                .collect()
         }
     };
-    let samples = |p: &Prepared| if p.query.params.is_empty() { runs.max(5) } else { runs };
+    let samples = |p: &Prepared| {
+        if p.query.params.is_empty() {
+            runs.max(5)
+        } else {
+            runs
+        }
+    };
     let mut first = Vec::new();
     for ((label, _, _), p) in WORKLOADS.iter().zip(&prepared) {
         let (mut native, mut sql, mut work) = (vec![], vec![], vec![]);
@@ -241,14 +338,27 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
         for _ in 0..samples(p) {
             rows.clear();
             for (a, _) in calls(p) {
-                let (t, out) = timed(|| local.read(|tx| Ok(p.run(tx, &a, limits, Strategy::Auto))).unwrap().unwrap());
+                let (t, out) = timed(|| {
+                    local
+                        .read(|tx| Ok(p.run(tx, &a, limits, Strategy::Auto)))
+                        .unwrap()
+                        .unwrap()
+                });
                 native.push(t);
                 rows.push(out.rows.len());
                 if let AnyBackend::Sqlite(db) = local.backend() {
-                    sql.push(timed(|| sophia_query::run_sql(db, p, &a, limits, Strategy::Auto).unwrap()).0);
+                    sql.push(
+                        timed(|| sophia_query::run_sql(db, p, &a, limits, Strategy::Auto).unwrap())
+                            .0,
+                    );
                 }
-                let (t, out) = timed(|| run_bounded(&bound, &file, p, &a, limits, Strategy::Auto).unwrap());
-                assert_eq!(out.rows.len(), *rows.last().unwrap(), "{name} {label}: the worker's rows");
+                let (t, out) =
+                    timed(|| run_bounded(&bound, &file, p, &a, limits, Strategy::Auto).unwrap());
+                assert_eq!(
+                    out.rows.len(),
+                    *rows.last().unwrap(),
+                    "{name} {label}: the worker's rows"
+                );
                 work.push(t);
             }
         }
@@ -258,8 +368,12 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
 
     let server_local = SophiaServer::open(config.clone()).unwrap();
     let mut client = Client::start(server, worker, kind, path);
-    let list: Vec<Duration> = (0..runs * PROBES).map(|_| timed(|| client.call("list", json!({ "namespace": "bench" }))).0).collect();
-    let empty_mcp: Vec<Duration> = (0..runs * PROBES).map(|_| timed(|| client.call("query", json!({ "text": EMPTY }))).0).collect();
+    let list: Vec<Duration> = (0..runs * PROBES)
+        .map(|_| timed(|| client.call("list", json!({ "namespace": "bench" }))).0)
+        .collect();
+    let empty_mcp: Vec<Duration> = (0..runs * PROBES)
+        .map(|_| timed(|| client.call("query", json!({ "text": EMPTY }))).0)
+        .collect();
     println!(
         "| {name} | {} | {} | {} | {} | {} | {} | {} | {} |",
         ms(open_t),
@@ -273,7 +387,9 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
     );
 
     let mut lines = Vec::new();
-    for (((label, slug, text), p), (native, sql, work, rows)) in WORKLOADS.iter().zip(&prepared).zip(first) {
+    for (((label, slug, text), p), (native, sql, work, rows)) in
+        WORKLOADS.iter().zip(&prepared).zip(first)
+    {
         let stored = format!("bench.{slug}");
         let (mut srv, mut q, mut r) = (vec![], vec![], vec![]);
         for _ in 0..samples(p) {
@@ -282,7 +398,8 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
                 let (t, out) = timed(|| server_local.run_stored(&stored, &ja, None).unwrap());
                 assert_eq!(rows_of(&out), *want, "{name} {label}: the server's rows");
                 srv.push(t);
-                let (t, out) = timed(|| client.call("run", json!({ "name": stored, "params": ja })));
+                let (t, out) =
+                    timed(|| client.call("run", json!({ "name": stored, "params": ja })));
                 assert_eq!(rows_of(&out), *want, "{name} {label}: run's rows");
                 r.push(t);
                 if p.query.params.is_empty() {
@@ -292,7 +409,13 @@ fn measure(kind: Kind, path: &Path, ids: &[sophia_hash::Digest], server: &Path, 
                 }
             }
         }
-        let opt = |v: Vec<Duration>| if v.is_empty() { "—".to_string() } else { cell(v) };
+        let opt = |v: Vec<Duration>| {
+            if v.is_empty() {
+                "—".to_string()
+            } else {
+                cell(v)
+            }
+        };
         let shown = rows.last().copied().unwrap_or(0);
         lines.push(format!(
             "| {name} | {label} | {shown} | {} | {} | {} | {} | {} | {} |",
@@ -317,16 +440,26 @@ fn main() {
         .map(|b| Kind::parse(b).unwrap_or_else(|| panic!("unknown backend {b}")))
         .collect();
     let here = std::env::current_exe().unwrap();
-    let server = arg("--server").map(PathBuf::from).unwrap_or_else(|| here.with_file_name("sophia-mcp"));
-    let worker = arg("--worker").map(PathBuf::from).unwrap_or_else(|| here.with_file_name("sophia-mcp-worker"));
+    let server = arg("--server")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| here.with_file_name("sophia-mcp"));
+    let worker = arg("--worker")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| here.with_file_name("sophia-mcp-worker"));
     for b in [&server, &worker] {
-        assert!(b.exists(), "{} is missing: cargo build --release -p sophia-mcp --all-features", b.display());
+        assert!(
+            b.exists(),
+            "{} is missing: cargo build --release -p sophia-mcp --all-features",
+            b.display()
+        );
     }
     // Not /tmp (a RAM disk on the author's machine): the corpora cache.
     let base = arg("--dir").map(PathBuf::from).unwrap_or_else(|| {
         std::env::var_os("SOPHIA_CORPORA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap()).join(".cache/sophia-corpora"))
+            .unwrap_or_else(|| {
+                PathBuf::from(std::env::var_os("HOME").unwrap()).join(".cache/sophia-corpora")
+            })
     });
     std::fs::create_dir_all(&base).unwrap();
     let dir = tempfile::tempdir_in(&base).unwrap();
@@ -349,7 +482,9 @@ fn main() {
         work.extend(measure(kind, &path, &ids, &server, &worker, runs));
         eprintln!("{}: load after {}", kind.as_str(), load());
     }
-    println!("\nWorkloads, median (p90) ms per call; rows of the last call (capped at the server's 1 000):\n");
+    println!(
+        "\nWorkloads, median (p90) ms per call; rows of the last call (capped at the server's 1 000):\n"
+    );
     println!(
         "| backend | workload | rows | native, in-process | SQL, in-process | worker (`run_bounded`) | server, no protocol (`run_stored`) | MCP `query` | MCP `run` |"
     );

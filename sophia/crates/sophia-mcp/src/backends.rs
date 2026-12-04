@@ -62,7 +62,11 @@ impl Kind {
     /// Whether `path` is there in this backend's shape (a directory for
     /// LMDB, a file otherwise). The server never creates a store.
     pub fn exists(self, path: &Path) -> bool {
-        if self == Kind::Lmdb { path.join("data.mdb").is_file() } else { path.is_file() }
+        if self == Kind::Lmdb {
+            path.join("data.mdb").is_file()
+        } else {
+            path.is_file()
+        }
     }
 }
 
@@ -78,7 +82,10 @@ pub enum AnyBackend {
 }
 
 fn unbuilt(k: Kind) -> String {
-    format!("this sophia-mcp was built without the {} backend (cargo feature {0})", k.as_str())
+    format!(
+        "this sophia-mcp was built without the {} backend (cargo feature {0})",
+        k.as_str()
+    )
 }
 
 impl AnyBackend {
@@ -87,8 +94,18 @@ impl AnyBackend {
     /// file that is not a Sophia store (an empty one, another database) is
     /// refused before a read-write open could initialise it (Codex's review
     /// of B-064).
-    pub fn open(kind: Kind, path: &Path, writable: bool) -> std::result::Result<AnyBackend, String> {
-        let not_a_store = |e: String| format!("{} is not a Sophia {} store: {e}", path.display(), kind.as_str());
+    pub fn open(
+        kind: Kind,
+        path: &Path,
+        writable: bool,
+    ) -> std::result::Result<AnyBackend, String> {
+        let not_a_store = |e: String| {
+            format!(
+                "{} is not a Sophia {} store: {e}",
+                path.display(),
+                kind.as_str()
+            )
+        };
         let ro = Self::open_as(kind, path, false).map_err(not_a_store)?;
         ro.read(|tx| {
             tx.record_count()?;
@@ -111,17 +128,30 @@ impl AnyBackend {
             Kind::Sqlite if writable => AnyBackend::Sqlite(Sqlite::open(path).map_err(s)?),
             Kind::Sqlite => AnyBackend::Sqlite(Sqlite::open_read_only(path).map_err(s)?),
             #[cfg(feature = "redb")]
-            Kind::Redb if !writable => AnyBackend::Redb(sophia_store::redb_store::Redb::open_read_only(path).map_err(s)?),
+            Kind::Redb if !writable => {
+                AnyBackend::Redb(sophia_store::redb_store::Redb::open_read_only(path).map_err(s)?)
+            }
             #[cfg(feature = "lmdb")]
-            Kind::Lmdb if writable => AnyBackend::Lmdb(sophia_store::lmdb_store::Lmdb::open(path).map_err(s)?),
+            Kind::Lmdb if writable => {
+                AnyBackend::Lmdb(sophia_store::lmdb_store::Lmdb::open(path).map_err(s)?)
+            }
             #[cfg(feature = "lmdb")]
             Kind::Lmdb => AnyBackend::Lmdb(
-                sophia_store::lmdb_store::Lmdb::open_read_only(path, sophia_store::lmdb_store::Lmdb::DEFAULT_MAP_SIZE).map_err(s)?,
+                sophia_store::lmdb_store::Lmdb::open_read_only(
+                    path,
+                    sophia_store::lmdb_store::Lmdb::DEFAULT_MAP_SIZE,
+                )
+                .map_err(s)?,
             ),
             #[cfg(feature = "duckdb")]
-            Kind::DuckDb if !writable => AnyBackend::DuckDb(sophia_store::duckdb_store::DuckDb::open_read_only(path).map_err(s)?),
+            Kind::DuckDb if !writable => AnyBackend::DuckDb(
+                sophia_store::duckdb_store::DuckDb::open_read_only(path).map_err(s)?,
+            ),
             k if writable && !k.serves_writes() => {
-                return Err(format!("a {} store is served read-only: its worker cannot read while the server writes", k.as_str()));
+                return Err(format!(
+                    "a {} store is served read-only: its worker cannot read while the server writes",
+                    k.as_str()
+                ));
             }
             #[allow(unreachable_patterns)]
             k => return Err(unbuilt(k)),

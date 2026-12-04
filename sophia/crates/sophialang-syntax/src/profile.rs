@@ -34,17 +34,34 @@ pub const BUILT_IN: [&str; 4] = ["julia", "rust", "python", "core"];
 impl Profile {
     pub fn built_in(name: &str) -> Option<Profile> {
         let kv: &[(&str, &str)] = match name {
-            "julia" => {
-                &[("kw.function", "function"), ("blocks", "end"), ("type.annotation", "::"), ("operators", "ascii"), ("index.base", "1")]
-            }
-            "rust" => &[("kw.function", "fn"), ("blocks", "braces"), ("type.annotation", ":"), ("operators", "ascii"), ("index.base", "0")],
-            "python" => {
-                &[("kw.function", "def"), ("blocks", "indent"), ("type.annotation", ":"), ("operators", "ascii"), ("index.base", "0")]
-            }
+            "julia" => &[
+                ("kw.function", "function"),
+                ("blocks", "end"),
+                ("type.annotation", "::"),
+                ("operators", "ascii"),
+                ("index.base", "1"),
+            ],
+            "rust" => &[
+                ("kw.function", "fn"),
+                ("blocks", "braces"),
+                ("type.annotation", ":"),
+                ("operators", "ascii"),
+                ("index.base", "0"),
+            ],
+            "python" => &[
+                ("kw.function", "def"),
+                ("blocks", "indent"),
+                ("type.annotation", ":"),
+                ("operators", "ascii"),
+                ("index.base", "0"),
+            ],
             "core" => &[("view", "core")],
             _ => return None,
         };
-        let settings = kv.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let settings = kv
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
         Some(Profile::from_settings(name, &settings))
     }
 
@@ -103,7 +120,9 @@ pub fn parse_settings(text: &str) -> Result<BTreeMap<String, String>, String> {
         if line.is_empty() || line.starts_with('[') {
             continue;
         }
-        let (k, v) = line.split_once('=').ok_or_else(|| format!("line {}: expected `key = value`", n + 1))?;
+        let (k, v) = line
+            .split_once('=')
+            .ok_or_else(|| format!("line {}: expected `key = value`", n + 1))?;
         let k = k.trim();
         let v = v.trim().trim_matches('"');
         if k.is_empty() || k.chars().any(|c| c.is_whitespace()) {
@@ -116,7 +135,9 @@ pub fn parse_settings(text: &str) -> Result<BTreeMap<String, String>, String> {
 
 /// The text form of settings rows.
 pub fn print_settings(profile_name: &str, settings: &BTreeMap<String, String>) -> String {
-    let mut s = format!("# rendering profile `{profile_name}` (stored in the database; this text is a view)\n");
+    let mut s = format!(
+        "# rendering profile `{profile_name}` (stored in the database; this text is a view)\n"
+    );
     for (k, v) in settings {
         s.push_str(&format!("{k} = \"{v}\"\n"));
     }

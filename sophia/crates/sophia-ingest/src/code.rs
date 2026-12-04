@@ -7,7 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use moonkale_content_id::{Budget, Identity, Part, Syntax, definition, identities, is_definition, parse};
+use moonkale_content_id::{
+    Budget, Identity, Part, Syntax, definition, identities, is_definition, parse,
+};
 use sophia_hash::{Digest, Record, Status};
 
 /// The normaliser recorded on each record: Moonkale's WP-66, by version.
@@ -43,7 +45,9 @@ fn name_node<'t>(lang: &str, n: Syntax<'t>) -> Option<Syntax<'t>> {
             }
             if h.kind() == "field_expression" {
                 // `Base.show(…)`: the method's name is the last field.
-                return h.named_child(h.named_child_count().saturating_sub(1) as u32).or(Some(h));
+                return h
+                    .named_child(h.named_child_count().saturating_sub(1) as u32)
+                    .or(Some(h));
             }
             head = h.named_child(0);
         }
@@ -81,7 +85,11 @@ pub fn definitions<'t>(lang: &str, root: Syntax<'t>, src: &str) -> Vec<(Def, Syn
                     end: n.end_byte(),
                     name_span: nn.map(|x| (x.start_byte(), x.end_byte())),
                     qualified: qualified || (lang == "julia" && nn.is_none()),
-                    module: if lang == "julia" { modules_around(n, src) } else { Vec::new() },
+                    module: if lang == "julia" {
+                        modules_around(n, src)
+                    } else {
+                        Vec::new()
+                    },
                     extends: None,
                     path_derived: false,
                     diagnostic: None,
@@ -105,42 +113,71 @@ pub fn locals_for_check(lang: &str, def: Syntax, src: &str) -> HashSet<String> {
     local_names(lang, def, src, None)
 }
 
-pub(crate) fn local_names(lang: &str, def: Syntax, src: &str, own: Option<(usize, usize)>) -> HashSet<String> {
+pub(crate) fn local_names(
+    lang: &str,
+    def: Syntax,
+    src: &str,
+    own: Option<(usize, usize)>,
+) -> HashSet<String> {
     let mut out = HashSet::new();
     let mut stack = vec![def];
     let binding_parent = |p: Syntax| -> bool {
         match lang {
-            "julia" => matches!(p.kind(), "argument_list" | "parameter_list" | "for_binding" | "let_binding" | "keyword_parameters"),
-            "python" => matches!(p.kind(), "parameters" | "default_parameter" | "typed_parameter" | "for_statement" | "lambda_parameters"),
-            _ => matches!(p.kind(), "parameter" | "let_declaration" | "closure_parameters" | "for_expression" | "tuple_pattern"),
+            "julia" => matches!(
+                p.kind(),
+                "argument_list"
+                    | "parameter_list"
+                    | "for_binding"
+                    | "let_binding"
+                    | "keyword_parameters"
+            ),
+            "python" => matches!(
+                p.kind(),
+                "parameters"
+                    | "default_parameter"
+                    | "typed_parameter"
+                    | "for_statement"
+                    | "lambda_parameters"
+            ),
+            _ => matches!(
+                p.kind(),
+                "parameter"
+                    | "let_declaration"
+                    | "closure_parameters"
+                    | "for_expression"
+                    | "tuple_pattern"
+            ),
         }
     };
     while let Some(n) = stack.pop() {
-        if n.kind() == "identifier" && Some((n.start_byte(), n.end_byte())) != own {
-            if let Some(p) = n.parent() {
-                let is_target = match p.kind() {
-                    // `x = …`, `x::T` as a parameter, `x::T = default`
-                    "assignment" | "typed_expression" | "typed_parameter" | "optional_parameter" => {
-                        p.named_child(0).is_some_and(|c| c.id() == n.id())
-                    }
-                    "let_declaration" => p.child_by_field_name("pattern").is_some_and(|c| c.id() == n.id()),
-                    _ => false,
-                };
-                // A typed parameter's name is a binding only inside a
-                // parameter list; elsewhere `x::T` is an annotation.
-                let in_params = |mut q: Syntax| loop {
-                    if binding_parent(q) {
-                        return true;
-                    }
-                    match q.parent() {
-                        Some(x) if x.id() != def.id() => q = x,
-                        _ => return false,
-                    }
-                };
-                let assigned = p.kind() == "assignment" && is_target && p.id() != def.id();
-                if assigned || (is_target && in_params(p)) || binding_parent(p) {
-                    out.insert(text(n, src).to_string());
+        if n.kind() == "identifier"
+            && Some((n.start_byte(), n.end_byte())) != own
+            && let Some(p) = n.parent()
+        {
+            let is_target = match p.kind() {
+                // `x = …`, `x::T` as a parameter, `x::T = default`
+                "assignment" | "typed_expression" | "typed_parameter" | "optional_parameter" => {
+                    p.named_child(0).is_some_and(|c| c.id() == n.id())
                 }
+                "let_declaration" => p
+                    .child_by_field_name("pattern")
+                    .is_some_and(|c| c.id() == n.id()),
+                _ => false,
+            };
+            // A typed parameter's name is a binding only inside a
+            // parameter list; elsewhere `x::T` is an annotation.
+            let in_params = |mut q: Syntax| loop {
+                if binding_parent(q) {
+                    return true;
+                }
+                match q.parent() {
+                    Some(x) if x.id() != def.id() => q = x,
+                    _ => return false,
+                }
+            };
+            let assigned = p.kind() == "assignment" && is_target && p.id() != def.id();
+            if assigned || (is_target && in_params(p)) || binding_parent(p) {
+                out.insert(text(n, src).to_string());
             }
         }
         let mut c = n.walk();
@@ -152,7 +189,11 @@ pub(crate) fn local_names(lang: &str, def: Syntax, src: &str, own: Option<(usize
 /// Same-file references: identifier spans inside a definition whose text is
 /// the name of a definition in the file, except its own name and names it
 /// binds locally. Values are indices into `defs`.
-pub fn resolve(lang: &str, defs: &[(Def, Syntax)], src: &str) -> Vec<HashMap<(usize, usize), usize>> {
+pub fn resolve(
+    lang: &str,
+    defs: &[(Def, Syntax)],
+    src: &str,
+) -> Vec<HashMap<(usize, usize), usize>> {
     let mut by_name: HashMap<&str, Vec<usize>> = HashMap::new();
     for (i, (d, _)) in defs.iter().enumerate() {
         if !d.name.is_empty() {
@@ -377,7 +418,14 @@ pub fn file(lang: &str, src: &str) -> Result<File, CodeError> {
         defs.push(d.clone());
         records.push(to_record(lang, d, &parts[&i], &ids, i, &normaliser));
     }
-    let mut refused: Vec<(Def, String)> = failed.into_iter().map(|(i, r)| (found[i].0.clone(), r)).collect();
+    let mut refused: Vec<(Def, String)> = failed
+        .into_iter()
+        .map(|(i, r)| (found[i].0.clone(), r))
+        .collect();
     refused.sort_by_key(|(d, _)| d.start);
-    Ok(File { defs, records, refused })
+    Ok(File {
+        defs,
+        records,
+        refused,
+    })
 }

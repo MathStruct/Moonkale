@@ -96,14 +96,14 @@ The boundary is a C ABI: Rust exposes a small `extern "C"` surface, Julia calls 
 ## Deliberately absent
 
 - **No `build.rs` yet** — no native dependency is actually linked until there is something to link.
-- **No tests** — there is no behaviour to test. Conformance suites arrive at [[Roadmap|M1]].
+- **No tests** — there is no behaviour to test. Conformance suites arrive at [[Sophia Roadmap|M1]].
 - **No `docs/` directory** — the vault is the documentation.
 - **No C++ frontend crate** — see [[Cross-Language Semantic Hazards]] for why that is the hardest one, not the first one; when it comes it will be a thin Rust wrapper over a Clang plugin.
 
 ## Related
 
 - [[Design Overview]]
-- [[Roadmap]]
+- [[Sophia Roadmap]]
 - [[Tests and Documentation as Nodes]]
 - `Sophia.jl` (deleted) — the Julia package entry point
 - [[main]] — the Rust CLI entry point

@@ -114,15 +114,21 @@ impl Ids {
         if !self.julia_module {
             return Ok(());
         }
-        let mut jl: Vec<(String, String)> =
-            tree.iter().filter(|(p, _)| lang_of(p) == Some("julia")).map(|(p, k)| (p.clone(), k.clone())).collect();
+        let mut jl: Vec<(String, String)> = tree
+            .iter()
+            .filter(|(p, _)| lang_of(p) == Some("julia"))
+            .map(|(p, k)| (p.clone(), k.clone()))
+            .collect();
         if jl.is_empty() {
             return Ok(());
         }
         jl.sort();
         let mut h = blake3::Hasher::new();
         for (p, k) in &jl {
-            h.update(p.as_bytes()).update(b"\0").update(k.as_bytes()).update(b"\0");
+            h.update(p.as_bytes())
+                .update(b"\0")
+                .update(k.as_bytes())
+                .update(b"\0");
         }
         let set = h.finalize().to_hex().to_string();
         let key_of = |p: &str| format!("julia-module:{set}:{p}");
@@ -144,7 +150,10 @@ impl Ids {
                     // refused set ends the run rather than skew the counts.
                     self.module_refused_sets += 1;
                     let n = jl.len();
-                    return Err(format!("module mode: the resolver refused a set of {n} Julia files").into());
+                    return Err(format!(
+                        "module mode: the resolver refused a set of {n} Julia files"
+                    )
+                    .into());
                 }
             }
         }
@@ -164,8 +173,16 @@ impl Ids {
         for t in &texts {
             trees.push(parse("julia", t, &mut Budget::new()).ok()?);
         }
-        let paths: HashMap<&str, usize> = jl.iter().enumerate().map(|(i, (p, _))| (p.as_str(), i)).collect();
-        let includes: Vec<_> = texts.iter().zip(&trees).map(|(t, tr)| julia::includes(t, tr)).collect();
+        let paths: HashMap<&str, usize> = jl
+            .iter()
+            .enumerate()
+            .map(|(i, (p, _))| (p.as_str(), i))
+            .collect();
+        let includes: Vec<_> = texts
+            .iter()
+            .zip(&trees)
+            .map(|(t, tr)| julia::includes(t, tr))
+            .collect();
         let target = |i: usize, inc: &julia::Include| -> Option<usize> {
             let p = include_path(&jl[i].0, inc.path.as_deref()?)?;
             paths.get(p.as_str()).copied()
@@ -180,7 +197,10 @@ impl Ids {
         }
         let mut bases: Vec<Option<Vec<String>>> = vec![None; jl.len()];
         let mut dynamic = Vec::new();
-        for root in (0..jl.len()).filter(|i| !incoming.contains(i)).chain(0..jl.len()) {
+        for root in (0..jl.len())
+            .filter(|i| !incoming.contains(i))
+            .chain(0..jl.len())
+        {
             if bases[root].is_some() {
                 continue;
             }
@@ -205,7 +225,11 @@ impl Ids {
             .iter()
             .zip(&trees)
             .enumerate()
-            .map(|(i, (t, tr))| julia::ModuleFile { text: t, tree: tr, module: bases[i].clone().unwrap_or_default() })
+            .map(|(i, (t, tr))| julia::ModuleFile {
+                text: t,
+                tree: tr,
+                module: bases[i].clone().unwrap_or_default(),
+            })
             .collect();
         let m = julia::module(&files, &dynamic).ok()?;
         let mut out = vec![Vec::new(); jl.len()];
@@ -249,18 +273,31 @@ struct Blobs {
 
 impl Blobs {
     fn new(repo: &Path) -> R<Self> {
-        let mut child =
-            Command::new("git").arg("-C").arg(repo).args(["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+        let mut child = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args(["cat-file", "--batch"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
         let input = child.stdin.take().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());
-        Ok(Blobs { _child: child, input, output })
+        Ok(Blobs {
+            _child: child,
+            input,
+            output,
+        })
     }
     fn text(&mut self, sha: &str) -> R<String> {
         writeln!(self.input, "{sha}")?;
         self.input.flush()?;
         let mut header = String::new();
         self.output.read_line(&mut header)?;
-        let size: usize = header.split_whitespace().nth(2).ok_or("bad cat-file header")?.parse()?;
+        let size: usize = header
+            .split_whitespace()
+            .nth(2)
+            .ok_or("bad cat-file header")?
+            .parse()?;
         let mut buf = vec![0u8; size + 1];
         self.output.read_exact(&mut buf)?;
         buf.pop();
@@ -270,9 +307,18 @@ impl Blobs {
 }
 
 fn git(repo: &Path, args: &[&str]) -> R<String> {
-    let out = Command::new("git").arg("-C").arg(repo).args(args).output()?;
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .output()?;
     if !out.status.success() {
-        return Err(format!("git {args:?} in {}: {}", repo.display(), String::from_utf8_lossy(&out.stderr)).into());
+        return Err(format!(
+            "git {args:?} in {}: {}",
+            repo.display(),
+            String::from_utf8_lossy(&out.stderr)
+        )
+        .into());
     }
     Ok(String::from_utf8(out.stdout)?)
 }
@@ -321,7 +367,13 @@ struct Folder {
 impl Folder {
     /// Applies one event (a commit, or a checkout's working tree) given as
     /// the full file list `path -> key`; returns its counts.
-    fn apply(&mut self, folder: u32, tree: &HashMap<String, String>, ids: &Ids, cache: &mut Cache) -> Counts {
+    fn apply(
+        &mut self,
+        folder: u32,
+        tree: &HashMap<String, String>,
+        ids: &Ids,
+        cache: &mut Cache,
+    ) -> Counts {
         let mut c = Counts::default();
         let mut this_event: HashSet<Digest> = HashSet::new();
         let mut changed: Vec<(&String, &String)> = Vec::new();
@@ -344,7 +396,12 @@ impl Folder {
             changed.push((path, key));
         }
         // Update the live multiset: removed and replaced files leave, changed ones enter.
-        let gone: Vec<String> = self.files.keys().filter(|p| !tree.contains_key(*p)).cloned().collect();
+        let gone: Vec<String> = self
+            .files
+            .keys()
+            .filter(|p| !tree.contains_key(*p))
+            .cloned()
+            .collect();
         for p in gone {
             let old = self.files.remove(&p).unwrap();
             self.unlive(&ids.by_key[&old]);
@@ -382,7 +439,9 @@ fn commit_tree(
 ) -> R<HashMap<String, String>> {
     let mut tree = HashMap::new();
     for entry in git(repo, &["ls-tree", "-r", "-z", "--full-tree", rev])?.split('\0') {
-        let Some((meta, path)) = entry.split_once('\t') else { continue };
+        let Some((meta, path)) = entry.split_once('\t') else {
+            continue;
+        };
         let mut m = meta.split_whitespace();
         let (mode, kind, sha) = (m.next(), m.next(), m.next());
         let Some(lang) = lang_of(path) else { continue };
@@ -405,7 +464,14 @@ fn commit_tree(
     Ok(tree)
 }
 
-fn history(repo: &Path, name: &str, folder: u32, ids: &mut Ids, cache: &mut Cache, out: &mut impl std::io::Write) -> R<Counts> {
+fn history(
+    repo: &Path,
+    name: &str,
+    folder: u32,
+    ids: &mut Ids,
+    cache: &mut Cache,
+    out: &mut impl std::io::Write,
+) -> R<Counts> {
     let revs = git(repo, &["rev-list", "--first-parent", "--reverse", "HEAD"])?;
     let mut blobs = Blobs::new(repo)?;
     let mut sha_key = HashMap::new();
@@ -432,13 +498,20 @@ fn history(repo: &Path, name: &str, folder: u32, ids: &mut Ids, cache: &mut Cach
             eprintln!("{name}: first commit {} live ids", f.live.len());
         }
     }
-    eprintln!("{name}: {} commits, {} live ids at HEAD", revs.lines().count(), f.live.len());
+    eprintln!(
+        "{name}: {} commits, {} live ids at HEAD",
+        revs.lines().count(),
+        f.live.len()
+    );
     // Check of the replay's bookkeeping (not of the file selection, which
     // both sides share): the live multiset after every replace and delete
     // equals a fresh build of HEAD's tree.
     let mut fresh = Folder::default();
     fresh.apply(31, &tree, ids, &mut Cache::default());
-    assert!(fresh.live == f.live, "{name}: replayed live set differs from a fresh build of HEAD");
+    assert!(
+        fresh.live == f.live,
+        "{name}: replayed live set differs from a fresh build of HEAD"
+    );
     Ok(total)
 }
 
@@ -448,7 +521,11 @@ fn head(dir: &Path, folder: u32, ids: &mut Ids, cache: &mut Cache) -> R<Counts> 
     // A review copy may not be a git checkout: then every file below `dir`,
     // except hidden directories, `target/` and `node_modules/`.
     let listed = match git(dir, &["ls-files", "-z"]) {
-        Ok(s) => s.split('\0').filter(|p| !p.is_empty()).map(String::from).collect::<Vec<_>>(),
+        Ok(s) => s
+            .split('\0')
+            .filter(|p| !p.is_empty())
+            .map(String::from)
+            .collect::<Vec<_>>(),
         Err(_) => walk(dir, dir),
     };
     let mut tree = HashMap::new();
@@ -456,7 +533,10 @@ fn head(dir: &Path, folder: u32, ids: &mut Ids, cache: &mut Cache) -> R<Counts> 
         let Some(lang) = lang_of(path) else { continue };
         let p = dir.join(path);
         // Symlinks are skipped, as in `history`; a deleted tracked file too.
-        if std::fs::symlink_metadata(&p).map(|m| !m.is_file()).unwrap_or(true) {
+        if std::fs::symlink_metadata(&p)
+            .map(|m| !m.is_file())
+            .unwrap_or(true)
+        {
             continue;
         }
         let text = String::from_utf8_lossy(&std::fs::read(&p)?).into_owned();
@@ -465,14 +545,25 @@ fn head(dir: &Path, folder: u32, ids: &mut Ids, cache: &mut Cache) -> R<Counts> 
     ids.module_keys(&mut tree)?;
     if let Some(dump) = &ids.dump {
         // `--dump DIR`: each head's Julia ids, for a check against Moonkale's folder store.
-        let name = dir.file_name().unwrap_or_default().to_string_lossy().to_string();
+        let name = dir
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
         let mut lines: Vec<String> = tree
             .iter()
             .filter(|(p, _)| lang_of(p) == Some("julia"))
-            .flat_map(|(p, k)| ids.by_key[k].iter().map(move |id| format!("{p}\t{}", id.to_hex())))
+            .flat_map(|(p, k)| {
+                ids.by_key[k]
+                    .iter()
+                    .map(move |id| format!("{p}\t{}", id.to_hex()))
+            })
             .collect();
         lines.sort();
-        std::fs::write(dump.join(format!("{folder:02}-{name}.julia-ids.tsv")), lines.join("\n") + "\n")?;
+        std::fs::write(
+            dump.join(format!("{folder:02}-{name}.julia-ids.tsv")),
+            lines.join("\n") + "\n",
+        )?;
     }
     Ok(Folder::default().apply(folder, &tree, ids, cache))
 }
@@ -508,7 +599,16 @@ fn lookup<B: Backend>(store: Store<B>, path: &Path, ids: &[Digest], value_len: u
     for chunk in ids.chunks(10_000) {
         let facts: Vec<Fact> = chunk
             .iter()
-            .map(|id| Fact::new("probe", *id, vec![0xa5; value_len], ("fact-cache-probe", "0"), vec![Input::Content(*id)], 0))
+            .map(|id| {
+                Fact::new(
+                    "probe",
+                    *id,
+                    vec![0xa5; value_len],
+                    ("fact-cache-probe", "0"),
+                    vec![Input::Content(*id)],
+                    0,
+                )
+            })
             .collect();
         store.record_facts(&facts)?;
     }
@@ -520,10 +620,16 @@ fn lookup<B: Backend>(store: Store<B>, path: &Path, ids: &[Digest], value_len: u
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
-        let (id, hit) = if i % 2 == 0 { (ids[(x as usize) % ids.len()], true) } else { (Digest::of(&x.to_le_bytes()), false) };
+        let (id, hit) = if i % 2 == 0 {
+            (ids[(x as usize) % ids.len()], true)
+        } else {
+            (Digest::of(&x.to_le_bytes()), false)
+        };
         let t = Instant::now();
-        let found =
-            store.read(|tx| tx.facts_of(&id))?.into_iter().any(|f| f.kind == "probe" && f.by == "fact-cache-probe" && f.by_version == "0");
+        let found = store
+            .read(|tx| tx.facts_of(&id))?
+            .into_iter()
+            .any(|f| f.kind == "probe" && f.by == "fact-cache-probe" && f.by_version == "0");
         let e = t.elapsed();
         assert_eq!(found, hit, "lookup result");
         if hit { hits.push(e) } else { misses.push(e) }
@@ -580,7 +686,10 @@ fn main() -> R<()> {
     }
     let mut cache = Cache::default();
     let mut events = std::fs::File::create(out.join("commits.tsv"))?;
-    writeln!(events, "folder\tcommit\trev\tlive\tdefs_changed\tlocal\tcache_same\tcache_other\truns")?;
+    writeln!(
+        events,
+        "folder\tcommit\trev\tlive\tdefs_changed\tlocal\tcache_same\tcache_other\truns"
+    )?;
     let mut summary = vec!["event\tfolder\tdefs\tlocal\tcache_same\tcache_other\truns".to_string()];
     let mut folder = 0u32;
     let mut it = args[rest..].iter();
@@ -589,13 +698,27 @@ fn main() -> R<()> {
         if !dir.is_dir() {
             return Err(format!("{} is not a directory", dir.display()).into());
         }
-        let name = dir.file_name().ok_or("a folder needs a name")?.to_string_lossy().to_string();
+        let name = dir
+            .file_name()
+            .ok_or("a folder needs a name")?
+            .to_string_lossy()
+            .to_string();
         let (event, c) = match flag.as_str() {
-            "--history" => ("history", history(&dir, &name, folder, &mut ids, &mut cache, &mut events)?),
+            "--history" => (
+                "history",
+                history(&dir, &name, folder, &mut ids, &mut cache, &mut events)?,
+            ),
             "--head" => ("head", head(&dir, folder, &mut ids, &mut cache)?),
             _ => return Err(format!("unknown flag {flag}").into()),
         };
-        summary.push(format!("{event}\t{name}\t{}\t{}\t{}\t{}\t{}", c.defs, c.local, c.cache_same_folder, c.cache_other_folder, c.runs()));
+        summary.push(format!(
+            "{event}\t{name}\t{}\t{}\t{}\t{}\t{}",
+            c.defs,
+            c.local,
+            c.cache_same_folder,
+            c.cache_other_folder,
+            c.runs()
+        ));
         folder += 1;
         if folder >= 31 {
             return Err("at most 31 folders".into());
@@ -616,7 +739,9 @@ fn main() -> R<()> {
     ));
 
     for (lang, (texts, defs, refused)) in &ids.per_lang {
-        summary.push(format!("{lang}: {texts} distinct texts, {defs} definitions with an id, {refused} refused"));
+        summary.push(format!(
+            "{lang}: {texts} distinct texts, {defs} definitions with an id, {refused} refused"
+        ));
     }
     if ids.julia_module {
         summary.push(format!(
@@ -645,10 +770,20 @@ fn main() -> R<()> {
             for suffix in ["", "-wal", "-shm"] {
                 let _ = std::fs::remove_file(format!("{}{suffix}", p.display()));
             }
-            summary.push(lookup(Store::new(sophia_store::sqlite::Sqlite::open(&p)?), &p, &all, value_len)?);
+            summary.push(lookup(
+                Store::new(sophia_store::sqlite::Sqlite::open(&p)?),
+                &p,
+                &all,
+                value_len,
+            )?);
             let p = out.join(format!("cache-{value_len}.redb"));
             let _ = std::fs::remove_file(&p);
-            summary.push(lookup(Store::new(sophia_store::redb_store::Redb::open(&p)?), &p, &all, value_len)?);
+            summary.push(lookup(
+                Store::new(sophia_store::redb_store::Redb::open(&p)?),
+                &p,
+                &all,
+                value_len,
+            )?);
         }
     }
     let text = summary.join("\n");
@@ -663,7 +798,10 @@ mod tests {
 
     /// A tree `path -> key` for these texts, as `commit_tree` builds it.
     fn tree(ids: &mut Ids, files: &[(&str, &str)]) -> HashMap<String, String> {
-        let mut t: HashMap<String, String> = files.iter().map(|(p, text)| (p.to_string(), ids.key("julia", text))).collect();
+        let mut t: HashMap<String, String> = files
+            .iter()
+            .map(|(p, text)| (p.to_string(), ids.key("julia", text)))
+            .collect();
         ids.module_keys(&mut t).unwrap();
         t
     }
@@ -679,17 +817,28 @@ mod tests {
     fn module_mode_changes_ids_of_unchanged_files() {
         let (a1, a2, b) = ("f() = 1\n", "f() = 2\n", "g() = f()\n");
         let mut per = Ids::default();
-        let mut m = Ids { julia_module: true, ..Ids::default() };
+        let mut m = Ids {
+            julia_module: true,
+            ..Ids::default()
+        };
         let t1 = tree(&mut m, &[("a.jl", a1), ("b.jl", b)]);
         let t2 = tree(&mut m, &[("a.jl", a2), ("b.jl", b)]);
         let t3 = tree(&mut m, &[("b.jl", b)]);
-        let (g1, g2, g3) = (ids_of(&m, &t1, "b.jl"), ids_of(&m, &t2, "b.jl"), ids_of(&m, &t3, "b.jl"));
+        let (g1, g2, g3) = (
+            ids_of(&m, &t1, "b.jl"),
+            ids_of(&m, &t2, "b.jl"),
+            ids_of(&m, &t3, "b.jl"),
+        );
         assert_eq!(g1.len(), 1);
         assert_ne!(g1, g2, "g's id must follow f's body module-wide");
         assert_ne!(g2, g3, "g's id must change when f's file goes");
         let p1 = tree(&mut per, &[("a.jl", a1), ("b.jl", b)]);
         let p2 = tree(&mut per, &[("a.jl", a2), ("b.jl", b)]);
-        assert_eq!(ids_of(&per, &p1, "b.jl"), ids_of(&per, &p2, "b.jl"), "per file, b.jl's ids do not move");
+        assert_eq!(
+            ids_of(&per, &p1, "b.jl"),
+            ids_of(&per, &p2, "b.jl"),
+            "per file, b.jl's ids do not move"
+        );
 
         // The folder model on these keys: b.jl counts as changed when only a.jl changed.
         let mut f = Folder::default();

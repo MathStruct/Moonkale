@@ -104,7 +104,16 @@ pub enum Base {
 }
 
 impl Base {
-    pub const ALL: [Base; 8] = [Base::Def, Base::Refs, Base::Name, Base::Member, Base::Nominal, Base::Uses, Base::Annotation, Base::Fact];
+    pub const ALL: [Base; 8] = [
+        Base::Def,
+        Base::Refs,
+        Base::Name,
+        Base::Member,
+        Base::Nominal,
+        Base::Uses,
+        Base::Annotation,
+        Base::Fact,
+    ];
 
     /// The schema version: part of every query's identity, so a change to
     /// the base relations gives new query ids.
@@ -236,8 +245,14 @@ impl Query {
         for r in &self.rules {
             for l in &r.body {
                 match l {
-                    Literal::Pos(Atom { pred: Pred::Local(q), .. }) => out[r.head as usize].push((*q, false)),
-                    Literal::Neg(Atom { pred: Pred::Local(q), .. }) => out[r.head as usize].push((*q, true)),
+                    Literal::Pos(Atom {
+                        pred: Pred::Local(q),
+                        ..
+                    }) => out[r.head as usize].push((*q, false)),
+                    Literal::Neg(Atom {
+                        pred: Pred::Local(q),
+                        ..
+                    }) => out[r.head as usize].push((*q, true)),
                     _ => {}
                 }
             }
@@ -264,9 +279,19 @@ impl Names {
             .outputs
             .iter()
             .map(|o| match o {
-                Output::Var(v) => self.select_vars.get(*v as usize).cloned().unwrap_or_else(|| format!("x{v}")),
+                Output::Var(v) => self
+                    .select_vars
+                    .get(*v as usize)
+                    .cloned()
+                    .unwrap_or_else(|| format!("x{v}")),
                 Output::Count(v) => {
-                    format!("count_{}", self.select_vars.get(*v as usize).cloned().unwrap_or_else(|| format!("x{v}")))
+                    format!(
+                        "count_{}",
+                        self.select_vars
+                            .get(*v as usize)
+                            .cloned()
+                            .unwrap_or_else(|| format!("x{v}"))
+                    )
                 }
             })
             .collect()

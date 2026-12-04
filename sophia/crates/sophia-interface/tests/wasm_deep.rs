@@ -31,7 +31,12 @@ fn lambda_chain(n: usize) -> Term {
 fn let_chain(n: usize) -> Term {
     let mut t = Term::Lit(Lit::Int64(0));
     for _ in 0..n {
-        t = Term::Let { binder: Binder::named("y"), ty: None, value: Box::new(Term::Lit(Lit::Int64(1))), body: Box::new(t) };
+        t = Term::Let {
+            binder: Binder::named("y"),
+            ty: None,
+            value: Box::new(Term::Lit(Lit::Int64(1))),
+            body: Box::new(t),
+        };
     }
     t
 }
@@ -44,11 +49,32 @@ fn read_path(t: Term) {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     std::hash::Hash::hash(&back, &mut h);
     assert!(format!("{back:?}").len() > DEPTH);
-    let big = Limits { max_bytes: 256 << 20, max_nodes: 1 << 24, ..Limits::default() };
+    let big = Limits {
+        max_bytes: 256 << 20,
+        max_nodes: 1 << 24,
+        ..Limits::default()
+    };
     for profile in [Profile::julia(), Profile::built_in("rust").unwrap()] {
-        let text = print(&EmptyEnv, "", &profile, &[ToPrint { name: "t", def: &back, id: Some(r.id), index: 0, relation: false }]);
-        let (items, _) = parse_text(&EmptyEnv, "", &text, big).unwrap_or_else(|e| panic!("{:?}", e[0]));
-        assert_eq!(normalise_one(items[0].definition()).unwrap().id, r.id, "{} round trip", profile.name);
+        let text = print(
+            &EmptyEnv,
+            "",
+            &profile,
+            &[ToPrint {
+                name: "t",
+                def: &back,
+                id: Some(r.id),
+                index: 0,
+                relation: false,
+            }],
+        );
+        let (items, _) =
+            parse_text(&EmptyEnv, "", &text, big).unwrap_or_else(|e| panic!("{:?}", e[0]));
+        assert_eq!(
+            normalise_one(items[0].definition()).unwrap().id,
+            r.id,
+            "{} round trip",
+            profile.name
+        );
     }
 }
 

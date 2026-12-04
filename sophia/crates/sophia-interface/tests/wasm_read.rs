@@ -13,17 +13,26 @@ use wasm_bindgen_test::wasm_bindgen_test;
 const STORE: &[u8] = include_bytes!("fixtures/web.sophia");
 
 fn open() -> Interface<sophia_store::sqlite::Sqlite> {
-    Interface::open_read_only(sophia_store::sqlite::Sqlite::from_bytes(STORE).unwrap(), "web")
+    Interface::open_read_only(
+        sophia_store::sqlite::Sqlite::from_bytes(STORE).unwrap(),
+        "web",
+    )
 }
 
 #[wasm_bindgen_test]
 fn browse() {
     let i = open();
     let root = i.children(&i.root()).unwrap();
-    assert!(root.nodes.iter().any(|n| n.label == "sample"), "{:?}", root.nodes);
+    assert!(
+        root.nodes.iter().any(|n| n.label == "sample"),
+        "{:?}",
+        root.nodes
+    );
     let sample = i.children(&Key::ns("sample")).unwrap();
     assert!(sample.nodes.iter().any(|n| n.label == "add"));
-    let g = i.neighbours(&Key::name("sample.add"), 2, Direction::Both, 100).unwrap();
+    let g = i
+        .neighbours(&Key::name("sample.add"), 2, Direction::Both, 100)
+        .unwrap();
     assert!(g.edges.iter().any(|e| e.kind == "References"));
     assert!(i.all(10_000).unwrap().nodes.len() > 20);
 }
@@ -48,7 +57,13 @@ fn query() {
         select a, p where name("sample.add", t) && uses_(a, t) && name(p, a)
     end"#;
     let (table, _) = i.query(text, Default::default()).unwrap();
-    assert!(table.rows.iter().any(|r| r[1] == sophia_store::query::Value::Text("sample.add_test".into())), "{table:?}");
+    assert!(
+        table
+            .rows
+            .iter()
+            .any(|r| r[1] == sophia_store::query::Value::Text("sample.add_test".into())),
+        "{table:?}"
+    );
 }
 
 #[wasm_bindgen_test]

@@ -51,7 +51,10 @@ pub fn store_metamath<B: Backend>(
     assertions: &[metamath::Assertion],
     batch: usize,
 ) -> Result<Report, StoreError> {
-    let mut report = Report { assertions: assertions.len(), ..Report::default() };
+    let mut report = Report {
+        assertions: assertions.len(),
+        ..Report::default()
+    };
     for a in assertions {
         *report.kinds.entry(a.role.clone()).or_default() += 1;
     }
@@ -62,15 +65,27 @@ pub fn store_metamath<B: Backend>(
             None => store.new_nominal(metamath::LANG, "relation", &path),
         }
     };
-    let (proofs_n, axioms_n, defs_n) = (collection("proofs")?, collection("axioms")?, collection("definitions")?);
+    let (proofs_n, axioms_n, defs_n) = (
+        collection("proofs")?,
+        collection("axioms")?,
+        collection("definitions")?,
+    );
     for chunk in assertions.chunks(batch.max(1)) {
         let mut records = Vec::new();
         let mut names: Vec<(String, usize, Visibility)> = Vec::new();
         for a in chunk {
-            names.push((metamath::name_for(db, &a.label), records.len(), Visibility::Public));
+            names.push((
+                metamath::name_for(db, &a.label),
+                records.len(),
+                Visibility::Public,
+            ));
             records.push(a.record.clone());
             if let Some(p) = &a.proof {
-                names.push((metamath::proof_name_for(db, &a.label), records.len(), Visibility::Public));
+                names.push((
+                    metamath::proof_name_for(db, &a.label),
+                    records.len(),
+                    Visibility::Public,
+                ));
                 records.push(p.clone());
                 report.proofs += 1;
             }
@@ -78,13 +93,29 @@ pub fn store_metamath<B: Backend>(
         report.new_records += store.add(&records, &names)?.new_records;
         let anns: Vec<Annotation> = chunk
             .iter()
-            .filter_map(|a| a.proof.as_ref().map(|p| Annotation::new("proof", vec![a.record.id, p.id], Vec::new(), None)))
+            .filter_map(|a| {
+                a.proof
+                    .as_ref()
+                    .map(|p| Annotation::new("proof", vec![a.record.id, p.id], Vec::new(), None))
+            })
             .collect();
         if !anns.is_empty() {
             store.annotate_many(&anns)?;
         }
-        let pick = |role: &str| -> Vec<sophia_hash::Digest> { chunk.iter().filter(|a| a.role == role).map(|a| a.record.id).collect() };
-        store.add_members(&proofs_n, &chunk.iter().filter_map(|a| a.proof.as_ref().map(|p| p.id)).collect::<Vec<_>>())?;
+        let pick = |role: &str| -> Vec<sophia_hash::Digest> {
+            chunk
+                .iter()
+                .filter(|a| a.role == role)
+                .map(|a| a.record.id)
+                .collect()
+        };
+        store.add_members(
+            &proofs_n,
+            &chunk
+                .iter()
+                .filter_map(|a| a.proof.as_ref().map(|p| p.id))
+                .collect::<Vec<_>>(),
+        )?;
         store.add_members(&axioms_n, &pick("axiom"))?;
         store.add_members(&defs_n, &pick("definition"))?;
     }
@@ -143,10 +174,10 @@ fn store_items<B: Backend>(
             let mut r = r.clone();
             if let Some(keys) = uses_generic.get(&r.id) {
                 for k in keys {
-                    if let Some(g) = generics.get(k) {
-                        if !r.nominal_refs.contains(g) {
-                            r.nominal_refs.push(*g);
-                        }
+                    if let Some(g) = generics.get(k)
+                        && !r.nominal_refs.contains(g)
+                    {
+                        r.nominal_refs.push(*g);
                     }
                 }
             }
@@ -158,18 +189,20 @@ fn store_items<B: Backend>(
     let mut named_records = Vec::new();
     for (k, id) in &named {
         let path = entity_path(prefix, k);
-        if store.resolve(&path)?.is_none() {
-            if let Some(r) = store.record(id)? {
-                names.push((path, named_records.len(), Visibility::Public));
-                named_records.push(r);
-            }
+        if store.resolve(&path)?.is_none()
+            && let Some(r) = store.record(id)?
+        {
+            names.push((path, named_records.len(), Visibility::Public));
+            named_records.push(r);
         }
     }
     store.add(&named_records, &names)?;
     // The package's own top-level modules; a function under any other is
     // another package's (or Base's) that this one extends.
-    let roots: std::collections::HashSet<String> =
-        items.iter().map(|(d, _)| d.module.first().cloned().unwrap_or_else(|| pkg.to_string())).collect();
+    let roots: std::collections::HashSet<String> = items
+        .iter()
+        .map(|(d, _)| d.module.first().cloned().unwrap_or_else(|| pkg.to_string()))
+        .collect();
     for (k, ms) in &methods {
         let mut ms = ms.clone();
         ms.sort();
@@ -212,29 +245,50 @@ pub fn store_module<B: Backend>(
             .files
             .iter()
             .map(|f| source::ManifestFile {
-                path: std::path::Path::new(&f.path).strip_prefix(base).map(|p| p.display().to_string()).unwrap_or_else(|_| f.path.clone()),
+                path: std::path::Path::new(&f.path)
+                    .strip_prefix(base)
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|_| f.path.clone()),
                 source: source::source_record("", &f.text).id,
                 base_module: f.base_module.clone(),
             })
             .collect(),
-        dynamic: d.dynamic.iter().map(|(i, m)| (*i as u32, m.clone())).collect(),
+        dynamic: d
+            .dynamic
+            .iter()
+            .map(|(i, m)| (*i as u32, m.clone()))
+            .collect(),
     };
     let texts: Vec<&str> = d.files.iter().map(|f| f.text.as_str()).collect();
     source::store_manifest(store, &source::manifest_name("jl", pkg), &manifest, &texts)?;
     let r = module::ingest(&d)?;
     let calls = r.calls_generic.len();
-    let mut report =
-        CodeReport { files: d.files.len(), refused_definitions: r.refused.clone(), references: r.references, ..CodeReport::default() };
+    let mut report = CodeReport {
+        files: d.files.len(),
+        refused_definitions: r.refused.clone(),
+        references: r.references,
+        ..CodeReport::default()
+    };
     // Where each definition was read (SourceSpan facts): its stored bytes
     // are WP-66's normal form, which does not print back, so a reader shows
     // the source text instead.
-    let source_of: HashMap<&str, sophia_hash::Digest> =
-        d.files.iter().zip(&manifest.files).map(|(f, m)| (f.path.as_str(), m.source)).collect();
+    let source_of: HashMap<&str, sophia_hash::Digest> = d
+        .files
+        .iter()
+        .zip(&manifest.files)
+        .map(|(f, m)| (f.path.as_str(), m.source))
+        .collect();
     let mut spans = Vec::new();
     for (path, v) in &r.files {
-        let Some(source) = source_of.get(path.as_str()) else { continue };
+        let Some(source) = source_of.get(path.as_str()) else {
+            continue;
+        };
         for (def, rec) in v {
-            let span = sophia_store::SourceSpan { source: *source, start: def.start as u32, end: def.end as u32 };
+            let span = sophia_store::SourceSpan {
+                source: *source,
+                start: def.start as u32,
+                end: def.end as u32,
+            };
             spans.push(sophia_store::Fact::new(
                 sophia_store::SOURCE_SPAN,
                 rec.id,
@@ -245,7 +299,8 @@ pub fn store_module<B: Backend>(
             ));
         }
     }
-    let items: Vec<(code::Def, sophia_hash::Record)> = r.files.into_iter().flat_map(|(_, v)| v).collect();
+    let items: Vec<(code::Def, sophia_hash::Record)> =
+        r.files.into_iter().flat_map(|(_, v)| v).collect();
     report.definitions = items.len();
     store_items(store, "julia", pkg, &items, &r.uses_generic, &mut report)?;
     store.record_facts(&spans)?;
@@ -265,7 +320,11 @@ pub fn store_metamath_source<B: Backend>(
         frontend: source::METAMATH_FRONTEND.into(),
         normaliser: metamath::NORMALISER.into(),
         package: db.into(),
-        files: vec![source::ManifestFile { path: format!("{db}.mm"), source: source::source_record("", text).id, base_module: Vec::new() }],
+        files: vec![source::ManifestFile {
+            path: format!("{db}.mm"),
+            source: source::source_record("", text).id,
+            base_module: Vec::new(),
+        }],
         dynamic: Vec::new(),
     };
     let id = source::store_manifest(store, &source::manifest_name("mm", db), &manifest, &[text])?;
@@ -304,8 +363,16 @@ pub struct CodeReport {
 /// A function named like a type (a Julia constructor) goes to
 /// `<name>.new`. References are resolved within each file, as Moonkale
 /// does, so cross-file calls are not yet edges.
-pub fn store_code<B: Backend>(store: &Store<B>, lang: &str, pkg: &str, files: &[(String, String)]) -> Result<CodeReport, StoreError> {
-    let mut report = CodeReport { files: files.len(), ..CodeReport::default() };
+pub fn store_code<B: Backend>(
+    store: &Store<B>,
+    lang: &str,
+    pkg: &str,
+    files: &[(String, String)],
+) -> Result<CodeReport, StoreError> {
+    let mut report = CodeReport {
+        files: files.len(),
+        ..CodeReport::default()
+    };
     let mut items: Vec<(code::Def, sophia_hash::Record)> = Vec::new();
     for (path, src) in files {
         let parsed = match code::file(lang, src) {

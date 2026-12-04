@@ -32,7 +32,11 @@ pub trait ReadTx {
     /// starting again after it. The default filters [`ReadTx::names_under`].
     fn names_from(&self, base: &str, from: &str, limit: usize) -> Result<Vec<NameEntry>> {
         let all = self.names_under(base.strip_suffix('.').unwrap_or(base), usize::MAX)?;
-        Ok(all.into_iter().filter(|n| n.path.starts_with(base) && n.path.as_str() >= from).take(limit).collect())
+        Ok(all
+            .into_iter()
+            .filter(|n| n.path.starts_with(base) && n.path.as_str() >= from)
+            .take(limit)
+            .collect())
     }
 
     fn last_seq(&self) -> Result<u64>;
@@ -110,7 +114,11 @@ pub trait ReadTx {
 
     /// Every nominal entity's id.
     fn nominal_ids(&self) -> Result<Vec<NominalId>> {
-        Ok(self.meta_prefix("nominal-index/")?.into_iter().filter_map(|(k, _)| k["nominal-index/".len()..].parse().ok()).collect())
+        Ok(self
+            .meta_prefix("nominal-index/")?
+            .into_iter()
+            .filter_map(|(k, _)| k["nominal-index/".len()..].parse().ok())
+            .collect())
     }
 }
 

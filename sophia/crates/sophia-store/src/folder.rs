@@ -56,7 +56,14 @@ fn defined_prefix(id: &Digest) -> String {
     format!("defined-in/{}/", id.to_hex())
 }
 
-fn single(lang: &str, normaliser: &str, kind: &str, bytes: Vec<u8>, display: Vec<u8>, refs: Vec<Digest>) -> Record {
+fn single(
+    lang: &str,
+    normaliser: &str,
+    kind: &str,
+    bytes: Vec<u8>,
+    display: Vec<u8>,
+    refs: Vec<Digest>,
+) -> Record {
     let component = component_digest(lang, normaliser, &bytes);
     Record {
         id: member_digest(&component, 0),
@@ -77,7 +84,14 @@ fn single(lang: &str, normaliser: &str, kind: &str, bytes: Vec<u8>, display: Vec
 /// A source file's record; its id is what a caller compares with the file
 /// on disk to tell whether the store is stale for that file (SPEC-009 §7).
 pub fn source_record(path: &str, text: &str) -> Record {
-    single(SOURCE_LANG, SOURCE_NORMALISER, "source-file", text.as_bytes().to_vec(), path.as_bytes().to_vec(), Vec::new())
+    single(
+        SOURCE_LANG,
+        SOURCE_NORMALISER,
+        "source-file",
+        text.as_bytes().to_vec(),
+        path.as_bytes().to_vec(),
+        Vec::new(),
+    )
 }
 
 /// A generic function a file contributes methods to.
@@ -117,7 +131,9 @@ impl FileIngest {
     fn contributions(&self) -> BTreeMap<(String, String), BTreeSet<Digest>> {
         let mut c: BTreeMap<(String, String), BTreeSet<Digest>> = BTreeMap::new();
         for g in &self.generics {
-            c.entry((g.path.clone(), g.lang.clone())).or_default().extend(g.members.iter().map(|i| self.records[*i].id));
+            c.entry((g.path.clone(), g.lang.clone()))
+                .or_default()
+                .extend(g.members.iter().map(|i| self.records[*i].id));
         }
         c
     }
@@ -144,7 +160,9 @@ impl FileManifest {
     pub fn contributions(&self) -> BTreeMap<(String, String), BTreeSet<Digest>> {
         let mut c: BTreeMap<(String, String), BTreeSet<Digest>> = BTreeMap::new();
         for (g, lang, ms) in &self.generics {
-            c.entry((g.clone(), lang.clone())).or_default().extend(ms.iter().copied());
+            c.entry((g.clone(), lang.clone()))
+                .or_default()
+                .extend(ms.iter().copied());
         }
         c
     }
@@ -185,8 +203,12 @@ impl FileManifest {
     }
 
     pub fn decode(bytes: &[u8]) -> Result<FileManifest> {
-        let e = |x: sophia_hash::canonical::ReadError| StoreError::Codec(format!("file manifest: {x:?}"));
-        let d = |b: &[u8]| Digest::from_slice(b).ok_or_else(|| StoreError::Codec("file manifest: digest".into()));
+        let e = |x: sophia_hash::canonical::ReadError| {
+            StoreError::Codec(format!("file manifest: {x:?}"))
+        };
+        let d = |b: &[u8]| {
+            Digest::from_slice(b).ok_or_else(|| StoreError::Codec("file manifest: digest".into()))
+        };
         let mut r = Reader::new(bytes);
         let mut m = FileManifest {
             path: r.expect_str("path").map_err(e)?.into(),
@@ -219,7 +241,11 @@ impl FileManifest {
                     m.spans.push((id, a, b));
                 }
                 "fact" => m.facts.push(d(r.expect("fact").map_err(e)?)?),
-                t => return Err(StoreError::Codec(format!("file manifest: unexpected field {t}"))),
+                t => {
+                    return Err(StoreError::Codec(format!(
+                        "file manifest: unexpected field {t}"
+                    )));
+                }
             }
         }
         Ok(m)
@@ -229,12 +255,23 @@ impl FileManifest {
     /// they stay reachable while the file does.
     pub fn record(&self) -> Record {
         let mut refs: Vec<Digest> = self.names.iter().map(|(_, id)| *id).collect();
-        refs.extend(self.generics.iter().flat_map(|(_, _, ms)| ms.iter().copied()));
+        refs.extend(
+            self.generics
+                .iter()
+                .flat_map(|(_, _, ms)| ms.iter().copied()),
+        );
         refs.extend(self.spans.iter().map(|(id, _, _)| *id));
         refs.extend(self.source);
         refs.sort();
         refs.dedup();
-        single(MANIFEST_LANG, MANIFEST_NORMALISER, MANIFEST_KIND, self.encode(), self.path.as_bytes().to_vec(), refs)
+        single(
+            MANIFEST_LANG,
+            MANIFEST_NORMALISER,
+            MANIFEST_KIND,
+            self.encode(),
+            self.path.as_bytes().to_vec(),
+            refs,
+        )
     }
 }
 
@@ -312,16 +349,24 @@ impl<B: Backend> Store<B> {
     /// A file's current manifest.
     pub fn file_manifest(&self, path: &str) -> Result<Option<FileManifest>> {
         self.read(|tx| {
-            let Some(id) = tx.meta(&file_key(path))? else { return Ok(None) };
+            let Some(id) = tx.meta(&file_key(path))? else {
+                return Ok(None);
+            };
             let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-            let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+            let r = tx
+                .record(&id)?
+                .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
             FileManifest::decode(&r.bytes).map(Some)
         })
     }
 
     /// The paths of all files in the store.
     pub fn files(&self) -> Result<Vec<String>> {
-        Ok(self.meta_prefix("file/")?.into_iter().map(|(k, _)| k["file/".len()..].to_string()).collect())
+        Ok(self
+            .meta_prefix("file/")?
+            .into_iter()
+            .map(|(k, _)| k["file/".len()..].to_string())
+            .collect())
     }
 
     /// Where a record's text is, if a file contributed it. One id can have
@@ -330,27 +375,41 @@ impl<B: Backend> Store<B> {
     /// name, and among that file's spans, the one whose text has the name's
     /// last segment as a whole word; otherwise the first span.
     pub fn text_source(&self, id: &Digest, name: Option<&str>) -> Result<Option<TextSource>> {
-        let paths: Vec<String> =
-            self.meta_prefix(&defined_prefix(id))?.into_iter().map(|(k, _)| k[defined_prefix(id).len()..].to_string()).collect();
+        let paths: Vec<String> = self
+            .meta_prefix(&defined_prefix(id))?
+            .into_iter()
+            .map(|(k, _)| k[defined_prefix(id).len()..].to_string())
+            .collect();
         let mut found = Vec::new();
         for p in paths {
-            let Some(m) = self.file_manifest(&p)? else { continue };
+            let Some(m) = self.file_manifest(&p)? else {
+                continue;
+            };
             let Some(source) = m.source else { continue };
             for (rid, a, b) in &m.spans {
                 if rid == id {
-                    found.push(TextSource { path: p.clone(), source, start: *a, end: *b });
+                    found.push(TextSource {
+                        path: p.clone(),
+                        source,
+                        start: *a,
+                        end: *b,
+                    });
                 }
             }
         }
         if let Some(n) = name {
-            if let Some(owner) = self.backend().read(|tx| laid_out_in(tx, n))? {
-                if found.iter().any(|t| t.path == owner) {
-                    found.retain(|t| t.path == owner);
-                }
+            if let Some(owner) = self.backend().read(|tx| laid_out_in(tx, n))?
+                && found.iter().any(|t| t.path == owner)
+            {
+                found.retain(|t| t.path == owner);
             }
             let word = name_word(n);
             for (i, t) in found.iter().enumerate() {
-                let text = self.record(&t.source)?.and_then(|r| r.bytes.get(t.start as usize..t.end as usize).map(|b| b.to_vec()));
+                let text = self.record(&t.source)?.and_then(|r| {
+                    r.bytes
+                        .get(t.start as usize..t.end as usize)
+                        .map(|b| b.to_vec())
+                });
                 if text.is_some_and(|b| has_word(&String::from_utf8_lossy(&b), word)) {
                     return Ok(Some(found.swap_remove(i)));
                 }
@@ -367,12 +426,21 @@ impl<B: Backend> Store<B> {
     pub fn replace_files(&self, files: &[FileIngest]) -> Result<FileReport> {
         let files: Vec<&FileIngest> = files.iter().collect();
         let batch_paths = validate_batch(&files)?;
-        self.backend().write(|tx| self.replace_in(tx, &files, &batch_paths))
+        self.backend()
+            .write(|tx| self.replace_in(tx, &files, &batch_paths))
     }
 
     /// `replace_files` inside a write transaction, after `validate_batch`.
-    fn replace_in(&self, tx: &mut dyn WriteTx, files: &[&FileIngest], batch_paths: &BTreeSet<&str>) -> Result<FileReport> {
-        let mut report = FileReport { files: files.len(), ..FileReport::default() };
+    fn replace_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        files: &[&FileIngest],
+        batch_paths: &BTreeSet<&str>,
+    ) -> Result<FileReport> {
+        let mut report = FileReport {
+            files: files.len(),
+            ..FileReport::default()
+        };
         // The normaliser of the whole folder.
         if let Some(f) = files.iter().find(|f| f.text.is_some()) {
             match tx.meta(NORMALISER_KEY)? {
@@ -391,9 +459,12 @@ impl<B: Backend> Store<B> {
         let mut old_manifests = Vec::new();
         for f in files {
             if let Some(id) = tx.meta(&file_key(&f.path))? {
-                let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
+                let id =
+                    Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
                 old_manifests.push(id);
-                let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+                let r = tx
+                    .record(&id)?
+                    .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 old.insert(f.path.as_str(), FileManifest::decode(&r.bytes)?);
             }
         }
@@ -404,19 +475,28 @@ impl<B: Backend> Store<B> {
                 new_names.insert(n.clone(), (f.records[*i].id, f.path.as_str()));
             }
         }
-        let new_generics: BTreeSet<&str> = files.iter().flat_map(|f| f.generics.iter().map(|g| g.path.as_str())).collect();
+        let new_generics: BTreeSet<&str> = files
+            .iter()
+            .flat_map(|f| f.generics.iter().map(|g| g.path.as_str()))
+            .collect();
         for n in new_names.keys() {
             if let Some(owner) = tx.meta(&owner_key(n))? {
                 let owner = String::from_utf8_lossy(&owner).into_owned();
                 if !batch_paths.contains(owner.as_str()) {
-                    return Err(StoreError::NameClaimed { name: n.clone(), owner });
+                    return Err(StoreError::NameClaimed {
+                        name: n.clone(),
+                        owner,
+                    });
                 }
             } else if let Some(e) = tx.name(n)? {
                 // A name no file owns: a generic function's, or not from a
                 // file. A generic function's name can become a definition's
                 // only when no file outside the batch still contributes.
                 let Target::Nominal(g) = e.target else {
-                    return Err(StoreError::NameClaimed { name: n.clone(), owner: String::new() });
+                    return Err(StoreError::NameClaimed {
+                        name: n.clone(),
+                        owner: String::new(),
+                    });
                 };
                 let mut outside: HashMap<Digest, i64> = HashMap::new();
                 for r in tx.relation(&g)? {
@@ -433,21 +513,33 @@ impl<B: Backend> Store<B> {
                     }
                 }
                 if outside.values().any(|c| *c > 0) {
-                    return Err(StoreError::NameClaimed { name: n.clone(), owner: String::new() });
+                    return Err(StoreError::NameClaimed {
+                        name: n.clone(),
+                        owner: String::new(),
+                    });
                 }
             }
         }
         for n in &new_generics {
             if let Some(owner) = tx.meta(&owner_key(n))? {
                 let owner = String::from_utf8_lossy(&owner).into_owned();
-                let moving = old.get(owner.as_str()).is_some_and(|m| m.names.iter().any(|(x, _)| x == n));
-                if !(batch_paths.contains(owner.as_str()) && moving && !new_names.contains_key(*n)) {
-                    return Err(StoreError::NameClaimed { name: n.to_string(), owner });
+                let moving = old
+                    .get(owner.as_str())
+                    .is_some_and(|m| m.names.iter().any(|(x, _)| x == n));
+                if !(batch_paths.contains(owner.as_str()) && moving && !new_names.contains_key(*n))
+                {
+                    return Err(StoreError::NameClaimed {
+                        name: n.to_string(),
+                        owner,
+                    });
                 }
-            } else if let Some(e) = tx.name(n)? {
-                if !matches!(e.target, Target::Nominal(_)) {
-                    return Err(StoreError::NameClaimed { name: n.to_string(), owner: String::new() });
-                }
+            } else if let Some(e) = tx.name(n)?
+                && !matches!(e.target, Target::Nominal(_))
+            {
+                return Err(StoreError::NameClaimed {
+                    name: n.to_string(),
+                    owner: String::new(),
+                });
             }
         }
         // Records and sources.
@@ -465,9 +557,19 @@ impl<B: Backend> Store<B> {
         let mut retired: HashMap<String, NominalId> = HashMap::new();
         for m in old.values() {
             for (n, _) in &m.names {
-                if !new_names.contains_key(n) && tx.meta(&owner_key(n))?.is_some_and(|o| o == m.path.as_bytes()) {
+                if !new_names.contains_key(n)
+                    && tx
+                        .meta(&owner_key(n))?
+                        .is_some_and(|o| o == m.path.as_bytes())
+                {
                     if let Some(e) = tx.name(n)? {
-                        self.log(tx, LogOp::RemoveName, n.clone(), Some(e.target.digest()), None)?;
+                        self.log(
+                            tx,
+                            LogOp::RemoveName,
+                            n.clone(),
+                            Some(e.target.digest()),
+                            None,
+                        )?;
                         tx.remove_name(n)?;
                         report.names_removed += 1;
                     }
@@ -482,7 +584,13 @@ impl<B: Backend> Store<B> {
                 Some(e) if matches!(e.target, Target::Nominal(_)) => {
                     // A generic function's name becomes a definition's.
                     retired.insert(n.clone(), e.target.digest());
-                    self.log(tx, LogOp::RemoveName, n.clone(), Some(e.target.digest()), None)?;
+                    self.log(
+                        tx,
+                        LogOp::RemoveName,
+                        n.clone(),
+                        Some(e.target.digest()),
+                        None,
+                    )?;
                     tx.remove_name(n)?;
                     add_name(self, tx, n, *id)?;
                     report.names_added += 1;
@@ -490,13 +598,27 @@ impl<B: Backend> Store<B> {
                 Some(e) => {
                     let old_id = e.target.digest();
                     let seq = self.log(tx, LogOp::MoveName, n.clone(), Some(old_id), Some(*id))?;
-                    tx.put_name(&NameEntry { target: Target::Content(*id), seq, ..e })?;
+                    tx.put_name(&NameEntry {
+                        target: Target::Content(*id),
+                        seq,
+                        ..e
+                    })?;
                     let lineages = tx.lineages_of(&old_id)?;
                     if lineages.is_empty() {
-                        tx.put_lineage(&LineageEntry { lineage: *id, id: *id, seq, supersedes: None })?;
+                        tx.put_lineage(&LineageEntry {
+                            lineage: *id,
+                            id: *id,
+                            seq,
+                            supersedes: None,
+                        })?;
                     }
                     for l in lineages {
-                        tx.put_lineage(&LineageEntry { lineage: l, id: *id, seq, supersedes: Some(old_id) })?;
+                        tx.put_lineage(&LineageEntry {
+                            lineage: l,
+                            id: *id,
+                            seq,
+                            supersedes: Some(old_id),
+                        })?;
                     }
                     report.names_moved += 1;
                 }
@@ -535,8 +657,11 @@ impl<B: Backend> Store<B> {
                 if batch_paths.contains(&k["file/".len()..]) {
                     continue;
                 }
-                let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-                let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+                let id =
+                    Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
+                let r = tx
+                    .record(&id)?
+                    .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 for ((g, lang), ms) in FileManifest::decode(&r.bytes)?.contributions() {
                     if freed.contains(&g) {
                         let e = deltas.entry((g, lang)).or_default();
@@ -549,9 +674,17 @@ impl<B: Backend> Store<B> {
         }
         for (g, nominal) in &retired {
             // Its methods leave with the generic function.
-            let mut n = tx.nominal(nominal)?.ok_or_else(|| StoreError::NotFound(nominal.to_hex()))?;
+            let mut n = tx
+                .nominal(nominal)?
+                .ok_or_else(|| StoreError::NotFound(nominal.to_hex()))?;
             for mut e in tx.relation(nominal)? {
-                let seq = self.log(tx, LogOp::RemoveMethod, nominal.to_hex(), Some(e.member), None)?;
+                let seq = self.log(
+                    tx,
+                    LogOp::RemoveMethod,
+                    nominal.to_hex(),
+                    Some(e.member),
+                    None,
+                )?;
                 e.removed_seq = Some(seq);
                 tx.put_relation(&e)?;
                 n.version = seq;
@@ -565,10 +698,17 @@ impl<B: Backend> Store<B> {
         }
         for ((g, lang), ms) in deltas {
             let nominal = match tx.name(&g)? {
-                Some(NameEntry { target: Target::Nominal(id), .. }) => Some(id),
+                Some(NameEntry {
+                    target: Target::Nominal(id),
+                    ..
+                }) => Some(id),
                 Some(_) => None, // now a definition's name (handled above)
                 None if ms.values().any(|d| *d > 0) => {
-                    let id = sophia_hash::merkle::nominal_id(&lang, "generic", &crate::logic::fresh_nonce());
+                    let id = sophia_hash::merkle::nominal_id(
+                        &lang,
+                        "generic",
+                        &crate::logic::fresh_nonce(),
+                    );
                     let seq = self.log(tx, LogOp::NewNominal, g.clone(), None, Some(id))?;
                     tx.put_nominal(&Nominal {
                         id,
@@ -580,15 +720,26 @@ impl<B: Backend> Store<B> {
                     })?;
                     tx.set_meta(&format!("nominal-index/{}", id.to_hex()), b"")?;
                     let seq = self.log(tx, LogOp::AddName, g.clone(), None, Some(id))?;
-                    tx.put_name(&NameEntry { path: g.clone(), target: Target::Nominal(id), visibility: Visibility::Public, seq })?;
+                    tx.put_name(&NameEntry {
+                        path: g.clone(),
+                        target: Target::Nominal(id),
+                        visibility: Visibility::Public,
+                        seq,
+                    })?;
                     report.names_added += 1;
                     Some(id)
                 }
                 None => None,
             };
             let Some(nominal) = nominal else { continue };
-            let mut n = tx.nominal(&nominal)?.ok_or_else(|| StoreError::NotFound(nominal.to_hex()))?;
-            let mut relation: HashMap<Digest, RelationEntry> = tx.relation(&nominal)?.into_iter().map(|e| (e.member, e)).collect();
+            let mut n = tx
+                .nominal(&nominal)?
+                .ok_or_else(|| StoreError::NotFound(nominal.to_hex()))?;
+            let mut relation: HashMap<Digest, RelationEntry> = tx
+                .relation(&nominal)?
+                .into_iter()
+                .map(|e| (e.member, e))
+                .collect();
             for (member, delta) in ms {
                 if delta == 0 {
                     continue;
@@ -596,30 +747,52 @@ impl<B: Backend> Store<B> {
                 let key = member_key(&nominal, &member);
                 let (before, after) = adjust(tx, &key, delta)?;
                 if before == 0 && after > 0 && !relation.contains_key(&member) {
-                    let seq = self.log(tx, LogOp::AddMethod, nominal.to_hex(), None, Some(member))?;
-                    let e = RelationEntry { nominal, member, added_seq: seq, removed_seq: None };
+                    let seq =
+                        self.log(tx, LogOp::AddMethod, nominal.to_hex(), None, Some(member))?;
+                    let e = RelationEntry {
+                        nominal,
+                        member,
+                        added_seq: seq,
+                        removed_seq: None,
+                    };
                     tx.put_relation(&e)?;
                     relation.insert(member, e);
                     n.version = seq;
                     report.members_added += 1;
-                } else if before > 0 && after == 0 {
-                    if let Some(mut e) = relation.remove(&member) {
-                        let seq = self.log(tx, LogOp::RemoveMethod, nominal.to_hex(), Some(member), None)?;
-                        e.removed_seq = Some(seq);
-                        tx.put_relation(&e)?;
-                        n.version = seq;
-                        report.members_removed += 1;
-                    }
+                } else if before > 0
+                    && after == 0
+                    && let Some(mut e) = relation.remove(&member)
+                {
+                    let seq = self.log(
+                        tx,
+                        LogOp::RemoveMethod,
+                        nominal.to_hex(),
+                        Some(member),
+                        None,
+                    )?;
+                    e.removed_seq = Some(seq);
+                    tx.put_relation(&e)?;
+                    n.version = seq;
+                    report.members_removed += 1;
                 }
             }
             tx.put_nominal(&n)?;
             // A generic function lives while some file contributes a method.
-            if relation.is_empty() && tx.meta(&owner_key(&g))?.is_none() {
-                if let Some(e) = tx.name(&g)?.filter(|e| e.target == Target::Nominal(nominal)) {
-                    self.log(tx, LogOp::RemoveName, g.clone(), Some(e.target.digest()), None)?;
-                    tx.remove_name(&g)?;
-                    report.names_removed += 1;
-                }
+            if relation.is_empty()
+                && tx.meta(&owner_key(&g))?.is_none()
+                && let Some(e) = tx
+                    .name(&g)?
+                    .filter(|e| e.target == Target::Nominal(nominal))
+            {
+                self.log(
+                    tx,
+                    LogOp::RemoveName,
+                    g.clone(),
+                    Some(e.target.digest()),
+                    None,
+                )?;
+                tx.remove_name(&g)?;
+                report.names_removed += 1;
             }
         }
         // Facts: counted per contributing file, like memberships. A fact
@@ -648,7 +821,9 @@ impl<B: Backend> Store<B> {
             let key = fact_key(&id);
             let (before, after) = adjust(tx, &key, delta)?;
             if before == 0 && after > 0 {
-                let Some(fact) = new_facts.get(&id) else { continue };
+                let Some(fact) = new_facts.get(&id) else {
+                    continue;
+                };
                 if tx.facts_of(&fact.subject)?.iter().any(|g| g.id == id) {
                     tx.set_meta(&fact_external_key(&id), b"")?;
                 } else {
@@ -682,14 +857,34 @@ impl<B: Backend> Store<B> {
                 path: f.path.clone(),
                 normaliser: f.normaliser.clone(),
                 source: f.text.as_ref().map(|t| source_record(&f.path, t).id),
-                names: f.names.iter().map(|(n, i)| (n.clone(), f.records[*i].id)).collect(),
+                names: f
+                    .names
+                    .iter()
+                    .map(|(n, i)| (n.clone(), f.records[*i].id))
+                    .collect(),
                 generics: f
                     .generics
                     .iter()
-                    .map(|g| (g.path.clone(), g.lang.clone(), g.members.iter().map(|i| f.records[*i].id).collect()))
+                    .map(|g| {
+                        (
+                            g.path.clone(),
+                            g.lang.clone(),
+                            g.members.iter().map(|i| f.records[*i].id).collect(),
+                        )
+                    })
                     .collect(),
-                spans: f.spans.iter().map(|(i, a, b)| (f.records[*i].id, *a, *b)).collect(),
-                facts: f.facts.iter().map(|x| x.id).collect::<BTreeSet<_>>().into_iter().collect(),
+                spans: f
+                    .spans
+                    .iter()
+                    .map(|(i, a, b)| (f.records[*i].id, *a, *b))
+                    .collect(),
+                facts: f
+                    .facts
+                    .iter()
+                    .map(|x| x.id)
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .collect(),
             };
             let r = m.record();
             self.put_new(tx, std::slice::from_ref(&r))?;
@@ -718,7 +913,9 @@ impl<B: Backend> Store<B> {
     /// edited through the file in a store-truth folder (SPEC-010 §2).
     pub fn laid_out(&self, name: &str) -> Result<Option<(String, u64)>> {
         self.read(|tx| {
-            let Some(path) = laid_out_in(tx, name)? else { return Ok(None) };
+            let Some(path) = laid_out_in(tx, name)? else {
+                return Ok(None);
+            };
             let token = file_token_in(tx, &path)?;
             Ok(Some((path, token)))
         })
@@ -764,7 +961,10 @@ impl<B: Backend> Store<B> {
                 if tx.meta(MODE_KEY)?.as_deref() == Some(MODE_DERIVED) {
                     return Err(StoreError::Derived);
                 }
-                let mut p = Proposal { conflicts: conflicts_in(tx, files)?, ..Proposal::default() };
+                let mut p = Proposal {
+                    conflicts: conflicts_in(tx, files)?,
+                    ..Proposal::default()
+                };
                 let mut generics: BTreeSet<String> = BTreeSet::new();
                 for f in &ingests {
                     let (fp, old) = file_proposal(tx, f)?;
@@ -799,7 +999,9 @@ impl<B: Backend> Store<B> {
         });
         match outcome {
             Some(r) => r,
-            None => Err(rolled_back.err().unwrap_or_else(|| StoreError::Backend("propose_files".into()))),
+            None => Err(rolled_back
+                .err()
+                .unwrap_or_else(|| StoreError::Backend("propose_files".into()))),
         }
     }
 
@@ -809,7 +1011,11 @@ impl<B: Backend> Store<B> {
     /// one already stored as given is skipped), then ends the derived
     /// mode, in one transaction. From then on nothing is collected; history
     /// before it stays in git.
-    pub fn take_truth(&self, files: &[FileIngest], annotations: &[Annotation]) -> Result<FileReport> {
+    pub fn take_truth(
+        &self,
+        files: &[FileIngest],
+        annotations: &[Annotation],
+    ) -> Result<FileReport> {
         let ingests: Vec<&FileIngest> = files.iter().collect();
         let batch_paths = validate_batch(&ingests)?;
         self.backend().write(|tx| {
@@ -836,12 +1042,17 @@ impl<B: Backend> Store<B> {
     /// whose records are collected dangles. Then the store is derived again
     /// and collected, in one transaction: **the store's version history is
     /// discarded**. Returns the records removed.
-    pub fn give_truth(&self, exported: &[(String, Digest)], exported_annotations: &[Digest]) -> Result<usize> {
+    pub fn give_truth(
+        &self,
+        exported: &[(String, Digest)],
+        exported_annotations: &[Digest],
+    ) -> Result<usize> {
         self.backend().write(|tx| {
             if tx.meta(MODE_KEY)?.as_deref() == Some(MODE_DERIVED) {
                 return Err(StoreError::Derived);
             }
-            let given: BTreeMap<&str, &Digest> = exported.iter().map(|(p, d)| (p.as_str(), d)).collect();
+            let given: BTreeMap<&str, &Digest> =
+                exported.iter().map(|(p, d)| (p.as_str(), d)).collect();
             let current = tx.meta_prefix("file/")?;
             // What the files hold: content names with their file and target,
             // and the generic functions they contribute to.
@@ -849,30 +1060,47 @@ impl<B: Backend> Store<B> {
             let mut generics: BTreeSet<String> = BTreeSet::new();
             for (k, id) in &current {
                 let path = &k["file/".len()..];
-                let id = Digest::from_slice(id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-                let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+                let id =
+                    Digest::from_slice(id).ok_or_else(|| StoreError::Codec("file key".into()))?;
+                let r = tx
+                    .record(&id)?
+                    .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 let m = FileManifest::decode(&r.bytes)?;
                 if m.source.is_none() || given.get(path).copied() != m.source.as_ref() {
-                    return Err(StoreError::ExportMismatch { path: path.to_string() });
+                    return Err(StoreError::ExportMismatch {
+                        path: path.to_string(),
+                    });
                 }
                 content.extend(m.names.into_iter().map(|(n, d)| (n, (path.to_string(), d))));
                 generics.extend(m.generics.into_iter().map(|(g, _, _)| g));
             }
-            if let Some(p) = given.keys().find(|p| !current.iter().any(|(k, _)| &k["file/".len()..] == **p)) {
-                return Err(StoreError::ExportMismatch { path: p.to_string() });
+            if let Some(p) = given
+                .keys()
+                .find(|p| !current.iter().any(|(k, _)| &k["file/".len()..] == **p))
+            {
+                return Err(StoreError::ExportMismatch {
+                    path: p.to_string(),
+                });
             }
             // Every name must be as its file has it: a fresh build of the
             // files has no other name, and no other target.
             for n in tx.names_under("", usize::MAX)? {
                 match (n.target, content.get(&n.path)) {
                     (Target::Content(d), Some((_, f))) if d == *f => {}
-                    (Target::Content(_), Some((path, _))) => return Err(StoreError::ExportMismatch { path: path.clone() }),
+                    (Target::Content(_), Some((path, _))) => {
+                        return Err(StoreError::ExportMismatch { path: path.clone() });
+                    }
                     (Target::Nominal(_), None) if generics.contains(&n.path) => {}
                     _ => return Err(StoreError::NotInFiles { name: n.path }),
                 }
             }
             let written: HashSet<&Digest> = exported_annotations.iter().collect();
-            let missing: Vec<Digest> = tx.annotation_ids()?.into_iter().filter(|d| !written.contains(d)).take(8).collect();
+            let missing: Vec<Digest> = tx
+                .annotation_ids()?
+                .into_iter()
+                .filter(|d| !written.contains(d))
+                .take(8)
+                .collect();
             if !missing.is_empty() {
                 return Err(StoreError::AnnotationsNotExported { ids: missing });
             }
@@ -911,11 +1139,17 @@ impl<B: Backend> Store<B> {
         let mut removed = 0;
         while let Some(x) = stack.pop() {
             let Some(r) = tx.record(&x)? else { continue };
-            let group = if r.component_size > 1 { tx.component(&r.component)? } else { vec![r] };
+            let group = if r.component_size > 1 {
+                tx.component(&r.component)?
+            } else {
+                vec![r]
+            };
             let ids: BTreeSet<Digest> = group.iter().map(|m| m.id).collect();
             let mut reached = false;
             for m in &group {
-                reached = (m.lang == MANIFEST_LANG && m.kind == MANIFEST_KIND && current_manifest(tx, m)?)
+                reached = (m.lang == MANIFEST_LANG
+                    && m.kind == MANIFEST_KIND
+                    && current_manifest(tx, m)?)
                     || !tx.names_of(&m.id)?.is_empty()
                     || !tx.memberships_of(&m.id)?.is_empty()
                     || tx.dependants(&m.id)?.iter().any(|d| !ids.contains(d));
@@ -944,10 +1178,16 @@ fn validate_batch<'a>(files: &[&'a FileIngest]) -> Result<BTreeSet<&'a str>> {
     let mut batch_paths = BTreeSet::new();
     for f in files {
         if !batch_paths.insert(f.path.as_str()) {
-            return Err(StoreError::InvalidBatch { path: f.path.clone(), reason: "the file is twice in one batch".into() });
+            return Err(StoreError::InvalidBatch {
+                path: f.path.clone(),
+                reason: "the file is twice in one batch".into(),
+            });
         }
         let n = f.records.len();
-        let bad = |i: usize| StoreError::InvalidBatch { path: f.path.clone(), reason: format!("record index {i} is out of range") };
+        let bad = |i: usize| StoreError::InvalidBatch {
+            path: f.path.clone(),
+            reason: format!("record index {i} is out of range"),
+        };
         for (name, i) in &f.names {
             validate_path(name)?;
             if *i >= n {
@@ -973,31 +1213,49 @@ fn validate_batch<'a>(files: &[&'a FileIngest]) -> Result<BTreeSet<&'a str>> {
         // (names, members, spans), else collection never sees it (RQ-002).
         let mut reached: HashSet<Digest> = HashSet::new();
         let mut stack: Vec<Digest> = f.names.iter().map(|(_, i)| f.records[*i].id).collect();
-        stack.extend(f.generics.iter().flat_map(|g| g.members.iter().map(|i| f.records[*i].id)));
+        stack.extend(
+            f.generics
+                .iter()
+                .flat_map(|g| g.members.iter().map(|i| f.records[*i].id)),
+        );
         stack.extend(f.spans.iter().map(|(i, _, _)| f.records[*i].id));
         let by_id: HashMap<Digest, &Record> = f.records.iter().map(|r| (r.id, r)).collect();
         while let Some(d) = stack.pop() {
-            if reached.insert(d) {
-                if let Some(r) = by_id.get(&d) {
-                    stack.extend(r.refs.iter().copied());
-                }
+            if reached.insert(d)
+                && let Some(r) = by_id.get(&d)
+            {
+                stack.extend(r.refs.iter().copied());
             }
         }
         if let Some(r) = f.records.iter().find(|r| !reached.contains(&r.id)) {
-            return Err(StoreError::UnreachedRecord { path: f.path.clone(), id: r.id.to_hex() });
+            return Err(StoreError::UnreachedRecord {
+                path: f.path.clone(),
+                id: r.id.to_hex(),
+            });
         }
     }
     // Claims within the batch: a name belongs to one file.
     let mut claims: HashMap<&str, &str> = HashMap::new();
     for f in files {
-        let mine: BTreeSet<&str> = f.names.iter().map(|(n, _)| n.as_str()).chain(f.generics.iter().map(|g| g.path.as_str())).collect();
+        let mine: BTreeSet<&str> = f
+            .names
+            .iter()
+            .map(|(n, _)| n.as_str())
+            .chain(f.generics.iter().map(|g| g.path.as_str()))
+            .collect();
         for n in mine {
             let generic = f.generics.iter().any(|g| g.path == n);
             if let Some(other) = claims.get(n) {
                 // Generic functions are shared; content names are not.
-                let other_generic = files.iter().find(|x| x.path == *other).is_some_and(|x| x.generics.iter().any(|g| g.path == n));
+                let other_generic = files
+                    .iter()
+                    .find(|x| x.path == *other)
+                    .is_some_and(|x| x.generics.iter().any(|g| g.path == n));
                 if !(generic && other_generic) {
-                    return Err(StoreError::NameClaimed { name: n.to_string(), owner: other.to_string() });
+                    return Err(StoreError::NameClaimed {
+                        name: n.to_string(),
+                        owner: other.to_string(),
+                    });
                 }
             }
             claims.insert(n, f.path.as_str());
@@ -1008,9 +1266,13 @@ fn validate_batch<'a>(files: &[&'a FileIngest]) -> Result<BTreeSet<&'a str>> {
 
 /// See [`Store::file_token`].
 fn file_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
-    let Some(id) = tx.meta(&file_key(path))? else { return Ok(0) };
+    let Some(id) = tx.meta(&file_key(path))? else {
+        return Ok(0);
+    };
     let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-    let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+    let r = tx
+        .record(&id)?
+        .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
     let m = FileManifest::decode(&r.bytes)?;
     let mut h = blake3::Hasher::new();
     h.update(b"sophia-file-token-v1");
@@ -1026,10 +1288,10 @@ fn file_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
             Some(e) => {
                 h.update(&e.seq.to_le_bytes());
                 h.update(e.target.digest().as_bytes());
-                if let Target::Nominal(g) = e.target {
-                    if let Some(nom) = tx.nominal(&g)? {
-                        h.update(&nom.version.to_le_bytes());
-                    }
+                if let Target::Nominal(g) = e.target
+                    && let Some(nom) = tx.nominal(&g)?
+                {
+                    h.update(&nom.version.to_le_bytes());
                 }
             }
             None => {
@@ -1045,7 +1307,9 @@ fn file_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
 /// (dots inside backquotes do not split), without the backquotes.
 pub fn name_word(name: &str) -> &str {
     let last = crate::logic::split_path(name).pop().unwrap_or(name);
-    last.strip_prefix('`').and_then(|s| s.strip_suffix('`')).unwrap_or(last)
+    last.strip_prefix('`')
+        .and_then(|s| s.strip_suffix('`'))
+        .unwrap_or(last)
 }
 
 /// A reference count kept in a meta row (4 bytes, little endian); 0 when
@@ -1056,7 +1320,9 @@ fn count<T: ReadTx + ?Sized>(tx: &T, key: &str) -> Result<u32> {
         None => Ok(0),
         Some(b) => {
             let n = b.len();
-            Ok(u32::from_le_bytes(b.try_into().map_err(|_| StoreError::Codec(format!("counter {key:?} has {n} bytes, not 4")))?))
+            Ok(u32::from_le_bytes(b.try_into().map_err(|_| {
+                StoreError::Codec(format!("counter {key:?} has {n} bytes, not 4"))
+            })?))
         }
     }
 }
@@ -1068,7 +1334,9 @@ fn adjust(tx: &mut dyn WriteTx, key: &str, delta: i64) -> Result<(i64, i64)> {
     let before = count(tx, key)? as i64;
     let after = before + delta;
     if after < 0 || after > u32::MAX as i64 {
-        return Err(StoreError::Codec(format!("counter {key:?} would go from {before} to {after}")));
+        return Err(StoreError::Codec(format!(
+            "counter {key:?} would go from {before} to {after}"
+        )));
     }
     if after == 0 {
         tx.remove_meta(key)?;
@@ -1082,8 +1350,10 @@ fn adjust(tx: &mut dyn WriteTx, key: &str, delta: i64) -> Result<(i64, i64)> {
 /// either side.
 pub fn has_word(text: &str, word: &str) -> bool {
     let ident = |c: char| c.is_alphanumeric() || c == '_' || c == '!';
-    text.match_indices(word)
-        .any(|(i, _)| !text[..i].chars().next_back().is_some_and(ident) && !text[i + word.len()..].chars().next().is_some_and(ident))
+    text.match_indices(word).any(|(i, _)| {
+        !text[..i].chars().next_back().is_some_and(ident)
+            && !text[i + word.len()..].chars().next().is_some_and(ident)
+    })
 }
 
 /// The file that lays out `name`: its owner, or for a generic function
@@ -1097,8 +1367,14 @@ pub fn laid_out_in<T: ReadTx + ?Sized>(tx: &T, name: &str) -> Result<Option<Stri
     }
     for (k, id) in tx.meta_prefix("file/")? {
         let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-        let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
-        if FileManifest::decode(&r.bytes)?.generics.iter().any(|(g, _, _)| g == name) {
+        let r = tx
+            .record(&id)?
+            .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+        if FileManifest::decode(&r.bytes)?
+            .generics
+            .iter()
+            .any(|(g, _, _)| g == name)
+        {
             return Ok(Some(k["file/".len()..].to_string()));
         }
     }
@@ -1107,8 +1383,17 @@ pub fn laid_out_in<T: ReadTx + ?Sized>(tx: &T, name: &str) -> Result<Option<Stri
 
 /// Whether `name` is a generic function that files contribute methods to.
 fn is_generic<T: ReadTx + ?Sized>(tx: &T, name: &str) -> Result<bool> {
-    let Some(NameEntry { target: Target::Nominal(g), .. }) = tx.name(name)? else { return Ok(false) };
-    Ok(tx.nominal(&g)?.is_some_and(|n| n.kind == "generic") && !tx.meta_prefix(&format!("member/{}/", g.to_hex()))?.is_empty())
+    let Some(NameEntry {
+        target: Target::Nominal(g),
+        ..
+    }) = tx.name(name)?
+    else {
+        return Ok(false);
+    };
+    Ok(tx.nominal(&g)?.is_some_and(|n| n.kind == "generic")
+        && !tx
+            .meta_prefix(&format!("member/{}/", g.to_hex()))?
+            .is_empty())
 }
 
 /// The files whose token differs from the one given.
@@ -1128,7 +1413,9 @@ fn file_proposal(tx: &dyn WriteTx, f: &FileIngest) -> Result<(FileProposal, File
     let old = match tx.meta(&file_key(&f.path))? {
         Some(id) => {
             let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-            let r = tx.record(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+            let r = tx
+                .record(&id)?
+                .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
             FileManifest::decode(&r.bytes)?
         }
         None => FileManifest::default(),
@@ -1138,8 +1425,13 @@ fn file_proposal(tx: &dyn WriteTx, f: &FileIngest) -> Result<(FileProposal, File
         text_changed: old.source != f.text.as_ref().map(|t| source_record(&f.path, t).id),
         ..FileProposal::default()
     };
-    let old_names: BTreeMap<&str, Digest> = old.names.iter().map(|(n, d)| (n.as_str(), *d)).collect();
-    let new_names: BTreeMap<&str, Digest> = f.names.iter().map(|(n, i)| (n.as_str(), f.records[*i].id)).collect();
+    let old_names: BTreeMap<&str, Digest> =
+        old.names.iter().map(|(n, d)| (n.as_str(), *d)).collect();
+    let new_names: BTreeMap<&str, Digest> = f
+        .names
+        .iter()
+        .map(|(n, i)| (n.as_str(), f.records[*i].id))
+        .collect();
     for (n, d) in &new_names {
         match old_names.get(n) {
             None => p.names_added.push((n.to_string(), *d)),
@@ -1190,9 +1482,19 @@ fn current_manifest(tx: &dyn WriteTx, r: &Record) -> Result<bool> {
 
 fn add_name<B: Backend>(store: &Store<B>, tx: &mut dyn WriteTx, n: &str, id: Digest) -> Result<()> {
     let seq = store.log(tx, LogOp::AddName, n.to_string(), None, Some(id))?;
-    tx.put_name(&NameEntry { path: n.to_string(), target: Target::Content(id), visibility: Visibility::Public, seq })?;
+    tx.put_name(&NameEntry {
+        path: n.to_string(),
+        target: Target::Content(id),
+        visibility: Visibility::Public,
+        seq,
+    })?;
     if tx.lineages_of(&id)?.is_empty() {
-        tx.put_lineage(&LineageEntry { lineage: id, id, seq, supersedes: None })?;
+        tx.put_lineage(&LineageEntry {
+            lineage: id,
+            id,
+            seq,
+            supersedes: None,
+        })?;
     }
     Ok(())
 }

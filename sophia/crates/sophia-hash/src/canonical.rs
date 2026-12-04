@@ -23,13 +23,16 @@ impl Writer {
     }
 
     pub fn with_capacity(n: usize) -> Self {
-        Writer { buf: Vec::with_capacity(n) }
+        Writer {
+            buf: Vec::with_capacity(n),
+        }
     }
 
     /// Writes a complete field.
     pub fn field(&mut self, tag: &str, payload: &[u8]) {
         self.tag(tag);
-        self.buf.extend_from_slice(&len32(payload.len()).to_le_bytes());
+        self.buf
+            .extend_from_slice(&len32(payload.len()).to_le_bytes());
         self.buf.extend_from_slice(payload);
     }
 
@@ -91,7 +94,11 @@ pub enum ReadError {
     #[error("expected tag {expected:?}, found {found:?}")]
     UnexpectedTag { expected: String, found: String },
     #[error("expected a {expected}-byte payload for {tag:?}, found {found}")]
-    BadLength { tag: String, expected: usize, found: usize },
+    BadLength {
+        tag: String,
+        expected: usize,
+        found: usize,
+    },
     #[error("no more fields")]
     End,
 }
@@ -106,7 +113,11 @@ pub struct Reader<'a> {
 
 impl<'a> Reader<'a> {
     pub fn new(buf: &'a [u8]) -> Self {
-        Reader { buf, at: 0, base: 0 }
+        Reader {
+            buf,
+            at: 0,
+            base: 0,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -137,7 +148,10 @@ impl<'a> Reader<'a> {
     pub fn expect(&mut self, tag: &str) -> Result<&'a [u8], ReadError> {
         let (t, p) = self.next()?;
         if t != tag {
-            return Err(ReadError::UnexpectedTag { expected: tag.into(), found: t.into() });
+            return Err(ReadError::UnexpectedTag {
+                expected: tag.into(),
+                found: t.into(),
+            });
         }
         Ok(p)
     }
@@ -146,12 +160,20 @@ impl<'a> Reader<'a> {
     pub fn enter(&mut self, tag: &str) -> Result<Reader<'a>, ReadError> {
         let offset = self.base + self.at;
         let p = self.expect(tag)?;
-        Ok(Reader { buf: p, at: 0, base: offset })
+        Ok(Reader {
+            buf: p,
+            at: 0,
+            base: offset,
+        })
     }
 
     pub fn expect_u32(&mut self, tag: &str) -> Result<u32, ReadError> {
         let p = self.expect(tag)?;
-        let a: [u8; 4] = p.try_into().map_err(|_| ReadError::BadLength { tag: tag.into(), expected: 4, found: p.len() })?;
+        let a: [u8; 4] = p.try_into().map_err(|_| ReadError::BadLength {
+            tag: tag.into(),
+            expected: 4,
+            found: p.len(),
+        })?;
         Ok(u32::from_le_bytes(a))
     }
 
@@ -190,7 +212,10 @@ mod tests {
     fn field_layout_is_tag_length_value() {
         let mut w = Writer::new();
         w.field("ab", b"xyz");
-        assert_eq!(w.finish(), [2, 0, 0, 0, b'a', b'b', 3, 0, 0, 0, b'x', b'y', b'z']);
+        assert_eq!(
+            w.finish(),
+            [2, 0, 0, 0, b'a', b'b', 3, 0, 0, 0, b'x', b'y', b'z']
+        );
     }
 
     #[test]

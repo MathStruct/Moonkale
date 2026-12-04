@@ -23,8 +23,11 @@ pub fn ensure_built_ins<B: Backend>(store: &Store<B>) -> Result<()> {
     for name in BUILT_IN {
         if store.meta_prefix(&format!("profile/{name}/"))?.is_empty() {
             let p = Profile::built_in(name).expect("built-in");
-            let rows: Vec<(String, Option<String>)> =
-                p.settings.iter().map(|(k, v)| (format!("profile/{name}/{k}"), Some(v.clone()))).collect();
+            let rows: Vec<(String, Option<String>)> = p
+                .settings
+                .iter()
+                .map(|(k, v)| (format!("profile/{name}/{k}"), Some(v.clone())))
+                .collect();
             store.set_settings(&format!("profile/{name}"), &rows)?;
         }
     }
@@ -34,7 +37,11 @@ pub fn ensure_built_ins<B: Backend>(store: &Store<B>) -> Result<()> {
 /// A profile's own settings rows (without inheritance).
 pub fn own_settings<B: Backend>(store: &Store<B>, name: &str) -> Result<BTreeMap<String, String>> {
     let prefix = format!("profile/{name}/");
-    Ok(store.meta_prefix(&prefix)?.into_iter().map(|(k, v)| (k[prefix.len()..].to_string(), utf8(v))).collect())
+    Ok(store
+        .meta_prefix(&prefix)?
+        .into_iter()
+        .map(|(k, v)| (k[prefix.len()..].to_string(), utf8(v)))
+        .collect())
 }
 
 /// A profile's settings with inheritance through `based_on` resolved.
@@ -61,17 +68,33 @@ pub fn settings<B: Backend>(store: &Store<B>, name: &str) -> Result<BTreeMap<Str
 
 pub fn profile<B: Backend>(store: &Store<B>, name: &str) -> Result<Profile> {
     let s = settings(store, name)?;
-    Ok(if s.is_empty() { Profile::julia() } else { Profile::from_settings(name, &s) })
+    Ok(if s.is_empty() {
+        Profile::julia()
+    } else {
+        Profile::from_settings(name, &s)
+    })
 }
 
 /// The profile a reader uses for a definition in namespace `ns` that came
 /// from language `lang`: `namespace:` (longest prefix) beats `origin:`,
 /// which beats `default`; Julia when nothing is set (SR-27).
-pub fn profile_name_for<B: Backend>(store: &Store<B>, reader: &str, ns: &str, lang: &str) -> Result<String> {
+pub fn profile_name_for<B: Backend>(
+    store: &Store<B>,
+    reader: &str,
+    ns: &str,
+    lang: &str,
+) -> Result<String> {
     let rows: BTreeMap<String, String> = store
         .meta_prefix(&format!("reader/{reader}/"))?
         .into_iter()
-        .map(|(k, v)| (k.split_once(&format!("reader/{reader}/")).map(|x| x.1.to_string()).unwrap_or_default(), utf8(v)))
+        .map(|(k, v)| {
+            (
+                k.split_once(&format!("reader/{reader}/"))
+                    .map(|x| x.1.to_string())
+                    .unwrap_or_default(),
+                utf8(v),
+            )
+        })
         .collect();
     let mut best: Option<(usize, &String)> = None;
     for (scope, prof) in &rows {
@@ -88,19 +111,40 @@ pub fn profile_name_for<B: Backend>(store: &Store<B>, reader: &str, ns: &str, la
     if let Some(p) = rows.get(&format!("origin:{lang}")) {
         return Ok(p.clone());
     }
-    Ok(rows.get("default").cloned().unwrap_or_else(|| "julia".into()))
+    Ok(rows
+        .get("default")
+        .cloned()
+        .unwrap_or_else(|| "julia".into()))
 }
 
 /// Sets which profile a reader uses for a scope.
-pub fn set_reader_profile<B: Backend>(store: &Store<B>, reader: &str, scope: &str, profile: &str) -> Result<u64> {
-    store.set_settings(&format!("reader/{reader}"), &[(format!("reader/{reader}/{scope}"), Some(profile.into()))])
+pub fn set_reader_profile<B: Backend>(
+    store: &Store<B>,
+    reader: &str,
+    scope: &str,
+    profile: &str,
+) -> Result<u64> {
+    store.set_settings(
+        &format!("reader/{reader}"),
+        &[(format!("reader/{reader}/{scope}"), Some(profile.into()))],
+    )
 }
 
 /// Replaces a profile's own settings with `rows` (removing keys not given).
-pub fn replace_settings<B: Backend>(store: &Store<B>, name: &str, rows: &BTreeMap<String, String>) -> Result<u64> {
+pub fn replace_settings<B: Backend>(
+    store: &Store<B>,
+    name: &str,
+    rows: &BTreeMap<String, String>,
+) -> Result<u64> {
     let old = own_settings(store, name)?;
-    let mut changes: Vec<(String, Option<String>)> =
-        old.keys().filter(|k| !rows.contains_key(*k)).map(|k| (format!("profile/{name}/{k}"), None)).collect();
-    changes.extend(rows.iter().map(|(k, v)| (format!("profile/{name}/{k}"), Some(v.clone()))));
+    let mut changes: Vec<(String, Option<String>)> = old
+        .keys()
+        .filter(|k| !rows.contains_key(*k))
+        .map(|k| (format!("profile/{name}/{k}"), None))
+        .collect();
+    changes.extend(
+        rows.iter()
+            .map(|(k, v)| (format!("profile/{name}/{k}"), Some(v.clone()))),
+    );
     store.set_settings(&format!("profile/{name}"), &changes)
 }

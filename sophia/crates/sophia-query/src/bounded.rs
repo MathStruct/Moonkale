@@ -55,7 +55,11 @@ pub struct Bound {
 
 impl Bound {
     pub fn new(worker: impl Into<PathBuf>, max_memory: u64) -> Self {
-        Bound { worker: worker.into(), max_memory, grace: Duration::from_secs(5) }
+        Bound {
+            worker: worker.into(),
+            max_memory,
+            grace: Duration::from_secs(5),
+        }
     }
 }
 
@@ -76,9 +80,18 @@ const ALLOC_FAILED: &str = "memory allocation of";
 ///
 /// Only on Linux, where `RLIMIT_DATA` covers anonymous mappings (since
 /// 4.7); elsewhere it returns [`Error::Unsupported`].
-pub fn run_bounded(bound: &Bound, store: &StoreFile, p: &Prepared, params: &[Val], limits: Limits, strategy: Strategy) -> Result<Rows> {
+pub fn run_bounded(
+    bound: &Bound,
+    store: &StoreFile,
+    p: &Prepared,
+    params: &[Val],
+    limits: Limits,
+    strategy: Strategy,
+) -> Result<Rows> {
     if !cfg!(target_os = "linux") {
-        return Err(Error::Unsupported("a hard memory bound needs Linux (RLIMIT_DATA)".into()));
+        return Err(Error::Unsupported(
+            "a hard memory bound needs Linux (RLIMIT_DATA)".into(),
+        ));
     }
     let request = encode_request(store, p, params, limits, strategy);
     let mut child = Command::new(&bound.worker)
@@ -111,7 +124,9 @@ pub fn run_bounded(bound: &Bound, store: &StoreFile, p: &Prepared, params: &[Val
     let out = reader(Box::new(stdout), closed_tx.clone());
     let err = reader(Box::new(stderr), closed_tx);
     // `None` (no deadline, or one too far to represent) waits for the worker.
-    let wait_until = limits.deadline.and_then(|d| Instant::now().checked_add(d)?.checked_add(bound.grace));
+    let wait_until = limits
+        .deadline
+        .and_then(|d| Instant::now().checked_add(d)?.checked_add(bound.grace));
     let past_deadline = || wait_until.is_some_and(|t| Instant::now() >= t);
     let mut killed = false;
     let mut open = 2;
@@ -154,7 +169,9 @@ pub fn run_bounded(bound: &Bound, store: &StoreFile, p: &Prepared, params: &[Val
     // thread ends when the last holder of its pipe exits.
     drop(writer);
     if killed {
-        return Err(Error::Limit("wall-clock deadline: the worker was killed".into()));
+        return Err(Error::Limit(
+            "wall-clock deadline: the worker was killed".into(),
+        ));
     }
     let out = out.join().unwrap_or_default();
     let err = err.join().unwrap_or_default();
@@ -167,17 +184,31 @@ pub fn run_bounded(bound: &Bound, store: &StoreFile, p: &Prepared, params: &[Val
         use std::os::unix::process::ExitStatusExt;
         // SIGABRT after Rust's allocation-error message, or SIGKILL from the
         // kernel's out-of-memory killer.
-        if (status.signal() == Some(6) && err.contains(ALLOC_FAILED)) || status.signal() == Some(9) {
-            return Err(Error::MemoryBound { limit: bound.max_memory });
+        if (status.signal() == Some(6) && err.contains(ALLOC_FAILED)) || status.signal() == Some(9)
+        {
+            return Err(Error::MemoryBound {
+                limit: bound.max_memory,
+            });
         }
     }
     if err.contains(ALLOC_FAILED) {
-        return Err(Error::MemoryBound { limit: bound.max_memory });
+        return Err(Error::MemoryBound {
+            limit: bound.max_memory,
+        });
     }
-    Err(Error::Worker(format!("worker failed ({status}): {}", err.trim())))
+    Err(Error::Worker(format!(
+        "worker failed ({status}): {}",
+        err.trim()
+    )))
 }
 
-fn encode_request(store: &StoreFile, p: &Prepared, params: &[Val], limits: Limits, strategy: Strategy) -> Vec<u8> {
+fn encode_request(
+    store: &StoreFile,
+    p: &Prepared,
+    params: &[Val],
+    limits: Limits,
+    strategy: Strategy,
+) -> Vec<u8> {
     let mut w = Writer::new();
     let (kind, path) = store.tag();
     w.u32("store", kind);
@@ -185,12 +216,24 @@ fn encode_request(store: &StoreFile, p: &Prepared, params: &[Val], limits: Limit
     w.field("query", &p.bytes);
     w.field("names", &canon::encode_names(&p.names));
     w.field("id", p.id.as_bytes());
-    w.field("params", &Rows { rows: vec![params.to_vec()], ..Rows::default() }.encode());
+    w.field(
+        "params",
+        &Rows {
+            rows: vec![params.to_vec()],
+            ..Rows::default()
+        }
+        .encode(),
+    );
     w.u64("max_rows", limits.max_rows as u64);
     w.u64("max_steps_k", limits.max_steps_k);
     w.u64("max_derived", limits.max_derived);
     w.u64("max_bytes", limits.max_bytes);
-    w.u64("deadline_ms", limits.deadline.map_or(u64::MAX, |d| d.as_millis().min(u64::MAX as u128 - 1) as u64));
+    w.u64(
+        "deadline_ms",
+        limits
+            .deadline
+            .map_or(u64::MAX, |d| d.as_millis().min(u64::MAX as u128 - 1) as u64),
+    );
     w.u32("strategy", matches!(strategy, Strategy::Plain) as u32);
     w.finish()
 }
@@ -201,7 +244,9 @@ fn codec(e: sophia_hash::canonical::ReadError) -> Error {
 
 fn u64_of(r: &mut Reader, tag: &str) -> Result<u64> {
     let b = r.expect(tag).map_err(codec)?;
-    Ok(u64::from_le_bytes(b.try_into().map_err(|_| Error::Codec(format!("worker protocol: {tag}")))?))
+    Ok(u64::from_le_bytes(b.try_into().map_err(|_| {
+        Error::Codec(format!("worker protocol: {tag}"))
+    })?))
 }
 
 struct Request {
@@ -217,7 +262,11 @@ fn decode_request(bytes: &[u8]) -> Result<Request> {
     let kind = r.expect_u32("store").map_err(codec)?;
     // The caller wrote these bytes from a `Path` on this machine; on Unix a
     // path is any bytes, UTF-8 or not.
-    let path = PathBuf::from(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(r.expect("path").map_err(codec)?));
+    let path = PathBuf::from(
+        <std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(
+            r.expect("path").map_err(codec)?,
+        ),
+    );
     let store = match kind {
         0 => StoreFile::Sqlite(path),
         1 => StoreFile::Redb(path),
@@ -230,15 +279,24 @@ fn decode_request(bytes: &[u8]) -> Result<Request> {
     let id = r.expect("id").map_err(codec)?;
     let prepared = crate::prepare(&query, &names)?;
     if prepared.id.as_bytes() != id {
-        return Err(Error::Codec("worker protocol: the query is not the one sent".into()));
+        return Err(Error::Codec(
+            "worker protocol: the query is not the one sent".into(),
+        ));
     }
-    let params = Rows::decode(r.expect("params").map_err(codec)?)?.rows.pop().unwrap_or_default();
+    let params = Rows::decode(r.expect("params").map_err(codec)?)?
+        .rows
+        .pop()
+        .unwrap_or_default();
     let max_rows = u64_of(&mut r, "max_rows")?;
     let max_steps_k = u64_of(&mut r, "max_steps_k")?;
     let max_derived = u64_of(&mut r, "max_derived")?;
     let max_bytes = u64_of(&mut r, "max_bytes")?;
     let deadline_ms = u64_of(&mut r, "deadline_ms")?;
-    let strategy = if r.expect_u32("strategy").map_err(codec)? == 1 { Strategy::Plain } else { Strategy::Auto };
+    let strategy = if r.expect_u32("strategy").map_err(codec)? == 1 {
+        Strategy::Plain
+    } else {
+        Strategy::Auto
+    };
     let limits = Limits {
         max_rows: usize::try_from(max_rows).unwrap_or(usize::MAX),
         max_steps_k,
@@ -246,11 +304,26 @@ fn decode_request(bytes: &[u8]) -> Result<Request> {
         max_bytes,
         deadline: (deadline_ms != u64::MAX).then(|| Duration::from_millis(deadline_ms)),
     };
-    Ok(Request { store, prepared, params, limits, strategy })
+    Ok(Request {
+        store,
+        prepared,
+        params,
+        limits,
+        strategy,
+    })
 }
 
 /// Error kinds on the wire.
-const KINDS: [&str; 8] = ["parse", "check", "unsupported", "limit", "codec", "store", "memory", "worker"];
+const KINDS: [&str; 8] = [
+    "parse",
+    "check",
+    "unsupported",
+    "limit",
+    "codec",
+    "store",
+    "memory",
+    "worker",
+];
 
 fn encode_error(e: &Error) -> Vec<u8> {
     let (kind, at, msg) = match e {
@@ -279,7 +352,10 @@ fn decode_response(bytes: &[u8], limit: u64) -> Result<Rows> {
             let at = u64_of(&mut r, "at")?;
             let m = r.expect_str("message").map_err(codec)?.to_string();
             Err(match kind.as_str() {
-                "parse" => Error::Parse { at: at as usize, message: m },
+                "parse" => Error::Parse {
+                    at: at as usize,
+                    message: m,
+                },
                 "check" => Error::Check(m),
                 "unsupported" => Error::Unsupported(m),
                 "limit" => Error::Limit(m),
@@ -316,7 +392,9 @@ pub fn worker_main() -> ExitCode {
     let mut input = Vec::new();
     let response = match std::io::stdin().read_to_end(&mut input) {
         // A request larger than the bound: reading it fails, it does not abort.
-        Err(e) if e.kind() == std::io::ErrorKind::OutOfMemory => encode_error(&Error::MemoryBound { limit: max }),
+        Err(e) if e.kind() == std::io::ErrorKind::OutOfMemory => {
+            encode_error(&Error::MemoryBound { limit: max })
+        }
         Err(e) => {
             eprintln!("sophia-query-worker: {e}");
             return ExitCode::from(2);
@@ -344,7 +422,10 @@ fn respond(input: &[u8], max: u64) -> Vec<u8> {
 
 #[cfg(target_os = "linux")]
 fn limit_data(max: u64) -> std::io::Result<()> {
-    let lim = libc::rlimit { rlim_cur: max as libc::rlim_t, rlim_max: max as libc::rlim_t };
+    let lim = libc::rlimit {
+        rlim_cur: max as libc::rlim_t,
+        rlim_max: max as libc::rlim_t,
+    };
     // SAFETY: `setrlimit` reads the struct it is given and nothing else.
     if unsafe { libc::setrlimit(libc::RLIMIT_DATA, &lim) } != 0 {
         return Err(std::io::Error::last_os_error());
@@ -354,29 +435,41 @@ fn limit_data(max: u64) -> std::io::Result<()> {
 
 #[cfg(not(target_os = "linux"))]
 fn limit_data(_max: u64) -> std::io::Result<()> {
-    Err(std::io::Error::other("a hard memory bound needs Linux (RLIMIT_DATA)"))
+    Err(std::io::Error::other(
+        "a hard memory bound needs Linux (RLIMIT_DATA)",
+    ))
 }
 
 fn serve(req: &Request) -> Result<Rows> {
-    let f = |tx: &dyn sophia_store::ReadTx| req.prepared.run(tx, &req.params, req.limits, req.strategy);
+    let f =
+        |tx: &dyn sophia_store::ReadTx| req.prepared.run(tx, &req.params, req.limits, req.strategy);
     match &req.store {
         #[cfg(feature = "sqlite")]
         StoreFile::Sqlite(p) => read(&sophia_store::sqlite::Sqlite::open_read_only(p)?, f),
         #[cfg(feature = "redb")]
         StoreFile::Redb(p) => read(&sophia_store::redb_store::Redb::open_read_only(p)?, f),
         #[cfg(feature = "lmdb")]
-        StoreFile::Lmdb(p) => {
-            read(&sophia_store::lmdb_store::Lmdb::open_read_only(p, sophia_store::lmdb_store::Lmdb::DEFAULT_MAP_SIZE)?, f)
-        }
+        StoreFile::Lmdb(p) => read(
+            &sophia_store::lmdb_store::Lmdb::open_read_only(
+                p,
+                sophia_store::lmdb_store::Lmdb::DEFAULT_MAP_SIZE,
+            )?,
+            f,
+        ),
         #[cfg(feature = "duckdb")]
         StoreFile::DuckDb(p) => read(&sophia_store::duckdb_store::DuckDb::open_read_only(p)?, f),
         #[allow(unreachable_patterns)]
-        other => Err(Error::Unsupported(format!("this worker was built without the backend for {other:?}"))),
+        other => Err(Error::Unsupported(format!(
+            "this worker was built without the backend for {other:?}"
+        ))),
     }
 }
 
 /// One read transaction on `b`, keeping the query's own error.
-fn read<B: Backend>(b: &B, f: impl FnOnce(&dyn sophia_store::ReadTx) -> Result<Rows>) -> Result<Rows> {
+fn read<B: Backend>(
+    b: &B,
+    f: impl FnOnce(&dyn sophia_store::ReadTx) -> Result<Rows>,
+) -> Result<Rows> {
     let mut failure = None;
     let out = b.read(|tx| {
         f(tx).map_err(|e| {

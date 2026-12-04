@@ -32,7 +32,10 @@ impl TextProposal {
         let p = &self.proposal;
         p.conflicts.is_empty()
             && p.error.is_none()
-            && !self.diagnostics.iter().any(|d| d.severity == Severity::Error)
+            && !self
+                .diagnostics
+                .iter()
+                .any(|d| d.severity == Severity::Error)
             && p.generics_added.is_empty()
             && p.generics_removed.is_empty()
             && p.files.iter().all(|f| {
@@ -81,7 +84,9 @@ impl<B: Backend + Sync> Interface<B> {
         let (file, old) = self.export_with_targets(namespace)?;
         let mut out = TextProposal::default();
         if file.token != token {
-            out.proposal.conflicts.push((namespace.to_string(), token, file.token));
+            out.proposal
+                .conflicts
+                .push((namespace.to_string(), token, file.token));
         }
         let env = StoreEnv { store: &self.store };
         let items = match sophialang_syntax::parse_text(&env, namespace, text, Limits::default()) {
@@ -95,7 +100,11 @@ impl<B: Backend + Sync> Interface<B> {
             }
         };
         let aliases: HashSet<&str> = file.aliases.iter().map(|(a, _)| a.as_str()).collect();
-        let mut fp = FileProposal { path: namespace.to_string(), text_changed: text != file.text, ..FileProposal::default() };
+        let mut fp = FileProposal {
+            path: namespace.to_string(),
+            text_changed: text != file.text,
+            ..FileProposal::default()
+        };
         match self.diff_items(namespace, &items, &old, &aliases, &mut fp) {
             Ok(report) => {
                 out.proposal.report = Some(report);
@@ -113,13 +122,21 @@ impl<B: Backend + Sync> Interface<B> {
 
     /// The namespace's export and the target of each name it covers
     /// (printed names and aliases), read at one log position.
-    fn export_with_targets(&self, namespace: &str) -> Result<(ExportedFile, BTreeMap<String, Target>)> {
+    fn export_with_targets(
+        &self,
+        namespace: &str,
+    ) -> Result<(ExportedFile, BTreeMap<String, Target>)> {
         for _ in 0..8 {
             let seq = self.store.last_seq()?;
             let file = self.export(namespace)?;
             let (targets, now) = self.store.read(|tx| {
                 let mut m = BTreeMap::new();
-                for n in file.spans.iter().map(|(n, _, _)| n).chain(file.aliases.iter().map(|(a, _)| a)) {
+                for n in file
+                    .spans
+                    .iter()
+                    .map(|(n, _, _)| n)
+                    .chain(file.aliases.iter().map(|(a, _)| a))
+                {
                     if let Some(e) = tx.name(n)? {
                         m.insert(n.clone(), e.target);
                     }
@@ -130,7 +147,9 @@ impl<B: Backend + Sync> Interface<B> {
                 return Ok((file, targets));
             }
         }
-        Err(StoreError::Backend(format!("proposal for {namespace:?}: the namespace kept changing")))
+        Err(StoreError::Backend(format!(
+            "proposal for {namespace:?}: the namespace kept changing"
+        )))
     }
 
     fn laid_out_refusal(&self, name: &str) -> std::result::Result<(), Refusal> {
@@ -163,10 +182,18 @@ impl<B: Backend + Sync> Interface<B> {
             if let Some(existing) = self.store.resolve(&p)? {
                 self.laid_out_refusal(&p)?;
                 match (it, existing.target) {
-                    (Item::Relation { .. }, Target::Content(_)) => return Err(StoreError::NameExists(p).into()),
+                    (Item::Relation { .. }, Target::Content(_)) => {
+                        return Err(StoreError::NameExists(p).into());
+                    }
                     (Item::Relation { .. }, Target::Nominal(_)) => {}
                     _ if old.contains_key(&p) => {}
-                    _ => return Err(StoreError::NameClaimed { name: p, owner: String::new() }.into()),
+                    _ => {
+                        return Err(StoreError::NameClaimed {
+                            name: p,
+                            owner: String::new(),
+                        }
+                        .into());
+                    }
                 }
             }
         }
@@ -187,8 +214,14 @@ impl<B: Backend + Sync> Interface<B> {
                 nominal_of.insert(i, id);
             }
         }
-        let Normalised { def_index, defs, sigs, n_defs, records } =
-            normalise_items(items, &nominal_of).map_err(|e| Refusal::Text(Diagnostic::error(Default::default(), e.to_string())))?;
+        let Normalised {
+            def_index,
+            defs,
+            sigs,
+            n_defs,
+            records,
+        } = normalise_items(items, &nominal_of)
+            .map_err(|e| Refusal::Text(Diagnostic::error(Default::default(), e.to_string())))?;
 
         // Names.
         let mut defined: BTreeSet<String> = BTreeSet::new();
@@ -222,10 +255,18 @@ impl<B: Backend + Sync> Interface<B> {
                 return Ok(abs(ns, items[i].name()));
             }
             let names = self.store.read(|tx| tx.names_of(rel))?;
-            Ok(names.into_iter().map(|n| n.path).min().unwrap_or_else(|| rel.to_hex()))
+            Ok(names
+                .into_iter()
+                .map(|n| n.path)
+                .min()
+                .unwrap_or_else(|| rel.to_hex()))
         };
         let methods_of = |rel: &Digest| -> std::result::Result<Vec<Digest>, Refusal> {
-            if provisional.contains(rel) { Ok(Vec::new()) } else { Ok(self.store.methods(rel)?) }
+            if provisional.contains(rel) {
+                Ok(Vec::new())
+            } else {
+                Ok(self.store.methods(rel)?)
+            }
         };
         for (s, (i, _)) in sigs.iter().enumerate() {
             let rel = nominal_of[i];
@@ -242,7 +283,9 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
-            let Some(rel) = head_relation(def) else { continue };
+            let Some(rel) = head_relation(def) else {
+                continue;
+            };
             if !provisional.contains(&rel) && self.store.nominal(&rel)?.is_none() {
                 continue;
             }
@@ -253,10 +296,10 @@ impl<B: Backend + Sync> Interface<B> {
                 fp.members_added.push((name.clone(), id));
             }
             let p = abs(ns, items[def_index[k]].name());
-            if let Some((_, o, _)) = fp.names_retargeted.iter().find(|(q, _, _)| *q == p) {
-                if methods.contains(o) {
-                    fp.members_removed.push((name, *o));
-                }
+            if let Some((_, o, _)) = fp.names_retargeted.iter().find(|(q, _, _)| *q == p)
+                && methods.contains(o)
+            {
+                fp.members_removed.push((name, *o));
             }
         }
         fp.members_added.sort();

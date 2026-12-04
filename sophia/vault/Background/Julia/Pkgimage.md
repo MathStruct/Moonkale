@@ -8,7 +8,7 @@ Mechanically, a pkgimage is a relocatable object built at precompile time, valid
 
 The interesting limitation, and the one [[Content-Addressed Precompilation]] targets, is **granularity**. Validity is checked per package against a set of source file hashes and dependency build IDs. Editing one function invalidates the package image. Adding a method in a *dependent* package can invalidate compiled code in a dependency through [[World Age|backedge]] invalidation, at a granularity coarser than the actual dependency.
 
-So pkgimages already establish two things this project needs: that caching native code across processes is worthwhile, and that the ecosystem accepts a cache keyed on content hashes of inputs. What they do not do is key on the *semantic* content of an individual definition, or persist the dispatch facts that would make invalidation exact. That gap is the concrete, measurable target of [[Roadmap|M3]].
+So pkgimages already establish two things this project needs: that caching native code across processes is worthwhile, and that the ecosystem accepts a cache keyed on content hashes of inputs. What they do not do is key on the *semantic* content of an individual definition, or persist the dispatch facts that would make invalidation exact. That gap is the concrete, measurable target of [[Sophia Roadmap|M3]].
 
 ## Related
 

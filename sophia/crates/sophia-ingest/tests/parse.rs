@@ -8,7 +8,11 @@ fn fixture() -> PathBuf {
 const TRUTH: &str = include_str!("julia-semantics/parse/truth.tsv");
 
 fn row<'a>(ledger: &'a ParseLedger, name: &str) -> &'a sophia_ingest::conformance::ParseRow {
-    ledger.rows.iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no row for {name}"))
+    ledger
+        .rows
+        .iter()
+        .find(|r| r.name == name)
+        .unwrap_or_else(|| panic!("no row for {name}"))
 }
 
 #[test]
@@ -24,7 +28,11 @@ fn fixture_matches_julia_syntax() {
     }
     let typed = row(&ledger, "x");
     assert_eq!(typed.outcome, ParseOutcome::Wrong);
-    assert!(typed.detail.contains("form: Julia=typed_global Sophia=short"));
+    assert!(
+        typed
+            .detail
+            .contains("form: Julia=typed_global Sophia=short")
+    );
     assert_eq!(row(&ledger, "refused").outcome, ParseOutcome::LeavesOpen);
     use ParseOutcome::{Approximates as A, Knows as K, LeavesOpen as O, Wrong as W};
     let expected = [
@@ -66,10 +74,23 @@ fn fixture_matches_julia_syntax() {
         (55, "m", O),
         (58, "refused", O),
     ];
-    let actual: Vec<_> = ledger.rows.iter().filter(|r| r.file == "Pars.jl").map(|r| (r.line, r.name.as_str(), r.outcome)).collect();
+    let actual: Vec<_> = ledger
+        .rows
+        .iter()
+        .filter(|r| r.file == "Pars.jl")
+        .map(|r| (r.line, r.name.as_str(), r.outcome))
+        .collect();
     assert_eq!(actual, expected);
-    assert_eq!(ledger.tally().into_iter().collect::<Vec<_>>(), [(K, 28), (A, 3), (O, 6), (W, 10)]);
-    let more: Vec<_> = ledger.rows.iter().filter(|r| r.file == "More.jl").map(|r| (r.line, r.name.as_str(), r.outcome)).collect();
+    assert_eq!(
+        ledger.tally().into_iter().collect::<Vec<_>>(),
+        [(K, 28), (A, 3), (O, 6), (W, 10)]
+    );
+    let more: Vec<_> = ledger
+        .rows
+        .iter()
+        .filter(|r| r.file == "More.jl")
+        .map(|r| (r.line, r.name.as_str(), r.outcome))
+        .collect();
     assert_eq!(
         more,
         [
@@ -90,11 +111,19 @@ fn fixture_matches_julia_syntax() {
     let text = std::fs::read_to_string(fixture().join("src/Pars.jl")).unwrap();
     let code = sophia_ingest::code::file("julia", &text).unwrap();
     let def = code.defs.iter().find(|d| d.name == "long_where").unwrap();
-    let truth: Vec<_> = TRUTH.lines().find(|l| l.split('\t').nth(6) == Some("long_where")).unwrap().split('\t').collect();
+    let truth: Vec<_> = TRUTH
+        .lines()
+        .find(|l| l.split('\t').nth(6) == Some("long_where"))
+        .unwrap()
+        .split('\t')
+        .collect();
     assert_eq!(def.start, truth[3].parse::<usize>().unwrap());
     assert_eq!(def.end, truth[4].parse::<usize>().unwrap() + 1);
     assert_eq!(def.name_span.unwrap().0, truth[2].parse::<usize>().unwrap());
-    assert_eq!(row(&ledger, "juxtapose").name_byte, text.find("juxtapose").unwrap());
+    assert_eq!(
+        row(&ledger, "juxtapose").name_byte,
+        text.find("juxtapose").unwrap()
+    );
 }
 
 fn change(name: &str, column: usize, value: &str) -> String {
@@ -113,9 +142,13 @@ fn change(name: &str, column: usize, value: &str) -> String {
 
 #[test]
 fn falsified_truth_exercises_comparison() {
-    for (column, value, field) in
-        [(5, "function", "form:"), (6, "renamed", "name:"), (7, "8", "npos:"), (8, "invented", "kwnames:"), (9, "7", "callkw:")]
-    {
+    for (column, value, field) in [
+        (5, "function", "form:"),
+        (6, "renamed", "name:"),
+        (7, "8", "npos:"),
+        (8, "invented", "kwnames:"),
+        (9, "7", "callkw:"),
+    ] {
         let ledger = parse_ledger(&fixture(), &change("juxtapose", column, value)).unwrap();
         let r = row(&ledger, if column == 6 { "renamed" } else { "juxtapose" });
         assert_eq!(r.outcome, ParseOutcome::Wrong);
@@ -125,7 +158,11 @@ fn falsified_truth_exercises_comparison() {
     assert_eq!(row(&ledger, "juxtapose").outcome, ParseOutcome::Knows);
     assert_eq!(row(&ledger, "Callable").outcome, ParseOutcome::Approximates);
     assert_eq!(row(&ledger, "refused").outcome, ParseOutcome::LeavesOpen);
-    let removed = TRUTH.lines().filter(|l| l.split('\t').nth(6) != Some("juxtapose")).collect::<Vec<_>>().join("\n");
+    let removed = TRUTH
+        .lines()
+        .filter(|l| l.split('\t').nth(6) != Some("juxtapose"))
+        .collect::<Vec<_>>()
+        .join("\n");
     let ledger = parse_ledger(&fixture(), &removed).unwrap();
     assert!(row(&ledger, "juxtapose").detail.starts_with("extra:"));
     let mut added = TRUTH.to_string();
@@ -164,7 +201,10 @@ fn syntax_recovery_refusal_and_undiscovered_files_are_explicit() {
     std::fs::write(tmp.path().join("Project.toml"), "name = \"Bad\"\n").unwrap();
     let source = "f(x) = (x + )\n";
     std::fs::write(tmp.path().join("src/Bad.jl"), source).unwrap();
-    let truth = format!("def\tBad.jl\t0\t0\t{}\tshort\tf\t1\t-\t0\n", source.len() - 2);
+    let truth = format!(
+        "def\tBad.jl\t0\t0\t{}\tshort\tf\t1\t-\t0\n",
+        source.len() - 2
+    );
     let ledger = parse_ledger(tmp.path(), &truth).unwrap();
     let r = row(&ledger, "f");
     assert_eq!(r.outcome, ParseOutcome::LeavesOpen, "{r:?}");

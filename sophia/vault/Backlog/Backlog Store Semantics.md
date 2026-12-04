@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: store semantics planned for later. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: store semantics planned for later. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Store semantics, later
 

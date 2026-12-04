@@ -62,7 +62,8 @@ fn main() -> ExitCode {
         eprintln!("{}", usage());
         return ExitCode::from(2);
     };
-    let path = store_path.unwrap_or_else(|| PathBuf::from(".sophia").join(format!("store.{backend}")));
+    let path =
+        store_path.unwrap_or_else(|| PathBuf::from(".sophia").join(format!("store.{backend}")));
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -74,11 +75,19 @@ fn main() -> ExitCode {
         "redb" => sophia_store::redb_store::Redb::open(&path)
             .and_then(|b| Interface::open(b, actor()))
             .map_err(Into::into)
-            .and_then(|i| run(&i, &cmd, &args[1..], |_, _| Err("sql needs the sqlite or duckdb backend".into()))),
+            .and_then(|i| {
+                run(&i, &cmd, &args[1..], |_, _| {
+                    Err("sql needs the sqlite or duckdb backend".into())
+                })
+            }),
         "lmdb" => sophia_store::lmdb_store::Lmdb::open(&path)
             .and_then(|b| Interface::open(b, actor()))
             .map_err(Into::into)
-            .and_then(|i| run(&i, &cmd, &args[1..], |_, _| Err("sql needs the sqlite or duckdb backend".into()))),
+            .and_then(|i| {
+                run(&i, &cmd, &args[1..], |_, _| {
+                    Err("sql needs the sqlite or duckdb backend".into())
+                })
+            }),
         "duckdb" => sophia_store::duckdb_store::DuckDb::open(&path)
             .and_then(|b| Interface::open(b, actor()))
             .map_err(Into::into)
@@ -95,11 +104,20 @@ fn main() -> ExitCode {
 }
 
 fn actor() -> String {
-    std::env::var("USER").map(|u| format!("cli:{u}")).unwrap_or_else(|_| "cli".into())
+    std::env::var("USER")
+        .map(|u| format!("cli:{u}"))
+        .unwrap_or_else(|_| "cli".into())
 }
 
-fn sql<B: Backend + sophia_store::query::ReadOnlyQuery>(store: &Store<B>, q: &str) -> AnyResult<()> {
-    let t = sophia_store::query::ReadOnlyQuery::query_readonly(store.backend(), q, QueryLimits::default())?;
+fn sql<B: Backend + sophia_store::query::ReadOnlyQuery>(
+    store: &Store<B>,
+    q: &str,
+) -> AnyResult<()> {
+    let t = sophia_store::query::ReadOnlyQuery::query_readonly(
+        store.backend(),
+        q,
+        QueryLimits::default(),
+    )?;
     print_table(&t);
     Ok(())
 }
@@ -117,7 +135,11 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
         }
         None => false,
     };
-    let (explain, show_sql, plain) = (flag(&mut rest, "--explain"), flag(&mut rest, "--sql"), flag(&mut rest, "--plain"));
+    let (explain, show_sql, plain) = (
+        flag(&mut rest, "--explain"),
+        flag(&mut rest, "--sql"),
+        flag(&mut rest, "--plain"),
+    );
     let save = match rest.iter().position(|a| *a == "--save") {
         Some(i) if i + 1 < rest.len() => {
             let n = rest[i + 1].clone();
@@ -140,7 +162,13 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
         return Ok(());
     }
     if rest.len() != p.query.params.len() {
-        return Err(format!("{} takes {} arguments ({})", p.names.query, p.query.params.len(), p.names.params.join(", ")).into());
+        return Err(format!(
+            "{} takes {} arguments ({})",
+            p.names.query,
+            p.query.params.len(),
+            p.names.params.join(", ")
+        )
+        .into());
     }
     let mut params = Vec::new();
     for (a, s) in rest.iter().zip(&p.query.params) {
@@ -150,11 +178,31 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
             Sort::Int => Val::Int(a.parse()?),
         });
     }
-    let strategy = if plain { Strategy::Plain } else { Strategy::Auto };
+    let strategy = if plain {
+        Strategy::Plain
+    } else {
+        Strategy::Auto
+    };
     if explain {
         println!("# id {}\n{}", p.id.to_hex(), p.print(Profile::Julia));
-        println!("# result: ({})", p.checked.columns.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "));
-        println!("# program ({}):\n{}", if plain || p.magic.is_none() { "as written" } else { "magic sets" }, p.explain(strategy));
+        println!(
+            "# result: ({})",
+            p.checked
+                .columns
+                .iter()
+                .map(|s| s.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        println!(
+            "# program ({}):\n{}",
+            if plain || p.magic.is_none() {
+                "as written"
+            } else {
+                "magic sets"
+            },
+            p.explain(strategy)
+        );
         return Ok(());
     }
     if show_sql {
@@ -162,8 +210,10 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
         return Ok(());
     }
     let t0 = std::time::Instant::now();
-    let rows = store
-        .read(|tx| p.run(tx, &params, Limits::default(), strategy).map_err(|e| sophia_store::StoreError::QueryRefused(e.to_string())))?;
+    let rows = store.read(|tx| {
+        p.run(tx, &params, Limits::default(), strategy)
+            .map_err(|e| sophia_store::StoreError::QueryRefused(e.to_string()))
+    })?;
     let took = t0.elapsed();
     print_table(&rows.to_table());
     eprintln!(
@@ -178,7 +228,11 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
 }
 
 fn moonkale_content_id_version() -> String {
-    sophia_ingest::code::normaliser().rsplit('@').next().unwrap_or("?").to_string()
+    sophia_ingest::code::normaliser()
+        .rsplit('@')
+        .next()
+        .unwrap_or("?")
+        .to_string()
 }
 
 fn print_table(t: &sophia_store::query::Table) {
@@ -191,7 +245,10 @@ fn print_table(t: &sophia_store::query::Table) {
                 Value::Int(i) => i.to_string(),
                 Value::Real(r) => r.to_string(),
                 Value::Text(s) => s.clone(),
-                Value::Blob(b) => format!("x'{}'", b.iter().map(|x| format!("{x:02x}")).collect::<String>()),
+                Value::Blob(b) => format!(
+                    "x'{}'",
+                    b.iter().map(|x| format!("{x:02x}")).collect::<String>()
+                ),
             })
             .collect();
         println!("{}", cells.join("\t"));
@@ -209,8 +266,13 @@ fn lookup<B: Backend>(store: &Store<B>, what: &str) -> AnyResult<Target> {
         return Ok(Target::Content(d));
     }
     // A short hex prefix: search names' targets and recent definitions.
-    let hits: Vec<Digest> =
-        store.read(|tx| Ok(tx.records_of_kind(None, usize::MAX)?.into_iter().filter(|d| d.to_hex().starts_with(what)).collect()))?;
+    let hits: Vec<Digest> = store.read(|tx| {
+        Ok(tx
+            .records_of_kind(None, usize::MAX)?
+            .into_iter()
+            .filter(|d| d.to_hex().starts_with(what))
+            .collect())
+    })?;
     match hits.as_slice() {
         [d] => Ok(Target::Content(*d)),
         [] => Err(format!("no name or id {what:?}").into()),
@@ -233,7 +295,12 @@ fn edit_error(e: EditError, text: &str) -> Box<dyn std::error::Error> {
     }
 }
 
-fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: impl Fn(&Store<B>, &str) -> AnyResult<()>) -> AnyResult<()> {
+fn run<B: Backend + Sync>(
+    i: &Interface<B>,
+    cmd: &str,
+    args: &[String],
+    sql: impl Fn(&Store<B>, &str) -> AnyResult<()>,
+) -> AnyResult<()> {
     let store = i.store();
     match cmd {
         "text" => {
@@ -241,10 +308,15 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             print!("{}", i.fetch_text(&Key::name(name))?.0);
         }
         "edit" => {
-            let (name, file) = (args.first().ok_or("edit NAME FILE")?, args.get(1).ok_or("edit NAME FILE")?);
+            let (name, file) = (
+                args.first().ok_or("edit NAME FILE")?,
+                args.get(1).ok_or("edit NAME FILE")?,
+            );
             let text = std::fs::read_to_string(file)?;
             let (_, version) = i.fetch_text(&Key::name(name))?;
-            let w = i.write_text(&Key::name(name), version, &text).map_err(|e| edit_error(e, &text))?;
+            let w = i
+                .write_text(&Key::name(name), version, &text)
+                .map_err(|e| edit_error(e, &text))?;
             for d in &w.warnings {
                 let (l, c) = d.line_col(&text);
                 eprintln!("{l}:{c}: warning: {}", d.message);
@@ -253,14 +325,29 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
                 println!("{p} -> {}", id.short(12));
             }
             if !w.stale_dependants.is_empty() {
-                println!("{} definitions still use the old version", w.stale_dependants.len());
+                println!(
+                    "{} definitions still use the old version",
+                    w.stale_dependants.len()
+                );
             }
         }
         "add" => {
-            let (ns, file) = (args.first().ok_or("add NAMESPACE FILE")?, args.get(1).ok_or("add NAMESPACE FILE")?);
+            let (ns, file) = (
+                args.first().ok_or("add NAMESPACE FILE")?,
+                args.get(1).ok_or("add NAMESPACE FILE")?,
+            );
             let text = std::fs::read_to_string(file)?;
-            let first = text.split_whitespace().nth(1).unwrap_or("x").split(['(', ':']).next().unwrap_or("x").to_string();
-            let (_, w) = i.create_text(&Key::ns(ns), &first, &text).map_err(|e| edit_error(e, &text))?;
+            let first = text
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or("x")
+                .split(['(', ':'])
+                .next()
+                .unwrap_or("x")
+                .to_string();
+            let (_, w) = i
+                .create_text(&Key::ns(ns), &first, &text)
+                .map_err(|e| edit_error(e, &text))?;
             for (p, id) in &w.targets {
                 println!("{p} -> {}", id.short(12));
             }
@@ -269,7 +356,8 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             None => print!("{}", i.fetch_text(&Key::settings())?.0),
             Some(p) => {
                 let (_, v) = i.fetch_text(&Key::settings())?;
-                i.write_text(&Key::settings(), v, &format!("based_on = {p}\n")).map_err(|e| edit_error(e, p))?;
+                i.write_text(&Key::settings(), v, &format!("based_on = {p}\n"))
+                    .map_err(|e| edit_error(e, p))?;
                 println!("reader {} now uses a profile based on {p}", i.reader());
             }
         },
@@ -289,7 +377,11 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             let program = sophia_bench::generate(seed, n, sophia_bench::Shape::default());
             let t = std::time::Instant::now();
             let records = sophia_bench::ingest(store, &program, 1000);
-            println!("{} definitions in {:.2} s", records.len(), t.elapsed().as_secs_f64());
+            println!(
+                "{} definitions in {:.2} s",
+                records.len(),
+                t.elapsed().as_secs_f64()
+            );
         }
         "ls" => {
             let prefix = args.first().map(String::as_str).unwrap_or("");
@@ -306,7 +398,13 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             match lookup(store, what)? {
                 Target::Nominal(id) => {
                     let n = store.nominal(&id)?.ok_or("unknown nominal entity")?;
-                    println!("nominal {} {:?} ({}), relation version {}", n.kind, n.label, id.short(12), n.version);
+                    println!(
+                        "nominal {} {:?} ({}), relation version {}",
+                        n.kind,
+                        n.label,
+                        id.short(12),
+                        n.version
+                    );
                     for m in store.methods(&id)? {
                         println!("  method {}", m.short(12));
                     }
@@ -316,7 +414,12 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
                     println!("id         {}", r.id);
                     println!("lang       {} ({})", r.lang, r.normaliser);
                     println!("kind       {}   status {}", r.kind, r.status.as_str());
-                    println!("component  {} [{} of {}]", r.component.short(12), r.index, r.component_size);
+                    println!(
+                        "component  {} [{} of {}]",
+                        r.component.short(12),
+                        r.index,
+                        r.component_size
+                    );
                     println!("bytes      {}", r.bytes.len());
                     if r.lang == sophialang_core::LANG {
                         let d = sophialang_core::definition_of(&r)?;
@@ -346,7 +449,15 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             let limit: usize = args.get(1).map(|s| s.parse()).transpose()?.unwrap_or(50);
             for e in store.changes_since(since, limit)?.entries {
                 let d = |x: Option<Digest>| x.map(|d| d.short(10)).unwrap_or_else(|| "-".into());
-                println!("{:>6} {:<15} {:<32} {} -> {}  {}", e.seq, e.op.as_str(), e.subject, d(e.old), d(e.new), e.actor);
+                println!(
+                    "{:>6} {:<15} {:<32} {} -> {}  {}",
+                    e.seq,
+                    e.op.as_str(),
+                    e.subject,
+                    d(e.old),
+                    d(e.new),
+                    e.actor
+                );
             }
         }
         "verify" => {
@@ -374,7 +485,13 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             }
         }
         "stats" => {
-            let (n, names, seq) = store.read(|tx| Ok((tx.record_count()?, tx.names_under("", usize::MAX)?.len(), tx.last_seq()?)))?;
+            let (n, names, seq) = store.read(|tx| {
+                Ok((
+                    tx.record_count()?,
+                    tx.names_under("", usize::MAX)?.len(),
+                    tx.last_seq()?,
+                ))
+            })?;
             println!("backend      {}", store.backend().name());
             println!("definitions  {n}");
             println!("names        {names}");
@@ -386,7 +503,9 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
         "sql" => sql(store, args.first().ok_or("sql QUERY")?)?,
         "query" => query(store, args)?,
         "ingest-code" => {
-            let [lang, pkg, dir, ..] = args else { return Err("ingest-code LANG PKG DIR [--per-file]".into()) };
+            let [lang, pkg, dir, ..] = args else {
+                return Err("ingest-code LANG PKG DIR [--per-file]".into());
+            };
             let ext = match lang.as_str() {
                 "julia" => "jl",
                 "rust" => "rs",
@@ -416,7 +535,10 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
                 // A Julia package with a root file: one module, resolved
                 // module-wide (SPEC-008).
                 let (r, cross, generic) = sophia_ingest::store_module(store, pkg, &root)?;
-                println!("module mode: {cross} of {} references cross files; {generic} calls to generic functions", r.references);
+                println!(
+                    "module mode: {cross} of {} references cross files; {generic} calls to generic functions",
+                    r.references
+                );
                 r
             } else {
                 sophia_ingest::store_code(store, lang, pkg, &files)?
@@ -437,7 +559,10 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
             }
             let refused: usize = r.refused_definitions.values().sum();
             if refused > 0 {
-                println!("  {refused} definitions refused by the WP-66 v{} normal form:", moonkale_content_id_version());
+                println!(
+                    "  {refused} definitions refused by the WP-66 v{} normal form:",
+                    moonkale_content_id_version()
+                );
                 let mut v: Vec<_> = r.refused_definitions.iter().collect();
                 v.sort_by(|a, b| b.1.cmp(a.1));
                 for (why, n) in v {
@@ -448,7 +573,11 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
         "ingest-mm" => {
             let file = args.first().ok_or("ingest-mm FILE [DB]")?;
             let db = args.get(1).cloned().unwrap_or_else(|| {
-                std::path::Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or("db").replace(['.', '-'], "_")
+                std::path::Path::new(file)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("db")
+                    .replace(['.', '-'], "_")
             });
             let t = std::time::Instant::now();
             let text = std::fs::read_to_string(file)?;
@@ -471,8 +600,14 @@ fn run<B: Backend + Sync>(i: &Interface<B>, cmd: &str, args: &[String], sql: imp
         "reconstruct" => {
             // Rebuild an ingest's records from its stored sources and manifest,
             // and compare them with the stored ones (source.rs).
-            let name = args.first().ok_or("reconstruct NAME (e.g. ingest.jl.LinearAlgebra)")?;
-            let m = store.resolve(name)?.ok_or_else(|| format!("no name {name}"))?.target.digest();
+            let name = args
+                .first()
+                .ok_or("reconstruct NAME (e.g. ingest.jl.LinearAlgebra)")?;
+            let m = store
+                .resolve(name)?
+                .ok_or_else(|| format!("no name {name}"))?
+                .target
+                .digest();
             let r = sophia_ingest::source::reconstruct(store, &m)?;
             println!(
                 "{name} ({}): {} sources, {} bytes; {} records rebuilt, {} identical, {} missing, {} differing; {:.2?}",

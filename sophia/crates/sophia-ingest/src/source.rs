@@ -28,7 +28,14 @@ pub const MANIFEST_NORMALISER: &str = "sophia-ingest-manifest@0";
 pub const JULIA_MODULE_FRONTEND: &str = "sophia-ingest/julia-module@0";
 pub const METAMATH_FRONTEND: &str = "sophia-ingest/metamath@0";
 
-pub(crate) fn single(lang: &str, normaliser: &str, kind: &str, bytes: Vec<u8>, display: Vec<u8>, refs: Vec<Digest>) -> Record {
+pub(crate) fn single(
+    lang: &str,
+    normaliser: &str,
+    kind: &str,
+    bytes: Vec<u8>,
+    display: Vec<u8>,
+    refs: Vec<Digest>,
+) -> Record {
     let component = component_digest(lang, normaliser, &bytes);
     Record {
         id: member_digest(&component, 0),
@@ -48,7 +55,14 @@ pub(crate) fn single(lang: &str, normaliser: &str, kind: &str, bytes: Vec<u8>, d
 
 /// A source file's record.
 pub fn source_record(path: &str, text: &str) -> Record {
-    single(SOURCE_LANG, SOURCE_NORMALISER, "source-file", text.as_bytes().to_vec(), path.as_bytes().to_vec(), Vec::new())
+    single(
+        SOURCE_LANG,
+        SOURCE_NORMALISER,
+        "source-file",
+        text.as_bytes().to_vec(),
+        path.as_bytes().to_vec(),
+        Vec::new(),
+    )
 }
 
 /// One file of an ingest, in the order the frontend read it.
@@ -116,12 +130,17 @@ impl Manifest {
                 "file" => {
                     let mut f = r.enter("file").map_err(e)?;
                     let path = f.expect_str("path").map_err(e)?.to_string();
-                    let source = Digest::from_slice(f.expect("source").map_err(e)?).ok_or("manifest: bad digest")?;
+                    let source = Digest::from_slice(f.expect("source").map_err(e)?)
+                        .ok_or("manifest: bad digest")?;
                     let mut base_module = Vec::new();
                     while !f.is_empty() {
                         base_module.push(f.expect_str("module").map_err(e)?.to_string());
                     }
-                    m.files.push(ManifestFile { path, source, base_module });
+                    m.files.push(ManifestFile {
+                        path,
+                        source,
+                        base_module,
+                    });
                 }
                 "dynamic" => {
                     let mut d = r.enter("dynamic").map_err(e)?;
@@ -144,21 +163,45 @@ impl Manifest {
         let mut refs: Vec<Digest> = self.files.iter().map(|f| f.source).collect();
         refs.sort();
         refs.dedup();
-        single(MANIFEST_LANG, MANIFEST_NORMALISER, "ingest-manifest", self.encode(), self.package.as_bytes().to_vec(), refs)
+        single(
+            MANIFEST_LANG,
+            MANIFEST_NORMALISER,
+            "ingest-manifest",
+            self.encode(),
+            self.package.as_bytes().to_vec(),
+            refs,
+        )
     }
 }
 
 /// The name of a package's current manifest: `ingest.<prefix>.<package>`.
 pub fn manifest_name(prefix: &str, package: &str) -> String {
-    let plain =
-        package.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') && package.chars().all(|c| c.is_alphanumeric() || c == '_');
-    if plain { format!("ingest.{prefix}.{package}") } else { format!("ingest.{prefix}.`{package}`") }
+    let plain = package
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_alphabetic() || c == '_')
+        && package.chars().all(|c| c.is_alphanumeric() || c == '_');
+    if plain {
+        format!("ingest.{prefix}.{package}")
+    } else {
+        format!("ingest.{prefix}.`{package}`")
+    }
 }
 
 /// Stores the sources and the manifest, and points `name` at the manifest.
 /// Returns the manifest's id.
-pub fn store_manifest<B: Backend>(store: &Store<B>, name: &str, manifest: &Manifest, texts: &[&str]) -> Result<Digest, StoreError> {
-    let mut records: Vec<Record> = manifest.files.iter().zip(texts).map(|(f, t)| source_record(&f.path, t)).collect();
+pub fn store_manifest<B: Backend>(
+    store: &Store<B>,
+    name: &str,
+    manifest: &Manifest,
+    texts: &[&str],
+) -> Result<Digest, StoreError> {
+    let mut records: Vec<Record> = manifest
+        .files
+        .iter()
+        .zip(texts)
+        .map(|(f, t)| source_record(&f.path, t))
+        .collect();
     let m = manifest.record();
     let id = m.id;
     records.push(m);
@@ -198,7 +241,10 @@ pub struct Reconstruction {
 
 impl Reconstruction {
     pub fn ok(&self) -> bool {
-        self.rebuilt > 0 && self.identical == self.rebuilt && self.missing.is_empty() && self.differing.is_empty()
+        self.rebuilt > 0
+            && self.identical == self.rebuilt
+            && self.missing.is_empty()
+            && self.differing.is_empty()
     }
 }
 
@@ -212,7 +258,10 @@ pub fn first_difference(stored: &Record, rebuilt: &Record) -> Option<&'static st
         ("kind", stored.kind == rebuilt.kind),
         ("component", stored.component == rebuilt.component),
         ("index", stored.index == rebuilt.index),
-        ("component_size", stored.component_size == rebuilt.component_size),
+        (
+            "component_size",
+            stored.component_size == rebuilt.component_size,
+        ),
         ("bytes", stored.bytes == rebuilt.bytes),
         ("display", stored.display == rebuilt.display),
         ("status", stored.status == rebuilt.status),
@@ -226,13 +275,18 @@ pub fn first_difference(stored: &Record, rebuilt: &Record) -> Option<&'static st
 /// compiled into this binary, and compares each with the stored record.
 /// A manifest naming another normaliser than this binary's cannot be
 /// rebuilt here, and says so.
-pub fn reconstruct<B: Backend>(store: &Store<B>, manifest: &Digest) -> Result<Reconstruction, Box<dyn std::error::Error>> {
+pub fn reconstruct<B: Backend>(
+    store: &Store<B>,
+    manifest: &Digest,
+) -> Result<Reconstruction, Box<dyn std::error::Error>> {
     let t = Instant::now();
     let mrec = store.record(manifest)?.ok_or("manifest not stored")?;
     let m = Manifest::decode(&mrec.bytes)?;
     let mut texts = Vec::new();
     for f in &m.files {
-        let r = store.record(&f.source)?.ok_or_else(|| format!("source {} not stored", f.path))?;
+        let r = store
+            .record(&f.source)?
+            .ok_or_else(|| format!("source {} not stored", f.path))?;
         if r.lang != SOURCE_LANG {
             return Err(format!("{} is not a source record", f.path).into());
         }
@@ -241,25 +295,50 @@ pub fn reconstruct<B: Backend>(store: &Store<B>, manifest: &Digest) -> Result<Re
     let rebuilt: Vec<Record> = match m.frontend.as_str() {
         JULIA_MODULE_FRONTEND => {
             if m.normaliser != module::normaliser() {
-                return Err(format!("manifest needs {}, this build has {}", m.normaliser, module::normaliser()).into());
+                return Err(format!(
+                    "manifest needs {}, this build has {}",
+                    m.normaliser,
+                    module::normaliser()
+                )
+                .into());
             }
             let d = module::Discovered {
                 files: m
                     .files
                     .iter()
                     .zip(&texts)
-                    .map(|(f, t)| module::SourceFile { path: f.path.clone(), text: t.clone(), base_module: f.base_module.clone() })
+                    .map(|(f, t)| module::SourceFile {
+                        path: f.path.clone(),
+                        text: t.clone(),
+                        base_module: f.base_module.clone(),
+                    })
                     .collect(),
-                dynamic: m.dynamic.iter().map(|(i, p)| (*i as usize, p.clone())).collect(),
+                dynamic: m
+                    .dynamic
+                    .iter()
+                    .map(|(i, p)| (*i as usize, p.clone()))
+                    .collect(),
             };
-            module::ingest(&d)?.files.into_iter().flat_map(|(_, v)| v.into_iter().map(|(_, r)| r)).collect()
+            module::ingest(&d)?
+                .files
+                .into_iter()
+                .flat_map(|(_, v)| v.into_iter().map(|(_, r)| r))
+                .collect()
         }
         METAMATH_FRONTEND => {
             if m.normaliser != metamath::NORMALISER {
-                return Err(format!("manifest needs {}, this build has {}", m.normaliser, metamath::NORMALISER).into());
+                return Err(format!(
+                    "manifest needs {}, this build has {}",
+                    m.normaliser,
+                    metamath::NORMALISER
+                )
+                .into());
             }
             let text = texts.first().ok_or("no source")?;
-            metamath::parse(text)?.into_iter().flat_map(|a| std::iter::once(a.record).chain(a.proof)).collect()
+            metamath::parse(text)?
+                .into_iter()
+                .flat_map(|a| std::iter::once(a.record).chain(a.proof))
+                .collect()
         }
         f => return Err(format!("unknown frontend {f}").into()),
     };

@@ -93,7 +93,11 @@ pub fn parse_expansions(tsv: &str) -> (String, Vec<Expansion>) {
                 status: c[8].to_string(),
                 ns_expand: num(9),
                 ns_eval: num(10),
-                inputs: if c[12].is_empty() { Vec::new() } else { unescape(c[12]).split('\t').map(str::to_string).collect() },
+                inputs: if c[12].is_empty() {
+                    Vec::new()
+                } else {
+                    unescape(c[12]).split('\t').map(str::to_string).collect()
+                },
                 template: unescape(c[13]),
                 text: unescape(c[14]),
                 ..Default::default()
@@ -258,11 +262,17 @@ pub(crate) type Owners = HashMap<(usize, usize, usize), Seen>;
 
 /// Also returns the parse trees and the ingest itself (E-5 reads its
 /// references).
-pub(crate) fn owners(d: &module::Discovered) -> Result<(Owners, Vec<moonkale_content_id::Tree>, module::Ingested), ModuleError> {
+pub(crate) fn owners(
+    d: &module::Discovered,
+) -> Result<(Owners, Vec<moonkale_content_id::Tree>, module::Ingested), ModuleError> {
     let r = module::ingest(d)?;
     let mut trees = Vec::new();
     for f in &d.files {
-        trees.push(moonkale_content_id::parse("julia", &f.text, &mut moonkale_content_id::Budget::new())?);
+        trees.push(moonkale_content_id::parse(
+            "julia",
+            &f.text,
+            &mut moonkale_content_id::Budget::new(),
+        )?);
     }
     let mut scopes = crate::code::JuliaScopes::default();
     for (f, t) in d.files.iter().zip(&trees) {
@@ -277,7 +287,9 @@ pub(crate) fn owners(d: &module::Discovered) -> Result<(Owners, Vec<moonkale_con
     let mut out = Owners::new();
     for x in &r.module.definitions {
         let key = (x.key.0 as usize, x.key.1, x.key.2);
-        let Some(def) = defs.get_mut(&key) else { continue };
+        let Some(def) = defs.get_mut(&key) else {
+            continue;
+        };
         def.module = x.module.clone();
         crate::code::julia_extends(def, &scopes);
         let qualified = |n: &str| {
@@ -287,7 +299,9 @@ pub(crate) fn owners(d: &module::Discovered) -> Result<(Owners, Vec<moonkale_con
         };
         let owner = match (&def.extends, &x.name) {
             (Some(p), _) => Some(p.join(".")),
-            (None, Some(n)) if def.kind == "macro_definition" => Some(qualified(&format!("@{}", n.trim_start_matches('@')))),
+            (None, Some(n)) if def.kind == "macro_definition" => {
+                Some(qualified(&format!("@{}", n.trim_start_matches('@'))))
+            }
             (None, Some(n)) => Some(qualified(n)),
             (None, None) => None,
         };
@@ -295,7 +309,16 @@ pub(crate) fn owners(d: &module::Discovered) -> Result<(Owners, Vec<moonkale_con
             Ok(i) => (Some(Digest(i.digest)), None),
             Err(e) => (None, Some(e.to_string())),
         };
-        out.insert(key, Seen { kind: def.kind.clone(), module: x.module.join("."), owner, id, refusal });
+        out.insert(
+            key,
+            Seen {
+                kind: def.kind.clone(),
+                module: x.module.join("."),
+                owner,
+                id,
+                refusal,
+            },
+        );
     }
     Ok((out, trees, r))
 }
@@ -321,7 +344,10 @@ fn covers(owner: Option<&str>, o: &str) -> bool {
 }
 
 fn is_function(kind: &str) -> bool {
-    matches!(kind, "function_definition" | "assignment" | "short_function_definition" | "macro_definition")
+    matches!(
+        kind,
+        "function_definition" | "assignment" | "short_function_definition" | "macro_definition"
+    )
 }
 
 /// Compares the package at `dir` with the output of `expansions.jl` for it
@@ -330,18 +356,34 @@ fn is_function(kind: &str) -> bool {
 /// record made is covered by a definition in that record's text with its
 /// generic function (or a function of that name: an alias, SP-013).
 pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, ModuleError> {
-    let dir = &dir.canonicalize().map_err(|e| ModuleError::Io(format!("{}: {e}", dir.display())))?;
-    let (_, root) = module::package_root(dir).ok_or_else(|| ModuleError::Io("no Project.toml and src/<name>.jl".into()))?;
+    let dir = &dir
+        .canonicalize()
+        .map_err(|e| ModuleError::Io(format!("{}: {e}", dir.display())))?;
+    let (_, root) = module::package_root(dir)
+        .ok_or_else(|| ModuleError::Io("no Project.toml and src/<name>.jl".into()))?;
     let src = dir.join("src");
     let d = module::discover(&root)?;
-    let rel: Vec<String> =
-        d.files.iter().map(|f| Path::new(&f.path).strip_prefix(&src).unwrap_or(Path::new(&f.path)).to_string_lossy().to_string()).collect();
+    let rel: Vec<String> = d
+        .files
+        .iter()
+        .map(|f| {
+            Path::new(&f.path)
+                .strip_prefix(&src)
+                .unwrap_or(Path::new(&f.path))
+                .to_string_lossy()
+                .to_string()
+        })
+        .collect();
     let line_of = |text: &str, byte: usize| text[..byte].matches('\n').count() + 1;
     let (before, trees, _) = owners(&d)?;
-    let forms: Vec<Vec<crate::conformance::SophiaForm>> = trees.iter().map(|t| module_forms(t.root_node())).collect();
+    let forms: Vec<Vec<crate::conformance::SophiaForm>> =
+        trees.iter().map(|t| module_forms(t.root_node())).collect();
 
     let (julia, records) = parse_expansions(tsv);
-    let mut ledger = ExpansionLedger { julia: julia.clone(), ..Default::default() };
+    let mut ledger = ExpansionLedger {
+        julia: julia.clone(),
+        ..Default::default()
+    };
     let mut by_form: BTreeMap<(String, usize), Vec<Expansion>> = BTreeMap::new();
     for r in records {
         by_form.entry((r.file.clone(), r.line)).or_default().push(r);
@@ -350,12 +392,19 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
     // Each form found in Sophia's parse: (file, form index) → its records.
     let mut matched: Vec<(usize, usize, Vec<Expansion>)> = Vec::new();
     for ((file, at), rs) in by_form {
-        let fs: Vec<usize> = rel.iter().enumerate().filter(|(_, r)| **r == file).map(|(i, _)| i).collect();
+        let fs: Vec<usize> = rel
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| **r == file)
+            .map(|(i, _)| i)
+            .collect();
         let [f] = fs[..] else {
             ledger.unmatched.push((file, at));
             continue;
         };
-        let here: Vec<usize> = (0..forms[f].len()).filter(|&i| line_of(&d.files[f].text, forms[f][i].start) == at).collect();
+        let here: Vec<usize> = (0..forms[f].len())
+            .filter(|&i| line_of(&d.files[f].text, forms[f][i].start) == at)
+            .collect();
         match here[..] {
             [i] => matched.push((f, i, rs)),
             [] => ledger.unmatched.push((file, at)),
@@ -396,7 +445,12 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
     let macros: HashMap<&str, (Option<Digest>, Digest)> = before
         .iter()
         .filter(|(_, x)| x.kind == "macro_definition")
-        .filter_map(|((f, a, b), x)| Some((x.owner.as_deref()?, (x.id, Digest::of(&d.files[*f].text.as_bytes()[*a..*b])))))
+        .filter_map(|((f, a, b), x)| {
+            Some((
+                x.owner.as_deref()?,
+                (x.id, Digest::of(&d.files[*f].text.as_bytes()[*a..*b])),
+            ))
+        })
         .collect();
 
     for (f, i, rs) in &matched {
@@ -423,7 +477,11 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
         for r in rs {
             if r.k == 0 {
                 for (o, s) in &r.methods {
-                    let outcome = if known_covers(o) { MethodOutcome::Known } else { MethodOutcome::Open };
+                    let outcome = if known_covers(o) {
+                        MethodOutcome::Known
+                    } else {
+                        MethodOutcome::Open
+                    };
                     ledger.rows.push(MethodRow {
                         file: r.file.clone(),
                         line: r.line,
@@ -445,19 +503,29 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
                 ledger.unstable.push((r.file.clone(), r.line, r.k));
             }
             if r.status != "ok" {
-                ledger.not_ok.push((r.file.clone(), r.line, r.k, r.status.clone()));
+                ledger
+                    .not_ok
+                    .push((r.file.clone(), r.line, r.k, r.status.clone()));
             }
             let (a0, b0) = regions[&(f, i, r.k)];
-            let mut mine: Vec<((usize, usize), &Seen)> =
-                after.iter().filter(|((g, a, b), _)| *g == f && a0 <= *a && *b <= b0).map(|((_, a, b), v)| ((*a, *b), v)).collect();
+            let mut mine: Vec<((usize, usize), &Seen)> = after
+                .iter()
+                .filter(|((g, a, b), _)| *g == f && a0 <= *a && *b <= b0)
+                .map(|((_, a, b), v)| ((*a, *b), v))
+                .collect();
             mine.sort_by_key(|(k, _)| *k);
             ledger.definitions_after += mine.len();
             let refused = mine.iter().filter(|(_, x)| x.id.is_none()).count();
             ledger.refused_after += refused;
             for (o, s) in &r.methods {
-                let covering: Vec<&Seen> =
-                    mine.iter().filter(|(_, x)| is_function(&x.kind) && covers(x.owner.as_deref(), o)).map(|(_, x)| *x).collect();
-                let structs = mine.iter().any(|(_, x)| x.kind == "struct_definition" && x.owner.as_deref() == Some(o.as_str()));
+                let covering: Vec<&Seen> = mine
+                    .iter()
+                    .filter(|(_, x)| is_function(&x.kind) && covers(x.owner.as_deref(), o))
+                    .map(|(_, x)| *x)
+                    .collect();
+                let structs = mine.iter().any(|(_, x)| {
+                    x.kind == "struct_definition" && x.owner.as_deref() == Some(o.as_str())
+                });
                 let outcome = if known_covers(o) {
                     MethodOutcome::Known
                 } else if !covering.is_empty() && covering.iter().all(|x| x.module != r.module) {
@@ -468,7 +536,10 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
                     MethodOutcome::RecoveredRefused
                 } else if structs {
                     MethodOutcome::Constructor
-                } else if mine.iter().any(|(_, x)| is_function(&x.kind) && x.owner.is_none() && x.id.is_some()) {
+                } else if mine
+                    .iter()
+                    .any(|(_, x)| is_function(&x.kind) && x.owner.is_none() && x.id.is_some())
+                {
                     MethodOutcome::Unnamed
                 } else {
                     MethodOutcome::Open
@@ -482,12 +553,19 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
                     sig: s.clone(),
                     outcome,
                     detail: match outcome {
-                        MethodOutcome::RecoveredRefused => covering.iter().find_map(|x| x.refusal.clone()).unwrap_or_default(),
+                        MethodOutcome::RecoveredRefused => covering
+                            .iter()
+                            .find_map(|x| x.refusal.clone())
+                            .unwrap_or_default(),
                         // What the expansion's text does define.
                         MethodOutcome::Open => format!(
                             "sophia: {}",
                             mine.iter()
-                                .map(|(_, x)| format!("{} {}", x.kind, x.owner.as_deref().unwrap_or("-")))
+                                .map(|(_, x)| format!(
+                                    "{} {}",
+                                    x.kind,
+                                    x.owner.as_deref().unwrap_or("-")
+                                ))
                                 .collect::<Vec<_>>()
                                 .join(", ")
                         ),
@@ -497,7 +575,10 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
             }
             for (_, name) in &r.bindings {
                 ledger.bindings += 1;
-                if mine.iter().any(|(_, x)| x.owner.as_deref() == Some(name.as_str())) {
+                if mine
+                    .iter()
+                    .any(|(_, x)| x.owner.as_deref() == Some(name.as_str()))
+                {
                     ledger.bindings_covered += 1;
                 }
             }
@@ -544,7 +625,12 @@ pub fn expansion_ledger(dir: &Path, tsv: &str) -> Result<ExpansionLedger, Module
             e.push(t.text);
         }
     }
-    ledger.clashes = ledger.transformations.iter().filter(|t| texts[&t.address].len() > 1).map(|t| (t.file.clone(), t.line, t.k)).collect();
+    ledger.clashes = ledger
+        .transformations
+        .iter()
+        .filter(|t| texts[&t.address].len() > 1)
+        .map(|t| (t.file.clone(), t.line, t.k))
+        .collect();
     Ok(ledger)
 }
 
@@ -565,7 +651,11 @@ pub fn faithful(expansions: &str, macros: &str) -> Vec<(String, usize, bool)> {
     for l in macros.lines() {
         let c: Vec<&str> = l.split('\t').collect();
         if c.len() == 5 && c[0] == "method" {
-            *theirs.entry((c[1].to_string(), c[2].parse().unwrap_or(0))).or_default().entry(c[3].to_string()).or_default() += 1;
+            *theirs
+                .entry((c[1].to_string(), c[2].parse().unwrap_or(0)))
+                .or_default()
+                .entry(c[3].to_string())
+                .or_default() += 1;
         }
     }
     mine.into_iter()

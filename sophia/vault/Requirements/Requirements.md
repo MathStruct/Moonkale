@@ -87,7 +87,7 @@ From Daniel's message of 2026-10-20, which answers SPEC-001 Q2 and adds the lang
 | SR-70 | Look at Unison's specifications and adopt what applies. | D 10-20 | v0 | done ([[Adopting from Unison]]) |
 | SR-71 | Given the processor's cache behaviour, what block size suits the language, and what hash-to-data ratio is efficient? | D 10-20 | v0 (analysis); benchmarks decide | analysed ([[Block Size and Hash Overhead]]) |
 | SR-72 | Keep an extensive benchmarking suite and benchmark documents. | D 10-20 | v0 onwards | in progress ([[Benchmark Plan]], `crates/sophia-bench`) |
-| SR-73 | This is an experiment. Record **why things fail** as carefully as what works. The dream is to abolish programming languages, or at least to reuse code seriously, with few downsides. | D 10-20 | always | ongoing ([[Problem Log]], [[Open Problems and Risks]]) |
+| SR-73 | This is an experiment. Record **why things fail** as carefully as what works. The dream is to abolish programming languages, or at least to reuse code seriously, with few downsides. | D 10-20 | always | ongoing ([[Sophia Problem Log]], [[Open Problems and Risks]]) |
 | SR-74 | Sophia may later become Moonkale's main engine for parsing and storing code. | D 10-20 | long | open (SPEC-004 §8) |
 
 ## From the external review, 2026-10-20

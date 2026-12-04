@@ -1,5 +1,5 @@
 [workspace]
-exclude = ["packages/code-view/vendor/dioxus-code-editor", "packages/code-view/vendor/pulldown-cmark"]
+exclude = ["packages/code-view/vendor/dioxus-code-editor", "packages/code-view/vendor/pulldown-cmark", "sophia/attic"]
 resolver = "2"
 members = [
     # Platform entrypoints
@@ -57,6 +57,17 @@ members = [
     "packages/graph-assets",
     "packages/canvas-layer",
     "packages/services/typst",
+    # Sophia (content-addressed store, query language & sophialang)
+    "sophia/crates/sophia-hash",
+    "sophia/crates/sophialang-core",
+    "sophia/crates/sophialang-syntax",
+    "sophia/crates/sophia-store",
+    "sophia/crates/sophia-interface",
+    "sophia/crates/sophia-query",
+    "sophia/crates/sophia-ingest",
+    "sophia/crates/sophia-bench",
+    "sophia/crates/sophia-cli",
+    "sophia/crates/sophia-mcp",
 ]
 
 [workspace.package]
@@ -119,6 +130,27 @@ moonkale-ext-wordcount = { path = "packages/extensions/wordcount" }
 moonkale-graph-render = { path = "packages/graph-render" }
 moonkale-graph-assets = { path = "packages/graph-assets" }
 moonkale-typst = { path = "packages/services/typst" }
+
+# Sophia workspace crates and shared dependencies
+sophia-hash = { path = "sophia/crates/sophia-hash" }
+sophialang-core = { path = "sophia/crates/sophialang-core" }
+sophialang-syntax = { path = "sophia/crates/sophialang-syntax" }
+sophia-store = { path = "sophia/crates/sophia-store", default-features = false }
+sophia-interface = { path = "sophia/crates/sophia-interface", default-features = false }
+sophia-query = { path = "sophia/crates/sophia-query", default-features = false }
+sophia-ingest = { path = "sophia/crates/sophia-ingest" }
+sophia-bench = { path = "sophia/crates/sophia-bench" }
+sophia-mcp = { path = "sophia/crates/sophia-mcp" }
+blake3 = "1.8"
+rusqlite = { version = "0.40", features = ["bundled", "hooks", "serialize", "limits"] }
+redb = "4.3"
+duckdb = { version = "1.20000", features = ["bundled", "json"] }
+heed = "0.22"
+serde_json = "1"
+thiserror = "2"
+proptest = "1.12"
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+tempfile = "3"
 
 # Debug builds: line tables only (backtraces keep file:line), no debug info
 # for dependencies — the desktop and server debug binaries were 1.8 GB each

@@ -23,34 +23,77 @@ fn main() {
     let l = sophia_ingest::conformance::global_ledger(Path::new(&args[1]), &truth).unwrap();
     if args.iter().any(|a| a == "--rows") {
         for b in &l.bindings {
-            println!("binding\t{}\t{}\t{}\t{:?}", b.binding, b.julia, b.sophia.join(","), b.outcome);
+            println!(
+                "binding\t{}\t{}\t{}\t{:?}",
+                b.binding,
+                b.julia,
+                b.sophia.join(","),
+                b.outcome
+            );
         }
         for r in &l.rows {
-            println!("use\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}", r.file, r.line, r.caller, r.binding, r.access, r.julia, r.outcome, r.detail);
+            println!(
+                "use\t{}\t{}\t{}\t{}\t{}\t{}\t{:?}\t{}",
+                r.file, r.line, r.caller, r.binding, r.access, r.julia, r.outcome, r.detail
+            );
         }
         return;
     }
-    println!("{} data bindings ({} malformed truth lines skipped)", l.bindings.len(), l.malformed);
+    println!(
+        "{} data bindings ({} malformed truth lines skipped)",
+        l.bindings.len(),
+        l.malformed
+    );
     let mut by: BTreeMap<(String, String), usize> = BTreeMap::new();
     for b in &l.bindings {
-        *by.entry((b.julia.clone(), format!("{:?}", b.outcome))).or_default() += 1;
+        *by.entry((b.julia.clone(), format!("{:?}", b.outcome)))
+            .or_default() += 1;
     }
     for ((j, o), n) in by {
         println!("  {n:6}  {j}  {o}");
     }
-    for b in l.bindings.iter().filter(|b| !matches!(b.outcome, GlobalOutcome::KnowsConstant | GlobalOutcome::KnowsState)) {
-        println!("    {:?}: {} ({}) sophia [{}]", b.outcome, b.binding, b.julia, b.sophia.join(","));
+    for b in l.bindings.iter().filter(|b| {
+        !matches!(
+            b.outcome,
+            GlobalOutcome::KnowsConstant | GlobalOutcome::KnowsState
+        )
+    }) {
+        println!(
+            "    {:?}: {} ({}) sophia [{}]",
+            b.outcome,
+            b.binding,
+            b.julia,
+            b.sophia.join(",")
+        );
     }
-    println!("{} uses compared; {} in no definition of Sophia's, {} at ambiguous lines", l.rows.len(), l.outside.len(), l.ambiguous.len());
+    println!(
+        "{} uses compared; {} in no definition of Sophia's, {} at ambiguous lines",
+        l.rows.len(),
+        l.outside.len(),
+        l.ambiguous.len()
+    );
     let mut by: BTreeMap<(String, String, String), usize> = BTreeMap::new();
     for r in &l.rows {
-        *by.entry((r.julia.clone(), r.access.clone(), format!("{:?}", r.outcome))).or_default() += 1;
+        *by.entry((
+            r.julia.clone(),
+            r.access.clone(),
+            format!("{:?}", r.outcome),
+        ))
+        .or_default() += 1;
     }
     for ((j, a, o), n) in by {
         println!("  {n:6}  {j}  {a}  {o}");
     }
-    for r in l.rows.iter().filter(|r| !matches!(r.outcome, GlobalOutcome::KnowsConstant | GlobalOutcome::KnowsState)) {
-        println!("    {:?}: {}:{} {} {} {} {}", r.outcome, r.file, r.line, r.caller, r.access, r.binding, r.detail);
+    for r in l.rows.iter().filter(|r| {
+        !matches!(
+            r.outcome,
+            GlobalOutcome::KnowsConstant | GlobalOutcome::KnowsState
+        )
+    }) {
+        println!(
+            "    {:?}: {}:{} {} {} {} {}",
+            r.outcome, r.file, r.line, r.caller, r.access, r.binding, r.detail
+        );
     }
     for (f, at, b) in l.outside.iter().chain(&l.ambiguous) {
         println!("    not compared: {f}:{at} {b}");

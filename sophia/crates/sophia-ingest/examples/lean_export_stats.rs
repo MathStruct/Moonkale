@@ -69,15 +69,25 @@ fn main() {
     for line in f.lines() {
         let line = line.unwrap();
         let k = kind(&line);
-        let ie = if line.contains("\"ie\":") && !matches!(k, "thm" | "def" | "opaque" | "axiom" | "quot" | "inductive") {
+        let ie = if line.contains("\"ie\":")
+            && !matches!(k, "thm" | "def" | "opaque" | "axiom" | "quot" | "inductive")
+        {
             int_after(&line, "ie")
         } else {
             None
         };
         if let Some(ie) = ie {
             let c = match k {
-                "app" => [int_after(&line, "fn").unwrap_or(NONE), int_after(&line, "arg").unwrap_or(NONE), NONE],
-                "forallE" | "lam" => [int_after(&line, "type").unwrap_or(NONE), int_after(&line, "body").unwrap_or(NONE), NONE],
+                "app" => [
+                    int_after(&line, "fn").unwrap_or(NONE),
+                    int_after(&line, "arg").unwrap_or(NONE),
+                    NONE,
+                ],
+                "forallE" | "lam" => [
+                    int_after(&line, "type").unwrap_or(NONE),
+                    int_after(&line, "body").unwrap_or(NONE),
+                    NONE,
+                ],
                 "letE" => [
                     int_after(&line, "type").unwrap_or(NONE),
                     int_after(&line, "value").unwrap_or(NONE),
@@ -104,12 +114,16 @@ fn main() {
                 thm_values.push(int_after(&line, "value").unwrap());
             }
             "def" | "opaque" => {
-                *decls.entry(if k == "def" { "definition" } else { "opaque" }).or_default() += 1;
+                *decls
+                    .entry(if k == "def" { "definition" } else { "opaque" })
+                    .or_default() += 1;
                 types.push(int_after(&line, "type").unwrap());
                 def_values.push(int_after(&line, "value").unwrap());
             }
             "axiom" | "quot" => {
-                *decls.entry(if k == "axiom" { "axiom" } else { "quotient" }).or_default() += 1;
+                *decls
+                    .entry(if k == "axiom" { "axiom" } else { "quotient" })
+                    .or_default() += 1;
                 types.push(int_after(&line, "type").unwrap());
             }
             "inductive" => {
@@ -154,16 +168,52 @@ fn main() {
 
     let mut dk: Vec<_> = decls.into_iter().collect();
     dk.sort_by_key(|(_, v)| std::cmp::Reverse(*v));
-    println!("{path}: read in {read:.1?}, analysed in {:.1?}", t.elapsed() - read);
-    println!("declarations: {}", dk.iter().map(|(k, v)| format!("{v} {k}")).collect::<Vec<_>>().join(", "));
+    println!(
+        "{path}: read in {read:.1?}, analysed in {:.1?}",
+        t.elapsed() - read
+    );
+    println!(
+        "declarations: {}",
+        dk.iter()
+            .map(|(k, v)| format!("{v} {k}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     let mut nk: Vec<_> = node_kinds.into_iter().collect();
     nk.sort_by_key(|(_, v)| std::cmp::Reverse(*v));
-    println!("expression nodes: {n} ({})", nk.iter().map(|(k, v)| format!("{k} {v}")).collect::<Vec<_>>().join(", "));
+    println!(
+        "expression nodes: {n} ({})",
+        nk.iter()
+            .map(|(k, v)| format!("{k} {v}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     let pct = |x: usize| 100.0 * x as f64 / n as f64;
-    println!("reachable from statements (types): {} ({:.1} %)", count(&s), pct(count(&s)));
-    println!("reachable from definition values:  {} ({:.1} %)", count(&d), pct(count(&d)));
-    println!("reachable from proofs:             {} ({:.1} %)", count(&p), pct(count(&p)));
-    println!("only proofs need:                  {proof_only} ({:.1} %)", pct(proof_only));
-    println!("only definition values need:       {program_only} ({:.1} %)", pct(program_only));
-    println!("theorems sharing their statement expression with another: {repeated} of {} ({groups} groups)", thm_types.len());
+    println!(
+        "reachable from statements (types): {} ({:.1} %)",
+        count(&s),
+        pct(count(&s))
+    );
+    println!(
+        "reachable from definition values:  {} ({:.1} %)",
+        count(&d),
+        pct(count(&d))
+    );
+    println!(
+        "reachable from proofs:             {} ({:.1} %)",
+        count(&p),
+        pct(count(&p))
+    );
+    println!(
+        "only proofs need:                  {proof_only} ({:.1} %)",
+        pct(proof_only)
+    );
+    println!(
+        "only definition values need:       {program_only} ({:.1} %)",
+        pct(program_only)
+    );
+    println!(
+        "theorems sharing their statement expression with another: {repeated} of {} ({groups} groups)",
+        thm_types.len()
+    );
 }

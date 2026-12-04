@@ -1,8 +1,8 @@
 #planning
 
-> Open backlog tasks: storage: measurements first, layout changes only with Daniel's agreement. Part of [[Backlog]], whose rules (rows, picking, closing) apply.
+> Open backlog tasks: storage: measurements first, layout changes only with Daniel's agreement. Part of [[Sophia Backlog]], whose rules (rows, picking, closing) apply.
 
-> Sources: [[Backlog]], [[Status]].
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
 
 ## Storage (measure first, layout changes need Daniel, SR-126)
 

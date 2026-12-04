@@ -51,7 +51,12 @@ struct Body<'a> {
 impl Body<'_> {
     fn cols(&self, p: Pred) -> (String, Vec<String>) {
         match p {
-            Pred::Local(i) => (format!("p{i}"), (0..self.arity[i as usize]).map(|c| format!("c{c}")).collect()),
+            Pred::Local(i) => (
+                format!("p{i}"),
+                (0..self.arity[i as usize])
+                    .map(|c| format!("c{c}"))
+                    .collect(),
+            ),
             b => source(b),
         }
     }
@@ -64,7 +69,13 @@ impl Body<'_> {
         }
     }
 
-    fn build(mut self, head: &[Term], body: &[Literal], distinct: bool, group: Option<&[Output]>) -> Result<String, Error> {
+    fn build(
+        mut self,
+        head: &[Term],
+        body: &[Literal],
+        distinct: bool,
+        group: Option<&[Output]>,
+    ) -> Result<String, Error> {
         for (i, l) in body.iter().enumerate() {
             if let Literal::Pos(a) = l {
                 let (src, cols) = self.cols(a.pred);
@@ -85,8 +96,16 @@ impl Body<'_> {
             }
         }
         // Equations bind what positive literals did not.
-        let mut eqs: Vec<(&Term, &Term)> =
-            body.iter().filter_map(|l| if let Literal::Eq(x, y) = l { Some((x, y)) } else { None }).collect();
+        let mut eqs: Vec<(&Term, &Term)> = body
+            .iter()
+            .filter_map(|l| {
+                if let Literal::Eq(x, y) = l {
+                    Some((x, y))
+                } else {
+                    None
+                }
+            })
+            .collect();
         while !eqs.is_empty() {
             let before = eqs.len();
             eqs.retain(|(x, y)| match (self.term(x), self.term(y)) {
@@ -95,19 +114,27 @@ impl Body<'_> {
                     false
                 }
                 (Some(a), None) | (None, Some(a)) => {
-                    let Term::Var(v) = (if self.term(x).is_none() { x } else { y }) else { unreachable!() };
+                    let Term::Var(v) = (if self.term(x).is_none() { x } else { y }) else {
+                        unreachable!()
+                    };
                     self.var.insert(*v, a);
                     false
                 }
                 _ => true,
             });
             if eqs.len() == before {
-                return Err(Error::Check("an equation between two unbound variables".into()));
+                return Err(Error::Check(
+                    "an equation between two unbound variables".into(),
+                ));
             }
         }
         for (i, l) in body.iter().enumerate() {
             match l {
-                Literal::Ne(x, y) => self.wh.push(format!("{} <> {}", self.term(x).unwrap(), self.term(y).unwrap())),
+                Literal::Ne(x, y) => self.wh.push(format!(
+                    "{} <> {}",
+                    self.term(x).unwrap(),
+                    self.term(y).unwrap()
+                )),
                 Literal::StartsWith(x, y) => {
                     let (a, b) = (self.term(x).unwrap(), self.term(y).unwrap());
                     self.wh.push(format!("substr({a}, 1, length({b})) = {b}"));
@@ -130,8 +157,13 @@ impl Body<'_> {
                             _ => unreachable!(),
                         }
                     }
-                    let wh = if conds.is_empty() { String::new() } else { format!(" WHERE {}", conds.join(" AND ")) };
-                    self.wh.push(format!("NOT EXISTS (SELECT 1 FROM {src} AS {alias}{wh})"));
+                    let wh = if conds.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" WHERE {}", conds.join(" AND "))
+                    };
+                    self.wh
+                        .push(format!("NOT EXISTS (SELECT 1 FROM {src} AS {alias}{wh})"));
                 }
                 _ => {}
             }
@@ -139,7 +171,9 @@ impl Body<'_> {
         let mut sel = Vec::new();
         let mut groups = Vec::new();
         for (k, t) in head.iter().enumerate() {
-            let e = self.term(t).ok_or_else(|| Error::Check("an unbound output".into()))?;
+            let e = self
+                .term(t)
+                .ok_or_else(|| Error::Check("an unbound output".into()))?;
             match group.map(|g| g[k]) {
                 Some(Output::Count(_)) => sel.push(format!("count(DISTINCT {e}) AS c{k}")),
                 Some(Output::Var(_)) => {
@@ -149,14 +183,20 @@ impl Body<'_> {
                 None => sel.push(format!("{e} AS c{k}")),
             }
         }
-        let mut s = format!("SELECT {}{}", if distinct { "DISTINCT " } else { "" }, sel.join(", "));
+        let mut s = format!(
+            "SELECT {}{}",
+            if distinct { "DISTINCT " } else { "" },
+            sel.join(", ")
+        );
         if !self.from.is_empty() {
             write!(s, " FROM {}", self.from.join(", ")).unwrap();
         }
         if !self.wh.is_empty() {
             write!(s, " WHERE {}", self.wh.join(" AND ")).unwrap();
         }
-        if group.is_some_and(|g| g.iter().any(|o| matches!(o, Output::Count(_)))) && !groups.is_empty() {
+        if group.is_some_and(|g| g.iter().any(|o| matches!(o, Output::Count(_))))
+            && !groups.is_empty()
+        {
             write!(s, " GROUP BY {}", groups.join(", ")).unwrap();
         }
         Ok(s)
@@ -166,13 +206,26 @@ impl Body<'_> {
 /// The SQL for a checked query (or its magic rewrite) with parameter values
 /// inlined as literals. `strata` comes from [`crate::check::stratify`].
 pub fn to_sql(q: &Query, strata: &[Vec<u32>], params: &[Val]) -> Result<String, Error> {
-    let body = || Body { params, arity: &q.preds, from: Vec::new(), wh: Vec::new(), var: HashMap::new() };
+    let body = || Body {
+        params,
+        arity: &q.preds,
+        from: Vec::new(),
+        wh: Vec::new(),
+        var: HashMap::new(),
+    };
     let mut ctes = Vec::new();
     for stratum in strata {
         let [p] = stratum[..] else {
-            return Err(Error::Unsupported("mutual recursion between local predicates has no SQL translation".into()));
+            return Err(Error::Unsupported(
+                "mutual recursion between local predicates has no SQL translation".into(),
+            ));
         };
-        let mentions = |r: &Rule| r.body.iter().filter(|l| matches!(l, Literal::Pos(Atom { pred: Pred::Local(x), .. }) if *x == p)).count();
+        let mentions = |r: &Rule| {
+            r.body
+                .iter()
+                .filter(|l| matches!(l, Literal::Pos(Atom { pred: Pred::Local(x), .. }) if *x == p))
+                .count()
+        };
         let mut base = Vec::new();
         let mut rec = Vec::new();
         for r in q.rules_of(p) {
@@ -180,7 +233,11 @@ pub fn to_sql(q: &Query, strata: &[Vec<u32>], params: &[Val]) -> Result<String, 
             match mentions(r) {
                 0 => base.push(s),
                 1 => rec.push(s),
-                _ => return Err(Error::Unsupported("non-linear recursion has no SQL translation in SQLite".into())),
+                _ => {
+                    return Err(Error::Unsupported(
+                        "non-linear recursion has no SQL translation in SQLite".into(),
+                    ));
+                }
             }
         }
         let arity = q.preds[p as usize];
@@ -190,7 +247,11 @@ pub fn to_sql(q: &Query, strata: &[Vec<u32>], params: &[Val]) -> Result<String, 
         }
         let cols: Vec<String> = (0..arity).map(|c| format!("c{c}")).collect();
         let parts: Vec<String> = base.into_iter().chain(rec).collect();
-        ctes.push(format!("p{p}({}) AS ({})", cols.join(", "), parts.join(" UNION ")));
+        ctes.push(format!(
+            "p{p}({}) AS ({})",
+            cols.join(", "),
+            parts.join(" UNION ")
+        ));
     }
     let s = &q.select;
     let heads: Vec<Term> = s
@@ -202,5 +263,9 @@ pub fn to_sql(q: &Query, strata: &[Vec<u32>], params: &[Val]) -> Result<String, 
         .collect();
     let has_count = s.outputs.iter().any(|o| matches!(o, Output::Count(_)));
     let main = body().build(&heads, &s.body, !has_count, Some(&s.outputs))?;
-    Ok(if ctes.is_empty() { main } else { format!("WITH RECURSIVE {} {main}", ctes.join(", ")) })
+    Ok(if ctes.is_empty() {
+        main
+    } else {
+        format!("WITH RECURSIVE {} {main}", ctes.join(", "))
+    })
 }

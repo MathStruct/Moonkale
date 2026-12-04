@@ -8,9 +8,14 @@
 
 use std::path::Path;
 
-use sophia_ingest::expansion::{ExpansionLedger, MethodOutcome, expansion_ledger, faithful, parse_expansions};
+use sophia_ingest::expansion::{
+    ExpansionLedger, MethodOutcome, expansion_ledger, faithful, parse_expansions,
+};
 
-const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/julia-semantics/expansions");
+const DIR: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/julia-semantics/expansions"
+);
 
 fn truth() -> String {
     std::fs::read_to_string(Path::new(DIR).join("truth.tsv")).unwrap()
@@ -21,7 +26,11 @@ fn ledger() -> ExpansionLedger {
 }
 
 fn outcomes(l: &ExpansionLedger, line: usize) -> Vec<(&str, MethodOutcome)> {
-    l.rows.iter().filter(|r| r.line == line).map(|r| (r.owner.as_str(), r.outcome)).collect()
+    l.rows
+        .iter()
+        .filter(|r| r.line == line)
+        .map(|r| (r.owner.as_str(), r.outcome))
+        .collect()
 }
 
 #[test]
@@ -38,11 +47,23 @@ fn expansions_on_the_fixture() {
     // `@eval` loops: one record per value, each a plain definition with an
     // id; a qualified name spliced twice (`Base.$f`), types as values, a
     // splat.
-    assert_eq!(outcomes(&l, 13), vec![("Base.sin", Recovered), ("Base.cos", Recovered)]);
-    assert_eq!(outcomes(&l, 16), vec![("Exp.half", Recovered), ("Exp.half", Recovered)]);
-    assert_eq!(outcomes(&l, 19), vec![("Exp.arity", Recovered), ("Exp.arity", Recovered)]);
+    assert_eq!(
+        outcomes(&l, 13),
+        vec![("Base.sin", Recovered), ("Base.cos", Recovered)]
+    );
+    assert_eq!(
+        outcomes(&l, 16),
+        vec![("Exp.half", Recovered), ("Exp.half", Recovered)]
+    );
+    assert_eq!(
+        outcomes(&l, 19),
+        vec![("Exp.arity", Recovered), ("Exp.arity", Recovered)]
+    );
     // Macros that make what the source as written does not show.
-    assert_eq!(outcomes(&l, 43), vec![("Exp.tw", Recovered), ("Exp.tw_neg", Recovered)]);
+    assert_eq!(
+        outcomes(&l, 43),
+        vec![("Exp.tw", Recovered), ("Exp.tw_neg", Recovered)]
+    );
     assert_eq!(outcomes(&l, 46), vec![("Exp.older", Recovered)]);
     let e = outcomes(&l, 47);
     assert_eq!(e.len(), 6, "{e:?}");
@@ -53,8 +74,14 @@ fn expansions_on_the_fixture() {
     assert_eq!(outcomes(&l, 53), vec![("Exp.inl", Known)]);
     assert_eq!(outcomes(&l, 56), vec![("Exp.docd", Known)]);
     // Docstrings made by a loop; `@static` around a loop.
-    assert_eq!(outcomes(&l, 58), vec![("Exp.d1", Recovered), ("Exp.d2", Recovered)]);
-    assert_eq!(outcomes(&l, 66), vec![("Exp.s1", Recovered), ("Exp.s2", Recovered)]);
+    assert_eq!(
+        outcomes(&l, 58),
+        vec![("Exp.d1", Recovered), ("Exp.d2", Recovered)]
+    );
+    assert_eq!(
+        outcomes(&l, 66),
+        vec![("Exp.s1", Recovered), ("Exp.s2", Recovered)]
+    );
     // `@eval Inner ex`: Julia makes `Exp.Inner.i1`; the text spliced into
     // `Exp` makes `Exp.i1` (approximates).
     assert_eq!(outcomes(&l, 76), vec![("Exp.Inner.i1", OtherModule)]);
@@ -74,7 +101,10 @@ fn hidden_state_is_flagged() {
     let l = ledger();
     let mut u = l.unstable.clone();
     u.sort();
-    assert_eq!(u, vec![("Exp.jl".to_string(), 24, 1), ("Exp.jl".to_string(), 34, 1)]);
+    assert_eq!(
+        u,
+        vec![("Exp.jl".to_string(), 24, 1), ("Exp.jl".to_string(), 34, 1)]
+    );
 }
 
 #[test]
@@ -97,7 +127,11 @@ fn addresses_determine_texts() {
     let dep = l.transformations.iter().find(|t| t.line == 46).unwrap();
     assert!(dep.by == "Base.@deprecate" && dep.by_text.is_none() && dep.world == "1.13.1");
     // An eval record's parameters are the splices' values.
-    let ar = l.transformations.iter().find(|t| t.line == 19 && t.k == 1).unwrap();
+    let ar = l
+        .transformations
+        .iter()
+        .find(|t| t.line == 19 && t.k == 1)
+        .unwrap();
     assert_eq!(ar.parameters, vec!["(:a, :b)", "2"]);
 }
 
@@ -112,7 +146,12 @@ fn the_expansion_id_sees_the_macro() {
     let root = Path::new(DIR).join("src/Exp.jl");
     let d = sophia_ingest::module::discover(&root).unwrap();
     let r = sophia_ingest::module::ingest(&d).unwrap();
-    let written = r.module.definitions.iter().find(|x| x.name.as_deref() == Some("inl")).unwrap();
+    let written = r
+        .module
+        .definitions
+        .iter()
+        .find(|x| x.name.as_deref() == Some("inl"))
+        .unwrap();
     assert_ne!(written.identity.as_ref().unwrap().digest, inl.output[0].0);
 }
 
@@ -185,12 +224,23 @@ fn review_4_an_eval_inside_a_macro_expansion_is_spliced_once() {
     // the definition, and the macro record's text keeps only its other
     // statements (none here), so the spliced package defines `five` once.
     let (_, r) = parse_expansions(&truth());
-    let parent = r.iter().find(|r| r.line == 106 && r.kind == "macro").unwrap();
+    let parent = r
+        .iter()
+        .find(|r| r.line == 106 && r.kind == "macro")
+        .unwrap();
     assert!(!parent.text.contains("@eval"), "{}", parent.text);
     let l = ledger();
-    let defs: usize = l.transformations.iter().filter(|t| t.line == 106).map(|t| t.output.len() + t.refused).sum();
+    let defs: usize = l
+        .transformations
+        .iter()
+        .filter(|t| t.line == 106)
+        .map(|t| t.output.len() + t.refused)
+        .sum();
     assert_eq!(defs, 1);
-    assert_eq!(outcomes(&l, 106), vec![("Exp.five", MethodOutcome::Recovered)]);
+    assert_eq!(
+        outcomes(&l, 106),
+        vec![("Exp.five", MethodOutcome::Recovered)]
+    );
 }
 
 #[test]
@@ -198,7 +248,11 @@ fn review_5_a_file_included_twice_lists_each_method_once() {
     // `shared.jl` is included into `A2` and `B2`; its record 0 lists each
     // module's method once, not both methods for both inclusions.
     let (_, r) = parse_expansions(&truth());
-    let mut m: Vec<&str> = r.iter().filter(|r| r.file == "shared.jl").flat_map(|r| r.methods.iter().map(|x| x.0.as_str())).collect();
+    let mut m: Vec<&str> = r
+        .iter()
+        .filter(|r| r.file == "shared.jl")
+        .flat_map(|r| r.methods.iter().map(|x| x.0.as_str()))
+        .collect();
     m.sort();
     assert_eq!(m, vec!["Exp.A2.shared_f", "Exp.B2.shared_f"]);
 }

@@ -24,7 +24,10 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let rt = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+    let rt = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
         Ok(rt) => rt,
         Err(e) => {
             eprintln!("sophia-mcp: {e}");
@@ -50,10 +53,18 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--store" => store = Some(PathBuf::from(value()?)),
             "--backend" => {
                 let b = value()?;
-                backend = Kind::parse(&b).ok_or_else(|| format!("--backend must be sqlite, redb, lmdb or duckdb, not {b:?}"))?;
+                backend = Kind::parse(&b).ok_or_else(|| {
+                    format!("--backend must be sqlite, redb, lmdb or duckdb, not {b:?}")
+                })?;
             }
             "--worker" => worker = Some(PathBuf::from(value()?)),
-            "--max-memory" => mib = Some(value()?.parse::<u64>().map_err(|e| format!("--max-memory: {e}"))?),
+            "--max-memory" => {
+                mib = Some(
+                    value()?
+                        .parse::<u64>()
+                        .map_err(|e| format!("--max-memory: {e}"))?,
+                )
+            }
             "--reader" => reader = Some(value()?),
             "--allow-edits" => edits = true,
             "--allow-removals" => removals = true,
@@ -65,7 +76,9 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
     // By default the worker sits beside this binary.
     let worker = match worker {
         Some(w) => w,
-        None => std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("sophia-mcp-worker"),
+        None => std::env::current_exe()
+            .map_err(|e| e.to_string())?
+            .with_file_name("sophia-mcp-worker"),
     };
     let mut c = Config::new(store, worker);
     c.backend = backend;

@@ -21,7 +21,7 @@
 
 **Not attempted by any of them:** compiling *out* of the store, storing lowered IR, storing equivalences or proofs, or using the index as the source of truth rather than a derived artifact. Every system here is a read-only, regenerable index over authoritative source files.
 
-That boundary is precisely where Sophia's novelty and Sophia's risk both begin. It also suggests a tactical point for [[Roadmap|M0–M1]]: the ingestion layer should not be invented from scratch. tree-sitter for syntax, Kythe's schema as a reference for cross-references, and stack graphs for name resolution are all directly adoptable, which lets early effort go to the parts nobody has built.
+That boundary is precisely where Sophia's novelty and Sophia's risk both begin. It also suggests a tactical point for [[Sophia Roadmap|M0–M1]]: the ingestion layer should not be invented from scratch. tree-sitter for syntax, Kythe's schema as a reference for cross-references, and stack graphs for name resolution are all directly adoptable, which lets early effort go to the parts nobody has built.
 
 ## Related
 

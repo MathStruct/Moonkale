@@ -11,7 +11,10 @@ use sophia_store::{Backend, ReadTx, Store, Visibility};
 struct Rng(u64);
 impl Rng {
     fn below(&mut self, n: u64) -> u64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (self.0 >> 33) % n
     }
 }
@@ -45,13 +48,19 @@ fn populate<B: Backend>(s: &Store<B>, seed: u64, n: u64) {
     let records: Vec<Record> = (0..n)
         .map(|i| {
             let k = rng.below(4);
-            let mut refs: Vec<Digest> = (0..k).map(|_| id(rng.below(n))).filter(|d| *d != id(i)).collect();
+            let mut refs: Vec<Digest> = (0..k)
+                .map(|_| id(rng.below(n)))
+                .filter(|d| *d != id(i))
+                .collect();
             refs.sort();
             refs.dedup();
             fake(i, kinds[rng.below(3) as usize], refs)
         })
         .collect();
-    let names: Vec<(String, usize, Visibility)> = (0..n as usize).step_by(3).map(|i| (format!("g.n{i}"), i, Visibility::Public)).collect();
+    let names: Vec<(String, usize, Visibility)> = (0..n as usize)
+        .step_by(3)
+        .map(|i| (format!("g.n{i}"), i, Visibility::Public))
+        .collect();
     s.add(&records, &names).unwrap();
     let f = s.new_nominal("test", "generic", "g.f").unwrap();
     for i in (0..n).step_by(5) {
@@ -92,7 +101,11 @@ const QUERIES: [&str; 8] = [
 ];
 
 fn run(p: &Prepared, tx: &dyn ReadTx, t: Digest, s: Strategy) -> BTreeSet<Vec<Val>> {
-    p.run(tx, &[Val::Id(t)], Limits::default(), s).unwrap().rows.into_iter().collect()
+    p.run(tx, &[Val::Id(t)], Limits::default(), s)
+        .unwrap()
+        .rows
+        .into_iter()
+        .collect()
 }
 
 fn plain_and_magic_agree<B: Backend>(s: Store<B>) {
@@ -107,9 +120,17 @@ fn plain_and_magic_agree<B: Backend>(s: Store<B>) {
             s.read(|tx| {
                 let plain = run(p, tx, id(t), Strategy::Plain);
                 let magic = run(p, tx, id(t), Strategy::Auto);
-                assert_eq!(plain, magic, "query {qi}, target {t}\n{}", p.explain(Strategy::Auto));
+                assert_eq!(
+                    plain,
+                    magic,
+                    "query {qi}, target {t}\n{}",
+                    p.explain(Strategy::Auto)
+                );
                 if qi == 0 {
-                    let expect: BTreeSet<Vec<Val>> = transitive_dependants(tx, &id(t)).into_iter().map(|d| vec![Val::Id(d)]).collect();
+                    let expect: BTreeSet<Vec<Val>> = transitive_dependants(tx, &id(t))
+                        .into_iter()
+                        .map(|d| vec![Val::Id(d)])
+                        .collect();
                     assert_eq!(magic, expect, "reach matches a graph walk");
                 }
                 Ok(())
@@ -123,10 +144,19 @@ fn magic_sets_read_less<B: Backend>(s: Store<B>) {
     populate(&s, 11, 400);
     let p = prepare_text(QUERIES[0]).unwrap();
     s.read(|tx| {
-        let plain = p.run(tx, &[Val::Id(id(3))], Limits::default(), Strategy::Plain).unwrap();
-        let magic = p.run(tx, &[Val::Id(id(3))], Limits::default(), Strategy::Auto).unwrap();
+        let plain = p
+            .run(tx, &[Val::Id(id(3))], Limits::default(), Strategy::Plain)
+            .unwrap();
+        let magic = p
+            .run(tx, &[Val::Id(id(3))], Limits::default(), Strategy::Auto)
+            .unwrap();
         assert_eq!(plain.clone().sorted().rows, magic.clone().sorted().rows);
-        assert!(magic.stats.derived < plain.stats.derived, "{:?} vs {:?}", magic.stats, plain.stats);
+        assert!(
+            magic.stats.derived < plain.stats.derived,
+            "{:?} vs {:?}",
+            magic.stats,
+            plain.stats
+        );
         assert_eq!(magic.stats.scans, 0, "goal-directed: no full scans");
         Ok(())
     })
@@ -134,7 +164,11 @@ fn magic_sets_read_less<B: Backend>(s: Store<B>) {
 }
 
 fn snap_of<B: Backend>(s: &Store<B>, p: &Prepared) -> Digest {
-    s.read(|tx| sophia_query::snapshot(tx, &p.reads()).map_err(|e| sophia_store::StoreError::Backend(e.to_string()))).unwrap()
+    s.read(|tx| {
+        sophia_query::snapshot(tx, &p.reads())
+            .map_err(|e| sophia_store::StoreError::Backend(e.to_string()))
+    })
+    .unwrap()
 }
 
 /// SP-010, step 1: a query's snapshot covers only the base relations it
@@ -153,18 +187,32 @@ fn changes_elsewhere_keep_cached_results<B: Backend>(s: Store<B>) {
         assert_eq!(cached(p), Cache::Hit);
     }
     // A setting changes no base relation.
-    s.set_settings("profile", &[("profile/julia".into(), Some("x".into()))]).unwrap();
+    s.set_settings("profile", &[("profile/julia".into(), Some("x".into()))])
+        .unwrap();
     for p in [&refs, &names, &notes, &members] {
-        assert_eq!(cached(p), Cache::Hit, "{}", p.print(sophia_query::Profile::Julia));
+        assert_eq!(
+            cached(p),
+            Cache::Hit,
+            "{}",
+            p.print(sophia_query::Profile::Julia)
+        );
     }
     // A name: only `name` readers miss, and see it.
-    s.alias("sp010.alias", sophia_store::Target::Content(id(3)), Visibility::Public).unwrap();
+    s.alias(
+        "sp010.alias",
+        sophia_store::Target::Content(id(3)),
+        Visibility::Public,
+    )
+    .unwrap();
     assert_eq!(cached(&refs), Cache::Hit);
     assert_eq!(cached(&notes), Cache::Hit);
     assert_eq!(cached(&members), Cache::Hit);
     let (rows, _, c) = run(&names);
     assert_eq!(c, Cache::Miss);
-    assert!(rows.rows.contains(&vec![Val::Text("sp010.alias".into()), Val::Id(id(3))]));
+    assert!(
+        rows.rows
+            .contains(&vec![Val::Text("sp010.alias".into()), Val::Id(id(3))])
+    );
     // A new generic function and a method: `nominal` and `name`, then `member`.
     let g = s.new_nominal("test", "generic", "sp010.f").unwrap();
     assert_eq!(cached(&refs), Cache::Hit);
@@ -200,7 +248,9 @@ fn changes_elsewhere_keep_cached_results<B: Backend>(s: Store<B>) {
     assert_eq!(s.meta_prefix("query-result/").unwrap().len(), 4);
     // Every result still equals a fresh evaluation.
     for p in [&refs, &names, &notes, &members] {
-        let fresh = s.read(|tx| Ok(p.run(tx, &[], Limits::default(), Strategy::Auto).unwrap())).unwrap();
+        let fresh = s
+            .read(|tx| Ok(p.run(tx, &[], Limits::default(), Strategy::Auto).unwrap()))
+            .unwrap();
         assert_eq!(run(p).0.sorted().rows, fresh.sorted().rows);
     }
 }
@@ -215,7 +265,8 @@ fn results_are_cached_per_snapshot<B: Backend>(s: Store<B>) {
     assert_eq!(rid1, rid2);
     assert_eq!(a.sorted().rows, b.sorted().rows);
     // Another parameter is another result.
-    let (_, rid3, c3) = sophia_query::run_cached(&s, &p, &[Val::Id(id(6))], Limits::default()).unwrap();
+    let (_, rid3, c3) =
+        sophia_query::run_cached(&s, &p, &[Val::Id(id(6))], Limits::default()).unwrap();
     assert_ne!(rid3, rid1);
     assert_eq!(c3, Cache::Miss);
     // A change to the store is a new snapshot.
@@ -229,34 +280,109 @@ fn results_are_cached_per_snapshot<B: Backend>(s: Store<B>) {
     // `query-result/` row remains.
     let snap = snap_of(&s, &p);
     let entries = s.meta_prefix("query-result/").unwrap();
-    assert_eq!(entries.len(), 1, "{:?}", entries.iter().map(|(k, _)| k).collect::<Vec<_>>());
-    assert_eq!(entries[0].0, format!("query-result/{}/{}/{}", sophia_query::read_set_tag(&p.reads()), snap.to_hex(), rid4.to_hex()));
+    assert_eq!(
+        entries.len(),
+        1,
+        "{:?}",
+        entries.iter().map(|(k, _)| k).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        entries[0].0,
+        format!(
+            "query-result/{}/{}/{}",
+            sophia_query::read_set_tag(&p.reads()),
+            snap.to_hex(),
+            rid4.to_hex()
+        )
+    );
     // A cached complete result honours the next caller's row cap.
     let all = prepare_text("select a, b where refs(a, b)").unwrap();
-    let (full, _, m) = sophia_query::run_cached(&s, &all, &[], Limits { max_rows: usize::MAX, ..Default::default() }).unwrap();
+    let (full, _, m) = sophia_query::run_cached(
+        &s,
+        &all,
+        &[],
+        Limits {
+            max_rows: usize::MAX,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(m, Cache::Miss);
     assert!(!full.truncated && full.rows.len() > 3);
-    let (few, _, h) = sophia_query::run_cached(&s, &all, &[], Limits { max_rows: 3, ..Default::default() }).unwrap();
+    let (few, _, h) = sophia_query::run_cached(
+        &s,
+        &all,
+        &[],
+        Limits {
+            max_rows: 3,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(h, Cache::Hit);
     assert_eq!(few.rows.len(), 3);
     assert!(few.truncated);
     // A truncated run is not cached: the next run evaluates again.
     s.add(&[fake(1001, "method", vec![id(6)])], &[]).unwrap();
-    let (_, _, m1) = sophia_query::run_cached(&s, &all, &[], Limits { max_rows: 3, ..Default::default() }).unwrap();
-    let (_, _, m2) = sophia_query::run_cached(&s, &all, &[], Limits { max_rows: 3, ..Default::default() }).unwrap();
+    let (_, _, m1) = sophia_query::run_cached(
+        &s,
+        &all,
+        &[],
+        Limits {
+            max_rows: 3,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let (_, _, m2) = sophia_query::run_cached(
+        &s,
+        &all,
+        &[],
+        Limits {
+            max_rows: 3,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!((m1, m2), (Cache::Miss, Cache::Miss));
     // Old-layout keys (no read-set segment, no snapshot segment) are removed on the next miss too.
-    s.set_meta("query-result/0000000000000000000000000000000000000000000000000000000000000000", b"legacy").unwrap();
-    s.set_meta(&format!("query-result/{}/{}", snap.to_hex(), rid4.to_hex()), b"legacy").unwrap();
+    s.set_meta(
+        "query-result/0000000000000000000000000000000000000000000000000000000000000000",
+        b"legacy",
+    )
+    .unwrap();
+    s.set_meta(
+        &format!("query-result/{}/{}", snap.to_hex(), rid4.to_hex()),
+        b"legacy",
+    )
+    .unwrap();
     // So is a key in this layout under a malformed read set.
-    s.set_meta(&format!("query-result/zz/{}/{}", snap.to_hex(), rid4.to_hex()), b"legacy").unwrap();
+    s.set_meta(
+        &format!("query-result/zz/{}/{}", snap.to_hex(), rid4.to_hex()),
+        b"legacy",
+    )
+    .unwrap();
     // `all` reads what `p` reads, so the change above made its entry stale.
-    let (_, rid5, c5) = sophia_query::run_cached(&s, &p, &[Val::Id(id(7))], Limits::default()).unwrap();
+    let (_, rid5, c5) =
+        sophia_query::run_cached(&s, &p, &[Val::Id(id(7))], Limits::default()).unwrap();
     assert_eq!(c5, Cache::Miss);
     let snap = snap_of(&s, &p);
     let entries = s.meta_prefix("query-result/").unwrap();
-    assert_eq!(entries.len(), 1, "{:?}", entries.iter().map(|(k, _)| k).collect::<Vec<_>>());
-    assert_eq!(entries[0].0, format!("query-result/{}/{}/{}", sophia_query::read_set_tag(&p.reads()), snap.to_hex(), rid5.to_hex()));
+    assert_eq!(
+        entries.len(),
+        1,
+        "{:?}",
+        entries.iter().map(|(k, _)| k).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        entries[0].0,
+        format!(
+            "query-result/{}/{}/{}",
+            sophia_query::read_set_tag(&p.reads()),
+            snap.to_hex(),
+            rid5.to_hex()
+        )
+    );
 }
 
 fn queries_are_stored_as_definitions<B: Backend>(s: Store<B>) {
@@ -267,12 +393,17 @@ fn queries_are_stored_as_definitions<B: Backend>(s: Store<B>) {
     assert_eq!(qid, p.id);
     let back = sophia_query::load(&s, "queries.uses_n4").unwrap();
     assert_eq!(back.id, p.id);
-    assert_eq!(back.print(sophia_query::Profile::Julia), p.print(sophia_query::Profile::Julia));
+    assert_eq!(
+        back.print(sophia_query::Profile::Julia),
+        p.print(sophia_query::Profile::Julia)
+    );
     // The query references the definition it names, so it is a dependant.
     assert!(s.read(|tx| tx.dependants(&id(4))).unwrap().contains(&qid));
     // And it is itself queryable.
     let qs = prepare_text("select q where def(q, :Query)").unwrap();
-    let rows = s.read(|tx| Ok(qs.run(tx, &[], Limits::default(), Strategy::Auto).unwrap())).unwrap();
+    let rows = s
+        .read(|tx| Ok(qs.run(tx, &[], Limits::default(), Strategy::Auto).unwrap()))
+        .unwrap();
     assert_eq!(rows.rows, vec![vec![Val::Id(qid)]]);
     assert_eq!(s.verify(&qid).unwrap(), sophia_store::Verification::Valid);
 }
@@ -280,17 +411,66 @@ fn queries_are_stored_as_definitions<B: Backend>(s: Store<B>) {
 fn limits_stop_runaway_queries<B: Backend>(s: Store<B>) {
     populate(&s, 9, 200);
     let p = prepare_text("select a, b where refs(a, x) && refs(b, y)").unwrap();
-    let r = s.read(|tx| Ok(p.run(tx, &[], Limits { max_rows: usize::MAX, max_steps_k: 1, ..Default::default() }, Strategy::Auto))).unwrap();
+    let r = s
+        .read(|tx| {
+            Ok(p.run(
+                tx,
+                &[],
+                Limits {
+                    max_rows: usize::MAX,
+                    max_steps_k: 1,
+                    ..Default::default()
+                },
+                Strategy::Auto,
+            ))
+        })
+        .unwrap();
     assert!(matches!(r, Err(Error::Limit(_))), "{r:?}");
     // Memory is bounded too: the closure of the whole store, without magic
     // sets, stops at the derived-tuple cap.
     let reach = prepare_text(QUERIES[0]).unwrap();
-    let r = s.read(|tx| Ok(reach.run(tx, &[Val::Id(id(1))], Limits { max_derived: 50, ..Default::default() }, Strategy::Plain))).unwrap();
-    assert!(matches!(&r, Err(Error::Limit(m)) if m.contains("derived")), "{r:?}");
+    let r = s
+        .read(|tx| {
+            Ok(reach.run(
+                tx,
+                &[Val::Id(id(1))],
+                Limits {
+                    max_derived: 50,
+                    ..Default::default()
+                },
+                Strategy::Plain,
+            ))
+        })
+        .unwrap();
+    assert!(
+        matches!(&r, Err(Error::Limit(m)) if m.contains("derived")),
+        "{r:?}"
+    );
     // So is the estimated byte budget, and the stats report the estimate.
-    let r = s.read(|tx| Ok(reach.run(tx, &[Val::Id(id(1))], Limits { max_bytes: 4096, ..Default::default() }, Strategy::Plain))).unwrap();
-    assert!(matches!(&r, Err(Error::Limit(m)) if m.contains("bytes")), "{r:?}");
-    let ok = s.read(|tx| Ok(reach.run(tx, &[Val::Id(id(1))], Limits::default(), Strategy::Auto).unwrap())).unwrap();
+    let r = s
+        .read(|tx| {
+            Ok(reach.run(
+                tx,
+                &[Val::Id(id(1))],
+                Limits {
+                    max_bytes: 4096,
+                    ..Default::default()
+                },
+                Strategy::Plain,
+            ))
+        })
+        .unwrap();
+    assert!(
+        matches!(&r, Err(Error::Limit(m)) if m.contains("bytes")),
+        "{r:?}"
+    );
+    let ok = s
+        .read(|tx| {
+            Ok(reach
+                .run(tx, &[Val::Id(id(1))], Limits::default(), Strategy::Auto)
+                .unwrap())
+        })
+        .unwrap();
     assert!(ok.stats.bytes > 0);
     // A deadline and a cancel flag stop long runs.
     let r = s
@@ -298,20 +478,55 @@ fn limits_stop_runaway_queries<B: Backend>(s: Store<B>) {
             Ok(p.run(
                 tx,
                 &[],
-                Limits { max_rows: usize::MAX, deadline: Some(std::time::Duration::ZERO), ..Default::default() },
+                Limits {
+                    max_rows: usize::MAX,
+                    deadline: Some(std::time::Duration::ZERO),
+                    ..Default::default()
+                },
                 Strategy::Auto,
             ))
         })
         .unwrap();
-    assert!(matches!(&r, Err(Error::Limit(m)) if m.contains("deadline")), "{r:?}");
+    assert!(
+        matches!(&r, Err(Error::Limit(m)) if m.contains("deadline")),
+        "{r:?}"
+    );
     let cancel = std::sync::atomic::AtomicBool::new(true);
     let r = s
-        .read(|tx| Ok(p.run_cancellable(tx, &[], Limits { max_rows: usize::MAX, ..Default::default() }, Strategy::Auto, &cancel)))
+        .read(|tx| {
+            Ok(p.run_cancellable(
+                tx,
+                &[],
+                Limits {
+                    max_rows: usize::MAX,
+                    ..Default::default()
+                },
+                Strategy::Auto,
+                &cancel,
+            ))
+        })
         .unwrap();
-    assert!(matches!(&r, Err(Error::Limit(m)) if m.contains("cancelled")), "{r:?}");
+    assert!(
+        matches!(&r, Err(Error::Limit(m)) if m.contains("cancelled")),
+        "{r:?}"
+    );
     // The row cap stops the select early and marks the result truncated.
     let all = prepare_text("select a, b where refs(a, b)").unwrap();
-    let r = s.read(|tx| Ok(all.run(tx, &[], Limits { max_rows: 5, ..Default::default() }, Strategy::Auto).unwrap())).unwrap();
+    let r = s
+        .read(|tx| {
+            Ok(all
+                .run(
+                    tx,
+                    &[],
+                    Limits {
+                        max_rows: 5,
+                        ..Default::default()
+                    },
+                    Strategy::Auto,
+                )
+                .unwrap())
+        })
+        .unwrap();
     assert_eq!(r.rows.len(), 5);
     assert!(r.truncated);
 }
@@ -334,12 +549,20 @@ macro_rules! suite {
     };
 }
 
-suite!(sqlite, |p: &std::path::Path| sophia_store::sqlite::Sqlite::open(p.join("store.sqlite")).unwrap());
-suite!(redb, |p: &std::path::Path| sophia_store::redb_store::Redb::open(p.join("store.redb")).unwrap());
+suite!(sqlite, |p: &std::path::Path| {
+    sophia_store::sqlite::Sqlite::open(p.join("store.sqlite")).unwrap()
+});
+suite!(redb, |p: &std::path::Path| {
+    sophia_store::redb_store::Redb::open(p.join("store.redb")).unwrap()
+});
 #[cfg(feature = "lmdb")]
-suite!(lmdb, |p: &std::path::Path| sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("store.lmdb"), 1 << 30).unwrap());
+suite!(lmdb, |p: &std::path::Path| {
+    sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("store.lmdb"), 1 << 30).unwrap()
+});
 #[cfg(feature = "duckdb")]
-suite!(duckdb, |p: &std::path::Path| sophia_store::duckdb_store::DuckDb::open(p.join("store.duckdb")).unwrap());
+suite!(duckdb, |p: &std::path::Path| {
+    sophia_store::duckdb_store::DuckDb::open(p.join("store.duckdb")).unwrap()
+});
 
 /// The SQL translation gives the native executor's rows, for both programs.
 #[test]
@@ -351,15 +574,29 @@ fn sql_translation_agrees_with_the_native_executor() {
         let p = prepare_text(text).unwrap();
         for t in [0, 1, 17, 50, 99] {
             let params = [Val::Id(id(t))];
-            let native: HashSet<Vec<Val>> =
-                s.read(|tx| Ok(p.run(tx, &params, Limits::default(), Strategy::Auto).unwrap())).unwrap().rows.into_iter().collect();
+            let native: HashSet<Vec<Val>> = s
+                .read(|tx| {
+                    Ok(p.run(tx, &params, Limits::default(), Strategy::Auto)
+                        .unwrap())
+                })
+                .unwrap()
+                .rows
+                .into_iter()
+                .collect();
             for strategy in [Strategy::Plain, Strategy::Auto] {
                 match sophia_query::run_sql(s.backend(), &p, &params, Limits::default(), strategy) {
                     Ok(rows) => {
                         let sql: HashSet<Vec<Val>> = rows.rows.into_iter().collect();
-                        assert_eq!(sql, native, "query {qi}, target {t}, {strategy:?}\n{}", p.to_sql(&params, strategy).unwrap());
+                        assert_eq!(
+                            sql,
+                            native,
+                            "query {qi}, target {t}, {strategy:?}\n{}",
+                            p.to_sql(&params, strategy).unwrap()
+                        );
                     }
-                    Err(Error::Unsupported(_)) => assert_eq!(qi, 7, "only mutual recursion lacks a translation"),
+                    Err(Error::Unsupported(_)) => {
+                        assert_eq!(qi, 7, "only mutual recursion lacks a translation")
+                    }
                     Err(e) => panic!("query {qi}: {e}\n{:?}", p.to_sql(&params, strategy)),
                 }
             }
@@ -381,10 +618,18 @@ fn compiled_sql_cannot_write() {
 /// relation has an op that changes it.
 #[test]
 fn epochs_name_every_base_relation() {
-    let names: Vec<&str> = sophia_query::ir::Base::ALL.iter().map(|b| b.name()).collect();
+    let names: Vec<&str> = sophia_query::ir::Base::ALL
+        .iter()
+        .map(|b| b.name())
+        .collect();
     assert_eq!(names, sophia_store::BASE_RELATIONS);
     for r in sophia_store::BASE_RELATIONS {
-        assert!(sophia_store::LogOp::ALL.iter().any(|o| o.relations().contains(&r)), "{r}");
+        assert!(
+            sophia_store::LogOp::ALL
+                .iter()
+                .any(|o| o.relations().contains(&r)),
+            "{r}"
+        );
     }
 }
 
@@ -394,9 +639,13 @@ fn epochs_name_every_base_relation() {
 #[test]
 fn stores_without_epochs_are_coarse_not_stale() {
     let dir = tempfile::tempdir().unwrap();
-    let s = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("store.sqlite")).unwrap());
+    let s =
+        Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("store.sqlite")).unwrap());
     populate(&s, 2, 20);
-    let epoch = |r: &str| s.read(|tx| sophia_store::logic::relation_epoch(tx, r)).unwrap();
+    let epoch = |r: &str| {
+        s.read(|tx| sophia_store::logic::relation_epoch(tx, r))
+            .unwrap()
+    };
     let before = s.last_seq().unwrap();
     assert!(before > 0);
     for (k, _) in s.meta_prefix(sophia_store::logic::EPOCH_PREFIX).unwrap() {
@@ -409,6 +658,10 @@ fn stores_without_epochs_are_coarse_not_stale() {
     let seq = s.annotate(&a).unwrap();
     assert_eq!(seq, before + 1);
     for r in sophia_store::BASE_RELATIONS {
-        assert_eq!(epoch(r), if r == "annotation" { seq } else { before }, "{r}");
+        assert_eq!(
+            epoch(r),
+            if r == "annotation" { seq } else { before },
+            "{r}"
+        );
     }
 }

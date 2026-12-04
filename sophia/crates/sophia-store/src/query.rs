@@ -35,7 +35,11 @@ pub struct QueryLimits {
 
 impl Default for QueryLimits {
     fn default() -> Self {
-        QueryLimits { max_rows: 10_000, max_steps_k: 100_000, max_bytes: 64 << 20 }
+        QueryLimits {
+            max_rows: 10_000,
+            max_steps_k: 100_000,
+            max_bytes: 64 << 20,
+        }
     }
 }
 
@@ -62,4 +66,14 @@ pub trait ReadOnlyQuery {
 }
 
 /// The views a read-only `sql` query may use (SPEC-001 §11).
-pub const VIEWS: [&str; 9] = ["definitions", "names", "refs", "nominals", "relation", "lineage", "annotations", "facts", "log"];
+pub const VIEWS: [&str; 9] = [
+    "definitions",
+    "names",
+    "refs",
+    "nominals",
+    "relation",
+    "lineage",
+    "annotations",
+    "facts",
+    "log",
+];

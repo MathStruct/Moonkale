@@ -67,12 +67,12 @@ impl Scope {
             *c -= 1;
         }
         // `base_k` is free again: the smallest free suffix may now be k.
-        if let Some((base, k)) = n.rsplit_once('_') {
-            if let Ok(k) = k.parse::<usize>() {
-                let mut h = self.hint.borrow_mut();
-                if let Some(old) = h.get_mut(base) {
-                    *old = (*old).min(k);
-                }
+        if let Some((base, k)) = n.rsplit_once('_')
+            && let Ok(k) = k.parse::<usize>()
+        {
+            let mut h = self.hint.borrow_mut();
+            if let Some(old) = h.get_mut(base) {
+                *old = (*old).min(k);
             }
         }
     }
@@ -125,7 +125,9 @@ fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
                             used[n - 1 - *i as usize] = true;
                         }
                     }
-                    Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => work.push(W::Visit(ty)),
+                    Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => {
+                        work.push(W::Visit(ty))
+                    }
                     Term::Lam { domain, body, .. } => {
                         work.extend([W::Unbind(at(t), 1), W::Visit(body), W::Bind(1)]);
                         work.extend(domain.iter().map(|d| W::Visit(d)));
@@ -134,14 +136,33 @@ fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
                         work.extend(args.iter().rev().map(W::Visit));
                         work.push(W::Visit(h));
                     }
-                    Term::Pi { domain, codomain, .. } => {
-                        work.extend([W::Unbind(at(t), 1), W::Visit(codomain), W::Bind(1), W::Visit(domain)]);
+                    Term::Pi {
+                        domain, codomain, ..
+                    } => {
+                        work.extend([
+                            W::Unbind(at(t), 1),
+                            W::Visit(codomain),
+                            W::Bind(1),
+                            W::Visit(domain),
+                        ]);
                     }
-                    Term::Let { ty, value, body, .. } => {
-                        work.extend([W::Unbind(at(t), 1), W::Visit(body), W::Bind(1), W::Visit(value)]);
+                    Term::Let {
+                        ty, value, body, ..
+                    } => {
+                        work.extend([
+                            W::Unbind(at(t), 1),
+                            W::Visit(body),
+                            W::Bind(1),
+                            W::Visit(value),
+                        ]);
                         work.extend(ty.iter().map(|x| W::Visit(x)));
                     }
-                    Term::Match { scrutinee, data, motive, cases } => {
+                    Term::Match {
+                        scrutinee,
+                        data,
+                        motive,
+                        cases,
+                    } => {
                         for c in cases.iter().rev() {
                             let k = c.binders.len();
                             work.extend([W::Unbind(at(&c.body), k), W::Visit(&c.body), W::Bind(k)]);
@@ -164,7 +185,11 @@ const MAX_INDENT: usize = 64 * 4;
 /// Prints definitions as one text.
 pub fn print(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrint]) -> String {
     if profile.core {
-        return items.iter().map(|i| format!("{} = {:#?}\n", i.name, i.def)).collect::<Vec<_>>().join("\n");
+        return items
+            .iter()
+            .map(|i| format!("{} = {:#?}\n", i.name, i.def))
+            .collect::<Vec<_>>()
+            .join("\n");
     }
     let mut out = String::new();
     for (k, it) in items.iter().enumerate() {
@@ -175,7 +200,15 @@ pub fn print(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrint]) -> S
         for t in it.def.terms() {
             binder_uses(t, &mut uses);
         }
-        let mut pr = Printer { env, ns, p: profile, group: items, scope: Scope::default(), indent: 0, uses };
+        let mut pr = Printer {
+            env,
+            ns,
+            p: profile,
+            group: items,
+            scope: Scope::default(),
+            indent: 0,
+            uses,
+        };
         out.push_str(&pr.item(it));
         out.push('\n');
     }
@@ -187,7 +220,9 @@ const ATOM: u8 = 4;
 
 fn valid_ident(s: &str) -> bool {
     let mut cs = s.chars();
-    matches!(cs.next(), Some(c) if is_ident_start(c)) && cs.all(is_ident_char) && !KEYWORDS.contains(&s)
+    matches!(cs.next(), Some(c) if is_ident_start(c))
+        && cs.all(is_ident_char)
+        && !KEYWORDS.contains(&s)
 }
 
 /// Whether `Var(depth)` occurs free in `t`, with an explicit stack: any
@@ -206,16 +241,25 @@ fn occurs(t: &Term, depth: u32) -> bool {
                 stack.push((h, d));
                 stack.extend(args.iter().map(|a| (a, d)));
             }
-            Term::Pi { domain, codomain, .. } => {
+            Term::Pi {
+                domain, codomain, ..
+            } => {
                 stack.push((domain, d));
                 stack.push((codomain, d + 1));
             }
-            Term::Let { ty, value, body, .. } => {
+            Term::Let {
+                ty, value, body, ..
+            } => {
                 stack.extend(ty.iter().map(|x| (x.as_ref(), d)));
                 stack.push((value, d));
                 stack.push((body, d + 1));
             }
-            Term::Match { scrutinee, data, motive, cases } => {
+            Term::Match {
+                scrutinee,
+                data,
+                motive,
+                cases,
+            } => {
                 stack.push((scrutinee, d));
                 stack.extend(data.iter().chain(motive.iter()).map(|x| (x.as_ref(), d)));
                 stack.extend(cases.iter().map(|c| (&c.body, d + c.binders.len() as u32)));
@@ -251,7 +295,11 @@ fn flatten(d: Doc) -> String {
 }
 
 fn paren(d: Doc, level: u8, min: u8) -> Doc {
-    if level < min { Doc::Cat(vec![Doc::Text("(".into()), d, Doc::Text(")".into())]) } else { d }
+    if level < min {
+        Doc::Cat(vec![Doc::Text("(".into()), d, Doc::Text(")".into())])
+    } else {
+        d
+    }
 }
 
 /// A part of a node's text: literal text or the text of its k-th child.
@@ -302,14 +350,21 @@ impl Printer<'_> {
 
     fn fresh(&self, name: &str, used: bool) -> String {
         let base = if name.is_empty() || name == "_" {
-            if used { "x".to_string() } else { return "_".into() }
+            if used {
+                "x".to_string()
+            } else {
+                return "_".into();
+            }
         } else if valid_ident(name) {
             name.to_string()
         } else {
             "x".to_string()
         };
-        let taken =
-            |n: &str| self.scope.contains(n) || self.group.iter().any(|g| g.name == n) || crate::resolve::builtin_named(n).is_some();
+        let taken = |n: &str| {
+            self.scope.contains(n)
+                || self.group.iter().any(|g| g.name == n)
+                || crate::resolve::builtin_named(n).is_some()
+        };
         if !taken(&base) {
             return base;
         }
@@ -355,7 +410,11 @@ impl Printer<'_> {
 
     fn nominal_name(&self, id: &Digest) -> String {
         if let Some(b) = builtin_name(id) {
-            let s = if valid_ident(b) { b.to_string() } else { format!("`{b}`") };
+            let s = if valid_ident(b) {
+                b.to_string()
+            } else {
+                format!("`{b}`")
+            };
             if self.resolves(&s) == Some(Found::Nominal(*id)) {
                 return s;
             }
@@ -390,7 +449,11 @@ impl Printer<'_> {
                 Some(g) => from_def(g.def),
                 None => self.env.constructors(d),
             },
-            Term::Member(k) => self.group.iter().find(|g| g.index == *k).and_then(|g| from_def(g.def)),
+            Term::Member(k) => self
+                .group
+                .iter()
+                .find(|g| g.index == *k)
+                .and_then(|g| from_def(g.def)),
             Term::Draft(i) => self.group.get(*i as usize).and_then(|g| from_def(g.def)),
             _ => None,
         }
@@ -399,13 +462,18 @@ impl Printer<'_> {
     /// A constructor's text from its type's text: `T.name` when that
     /// spelling is unique and resolves back, else `@con(T, j)`.
     fn con_text(&self, t: &str, names: Option<Vec<String>>, j: u32) -> String {
-        if let Some(names) = names {
-            if let Some(c) = names.get(j as usize) {
-                let unique = names.iter().position(|x| x == c) == Some(j as usize);
-                let spelled = format!("{t}.{c}");
-                if unique && valid_ident(c) && !t.starts_with('#') && !t.starts_with('@') && self.resolves(&spelled).is_none() {
-                    return spelled;
-                }
+        if let Some(names) = names
+            && let Some(c) = names.get(j as usize)
+        {
+            let unique = names.iter().position(|x| x == c) == Some(j as usize);
+            let spelled = format!("{t}.{c}");
+            if unique
+                && valid_ident(c)
+                && !t.starts_with('#')
+                && !t.starts_with('@')
+                && self.resolves(&spelled).is_none()
+            {
+                return spelled;
             }
         }
         format!("@con({t}, {j})")
@@ -429,15 +497,27 @@ impl Printer<'_> {
             Lit::Float64(bits) => {
                 let x = f64::from_bits(*bits);
                 let s = if x.is_nan() {
-                    if *bits == f64::NAN.to_bits() { "NaN".into() } else { format!("@float(0x{bits:016x})") }
+                    if *bits == f64::NAN.to_bits() {
+                        "NaN".into()
+                    } else {
+                        format!("@float(0x{bits:016x})")
+                    }
                 } else if x.is_infinite() {
-                    if x > 0.0 { "Inf".into() } else { "(-Inf)".into() }
+                    if x > 0.0 {
+                        "Inf".into()
+                    } else {
+                        "(-Inf)".into()
+                    }
                 } else {
                     let mut r = format!("{:?}", x.abs());
                     if !r.contains(['.', 'e', 'E']) {
                         r.push_str(".0");
                     }
-                    if x.is_sign_negative() { format!("(-{r})") } else { r }
+                    if x.is_sign_negative() {
+                        format!("(-{r})")
+                    } else {
+                        r
+                    }
                 };
                 (s, ATOM)
             }
@@ -468,8 +548,17 @@ impl Printer<'_> {
                 Step::Pop => self.scope.pop(),
                 Step::Truncate(n) => self.scope.truncate(n),
                 Step::Indent(d) => self.indent = self.indent.wrapping_add_signed(d),
-                Step::Combine { pieces, children, level, min } => {
-                    let mut args: Vec<Option<Doc>> = vals.split_off(vals.len() - children).into_iter().map(Some).collect();
+                Step::Combine {
+                    pieces,
+                    children,
+                    level,
+                    min,
+                } => {
+                    let mut args: Vec<Option<Doc>> = vals
+                        .split_off(vals.len() - children)
+                        .into_iter()
+                        .map(Some)
+                        .collect();
                     let parts = pieces
                         .into_iter()
                         .map(|p| match p {
@@ -491,7 +580,8 @@ impl Printer<'_> {
     /// Plans one node: a leaf's text goes to `vals`; an inner node pushes
     /// its steps (children, scope changes, the combination) onto `steps`.
     fn plan<'t>(&mut self, t: &'t Term, min: u8, steps: &mut Vec<Step<'t>>, vals: &mut Vec<Doc>) {
-        let leaf = |vals: &mut Vec<Doc>, s: String, level: u8| vals.push(paren(Doc::Text(s), level, min));
+        let leaf =
+            |vals: &mut Vec<Doc>, s: String, level: u8| vals.push(paren(Doc::Text(s), level, min));
         // Steps are run first to last; the stack wants them reversed.
         let mut seq: Vec<Step<'t>> = Vec::new();
         match t {
@@ -524,20 +614,34 @@ impl Printer<'_> {
             Term::Unresolved(path) => return leaf(vals, path.join("."), ATOM),
             Term::Con { ty, index } => {
                 seq.push(Step::Eval(ty, ATOM));
-                seq.push(Step::Con { names: self.ctor_names(ty), j: *index, min });
+                seq.push(Step::Con {
+                    names: self.ctor_names(ty),
+                    j: *index,
+                    min,
+                });
             }
-            Term::Lam { binder, domain, body } => {
+            Term::Lam {
+                binder,
+                domain,
+                body,
+            } => {
                 let name = self.fresh(&binder.name, self.used(t, 0, || occurs(body, 0)));
                 let mut pieces = Vec::new();
                 let pre = Self::binder_prefix(binder);
                 let mut children = 0;
                 match domain {
-                    None if binder.usage == Usage::Many && !binder.implicit => pieces.push(Piece::Text(name.clone())),
+                    None if binder.usage == Usage::Many && !binder.implicit => {
+                        pieces.push(Piece::Text(name.clone()))
+                    }
                     None if binder.implicit => pieces.push(Piece::Text(format!("{{{pre}{name}}}"))),
                     None => pieces.push(Piece::Text(format!("({pre}{name})"))),
                     Some(d) => {
                         seq.push(Step::Eval(d, 1));
-                        let (open, close) = if binder.implicit { ("{", "}") } else { ("(", ")") };
+                        let (open, close) = if binder.implicit {
+                            ("{", "}")
+                        } else {
+                            ("(", ")")
+                        };
                         pieces.push(Piece::Text(format!("{open}{pre}{name}{}", self.p.ann())));
                         pieces.push(Piece::Child(0));
                         pieces.push(Piece::Text(close.into()));
@@ -549,9 +653,18 @@ impl Printer<'_> {
                 seq.push(Step::Push(name));
                 seq.push(Step::Eval(body, ARROW));
                 seq.push(Step::Pop);
-                seq.push(Step::Combine { pieces, children: children + 1, level: ARROW, min });
+                seq.push(Step::Combine {
+                    pieces,
+                    children: children + 1,
+                    level: ARROW,
+                    min,
+                });
             }
-            Term::Pi { binder, domain, codomain } => {
+            Term::Pi {
+                binder,
+                domain,
+                codomain,
+            } => {
                 let used = self.used(t, 0, || occurs(codomain, 0));
                 let plain = !used && binder.usage == Usage::Many && !binder.implicit;
                 seq.push(Step::Eval(domain, if plain { 1 } else { ARROW }));
@@ -561,8 +674,16 @@ impl Printer<'_> {
                     "_".to_string()
                 } else {
                     let name = self.fresh(&binder.name, true);
-                    let (open, close) = if binder.implicit { ("{", "}") } else { ("(", ")") };
-                    pieces.push(Piece::Text(format!("{open}{}{name}{}", Self::binder_prefix(binder), self.p.ann())));
+                    let (open, close) = if binder.implicit {
+                        ("{", "}")
+                    } else {
+                        ("(", ")")
+                    };
+                    pieces.push(Piece::Text(format!(
+                        "{open}{}{name}{}",
+                        Self::binder_prefix(binder),
+                        self.p.ann()
+                    )));
                     pieces.push(Piece::Child(0));
                     pieces.push(Piece::Text(close.into()));
                     name
@@ -572,11 +693,18 @@ impl Printer<'_> {
                 seq.push(Step::Push(name));
                 seq.push(Step::Eval(codomain, ARROW));
                 seq.push(Step::Pop);
-                seq.push(Step::Combine { pieces, children: 2, level: ARROW, min });
+                seq.push(Step::Combine {
+                    pieces,
+                    children: 2,
+                    level: ARROW,
+                    min,
+                });
             }
             Term::App(h, args) => {
                 let infix = match (h.as_ref(), args.as_slice()) {
-                    (Term::Nominal(id), [l, r]) => builtin_name(id).filter(|o| infix_prec(o).is_some()).map(|op| (op, l, r)),
+                    (Term::Nominal(id), [l, r]) => builtin_name(id)
+                        .filter(|o| infix_prec(o).is_some())
+                        .map(|op| (op, l, r)),
                     _ => None,
                 };
                 if let Some((op, l, r)) = infix {
@@ -589,8 +717,17 @@ impl Printer<'_> {
                     };
                     seq.push(Step::Eval(l, if prec == 1 { 2 } else { prec }));
                     seq.push(Step::Eval(r, prec + 1));
-                    let pieces = vec![Piece::Child(0), Piece::Text(format!(" {op} ")), Piece::Child(1)];
-                    seq.push(Step::Combine { pieces, children: 2, level: prec, min });
+                    let pieces = vec![
+                        Piece::Child(0),
+                        Piece::Text(format!(" {op} ")),
+                        Piece::Child(1),
+                    ];
+                    seq.push(Step::Combine {
+                        pieces,
+                        children: 2,
+                        level: prec,
+                        min,
+                    });
                 } else {
                     seq.push(Step::Eval(h, ATOM));
                     let mut pieces = vec![Piece::Child(0), Piece::Text("(".into())];
@@ -602,10 +739,20 @@ impl Printer<'_> {
                         pieces.push(Piece::Child(k + 1));
                     }
                     pieces.push(Piece::Text(")".into()));
-                    seq.push(Step::Combine { pieces, children: args.len() + 1, level: ATOM, min });
+                    seq.push(Step::Combine {
+                        pieces,
+                        children: args.len() + 1,
+                        level: ATOM,
+                        min,
+                    });
                 }
             }
-            Term::Let { binder, ty, value, body } => {
+            Term::Let {
+                binder,
+                ty,
+                value,
+                body,
+            } => {
                 let name = self.fresh(&binder.name, self.used(t, 0, || occurs(body, 0)));
                 let pre = Self::binder_prefix(binder);
                 let (open_b, close_b) = if binder.implicit {
@@ -640,16 +787,33 @@ impl Printer<'_> {
                 seq.push(Step::Eval(body, ARROW));
                 seq.push(Step::Indent(-4));
                 seq.push(Step::Pop);
-                seq.push(Step::Combine { pieces, children: children + 1, level: ARROW, min });
+                seq.push(Step::Combine {
+                    pieces,
+                    children: children + 1,
+                    level: ARROW,
+                    min,
+                });
             }
-            Term::Match { scrutinee, data, motive: _, cases } => {
+            Term::Match {
+                scrutinee,
+                data,
+                motive: _,
+                cases,
+            } => {
                 let names = data.as_ref().and_then(|d| self.ctor_names(d));
                 seq.push(Step::Eval(scrutinee, 1));
                 let mut pieces = vec![Piece::Text("match ".into()), Piece::Child(0)];
                 let mut children = 1;
                 if let Some(d) = data {
                     seq.push(Step::Eval(d, 1));
-                    pieces.push(Piece::Text(if self.p.annotation == ":" { ": " } else { " :: " }.into()));
+                    pieces.push(Piece::Text(
+                        if self.p.annotation == ":" {
+                            ": "
+                        } else {
+                            " :: "
+                        }
+                        .into(),
+                    ));
                     pieces.push(Piece::Child(1));
                     children = 2;
                 }
@@ -675,12 +839,19 @@ impl Printer<'_> {
                     let mut bs = Vec::new();
                     for (k, b) in c.binders.iter().enumerate() {
                         let depth_from_body = (c.binders.len() - 1 - k) as u32;
-                        let name = self.fresh(&b.name, self.used(&c.body, k as u32, || occurs(&c.body, depth_from_body)));
+                        let name = self.fresh(
+                            &b.name,
+                            self.used(&c.body, k as u32, || occurs(&c.body, depth_from_body)),
+                        );
                         self.scope.push(name.clone());
                         bs.push(name);
                     }
                     self.scope.truncate(n0);
-                    let args = if bs.is_empty() { String::new() } else { format!("({})", bs.join(", ")) };
+                    let args = if bs.is_empty() {
+                        String::new()
+                    } else {
+                        format!("({})", bs.join(", "))
+                    };
                     pieces.push(Piece::Text(format!("{inner}{pat}{args} => ")));
                     pieces.push(Piece::Child(children));
                     children += 1;
@@ -698,17 +869,40 @@ impl Printer<'_> {
                     Blocks::Braces => pieces.push(Piece::Text(format!("{outer}}}"))),
                     Blocks::Indent => {}
                 }
-                seq.push(Step::Combine { pieces, children, level: ARROW, min });
+                seq.push(Step::Combine {
+                    pieces,
+                    children,
+                    level: ARROW,
+                    min,
+                });
             }
             Term::Hole(t) => {
                 seq.push(Step::Eval(t, ARROW));
-                let pieces = vec![Piece::Text("?(".into()), Piece::Child(0), Piece::Text(")".into())];
-                seq.push(Step::Combine { pieces, children: 1, level: ATOM, min });
+                let pieces = vec![
+                    Piece::Text("?(".into()),
+                    Piece::Child(0),
+                    Piece::Text(")".into()),
+                ];
+                seq.push(Step::Combine {
+                    pieces,
+                    children: 1,
+                    level: ATOM,
+                    min,
+                });
             }
             Term::Unsafe(a, t) => {
                 seq.push(Step::Eval(t, ARROW));
-                let pieces = vec![Piece::Text(format!("@unsafe({}, ", a.as_str())), Piece::Child(0), Piece::Text(")".into())];
-                seq.push(Step::Combine { pieces, children: 1, level: ATOM, min });
+                let pieces = vec![
+                    Piece::Text(format!("@unsafe({}, ", a.as_str())),
+                    Piece::Child(0),
+                    Piece::Text(")".into()),
+                ];
+                seq.push(Step::Combine {
+                    pieces,
+                    children: 1,
+                    level: ATOM,
+                    min,
+                });
             }
         }
         steps.extend(seq.into_iter().rev());
@@ -743,7 +937,11 @@ impl Printer<'_> {
         let mut out = String::from(self.open_block());
         for (n, t) in rows {
             let ts = self.term(t, ARROW);
-            let sep = if self.p.blocks == Blocks::Braces { "," } else { "" };
+            let sep = if self.p.blocks == Blocks::Braces {
+                ","
+            } else {
+                ""
+            };
             out.push_str(&format!("\n    {n}{}{ts}{sep}", self.p.ann()));
         }
         out.push_str(self.close_block());
@@ -761,10 +959,17 @@ impl Printer<'_> {
     /// The `function f(params)::R` form applies when the body is n plain
     /// lambdas and the type has at least n binders.
     fn sugar(def: &Definition) -> Option<usize> {
-        let (Some(ty), Body::Term(body)) = (&def.ty, &def.body) else { return None };
+        let (Some(ty), Body::Term(body)) = (&def.ty, &def.body) else {
+            return None;
+        };
         let mut n = 0;
         let mut b = body;
-        while let Term::Lam { binder, domain: None, body } = b {
+        while let Term::Lam {
+            binder,
+            domain: None,
+            body,
+        } = b
+        {
             if binder.usage != Usage::Many || binder.implicit {
                 break;
             }
@@ -774,7 +979,9 @@ impl Printer<'_> {
         let mut t = ty;
         for _ in 0..n {
             match t {
-                Term::Pi { binder, codomain, .. } if !binder.implicit || binder.usage == Usage::Zero => t = codomain,
+                Term::Pi {
+                    binder, codomain, ..
+                } if !binder.implicit || binder.usage == Usage::Zero => t = codomain,
                 _ => return None,
             }
         }
@@ -784,7 +991,11 @@ impl Printer<'_> {
     fn item(&mut self, it: &ToPrint) -> String {
         let name = Self::name(it);
         let d = it.def;
-        let semi = if self.p.blocks == Blocks::Braces { ";" } else { "" };
+        let semi = if self.p.blocks == Blocks::Braces {
+            ";"
+        } else {
+            ""
+        };
         if it.relation {
             let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
             return format!("relation {name}{}{t}{semi}", self.p.ann());
@@ -796,10 +1007,23 @@ impl Printer<'_> {
                     let mut b = body;
                     let mut params = Vec::new();
                     for _ in 0..n {
-                        let (Term::Pi { binder, domain, codomain }, Term::Lam { binder: lb, body: lbody, .. }) = (ty, b) else {
+                        let (
+                            Term::Pi {
+                                binder,
+                                domain,
+                                codomain,
+                            },
+                            Term::Lam {
+                                binder: lb,
+                                body: lbody,
+                                ..
+                            },
+                        ) = (ty, b)
+                        else {
                             unreachable!()
                         };
-                        let used = self.used(ty, 0, || occurs(codomain, 0)) || self.used(b, 0, || occurs(lbody, 0));
+                        let used = self.used(ty, 0, || occurs(codomain, 0))
+                            || self.used(b, 0, || occurs(lbody, 0));
                         let pname = self.fresh(&lb.name, used);
                         let is_any = matches!(domain.as_ref(), Term::Nominal(id) if builtin_name(id) == Some("Any"));
                         let p = if is_any && !binder.implicit && binder.usage == Usage::Many {
@@ -821,8 +1045,16 @@ impl Printer<'_> {
                         b = lbody;
                     }
                     let ret = self.term(ty, ARROW);
-                    let ret_sep = if self.p.annotation == ":" { " -> " } else { "::" };
-                    let head = format!("{} {name}({}){ret_sep}{ret}", self.p.kw_function, params.join(", "));
+                    let ret_sep = if self.p.annotation == ":" {
+                        " -> "
+                    } else {
+                        "::"
+                    };
+                    let head = format!(
+                        "{} {name}({}){ret_sep}{ret}",
+                        self.p.kw_function,
+                        params.join(", ")
+                    );
                     let block = self.body_block(b);
                     self.scope.clear();
                     format!("{head}{block}")
@@ -839,7 +1071,19 @@ impl Printer<'_> {
             }
             (Kind::Data, Body::Constructors(cs)) => {
                 let t = self.term(d.ty.as_ref().unwrap_or(&Term::Type(0)), ARROW);
-                let rows = cs.iter().map(|c| (if valid_ident(&c.name) { c.name.clone() } else { "c".into() }, &c.ty)).collect();
+                let rows = cs
+                    .iter()
+                    .map(|c| {
+                        (
+                            if valid_ident(&c.name) {
+                                c.name.clone()
+                            } else {
+                                "c".into()
+                            },
+                            &c.ty,
+                        )
+                    })
+                    .collect();
                 format!("data {name}{}{t}{}", self.p.ann(), self.decls(rows))
             }
             (Kind::Layout, Body::Fields(fs)) => {
@@ -858,7 +1102,15 @@ impl Printer<'_> {
                 let b = self.term(b, ARROW);
                 format!("test {name} = {b}{semi}")
             }
-            (Kind::Rule, Body::Rule { vars, head, premises, weight }) => {
+            (
+                Kind::Rule,
+                Body::Rule {
+                    vars,
+                    head,
+                    premises,
+                    weight,
+                },
+            ) => {
                 let mut names = Vec::new();
                 for v in vars {
                     let n = self.fresh(&v.name, true);
@@ -868,11 +1120,21 @@ impl Printer<'_> {
                 let h = self.term(head, 1);
                 let ps: Vec<String> = premises.iter().map(|p| self.term(p, 1)).collect();
                 self.scope.clear();
-                let w = weight.as_ref().map(|w| format!(" @weight({})", self.lit(w).0)).unwrap_or_default();
-                let tail = if ps.is_empty() { String::new() } else { format!(" :- {}", ps.join(", ")) };
+                let w = weight
+                    .as_ref()
+                    .map(|w| format!(" @weight({})", self.lit(w).0))
+                    .unwrap_or_default();
+                let tail = if ps.is_empty() {
+                    String::new()
+                } else {
+                    format!(" :- {}", ps.join(", "))
+                };
                 format!("rule {name}({}){w} = {h}{tail}{semi}", names.join(", "))
             }
-            _ => format!("# {name}: a {} definition this printer cannot show\n# {d:?}", d.kind.as_str()),
+            _ => format!(
+                "# {name}: a {} definition this printer cannot show\n# {d:?}",
+                d.kind.as_str()
+            ),
         }
     }
 }

@@ -42,15 +42,26 @@ type R<T> = Result<T, EditError>;
 /// Text that starts with `query` or `select` is a query (SPEC-007 §8);
 /// neither is a sophialang keyword.
 fn looks_like_query(text: &str) -> bool {
-    let first = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with('#')).unwrap_or("");
+    let first = text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty() && !l.starts_with('#'))
+        .unwrap_or("");
     first.starts_with("query ") || first.starts_with("select ")
 }
 
 fn parse_query(text: &str) -> R<sophia_query::Prepared> {
     sophia_query::prepare_text(text).map_err(|e| match e {
         sophia_query::Error::Parse { at, message } => {
-            let end = text[at.min(text.len())..].chars().next().map(|c| at + c.len_utf8()).unwrap_or(at);
-            EditError::Diagnostics(vec![Diagnostic::error(sophialang_syntax::Span::new(at, end), message)])
+            let end = text[at.min(text.len())..]
+                .chars()
+                .next()
+                .map(|c| at + c.len_utf8())
+                .unwrap_or(at);
+            EditError::Diagnostics(vec![Diagnostic::error(
+                sophialang_syntax::Span::new(at, end),
+                message,
+            )])
         }
         e => EditError::Diagnostics(vec![Diagnostic::error(Default::default(), e.to_string())]),
     })
@@ -64,12 +75,19 @@ fn query_error(e: sophia_query::Error) -> EditError {
 }
 
 pub(crate) fn abs(ns: &str, name: &str) -> String {
-    if ns.is_empty() { name.to_string() } else { format!("{ns}.{name}") }
+    if ns.is_empty() {
+        name.to_string()
+    } else {
+        format!("{ns}.{name}")
+    }
 }
 
 pub(crate) fn head_relation(def: &Definition) -> Option<Digest> {
     match &def.body {
-        Body::Rule { head: Term::App(h, _), .. } => match h.as_ref() {
+        Body::Rule {
+            head: Term::App(h, _),
+            ..
+        } => match h.as_ref() {
             Term::Nominal(n) => Some(*n),
             _ => None,
         },
@@ -95,27 +113,51 @@ pub(crate) fn normalise_items(
     items: &[Item],
     nominal_of: &BTreeMap<usize, Digest>,
 ) -> Result<Normalised, sophialang_core::normalise::NormaliseError> {
-    let def_index: Vec<usize> = (0..items.len()).filter(|i| !nominal_of.contains_key(i)).collect();
+    let def_index: Vec<usize> = (0..items.len())
+        .filter(|i| !nominal_of.contains_key(i))
+        .collect();
     let renumber = |t: Term| match t {
         Term::Draft(i) => match nominal_of.get(&(i as usize)) {
             Some(n) => Term::Nominal(*n),
-            None => Term::Draft(def_index.iter().position(|&j| j == i as usize).expect("definition item") as u32),
+            None => Term::Draft(
+                def_index
+                    .iter()
+                    .position(|&j| j == i as usize)
+                    .expect("definition item") as u32,
+            ),
         },
         t => t,
     };
-    let mut defs: Vec<Definition> = def_index.iter().map(|&i| items[i].definition().clone().map_terms(&mut { renumber })).collect();
-    let sigs: Vec<(usize, Definition)> =
-        nominal_of.keys().map(|&i| (i, items[i].definition().clone().map_terms(&mut { renumber }))).collect();
+    let mut defs: Vec<Definition> = def_index
+        .iter()
+        .map(|&i| items[i].definition().clone().map_terms(&mut { renumber }))
+        .collect();
+    let sigs: Vec<(usize, Definition)> = nominal_of
+        .keys()
+        .map(|&i| {
+            (
+                i,
+                items[i].definition().clone().map_terms(&mut { renumber }),
+            )
+        })
+        .collect();
     let n_defs = defs.len();
     defs.extend(sigs.iter().map(|(_, d)| d.clone()));
     let records = sophialang_core::normalise_batch(&defs, &mut Default::default())?;
-    Ok(Normalised { def_index, defs, sigs, n_defs, records })
+    Ok(Normalised {
+        def_index,
+        defs,
+        sigs,
+        n_defs,
+        records,
+    })
 }
 
 impl<B: Backend + Sync> Interface<B> {
     fn parse(&self, ns: &str, text: &str) -> R<(Vec<Item>, Vec<Diagnostic>)> {
         let env = StoreEnv { store: &self.store };
-        sophialang_syntax::parse_text(&env, ns, text, Limits::default()).map_err(EditError::Diagnostics)
+        sophialang_syntax::parse_text(&env, ns, text, Limits::default())
+            .map_err(EditError::Diagnostics)
     }
 
     /// Stores parsed items. `edited` is the name being edited and the
@@ -130,9 +172,15 @@ impl<B: Backend + Sync> Interface<B> {
         group: &HashSet<String>,
     ) -> R<Written> {
         if let Some((path, expected)) = edited {
-            let n = self.store.resolve(path)?.ok_or_else(|| StoreError::NoSuchName(path.into()))?;
+            let n = self
+                .store
+                .resolve(path)?
+                .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
             if n.seq != expected {
-                return Err(EditError::Conflict { expected, found: n.seq });
+                return Err(EditError::Conflict {
+                    expected,
+                    found: n.seq,
+                });
             }
         }
         // Validate every name before writing anything.
@@ -151,9 +199,16 @@ impl<B: Backend + Sync> Interface<B> {
                 // Every name the text would update, not only the edited one:
                 // a group's other names may be laid out (SPEC-010 §2).
                 self.refuse_if_laid_out(&p)?;
-                let ok = is_edited || group.contains(&p) || matches!((it, existing.target), (Item::Relation { .. }, Target::Nominal(_)));
+                let ok = is_edited
+                    || group.contains(&p)
+                    || matches!(
+                        (it, existing.target),
+                        (Item::Relation { .. }, Target::Nominal(_))
+                    );
                 if !ok {
-                    return Err(EditError::Refused(format!("`{p}` already exists; edit it through its own name")));
+                    return Err(EditError::Refused(format!(
+                        "`{p}` already exists; edit it through its own name"
+                    )));
                 }
             }
         }
@@ -165,13 +220,20 @@ impl<B: Backend + Sync> Interface<B> {
                 let p = abs(ns, name);
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
-                    _ => self.store.new_nominal(sophialang_core::LANG, "relation", &p)?,
+                    _ => self
+                        .store
+                        .new_nominal(sophialang_core::LANG, "relation", &p)?,
                 };
                 nominal_of.insert(i, id);
             }
         }
-        let Normalised { def_index, defs, sigs, n_defs, records } =
-            normalise_items(&items, &nominal_of).map_err(|e| EditError::Refused(e.to_string()))?;
+        let Normalised {
+            def_index,
+            defs,
+            sigs,
+            n_defs,
+            records,
+        } = normalise_items(&items, &nominal_of).map_err(|e| EditError::Refused(e.to_string()))?;
 
         // Names: new ones are added, existing ones updated.
         let mut new_names = Vec::new();
@@ -196,10 +258,15 @@ impl<B: Backend + Sync> Interface<B> {
                 Some((e, v)) if e == p => v,
                 _ => seq,
             };
-            let rep = self.store.update(&p, &records, k, expected).map_err(|e| match e {
-                StoreError::Conflict { expected, found, .. } => EditError::Conflict { expected, found },
-                e => EditError::Store(e),
-            })?;
+            let rep = self
+                .store
+                .update(&p, &records, k, expected)
+                .map_err(|e| match e {
+                    StoreError::Conflict {
+                        expected, found, ..
+                    } => EditError::Conflict { expected, found },
+                    e => EditError::Store(e),
+                })?;
             if edited.is_some_and(|(e, _)| e == p) {
                 version = rep.seq;
             }
@@ -220,30 +287,42 @@ impl<B: Backend + Sync> Interface<B> {
             self.store.add_method(&rel, &sig)?;
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
-            if let Some(rel) = head_relation(def) {
-                if self.store.nominal(&rel)?.is_some() {
-                    for (old, new) in &replaced {
-                        if *new == records[k].id && self.store.methods(&rel)?.contains(old) {
-                            self.store.remove_method(&rel, old)?;
-                        }
+            if let Some(rel) = head_relation(def)
+                && self.store.nominal(&rel)?.is_some()
+            {
+                for (old, new) in &replaced {
+                    if *new == records[k].id && self.store.methods(&rel)?.contains(old) {
+                        self.store.remove_method(&rel, old)?;
                     }
-                    self.store.add_method(&rel, &records[k].id)?;
                 }
+                self.store.add_method(&rel, &records[k].id)?;
             }
         }
-        if let Some((p, _)) = edited {
-            if version == 0 {
-                version = self.store.resolve(p)?.map(|n| n.seq).unwrap_or(0);
-            }
+        if let Some((p, _)) = edited
+            && version == 0
+        {
+            version = self.store.resolve(p)?.map(|n| n.seq).unwrap_or(0);
         }
-        let mut targets: Vec<(String, Digest)> =
-            def_index.iter().enumerate().map(|(k, &i)| (abs(ns, items[i].name()), records[k].id)).collect();
-        targets.extend(nominal_of.iter().map(|(&i, id)| (abs(ns, items[i].name()), *id)));
+        let mut targets: Vec<(String, Digest)> = def_index
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| (abs(ns, items[i].name()), records[k].id))
+            .collect();
+        targets.extend(
+            nominal_of
+                .iter()
+                .map(|(&i, id)| (abs(ns, items[i].name()), *id)),
+        );
         stale.sort();
         stale.dedup();
         let ours: HashSet<Digest> = records.iter().map(|r| r.id).collect();
         stale.retain(|d| !ours.contains(d));
-        Ok(Written { version, targets, warnings, stale_dependants: stale })
+        Ok(Written {
+            version,
+            targets,
+            warnings,
+            stale_dependants: stale,
+        })
     }
 
     /// Names the text refers to that point at other content than when `path`
@@ -254,9 +333,18 @@ impl<B: Backend + Sync> Interface<B> {
     /// Found in the log since `path`'s version: a name that pointed at one
     /// of the old definition's references and now points at one of the
     /// new definition's.
-    fn moved_references(&self, path: &str, old: &sophia_store::NameEntry, new: &sophia_hash::Record) -> R<Vec<Diagnostic>> {
-        let Target::Content(old_id) = old.target else { return Ok(Vec::new()) };
-        let Some(old_record) = self.store.record(&old_id)? else { return Ok(Vec::new()) };
+    fn moved_references(
+        &self,
+        path: &str,
+        old: &sophia_store::NameEntry,
+        new: &sophia_hash::Record,
+    ) -> R<Vec<Diagnostic>> {
+        let Target::Content(old_id) = old.target else {
+            return Ok(Vec::new());
+        };
+        let Some(old_record) = self.store.record(&old_id)? else {
+            return Ok(Vec::new());
+        };
         let old_refs: HashSet<Digest> = old_record.refs.iter().copied().collect();
         let new_refs: HashSet<Digest> = new.refs.iter().copied().collect();
         if new_refs.is_subset(&old_refs) {
@@ -264,19 +352,23 @@ impl<B: Backend + Sync> Interface<B> {
         }
         let mut moved = BTreeMap::new();
         for e in self.store.read(|tx| tx.log_since(old.seq, usize::MAX))? {
-            if matches!(e.op, LogOp::MoveName | LogOp::RemoveName) && e.old.is_some_and(|d| old_refs.contains(&d)) && e.subject != path {
+            if matches!(e.op, LogOp::MoveName | LogOp::RemoveName)
+                && e.old.is_some_and(|d| old_refs.contains(&d))
+                && e.subject != path
+            {
                 moved.insert(e.subject, ());
             }
         }
         let mut out = Vec::new();
         for name in moved.into_keys() {
-            if let Some(Target::Content(d)) = self.store.resolve(&name)?.map(|n| n.target) {
-                if new_refs.contains(&d) && !old_refs.contains(&d) {
-                    out.push(Diagnostic::warning(
+            if let Some(Target::Content(d)) = self.store.resolve(&name)?.map(|n| n.target)
+                && new_refs.contains(&d)
+                && !old_refs.contains(&d)
+            {
+                out.push(Diagnostic::warning(
                         Default::default(),
                         format!("`{name}` now refers to other content than when `{path}` was last saved; the save uses it"),
                     ));
-                }
             }
         }
         Ok(out)
@@ -291,7 +383,9 @@ impl<B: Backend + Sync> Interface<B> {
     /// `Store::replace_files`.
     fn refuse_if_derived(&self) -> R<()> {
         if self.store.is_derived()? {
-            return Err(EditError::Refused("this is a folder store: the files are the truth, edit them instead".into()));
+            return Err(EditError::Refused(
+                "this is a folder store: the files are the truth, edit them instead".into(),
+            ));
         }
         Ok(())
     }
@@ -323,21 +417,26 @@ impl<B: Backend + Sync> Interface<B> {
                 if !items.iter().any(|i| i.name() == short) {
                     return Err(EditError::Diagnostics(vec![Diagnostic::error(
                         Default::default(),
-                        format!("the text must define `{short}`; rename it with a rename, not by editing the text"),
+                        format!(
+                            "the text must define `{short}`; rename it with a rename, not by editing the text"
+                        ),
                     )]));
                 }
                 let found = self.text_token(&path)?;
                 if found != expected {
                     return Err(EditError::Conflict { expected, found });
                 }
-                let target = self.store.resolve(&path)?.ok_or_else(|| StoreError::NoSuchName(path.clone()))?;
+                let target = self
+                    .store
+                    .resolve(&path)?
+                    .ok_or_else(|| StoreError::NoSuchName(path.clone()))?;
                 let mut group = HashSet::new();
-                if let Target::Content(d) = target.target {
-                    if let Some(r) = self.store.record(&d)? {
-                        for m in self.store.read(|tx| tx.component(&r.component))? {
-                            for n in self.store.read(|tx| tx.names_of(&m.id))? {
-                                group.insert(n.path);
-                            }
+                if let Target::Content(d) = target.target
+                    && let Some(r) = self.store.record(&d)?
+                {
+                    for m in self.store.read(|tx| tx.component(&r.component))? {
+                        for n in self.store.read(|tx| tx.names_of(&m.id))? {
+                            group.insert(n.path);
                         }
                     }
                 }
@@ -345,14 +444,19 @@ impl<B: Backend + Sync> Interface<B> {
                 w.version = self.text_token(&path)?;
                 Ok(w)
             }
-            Key::Content(_) => Err(EditError::Refused("a definition is immutable: open it through a name to edit it".into())),
+            Key::Content(_) => Err(EditError::Refused(
+                "a definition is immutable: open it through a name to edit it".into(),
+            )),
             _ => Err(EditError::Refused(format!("{key:?} cannot be written"))),
         }
     }
 
     fn is_query(&self, path: &str) -> R<bool> {
         Ok(match self.store.resolve(path)?.map(|n| n.target) {
-            Some(Target::Content(d)) => self.store.record(&d)?.is_some_and(|r| r.lang == sophia_query::canon::LANG),
+            Some(Target::Content(d)) => self
+                .store
+                .record(&d)?
+                .is_some_and(|r| r.lang == sophia_query::canon::LANG),
             _ => false,
         })
     }
@@ -365,8 +469,14 @@ impl<B: Backend + Sync> Interface<B> {
         if found != expected {
             return Err(EditError::Conflict { expected, found });
         }
-        let seq = self.store.resolve(path)?.ok_or_else(|| StoreError::NoSuchName(path.into()))?.seq;
-        let record = self.store.read(|tx| p.record(tx).map_err(|e| StoreError::Backend(e.to_string())))?;
+        let seq = self
+            .store
+            .resolve(path)?
+            .ok_or_else(|| StoreError::NoSuchName(path.into()))?
+            .seq;
+        let record = self
+            .store
+            .read(|tx| p.record(tx).map_err(|e| StoreError::Backend(e.to_string())))?;
         let report = self.store.update(path, &[record], 0, seq)?;
         Ok(Written {
             version: self.text_token(path)?,
@@ -381,8 +491,12 @@ impl<B: Backend + Sync> Interface<B> {
     /// Returns the key of `name` if the text defines it.
     pub fn create_text(&self, parent: &Key, name: &str, text: &str) -> R<(Key, Written)> {
         self.refuse_if_derived()?;
-        let Key::Derived(s) = parent else { return Err(EditError::Refused("not a namespace".into())) };
-        let Some(base) = s.strip_prefix("ns:") else { return Err(EditError::Refused("not a namespace".into())) };
+        let Key::Derived(s) = parent else {
+            return Err(EditError::Refused("not a namespace".into()));
+        };
+        let Some(base) = s.strip_prefix("ns:") else {
+            return Err(EditError::Refused("not a namespace".into()));
+        };
         let rel = path_from_moonkale(name);
         let full = abs(base, &rel);
         let ns = parent_ns(&full).to_string();
@@ -392,34 +506,57 @@ impl<B: Backend + Sync> Interface<B> {
             let version = self.text_token(&full)?;
             return Ok((
                 Key::name(&full),
-                Written { version, targets: vec![(full, p.id)], warnings: Vec::new(), stale_dependants: Vec::new() },
+                Written {
+                    version,
+                    targets: vec![(full, p.id)],
+                    warnings: Vec::new(),
+                    stale_dependants: Vec::new(),
+                },
             ));
         }
         let (items, warnings) = self.parse(&ns, text)?;
         if items.is_empty() {
-            return Err(EditError::Diagnostics(vec![Diagnostic::error(Default::default(), "the text defines nothing")]));
+            return Err(EditError::Diagnostics(vec![Diagnostic::error(
+                Default::default(),
+                "the text defines nothing",
+            )]));
         }
         let w = self.apply(&ns, items, warnings, None, &HashSet::new())?;
-        let key = if w.targets.iter().any(|(p, _)| *p == full) { Key::name(&full) } else { Key::name(&w.targets[0].0) };
+        let key = if w.targets.iter().any(|(p, _)| *p == full) {
+            Key::name(&full)
+        } else {
+            Key::name(&w.targets[0].0)
+        };
         Ok((key, w))
     }
 
     /// Creates an empty namespace.
     pub fn create_dir(&self, parent: &Key, name: &str) -> R<Key> {
         self.refuse_if_derived()?;
-        let Key::Derived(s) = parent else { return Err(EditError::Refused("not a namespace".into())) };
-        let Some(base) = s.strip_prefix("ns:") else { return Err(EditError::Refused("not a namespace".into())) };
+        let Key::Derived(s) = parent else {
+            return Err(EditError::Refused("not a namespace".into()));
+        };
+        let Some(base) = s.strip_prefix("ns:") else {
+            return Err(EditError::Refused("not a namespace".into()));
+        };
         let full = abs(base, &path_from_moonkale(name));
         sophia_store::validate_path(&full)?;
-        self.store.set_settings(&format!("ns/{full}"), &[(format!("ns/{full}"), Some(String::new()))])?;
+        self.store.set_settings(
+            &format!("ns/{full}"),
+            &[(format!("ns/{full}"), Some(String::new()))],
+        )?;
         Ok(Key::ns(&full))
     }
 
     /// Moves a name to `to`, Moonkale's path relative to the source root.
     pub fn rename(&self, key: &Key, to: &str) -> R<Key> {
         self.refuse_if_derived()?;
-        let Key::Derived(s) = key else { return Err(EditError::Refused("only names can be renamed".into())) };
-        let Some(from) = s.strip_prefix("name:") else { return Err(EditError::Refused("only names can be renamed".into())) };
+        let Key::Derived(s) = key else {
+            return Err(EditError::Refused("only names can be renamed".into()));
+        };
+        let Some(from) = s.strip_prefix("name:") else {
+            return Err(EditError::Refused("only names can be renamed".into()));
+        };
         self.refuse_if_laid_out(from)?;
         let to = path_from_moonkale(to);
         self.store.rename(from, &to, None)?;
@@ -429,7 +566,9 @@ impl<B: Backend + Sync> Interface<B> {
     /// Removes a name; the definition stays.
     pub fn delete(&self, key: &Key) -> R<()> {
         self.refuse_if_derived()?;
-        let Key::Derived(s) = key else { return Err(EditError::Refused("only names can be deleted".into())) };
+        let Key::Derived(s) = key else {
+            return Err(EditError::Refused("only names can be deleted".into()));
+        };
         if let Some(p) = s.strip_prefix("name:") {
             self.refuse_if_laid_out(p)?;
             self.store.remove(p, None)?;
@@ -437,10 +576,17 @@ impl<B: Backend + Sync> Interface<B> {
         }
         if let Some(p) = s.strip_prefix("ns:") {
             if p.is_empty() {
-                return Err(EditError::Refused("the root namespace cannot be deleted".into()));
+                return Err(EditError::Refused(
+                    "the root namespace cannot be deleted".into(),
+                ));
             }
             // `names_under` includes the name equal to `p`, which is not inside it.
-            if self.store.read(|tx| tx.names_under(p, 2))?.iter().all(|n| n.path == p) {
+            if self
+                .store
+                .read(|tx| tx.names_under(p, 2))?
+                .iter()
+                .all(|n| n.path == p)
+            {
                 // Its empty sub-namespaces go with it (Fable S-9).
                 let mut rows = vec![(format!("ns/{p}"), None)];
                 for (k, _) in self.store.read(|tx| tx.meta_prefix(&format!("ns/{p}.")))? {
@@ -449,7 +595,9 @@ impl<B: Backend + Sync> Interface<B> {
                 self.store.set_settings(&format!("ns/{p}"), &rows)?;
                 return Ok(());
             }
-            return Err(EditError::Refused("a namespace with names cannot be deleted".into()));
+            return Err(EditError::Refused(
+                "a namespace with names cannot be deleted".into(),
+            ));
         }
         Err(EditError::Refused(format!("{key:?} cannot be deleted")))
     }
@@ -463,21 +611,43 @@ impl<B: Backend + Sync> Interface<B> {
             .map_err(|m| EditError::Diagnostics(vec![Diagnostic::error(Default::default(), m)]))?;
         let mine = self.personal_profile();
         let old = profiles::own_settings(&self.store, &mine)?;
-        let mut changes: Vec<(String, Option<String>)> =
-            old.keys().filter(|k| !rows.contains_key(*k)).map(|k| (format!("profile/{mine}/{k}"), None)).collect();
-        changes.extend(rows.iter().map(|(k, v)| (format!("profile/{mine}/{k}"), Some(v.clone()))));
-        changes.push((format!("reader/{}/default", self.reader), Some(mine.clone())));
+        let mut changes: Vec<(String, Option<String>)> = old
+            .keys()
+            .filter(|k| !rows.contains_key(*k))
+            .map(|k| (format!("profile/{mine}/{k}"), None))
+            .collect();
+        changes.extend(
+            rows.iter()
+                .map(|(k, v)| (format!("profile/{mine}/{k}"), Some(v.clone()))),
+        );
+        changes.push((
+            format!("reader/{}/default", self.reader),
+            Some(mine.clone()),
+        ));
         let version = found + 1;
-        changes.push((format!("settings-version/{}", self.reader), Some(version.to_string())));
+        changes.push((
+            format!("settings-version/{}", self.reader),
+            Some(version.to_string()),
+        ));
         // The version check and the write are one transaction (S-14).
         let key = format!("settings-version/{}", self.reader);
-        match self.store.set_settings_if(&format!("reader/{}", self.reader), &changes, &key, found) {
-            Err(StoreError::Conflict { found, .. }) => return Err(EditError::Conflict { expected, found }),
+        match self
+            .store
+            .set_settings_if(&format!("reader/{}", self.reader), &changes, &key, found)
+        {
+            Err(StoreError::Conflict { found, .. }) => {
+                return Err(EditError::Conflict { expected, found });
+            }
             r => {
                 r?;
             }
         }
-        Ok(Written { version, targets: Vec::new(), warnings: Vec::new(), stale_dependants: Vec::new() })
+        Ok(Written {
+            version,
+            targets: Vec::new(),
+            warnings: Vec::new(),
+            stale_dependants: Vec::new(),
+        })
     }
 
     /// Loads the sample program (SPEC-004 §9) under `sample.*`, with its
@@ -485,7 +655,8 @@ impl<B: Backend + Sync> Interface<B> {
     pub fn load_sample(&self) -> Result<(), StoreError> {
         use sophialang_core::samples;
         let (names, defs): (Vec<_>, Vec<Definition>) = samples::program().into_iter().unzip();
-        let records = sophialang_core::normalise_batch(&defs, &mut Default::default()).map_err(|e| StoreError::Backend(e.to_string()))?;
+        let records = sophialang_core::normalise_batch(&defs, &mut Default::default())
+            .map_err(|e| StoreError::Backend(e.to_string()))?;
         let new: Vec<(String, usize, Visibility)> = names
             .iter()
             .enumerate()
@@ -494,17 +665,24 @@ impl<B: Backend + Sync> Interface<B> {
             .collect();
         self.store.add(&records, &new)?;
         for (path, kind, id) in samples::nominals() {
-            self.store.ensure_nominal(id, sophialang_core::LANG, kind.as_str(), path)?;
+            self.store
+                .ensure_nominal(id, sophialang_core::LANG, kind.as_str(), path)?;
             if self.store.resolve(path)?.is_none() {
-                self.store.alias(path, Target::Nominal(id), Visibility::Public)?;
+                self.store
+                    .alias(path, Target::Nominal(id), Visibility::Public)?;
             }
         }
         for (rel, i) in samples::memberships() {
             self.store.add_method(&rel, &records[i].id)?;
         }
         for b in sophialang_syntax::resolve::BUILTINS {
-            let kind = if b.chars().next().is_some_and(char::is_uppercase) { "primitive" } else { "generic" };
-            self.store.ensure_nominal(samples::builtin(b), sophialang_core::LANG, kind, b)?;
+            let kind = if b.chars().next().is_some_and(char::is_uppercase) {
+                "primitive"
+            } else {
+                "generic"
+            };
+            self.store
+                .ensure_nominal(samples::builtin(b), sophialang_core::LANG, kind, b)?;
         }
         Ok(())
     }

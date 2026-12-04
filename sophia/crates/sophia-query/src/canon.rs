@@ -105,13 +105,23 @@ fn rd(e: sophia_hash::canonical::ReadError) -> Error {
 }
 
 fn read_term(tag: &str, p: &[u8]) -> Result<Term, Error> {
-    let u32_of = |p: &[u8]| p.try_into().map(u32::from_le_bytes).map_err(|_| Error::Codec("u32".into()));
+    let u32_of = |p: &[u8]| {
+        p.try_into()
+            .map(u32::from_le_bytes)
+            .map_err(|_| Error::Codec("u32".into()))
+    };
     Ok(match tag {
         "v" => Term::Var(u32_of(p)?),
         "p" => Term::Param(u32_of(p)?),
-        "id" => Term::Const(Val::Id(Digest::from_slice(p).ok_or_else(|| Error::Codec("id".into()))?)),
-        "s" => Term::Const(Val::Text(String::from_utf8(p.to_vec()).map_err(|_| Error::Codec("text".into()))?)),
-        "i" => Term::Const(Val::Int(u64::from_le_bytes(p.try_into().map_err(|_| Error::Codec("int".into()))?) as i64)),
+        "id" => Term::Const(Val::Id(
+            Digest::from_slice(p).ok_or_else(|| Error::Codec("id".into()))?,
+        )),
+        "s" => Term::Const(Val::Text(
+            String::from_utf8(p.to_vec()).map_err(|_| Error::Codec("text".into()))?,
+        )),
+        "i" => Term::Const(Val::Int(u64::from_le_bytes(
+            p.try_into().map_err(|_| Error::Codec("int".into()))?,
+        ) as i64)),
         t => return Err(Error::Codec(format!("unknown term tag {t}"))),
     })
 }
@@ -129,17 +139,31 @@ fn read_literal(tag: &str, p: &[u8]) -> Result<Literal, Error> {
     let mut r = Reader::new(p);
     let two = |r: &mut Reader| -> Result<(Term, Term), Error> {
         let ts = read_terms(r)?;
-        let [a, b]: [Term; 2] = ts.try_into().map_err(|_| Error::Codec("two terms".into()))?;
+        let [a, b]: [Term; 2] = ts
+            .try_into()
+            .map_err(|_| Error::Codec("two terms".into()))?;
         Ok((a, b))
     };
     let atom = |r: &mut Reader| -> Result<Atom, Error> {
         let (t, p) = r.next().map_err(rd)?;
         let pred = match t {
-            "base" => Pred::Base(std::str::from_utf8(p).ok().and_then(Base::parse).ok_or_else(|| Error::Codec("base relation".into()))?),
-            "local" => Pred::Local(p.try_into().map(u32::from_le_bytes).map_err(|_| Error::Codec("u32".into()))?),
+            "base" => Pred::Base(
+                std::str::from_utf8(p)
+                    .ok()
+                    .and_then(Base::parse)
+                    .ok_or_else(|| Error::Codec("base relation".into()))?,
+            ),
+            "local" => Pred::Local(
+                p.try_into()
+                    .map(u32::from_le_bytes)
+                    .map_err(|_| Error::Codec("u32".into()))?,
+            ),
             _ => return Err(Error::Codec("predicate".into())),
         };
-        Ok(Atom { pred, args: read_terms(r)? })
+        Ok(Atom {
+            pred,
+            args: read_terms(r)?,
+        })
     };
     Ok(match tag {
         "pos" => Literal::Pos(atom(&mut r)?),
@@ -173,10 +197,17 @@ pub fn decode(bytes: &[u8]) -> Result<Query, Error> {
         params: Vec::new(),
         preds: Vec::new(),
         rules: Vec::new(),
-        select: Select { outputs: Vec::new(), body: Vec::new(), vars: 0 },
+        select: Select {
+            outputs: Vec::new(),
+            body: Vec::new(),
+            vars: 0,
+        },
     };
     while r.peek_tag().map_err(rd)? == "param" {
-        q.params.push(Sort::from_code(r.expect_u32("param").map_err(rd)?).ok_or_else(|| Error::Codec("sort".into()))?);
+        q.params.push(
+            Sort::from_code(r.expect_u32("param").map_err(rd)?)
+                .ok_or_else(|| Error::Codec("sort".into()))?,
+        );
     }
     while r.peek_tag().map_err(rd)? == "pred" {
         let mut p = r.enter("pred").map_err(rd)?;
@@ -191,7 +222,12 @@ pub fn decode(bytes: &[u8]) -> Result<Query, Error> {
                 let (t, p) = rr.next().map_err(rd)?;
                 body.push(read_literal(t, p)?);
             }
-            q.rules.push(Rule { head, args, body, vars });
+            q.rules.push(Rule {
+                head,
+                args,
+                body,
+                vars,
+            });
         }
     }
     let mut s = r.enter("select").map_err(rd)?;
@@ -200,8 +236,15 @@ pub fn decode(bytes: &[u8]) -> Result<Query, Error> {
         let (t, p) = s.next().map_err(rd)?;
         match t {
             "out" | "count" => {
-                let v = p.try_into().map(u32::from_le_bytes).map_err(|_| Error::Codec("u32".into()))?;
-                q.select.outputs.push(if t == "out" { Output::Var(v) } else { Output::Count(v) });
+                let v = p
+                    .try_into()
+                    .map(u32::from_le_bytes)
+                    .map_err(|_| Error::Codec("u32".into()))?;
+                q.select.outputs.push(if t == "out" {
+                    Output::Var(v)
+                } else {
+                    Output::Count(v)
+                });
             }
             t => q.select.body.push(read_literal(t, p)?),
         }
@@ -247,10 +290,10 @@ fn renumber_vars(args: &mut [Term], body: &mut [Literal], fixed: &[u32]) -> (u32
 
 fn map_preds(body: &mut [Literal], new_of_old: &[u32]) {
     for l in body {
-        if let Literal::Pos(a) | Literal::Neg(a) = l {
-            if let Pred::Local(p) = &mut a.pred {
-                *p = new_of_old[*p as usize];
-            }
+        if let Literal::Pos(a) | Literal::Neg(a) = l
+            && let Pred::Local(p) = &mut a.pred
+        {
+            *p = new_of_old[*p as usize];
         }
     }
 }
@@ -258,7 +301,14 @@ fn map_preds(body: &mut [Literal], new_of_old: &[u32]) {
 /// Local predicates in the order a body mentions them.
 fn mentioned(body: &[Literal]) -> impl Iterator<Item = u32> + '_ {
     body.iter().filter_map(|l| match l {
-        Literal::Pos(Atom { pred: Pred::Local(p), .. }) | Literal::Neg(Atom { pred: Pred::Local(p), .. }) => Some(*p),
+        Literal::Pos(Atom {
+            pred: Pred::Local(p),
+            ..
+        })
+        | Literal::Neg(Atom {
+            pred: Pred::Local(p),
+            ..
+        }) => Some(*p),
         _ => None,
     })
 }
@@ -286,7 +336,8 @@ impl Search<'_> {
     /// Every order of `rs` consistent with sorting by masked key: tied
     /// rules (which mention predicates not numbered yet) in every order.
     fn orderings(&self, rs: &[usize], num: &[u32]) -> Result<Vec<Vec<usize>>, Error> {
-        let mut keyed: Vec<(Vec<u8>, usize)> = rs.iter().map(|&r| (self.masked(r, num), r)).collect();
+        let mut keyed: Vec<(Vec<u8>, usize)> =
+            rs.iter().map(|&r| (self.masked(r, num), r)).collect();
         keyed.sort();
         let mut groups: Vec<Vec<usize>> = Vec::new();
         for (i, (k, r)) in keyed.iter().enumerate() {
@@ -308,18 +359,28 @@ impl Search<'_> {
                 }
             }
             if next.len() > CANON_BUDGET {
-                return Err(Error::Check("the query is too symmetric to canonicalise within its budget".into()));
+                return Err(Error::Check(
+                    "the query is too symmetric to canonicalise within its budget".into(),
+                ));
             }
             out = next;
         }
         Ok(out)
     }
 
-    fn go(&mut self, num: Vec<u32>, order: Vec<u32>, seq: Vec<usize>, i: usize) -> Result<(), Error> {
+    fn go(
+        &mut self,
+        num: Vec<u32>,
+        order: Vec<u32>,
+        seq: Vec<usize>,
+        i: usize,
+    ) -> Result<(), Error> {
         if i == order.len() {
             self.leaves += 1;
             if self.leaves > CANON_BUDGET {
-                return Err(Error::Check("the query is too symmetric to canonicalise within its budget".into()));
+                return Err(Error::Check(
+                    "the query is too symmetric to canonicalise within its budget".into(),
+                ));
             }
             let bytes = encode(&self.build(&num, &order, &seq).0);
             if self.best.as_ref().is_none_or(|(b, _, _)| bytes < *b) {
@@ -359,7 +420,12 @@ impl Search<'_> {
         let mut select = self.q.select.clone();
         map_preds(&mut select.body, num);
         (
-            Query { params: self.q.params.clone(), preds: order.iter().map(|&o| self.q.preds[o as usize]).collect(), rules, select },
+            Query {
+                params: self.q.params.clone(),
+                preds: order.iter().map(|&o| self.q.preds[o as usize]).collect(),
+                rules,
+                select,
+            },
             seq.to_vec(),
         )
     }
@@ -420,16 +486,35 @@ pub fn canonicalise(q: &Query, names: &Names) -> Result<(Query, Names), Error> {
         let mut outs = q.select.outputs.clone();
         for o in &mut outs {
             match o {
-                Output::Var(v) | Output::Count(v) => *v = old.iter().position(|x| x == v).unwrap() as u32,
+                Output::Var(v) | Output::Count(v) => {
+                    *v = old.iter().position(|x| x == v).unwrap() as u32
+                }
             }
         }
         q.select.outputs = outs;
         q.select.vars = n;
-        names.select_vars = old.iter().map(|&o| names.select_vars.get(o as usize).cloned().unwrap_or_default()).collect();
+        names.select_vars = old
+            .iter()
+            .map(|&o| {
+                names
+                    .select_vars
+                    .get(o as usize)
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .collect();
         for (i, r) in q.rules.iter_mut().enumerate() {
             let (n, old) = renumber_vars(&mut r.args, &mut r.body, &[]);
             r.vars = n;
-            names.rule_vars[i] = old.iter().map(|&o| names.rule_vars[i].get(o as usize).cloned().unwrap_or_default()).collect();
+            names.rule_vars[i] = old
+                .iter()
+                .map(|&o| {
+                    names.rule_vars[i]
+                        .get(o as usize)
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .collect();
         }
     }
 
@@ -453,7 +538,12 @@ pub fn canonicalise(q: &Query, names: &Names) -> Result<(Query, Names), Error> {
             order.push(m);
         }
     }
-    let mut search = Search { q: &q, rules_of, leaves: 0, best: None };
+    let mut search = Search {
+        q: &q,
+        rules_of,
+        leaves: 0,
+        best: None,
+    };
     search.go(num.clone(), order.clone(), Vec::new(), 0)?;
     let (_, order, seq) = search.best.take().unwrap();
     // Recompute the numbering of the winning traversal.
@@ -465,8 +555,14 @@ pub fn canonicalise(q: &Query, names: &Names) -> Result<(Query, Names), Error> {
     let out_names = Names {
         query: names.query.clone(),
         params: names.params.clone(),
-        preds: order.iter().map(|&o| names.preds.get(o as usize).cloned().unwrap_or_default()).collect(),
-        rule_vars: old_rules.iter().map(|&r| names.rule_vars[r].clone()).collect(),
+        preds: order
+            .iter()
+            .map(|&o| names.preds.get(o as usize).cloned().unwrap_or_default())
+            .collect(),
+        rule_vars: old_rules
+            .iter()
+            .map(|&r| names.rule_vars[r].clone())
+            .collect(),
         select_vars: names.select_vars.clone(),
     };
     Ok((out, out_names))
@@ -498,13 +594,17 @@ pub fn result_id(query: &Digest, snapshot: &Digest, params: &[Val]) -> Digest {
 pub fn constants(q: &Query) -> Vec<Digest> {
     let mut out = Vec::new();
     let mut add = |t: &Term| {
-        if let Term::Const(Val::Id(d)) = t {
-            if !out.contains(d) {
-                out.push(*d);
-            }
+        if let Term::Const(Val::Id(d)) = t
+            && !out.contains(d)
+        {
+            out.push(*d);
         }
     };
-    let bodies = q.rules.iter().map(|r| (&r.args[..], &r.body[..])).chain(std::iter::once((&[][..], &q.select.body[..])));
+    let bodies = q
+        .rules
+        .iter()
+        .map(|r| (&r.args[..], &r.body[..]))
+        .chain(std::iter::once((&[][..], &q.select.body[..])));
     for (args, body) in bodies {
         args.iter().for_each(&mut add);
         for l in body {
@@ -547,7 +647,10 @@ pub fn encode_names(n: &Names) -> Vec<u8> {
 
 pub fn decode_names(bytes: &[u8]) -> Result<Names, Error> {
     let mut r = Reader::new(bytes);
-    let mut n = Names { query: r.expect_str("query").map_err(rd)?.into(), ..Names::default() };
+    let mut n = Names {
+        query: r.expect_str("query").map_err(rd)?.into(),
+        ..Names::default()
+    };
     let strs = |r: &mut Reader| -> Result<Vec<String>, Error> {
         let mut out = Vec::new();
         while !r.is_empty() {

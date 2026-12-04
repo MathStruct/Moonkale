@@ -63,7 +63,10 @@ impl Derived {
         let mut p: Vec<_> = self.pieces.iter().collect();
         p.sort();
         let mut c = Canonical::new();
-        c.str("root", self.pieces.first().map(|x| x.0.as_str()).unwrap_or(""));
+        c.str(
+            "root",
+            self.pieces.first().map(|x| x.0.as_str()).unwrap_or(""),
+        );
         for (sig, kind, d) in p {
             let o = c.open("piece");
             c.str("sig", sig);
@@ -119,7 +122,12 @@ pub fn parse_derivatives(tsv: &str) -> Oracle {
     let mut current: BTreeSet<(String, String)> = BTreeSet::new();
     for line in tsv.lines() {
         let f: Vec<&str> = line.split('\t').collect();
-        if let ["table" | "rule" | "derived" | "instance" | "calls", label, ..] = f.as_slice() {
+        if let [
+            "table" | "rule" | "derived" | "instance" | "calls",
+            label,
+            ..,
+        ] = f.as_slice()
+        {
             match o.versions.get(*label) {
                 None => {
                     o.versions.insert(label.to_string(), current.clone());
@@ -137,17 +145,38 @@ pub fn parse_derivatives(tsv: &str) -> Oracle {
             ["package", p, v] => {
                 current.insert((p.to_string(), v.to_string()));
             }
-            ["table", label, name, n, d] => {
-                o.tables.entry(label.to_string()).or_default().push((name.to_string(), n.parse().unwrap_or(0), d.to_string()))
-            }
-            ["rule", label, table, module, sig, body] => o.rules.entry(label.to_string()).or_default().push(RuleFact {
-                table: table.to_string(),
-                module: module.to_string(),
-                sig: unescape(sig),
-                body: body.to_string(),
-            }),
-            ["derived", label, target, ty, _n, all, first, walk, generate, cached, grad] => {
-                at.insert((label.to_string(), target.to_string(), ty.to_string()), o.derived.len());
+            ["table", label, name, n, d] => o.tables.entry(label.to_string()).or_default().push((
+                name.to_string(),
+                n.parse().unwrap_or(0),
+                d.to_string(),
+            )),
+            ["rule", label, table, module, sig, body] => o
+                .rules
+                .entry(label.to_string())
+                .or_default()
+                .push(RuleFact {
+                    table: table.to_string(),
+                    module: module.to_string(),
+                    sig: unescape(sig),
+                    body: body.to_string(),
+                }),
+            [
+                "derived",
+                label,
+                target,
+                ty,
+                _n,
+                all,
+                first,
+                walk,
+                generate,
+                cached,
+                grad,
+            ] => {
+                at.insert(
+                    (label.to_string(), target.to_string(), ty.to_string()),
+                    o.derived.len(),
+                );
                 o.derived.push(Derived {
                     label: label.to_string(),
                     target: target.to_string(),
@@ -163,11 +192,19 @@ pub fn parse_derivatives(tsv: &str) -> Oracle {
             }
             ["instance", label, target, ty, sig, kind, d] => {
                 if let Some(&i) = at.get(&(label.to_string(), target.to_string(), ty.to_string())) {
-                    o.derived[i].pieces.push((unescape(sig), kind.to_string(), d.to_string()));
+                    o.derived[i]
+                        .pieces
+                        .push((unescape(sig), kind.to_string(), d.to_string()));
                 }
             }
-            ["calls", label, n] => o.calls.push((label.to_string(), "rows".into(), n.parse().unwrap_or(0))),
-            ["calls", label, what, n] => o.calls.push((label.to_string(), what.to_string(), n.parse().unwrap_or(0))),
+            ["calls", label, n] => {
+                o.calls
+                    .push((label.to_string(), "rows".into(), n.parse().unwrap_or(0)))
+            }
+            ["calls", label, what, n] => {
+                o.calls
+                    .push((label.to_string(), what.to_string(), n.parse().unwrap_or(0)))
+            }
             ["piece", d, text] => {
                 o.texts.insert(d.to_string(), unescape(text));
             }
@@ -234,7 +271,9 @@ pub struct Score {
 
 impl DerivativeLedger {
     pub fn row(&self, label: &str, target: &str, argtype: &str) -> Option<&Row> {
-        self.rows.iter().find(|r| r.label == label && r.target == target && r.argtype == argtype)
+        self.rows
+            .iter()
+            .find(|r| r.label == label && r.target == target && r.argtype == argtype)
     }
 
     /// Scores a key over every pair of rows whose programs are complete
@@ -248,7 +287,12 @@ impl DerivativeLedger {
                 let same_key = a.keys[&key] == b.keys[&key];
                 let same_out = a.output == b.output;
                 if same_key && !same_out {
-                    s.unsound.push((a.label.clone(), b.label.clone(), a.target.clone(), a.argtype.clone()));
+                    s.unsound.push((
+                        a.label.clone(),
+                        b.label.clone(),
+                        a.target.clone(),
+                        a.argtype.clone(),
+                    ));
                 }
                 if !same_key && same_out {
                     s.missed += 1;
@@ -304,7 +348,8 @@ struct Def {
 }
 
 fn package(dir: &Path) -> Result<Package, ModuleError> {
-    let (_, root) = module::package_root(dir).ok_or_else(|| ModuleError::Io(format!("no package at {}", dir.display())))?;
+    let (_, root) = module::package_root(dir)
+        .ok_or_else(|| ModuleError::Io(format!("no package at {}", dir.display())))?;
     let d = module::discover(&root)?;
     let (seen, _, r) = owners(&d)?;
     let mut defs = BTreeMap::new();
@@ -316,9 +361,25 @@ fn package(dir: &Path) -> Result<Package, ModuleError> {
             Some(i) => i.to_string(),
             None => format!("refused:{}", Digest::of(text.as_bytes())),
         };
-        let generic = s.id.and_then(|i| r.uses_generic.get(&i)).map(|v| v.iter().map(|p| p.join(".")).collect()).unwrap_or_default();
-        let refs = x.references.iter().map(|(_, k)| (k.0 as usize, k.1, k.2)).collect();
-        defs.insert(key, Def { owner: s.owner.clone(), id, text, refs, generic });
+        let generic =
+            s.id.and_then(|i| r.uses_generic.get(&i))
+                .map(|v| v.iter().map(|p| p.join(".")).collect())
+                .unwrap_or_default();
+        let refs = x
+            .references
+            .iter()
+            .map(|(_, k)| (k.0 as usize, k.1, k.2))
+            .collect();
+        defs.insert(
+            key,
+            Def {
+                owner: s.owner.clone(),
+                id,
+                text,
+                refs,
+                generic,
+            },
+        );
     }
     Ok(Package { defs })
 }
@@ -334,7 +395,12 @@ impl Package {
     /// and every method of every generic function they use, transitively.
     fn closure(&self, module: &str, f: &str) -> BTreeSet<(usize, usize, usize)> {
         let start = format!("{module}.{f}");
-        let mut todo: Vec<_> = self.defs.iter().filter(|(_, d)| d.owner.as_deref() == Some(&start)).map(|(k, _)| *k).collect();
+        let mut todo: Vec<_> = self
+            .defs
+            .iter()
+            .filter(|(_, d)| d.owner.as_deref() == Some(&start))
+            .map(|(k, _)| *k)
+            .collect();
         let mut seen = BTreeSet::new();
         while let Some(k) = todo.pop() {
             if !seen.insert(k) {
@@ -343,7 +409,12 @@ impl Package {
             let Some(d) = self.defs.get(&k) else { continue };
             todo.extend(d.refs.iter().copied());
             for g in &d.generic {
-                todo.extend(self.defs.iter().filter(|(_, x)| x.owner.as_deref() == Some(g.as_str())).map(|(k, _)| *k));
+                todo.extend(
+                    self.defs
+                        .iter()
+                        .filter(|(_, x)| x.owner.as_deref() == Some(g.as_str()))
+                        .map(|(k, _)| *k),
+                );
             }
         }
         seen
@@ -354,8 +425,16 @@ impl Package {
     fn rules_for(&self, names: &BTreeSet<String>) -> Vec<&Def> {
         self.defs
             .values()
-            .filter(|d| d.owner.as_deref().is_some_and(|o| RULE_TABLES.contains(&last(o))))
-            .filter(|d| names.iter().any(|n| d.text.contains(&format!("typeof({n})"))))
+            .filter(|d| {
+                d.owner
+                    .as_deref()
+                    .is_some_and(|o| RULE_TABLES.contains(&last(o)))
+            })
+            .filter(|d| {
+                names
+                    .iter()
+                    .any(|n| d.text.contains(&format!("typeof({n})")))
+            })
             .collect()
     }
 }
@@ -363,13 +442,19 @@ impl Package {
 /// Whether a rule fact's signature names `typeof(<module>.<n>)` for one of
 /// `names`.
 fn names_one(sig: &str, module: &str, names: &BTreeSet<String>) -> bool {
-    names.iter().any(|n| sig.contains(&format!("typeof(Main.{module}.{n})")))
+    names
+        .iter()
+        .any(|n| sig.contains(&format!("typeof(Main.{module}.{n})")))
 }
 
 /// Computes the keys of every gradient of `tsv`. `sources` maps each label
 /// to the package directory its source is (a session label to the variant
 /// whose source the session ended with); `module` is the package's name.
-pub fn derivative_ledger(module: &str, sources: &[(&str, PathBuf)], tsv: &str) -> Result<(Oracle, DerivativeLedger), ModuleError> {
+pub fn derivative_ledger(
+    module: &str,
+    sources: &[(&str, PathBuf)],
+    tsv: &str,
+) -> Result<(Oracle, DerivativeLedger), ModuleError> {
     let o = parse_derivatives(tsv);
     let mut packages = HashMap::new();
     for (label, dir) in sources {
@@ -377,15 +462,26 @@ pub fn derivative_ledger(module: &str, sources: &[(&str, PathBuf)], tsv: &str) -
     }
     let mut ledger = DerivativeLedger::default();
     for d in &o.derived {
-        let Some(p) = packages.get(&d.label) else { continue };
+        let Some(p) = packages.get(&d.label) else {
+            continue;
+        };
         let closure = p.closure(module, &d.target);
-        let names: BTreeSet<String> = closure.iter().filter_map(|k| p.defs[k].owner.as_deref()).map(|o| last(o).to_string()).collect();
+        let names: BTreeSet<String> = closure
+            .iter()
+            .filter_map(|k| p.defs[k].owner.as_deref())
+            .map(|o| last(o).to_string())
+            .collect();
         let mut ids: Vec<&str> = closure.iter().map(|k| p.defs[k].id.as_str()).collect();
         ids.sort();
         // The root: f's own methods. Two functions can share a closure (`p`
         // and `q` calling each other) and differ in their derivative.
         let root = format!("{module}.{}", d.target);
-        let mut roots: Vec<&str> = p.defs.values().filter(|x| x.owner.as_deref() == Some(root.as_str())).map(|x| x.id.as_str()).collect();
+        let mut roots: Vec<&str> = p
+            .defs
+            .values()
+            .filter(|x| x.owner.as_deref() == Some(root.as_str()))
+            .map(|x| x.id.as_str())
+            .collect();
         roots.sort();
         let rules = p.rules_for(&names);
         let mut rule_ids: Vec<&str> = rules.iter().map(|d| d.id.as_str()).collect();
@@ -410,7 +506,13 @@ pub fn derivative_ledger(module: &str, sources: &[(&str, PathBuf)], tsv: &str) -
         keys.insert(Key::Store, Digest::of(&store));
         let mut c = Canonical::new();
         c.raw(&store);
-        let mut facts: Vec<&RuleFact> = o.rules.get(&d.label).into_iter().flatten().filter(|r| names_one(&r.sig, module, &names)).collect();
+        let mut facts: Vec<&RuleFact> = o
+            .rules
+            .get(&d.label)
+            .into_iter()
+            .flatten()
+            .filter(|r| names_one(&r.sig, module, &names))
+            .collect();
         facts.sort();
         for r in facts {
             let x = c.open("fact");

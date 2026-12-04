@@ -35,12 +35,20 @@ impl Client {
             .unwrap();
         let stdin = child.stdin.take().unwrap();
         let stdout = BufReader::new(child.stdout.take().unwrap());
-        let mut c = Client { child, stdin, stdout, next: 1 };
+        let mut c = Client {
+            child,
+            stdin,
+            stdout,
+            next: 1,
+        };
         let init = c.request(
             "initialize",
             json!({ "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "test", "version": "0" } }),
         );
-        assert!(init["result"]["capabilities"]["tools"].is_object(), "{init}");
+        assert!(
+            init["result"]["capabilities"]["tools"].is_object(),
+            "{init}"
+        );
         c.send(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }));
         c
     }
@@ -56,7 +64,10 @@ impl Client {
         self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
         loop {
             let mut line = String::new();
-            assert!(self.stdout.read_line(&mut line).unwrap() > 0, "the server closed stdout");
+            assert!(
+                self.stdout.read_line(&mut line).unwrap() > 0,
+                "the server closed stdout"
+            );
             let v: Value = serde_json::from_str(&line).unwrap();
             if v["id"] == json!(id) {
                 return v;
@@ -78,7 +89,10 @@ impl Client {
         let mut out = Vec::new();
         while out.len() < ids.len() {
             let mut line = String::new();
-            assert!(self.stdout.read_line(&mut line).unwrap() > 0, "the server closed stdout");
+            assert!(
+                self.stdout.read_line(&mut line).unwrap() > 0,
+                "the server closed stdout"
+            );
             let v: Value = serde_json::from_str(&line).unwrap();
             if v["id"].as_u64().is_some_and(|id| ids.contains(&id)) {
                 out.push(v);
@@ -92,7 +106,13 @@ impl Client {
         let r = self.request("tools/call", json!({ "name": tool, "arguments": args }));
         let res = &r["result"];
         assert!(res.is_object(), "{r}");
-        (res["isError"] == json!(true), res["content"][0]["text"].as_str().unwrap_or_default().to_string())
+        (
+            res["isError"] == json!(true),
+            res["content"][0]["text"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string(),
+        )
     }
 
     fn ok(&mut self, tool: &str, args: Value) -> Value {
@@ -103,8 +123,12 @@ impl Client {
 
     fn tools(&mut self) -> Vec<String> {
         let r = self.request("tools/list", json!({}));
-        let mut names: Vec<String> =
-            r["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
+        let mut names: Vec<String> = r["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_string())
+            .collect();
         names.sort();
         names
     }
@@ -127,7 +151,10 @@ fn sample_store(dir: &Path) -> PathBuf {
 /// The store directory, sorted: a read-only session must not even create
 /// SQLite sidecar files.
 fn dir_listing(dir: &Path) -> Vec<String> {
-    let mut v: Vec<String> = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    let mut v: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
     v.sort();
     v
 }
@@ -152,7 +179,10 @@ fn read_only_session_writes_nothing_to_the_store() {
         c.ok("show", json!({ "path": "sample.add" }));
         c.ok("list", json!({ "namespace": "sample" }));
         c.ok("context", json!({ "path": "sample.add", "depth": 2 }));
-        c.ok("query", json!({ "text": "query q select p where name(p, d) end" }));
+        c.ok(
+            "query",
+            json!({ "text": "query q select p where name(p, d) end" }),
+        );
     }
     // Run on 2026-11-18, this failed: the session leaves `s.sqlite-shm` and
     // an empty `s.sqlite-wal`. Every SQLite reader of a WAL-mode file creates
@@ -164,12 +194,23 @@ fn read_only_session_writes_nothing_to_the_store() {
     allowed.extend(["s.sqlite-shm".to_string(), "s.sqlite-wal".to_string()]);
     allowed.sort();
     let after = dir_listing(dir.path());
-    assert!(after.iter().all(|f| allowed.contains(f)) && before_files.iter().all(|f| after.contains(f)), "{after:?}");
+    assert!(
+        after.iter().all(|f| allowed.contains(f)) && before_files.iter().all(|f| after.contains(f)),
+        "{after:?}"
+    );
     if let Ok(m) = std::fs::metadata(dir.path().join("s.sqlite-wal")) {
         assert_eq!(m.len(), 0, "the read-only session wrote to the WAL");
     }
-    assert_eq!(std::fs::read(&store).unwrap(), before_bytes, "the store file changed");
-    assert_eq!(std::fs::metadata(&store).unwrap().modified().unwrap(), before_mtime, "the store file's mtime changed");
+    assert_eq!(
+        std::fs::read(&store).unwrap(),
+        before_bytes,
+        "the store file changed"
+    );
+    assert_eq!(
+        std::fs::metadata(&store).unwrap().modified().unwrap(),
+        before_mtime,
+        "the store file's mtime changed"
+    );
 }
 
 /// FINDING CHECKED: a disallowed tool must be *not callable*, not just
@@ -190,18 +231,37 @@ fn a_disallowed_tool_is_not_dispatched() {
     let s = c.ok("show", json!({ "path": "sample.add" }));
     let version = s["version"].as_u64().unwrap();
     for (tool, args) in [
-        ("edit", json!({ "path": "sample.add", "version": version, "text": s["text"] })),
-        ("add", json!({ "namespace": "sample", "name": "x", "text": "function x()::Nat\n    zero\nend\n" })),
-        ("save_query", json!({ "namespace": "sample", "name": "q", "text": "query q select p where name(p, d) end" })),
-        ("rename", json!({ "path": "sample.add", "to": "sample.plus" })),
+        (
+            "edit",
+            json!({ "path": "sample.add", "version": version, "text": s["text"] }),
+        ),
+        (
+            "add",
+            json!({ "namespace": "sample", "name": "x", "text": "function x()::Nat\n    zero\nend\n" }),
+        ),
+        (
+            "save_query",
+            json!({ "namespace": "sample", "name": "q", "text": "query q select p where name(p, d) end" }),
+        ),
+        (
+            "rename",
+            json!({ "path": "sample.add", "to": "sample.plus" }),
+        ),
         ("delete", json!({ "path": "sample.add" })),
     ] {
         let r = c.request("tools/call", json!({ "name": tool, "arguments": args }));
         let refused = r["error"].is_object() || r["result"]["isError"] == json!(true);
         assert!(refused, "{tool}: {r}");
-        assert!(!r.to_string().contains("started without"), "{tool} was dispatched to its method: {r}");
+        assert!(
+            !r.to_string().contains("started without"),
+            "{tool} was dispatched to its method: {r}"
+        );
     }
-    assert_eq!(std::fs::read(&store).unwrap(), before, "the store file changed");
+    assert_eq!(
+        std::fs::read(&store).unwrap(),
+        before,
+        "the store file changed"
+    );
 }
 
 /// FINDING CHECKED: "can argument parsing turn a flag on by accident?"
@@ -217,16 +277,44 @@ fn flag_like_arguments_are_refused_not_honoured() {
     let dir = tempfile::tempdir().unwrap();
     let store = sample_store(dir.path());
     for bad in ["--allow-edits=true", "--allow-removals=1"] {
-        let out = Command::new(SERVER).arg("--store").arg(&store).arg(bad).output().unwrap();
+        let out = Command::new(SERVER)
+            .arg("--store")
+            .arg(&store)
+            .arg(bad)
+            .output()
+            .unwrap();
         assert_eq!(out.status.code(), Some(2), "{bad} started the server");
-        assert!(String::from_utf8_lossy(&out.stderr).contains("unknown argument"), "{bad}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("unknown argument"),
+            "{bad}: {out:?}"
+        );
     }
     // A stray value after a flag is an unknown argument, not a second flag.
-    let out = Command::new(SERVER).arg("--store").arg(&store).arg("--allow-edits").arg("yes").output().unwrap();
-    assert_eq!(out.status.code(), Some(2), "the server started with a stray value");
+    let out = Command::new(SERVER)
+        .arg("--store")
+        .arg(&store)
+        .arg("--allow-edits")
+        .arg("yes")
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "the server started with a stray value"
+    );
     // A flag swallowed as another option's value is not honoured.
-    let out = Command::new(SERVER).arg("--store").arg(&store).arg("--max-memory").arg("--allow-removals").output().unwrap();
-    assert_eq!(out.status.code(), Some(2), "the server started with --allow-removals as a value");
+    let out = Command::new(SERVER)
+        .arg("--store")
+        .arg(&store)
+        .arg("--max-memory")
+        .arg("--allow-removals")
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "the server started with --allow-removals as a value"
+    );
     // Control: the plain flag works.
     let mut c = Client::start(&store, &["--allow-edits"]);
     assert!(c.tools().contains(&"edit".to_string()));
@@ -246,7 +334,11 @@ fn run_cannot_execute_a_non_query_definition() {
     let mut c = Client::start(&store, &[]);
     let (err, msg) = c.call("run", json!({ "name": "sample.add" }));
     assert!(err, "run executed a non-query definition: {msg}");
-    assert_eq!(std::fs::read(&store).unwrap(), before, "the store file changed");
+    assert_eq!(
+        std::fs::read(&store).unwrap(),
+        before,
+        "the store file changed"
+    );
 }
 
 /// FINDING CHECKED: "`delete` removes a name only". The MCP tools build
@@ -264,7 +356,14 @@ fn delete_on_a_namespace_path_is_refused() {
     let (err, _) = c.call("delete", json!({ "path": "" }));
     assert!(err);
     let l = c.ok("list", json!({ "namespace": "sample" }));
-    assert!(l["children"].as_array().unwrap().iter().any(|n| n["label"] == "add"), "{l}");
+    assert!(
+        l["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["label"] == "add"),
+        "{l}"
+    );
     c.ok("show", json!({ "path": "sample.add" }));
 }
 
@@ -291,12 +390,21 @@ fn concurrent_edits_with_one_version_one_wins() {
     let id2 =
         c.send_request("tools/call", json!({ "name": "edit", "arguments": { "path": "sample.add", "version": version, "text": t2 } }));
     let rs = c.read_until(&[id1, id2]);
-    let ok = rs.iter().filter(|r| r["error"].is_null() && r["result"]["isError"] != json!(true)).count();
-    let err = rs.iter().filter(|r| r["error"].is_object() || r["result"]["isError"] == json!(true)).count();
+    let ok = rs
+        .iter()
+        .filter(|r| r["error"].is_null() && r["result"]["isError"] != json!(true))
+        .count();
+    let err = rs
+        .iter()
+        .filter(|r| r["error"].is_object() || r["result"]["isError"] == json!(true))
+        .count();
     assert_eq!((ok, err), (1, 1), "two edits with one version: {rs:?}");
     let after = c.ok("show", json!({ "path": "sample.add" }));
     let at = after["text"].as_str().unwrap();
-    assert!(at.contains("add(b, k)") || at.contains("add(c, k)"), "{after}");
+    assert!(
+        at.contains("add(b, k)") || at.contains("add(c, k)"),
+        "{after}"
+    );
     assert_ne!(after["version"], json!(version));
 }
 
@@ -313,7 +421,10 @@ fn read_only_server_runs_stored_queries_without_touching_the_store() {
     let q = "query all_names select p where name(p, d) end";
     {
         let mut c = Client::start(&store, &["--allow-edits"]);
-        c.ok("save_query", json!({ "namespace": "sample", "name": "all_names", "text": q }));
+        c.ok(
+            "save_query",
+            json!({ "namespace": "sample", "name": "all_names", "text": q }),
+        );
     }
     let before_files = dir_listing(dir.path());
     let before_bytes = std::fs::read(&store).unwrap();

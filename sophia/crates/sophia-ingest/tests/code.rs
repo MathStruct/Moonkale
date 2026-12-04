@@ -43,19 +43,36 @@ fn moonkale_spans_give_moonkale_ids() {
         let mut budget = Budget::new();
         let tree = parse(l, &src, &mut budget).unwrap();
         let defs = definitions(l, tree.root_node(), &src);
-        let index: HashMap<&str, usize> = defs.iter().enumerate().map(|(i, (d, _))| (d.name.as_str(), i)).collect();
+        let index: HashMap<&str, usize> = defs
+            .iter()
+            .enumerate()
+            .map(|(i, (d, _))| (d.name.as_str(), i))
+            .collect();
         let mut spans: Vec<HashMap<(usize, usize), usize>> = vec![HashMap::new(); defs.len()];
         for r in refs.iter().filter(|r| r[0] == f) {
             let (s, e) = r[2].split_once(':').unwrap();
-            spans[index[r[1].as_str()]].insert((s.parse().unwrap(), e.parse().unwrap()), index[r[3].as_str()]);
+            spans[index[r[1].as_str()]].insert(
+                (s.parse().unwrap(), e.parse().unwrap()),
+                index[r[3].as_str()],
+            );
         }
         let (_, got) = identify(l, &src, &defs, &spans, &mut budget).unwrap();
         for row in ids.iter().filter(|r| r[0] == f) {
             let i = index[row[1].as_str()];
             let hex: String = got[&i].digest.iter().map(|b| format!("{b:02x}")).collect();
             assert_eq!(hex, row[2], "{f} {}", row[1]);
-            assert_eq!(got[&i].component_index.to_string(), row[3], "{f} {} index", row[1]);
-            assert_eq!(got[&i].component_size.to_string(), row[4], "{f} {} size", row[1]);
+            assert_eq!(
+                got[&i].component_index.to_string(),
+                row[3],
+                "{f} {} index",
+                row[1]
+            );
+            assert_eq!(
+                got[&i].component_size.to_string(),
+                row[4],
+                "{f} {} size",
+                row[1]
+            );
         }
     }
 }
@@ -74,11 +91,20 @@ fn sophia_resolves_like_moonkale() {
             .enumerate()
             .flat_map(|(i, m)| {
                 let defs = &defs;
-                m.iter().map(move |((s, e), t)| (defs[i].0.name.clone(), format!("{s}:{e}"), defs[*t].0.name.clone()))
+                m.iter().map(move |((s, e), t)| {
+                    (
+                        defs[i].0.name.clone(),
+                        format!("{s}:{e}"),
+                        defs[*t].0.name.clone(),
+                    )
+                })
             })
             .collect();
-        let theirs: BTreeSet<(String, String, String)> =
-            refs.iter().filter(|r| r[0] == f).map(|r| (r[1].clone(), r[2].clone(), r[3].clone())).collect();
+        let theirs: BTreeSet<(String, String, String)> = refs
+            .iter()
+            .filter(|r| r[0] == f)
+            .map(|r| (r[1].clone(), r[2].clone(), r[3].clone()))
+            .collect();
         assert_eq!(
             mine,
             theirs,
@@ -109,16 +135,24 @@ fn stored_ids_are_moonkale_ids() {
 #[test]
 fn moonkale_records_verify_as_foreign() {
     let dir = tempfile::tempdir().unwrap();
-    let s = sophia_store::Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("v.sqlite")).unwrap());
-    let src =
-        "fn h() -> i32 { 1 }\nfn f() -> i32 { g() }\nfn g() -> i32 { f() }\nfn odd() -> i32 { even() }\nfn even() -> i32 { odd() + 1 }\n";
+    let s = sophia_store::Store::new(
+        sophia_store::sqlite::Sqlite::open(dir.path().join("v.sqlite")).unwrap(),
+    );
+    let src = "fn h() -> i32 { 1 }\nfn f() -> i32 { g() }\nfn g() -> i32 { f() }\nfn odd() -> i32 { even() }\nfn even() -> i32 { odd() + 1 }\n";
     sophia_ingest::store_code(&s, "rust", "v", &[("a.rs".into(), src.into())]).unwrap();
     let got = file("rust", src).unwrap();
-    let size = |n: &str| got.records[got.defs.iter().position(|d| d.name == n).unwrap()].component_size;
-    assert_eq!((size("h"), size("f"), size("g"), size("odd"), size("even")), (1, 1, 1, 2, 2));
+    let size =
+        |n: &str| got.records[got.defs.iter().position(|d| d.name == n).unwrap()].component_size;
+    assert_eq!(
+        (size("h"), size("f"), size("g"), size("odd"), size("even")),
+        (1, 1, 1, 2, 2)
+    );
     for r in &got.records {
         let v = s.verify(&r.id).unwrap();
-        assert!(matches!(&v, sophia_store::Verification::Foreign { normaliser } if normaliser.starts_with("moonkale-wp66@")), "{v:?}");
+        assert!(
+            matches!(&v, sophia_store::Verification::Foreign { normaliser } if normaliser.starts_with("moonkale-wp66@")),
+            "{v:?}"
+        );
     }
 }
 
@@ -129,7 +163,10 @@ fn moonkale_records_verify_as_foreign() {
 /// Moonkale adds one.
 fn moonkale_normalisers() -> [String; 2] {
     let v = moonkale_content_id::NORMALIZER_VERSION;
-    [format!("moonkale-wp66@{v}"), format!("moonkale-wp66-imports-v1@{v}")]
+    [
+        format!("moonkale-wp66@{v}"),
+        format!("moonkale-wp66-imports-v1@{v}"),
+    ]
 }
 
 /// A consumer test, run before each tag (Fable's review, 07 §5). Every
@@ -140,7 +177,9 @@ fn moonkale_normalisers() -> [String; 2] {
 fn moonkale_fixtures_verify_under_every_moonkale_normaliser() {
     for norm in moonkale_normalisers() {
         let dir = tempfile::tempdir().unwrap();
-        let s = sophia_store::Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("c.sqlite")).unwrap());
+        let s = sophia_store::Store::new(
+            sophia_store::sqlite::Sqlite::open(dir.path().join("c.sqlite")).unwrap(),
+        );
         let mut n = 0;
         for f in FILES {
             let src = std::fs::read_to_string(format!("{DIR}/{f}")).unwrap();
@@ -157,7 +196,10 @@ fn moonkale_fixtures_verify_under_every_moonkale_normaliser() {
             s.put_records(&records).unwrap();
             for r in &records {
                 let v = s.verify(&r.id).unwrap();
-                assert!(matches!(v, sophia_store::Verification::Foreign { .. }), "{f} under {norm}: {v:?}");
+                assert!(
+                    matches!(v, sophia_store::Verification::Foreign { .. }),
+                    "{f} under {norm}: {v:?}"
+                );
                 n += 1;
             }
         }
@@ -172,17 +214,40 @@ fn moonkale_fixtures_verify_under_every_moonkale_normaliser() {
 #[test]
 fn refusals_name_the_refused_rust_construct() {
     let cases = [
-        ("fn f(n: usize) -> usize { let mut s = 0; for i in 0..n { s += i; } s }", "for_expression"),
-        ("fn f(x: Option<u8>) -> u8 { match x { Some(v) => v, None => 0 } }", "match_expression"),
-        ("fn f(v: &[u8]) -> usize { v.iter().map(|x| *x as usize).count() }", "closure_expression"),
-        ("fn f(mut x: Option<u8>) { while let Some(_) = x { x = None; } }", "let_condition"),
+        (
+            "fn f(n: usize) -> usize { let mut s = 0; for i in 0..n { s += i; } s }",
+            "for_expression",
+        ),
+        (
+            "fn f(x: Option<u8>) -> u8 { match x { Some(v) => v, None => 0 } }",
+            "match_expression",
+        ),
+        (
+            "fn f(v: &[u8]) -> usize { v.iter().map(|x| *x as usize).count() }",
+            "closure_expression",
+        ),
+        (
+            "fn f(mut x: Option<u8>) { while let Some(_) = x { x = None; } }",
+            "let_condition",
+        ),
     ];
     for (src, want) in cases {
         let f = file("rust", src).unwrap();
         assert!(f.records.is_empty(), "{src}");
-        assert_eq!(f.refused.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), [want], "{src}");
+        assert_eq!(
+            f.refused
+                .iter()
+                .map(|(_, w)| w.as_str())
+                .collect::<Vec<_>>(),
+            [want],
+            "{src}"
+        );
     }
-    let jl = file("julia", "function f(n)\n  s = 0\n  for i in 1:n\n    s += i\n  end\n  s\nend\n").unwrap();
+    let jl = file(
+        "julia",
+        "function f(n)\n  s = 0\n  for i in 1:n\n    s += i\n  end\n  s\nend\n",
+    )
+    .unwrap();
     assert!(jl.refused.is_empty() && jl.records.len() == 1);
 }
 
@@ -191,9 +256,29 @@ fn refusals_name_the_refused_rust_construct() {
 /// is named too.
 #[test]
 fn a_refusal_names_the_first_refused_construct() {
-    let f = file("rust", "fn f(x: u8) -> u8 { for _i in 0..2 {} match x { _ => 0 } }").unwrap();
-    assert_eq!(f.refused.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["for_expression"]);
-    let f = file("rust", "fn f(x: Option<u8>) -> u8 { let Some(v) = x else { return 0 }; v }").unwrap();
+    let f = file(
+        "rust",
+        "fn f(x: u8) -> u8 { for _i in 0..2 {} match x { _ => 0 } }",
+    )
+    .unwrap();
+    assert_eq!(
+        f.refused
+            .iter()
+            .map(|(_, w)| w.as_str())
+            .collect::<Vec<_>>(),
+        ["for_expression"]
+    );
+    let f = file(
+        "rust",
+        "fn f(x: Option<u8>) -> u8 { let Some(v) = x else { return 0 }; v }",
+    )
+    .unwrap();
     assert!(f.records.is_empty());
-    assert_eq!(f.refused.iter().map(|(_, w)| w.as_str()).collect::<Vec<_>>(), ["let_else"]);
+    assert_eq!(
+        f.refused
+            .iter()
+            .map(|(_, w)| w.as_str())
+            .collect::<Vec<_>>(),
+        ["let_else"]
+    );
 }

@@ -21,7 +21,11 @@ pub enum DNode<'a, T> {
 
 /// A leaf in the current mode.
 pub fn leaf<V: fmt::Debug>(v: &V, alt: bool) -> String {
-    if alt { format!("{v:#?}") } else { format!("{v:?}") }
+    if alt {
+        format!("{v:#?}")
+    } else {
+        format!("{v:?}")
+    }
 }
 
 /// `Some(child)` or `None`, as derive prints an `Option`.
@@ -38,7 +42,11 @@ enum Item<'a, T> {
 }
 
 /// Writes `root` as derive would, expanding children with `expand`.
-pub fn render<'a, T>(f: &mut fmt::Formatter<'_>, root: &'a T, expand: impl Fn(&'a T, bool) -> DNode<'a, T>) -> fmt::Result {
+pub fn render<'a, T>(
+    f: &mut fmt::Formatter<'_>,
+    root: &'a T,
+    expand: impl Fn(&'a T, bool) -> DNode<'a, T>,
+) -> fmt::Result {
     let alt = f.alternate();
     let mut out = String::new();
     let mut stack = vec![Item::Node(DNode::Child(root), 0)];
@@ -57,21 +65,49 @@ pub fn render<'a, T>(f: &mut fmt::Formatter<'_>, root: &'a T, expand: impl Fn(&'
             DNode::Child(c) => seq.push(Item::Node(expand(c, alt), ind)),
             DNode::Leaf(s) => {
                 // A multi-line leaf is indented like a nested value.
-                seq.push(Item::Text(if alt && ind > 0 { s.replace('\n', &format!("\n{}", pad(ind))) } else { s }));
+                seq.push(Item::Text(if alt && ind > 0 {
+                    s.replace('\n', &format!("\n{}", pad(ind)))
+                } else {
+                    s
+                }));
             }
-            DNode::Tuple(name, fields) if fields.is_empty() => seq.push(Item::Text(name.to_string())),
+            DNode::Tuple(name, fields) if fields.is_empty() => {
+                seq.push(Item::Text(name.to_string()))
+            }
             DNode::Tuple(name, fields) => {
                 seq.push(Item::Text(format!("{name}(")));
-                list(&mut seq, fields.into_iter().map(|x| (None, x)).collect(), ind, alt, ")");
+                list(
+                    &mut seq,
+                    fields.into_iter().map(|x| (None, x)).collect(),
+                    ind,
+                    alt,
+                    ")",
+                );
             }
             DNode::Struct(name, fields) => {
-                seq.push(Item::Text(if alt { format!("{name} {{") } else { format!("{name} {{ ") }));
-                list(&mut seq, fields.into_iter().map(|(k, x)| (Some(k), x)).collect(), ind, alt, "}");
+                seq.push(Item::Text(if alt {
+                    format!("{name} {{")
+                } else {
+                    format!("{name} {{ ")
+                }));
+                list(
+                    &mut seq,
+                    fields.into_iter().map(|(k, x)| (Some(k), x)).collect(),
+                    ind,
+                    alt,
+                    "}",
+                );
             }
             DNode::List(items) if items.is_empty() => seq.push(Item::Text("[]".into())),
             DNode::List(items) => {
                 seq.push(Item::Text("[".into()));
-                list(&mut seq, items.into_iter().map(|x| (None, x)).collect(), ind, alt, "]");
+                list(
+                    &mut seq,
+                    items.into_iter().map(|x| (None, x)).collect(),
+                    ind,
+                    alt,
+                    "]",
+                );
             }
         }
         stack.extend(seq.into_iter().rev());
@@ -80,7 +116,13 @@ pub fn render<'a, T>(f: &mut fmt::Formatter<'_>, root: &'a T, expand: impl Fn(&'
 }
 
 /// The fields of a tuple, struct or list, then the closing bracket.
-fn list<'a, T>(seq: &mut Vec<Item<'a, T>>, fields: Vec<(Option<&'static str>, DNode<'a, T>)>, ind: usize, alt: bool, close: &str) {
+fn list<'a, T>(
+    seq: &mut Vec<Item<'a, T>>,
+    fields: Vec<(Option<&'static str>, DNode<'a, T>)>,
+    ind: usize,
+    alt: bool,
+    close: &str,
+) {
     let n = fields.len();
     let struct_close = close == "}";
     for (i, (key, node)) in fields.into_iter().enumerate() {

@@ -39,17 +39,29 @@ fn populate<B: Backend>(s: &Store<B>) {
             bytes: i.to_le_bytes().to_vec(),
             display: Vec::new(),
             status: Status::Complete,
-            refs: if i + 1 < CHAIN { vec![id(i + 1)] } else { Vec::new() },
+            refs: if i + 1 < CHAIN {
+                vec![id(i + 1)]
+            } else {
+                Vec::new()
+            },
             nominal_refs: Vec::new(),
         })
         .collect();
-    let names: Vec<(String, usize, Visibility)> = (0..N as usize).map(|i| (format!("d.n{i}"), i, Visibility::Public)).collect();
+    let names: Vec<(String, usize, Visibility)> = (0..N as usize)
+        .map(|i| (format!("d.n{i}"), i, Visibility::Public))
+        .collect();
     s.add(&records, &names).unwrap();
 }
 
 /// No logical limit or byte estimate stops the run before the bound does.
 fn unlimited() -> Limits {
-    Limits { max_rows: 10, max_steps_k: u64::MAX, max_derived: u64::MAX, max_bytes: u64::MAX, deadline: Some(Duration::from_secs(120)) }
+    Limits {
+        max_rows: 10,
+        max_steps_k: u64::MAX,
+        max_derived: u64::MAX,
+        max_bytes: u64::MAX,
+        deadline: Some(Duration::from_secs(120)),
+    }
 }
 
 /// N² derived pairs: 490 000 tuples here. Measured once with N = 1 500
@@ -57,7 +69,8 @@ fn unlimited() -> Limits {
 /// executor estimates 936 MB held for 2.25 M pairs; under a 6 GiB bound the
 /// worker answers (1 500, 13 s in a debug build), under 128 MiB it stops with
 /// `MemoryBound` (1.4 s).
-const HEAVY: &str = "query q()\n pair(a, b) = def(a, _) && def(b, _)\n select count(a) where pair(a, b)\nend";
+const HEAVY: &str =
+    "query q()\n pair(a, b) = def(a, _) && def(b, _)\n select count(a) where pair(a, b)\nend";
 /// The transitive closure of the chain from `d.0`, under the row cap.
 const LIGHT: &str = "query q()\n reach(a) = name(\"d.n0\", a)\n reach(b) = reach(a) && refs(a, b)\n select count(b) where reach(b)\nend";
 
@@ -67,31 +80,62 @@ fn check<B: Backend>(make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFil
         let s = Store::new(make(dir.path()));
         populate(&s);
         let light = prepare_text(LIGHT).unwrap();
-        s.backend().read(|tx| Ok(light.run(tx, &[], unlimited(), Strategy::Auto).unwrap())).unwrap()
+        s.backend()
+            .read(|tx| Ok(light.run(tx, &[], unlimited(), Strategy::Auto).unwrap()))
+            .unwrap()
         // The store is closed here: redb and DuckDB lock their file.
     };
     let store = file(dir.path());
 
     let heavy = prepare_text(HEAVY).unwrap();
-    let out = run_bounded(&Bound::new(WORKER, BOUND), &store, &heavy, &[], unlimited(), Strategy::Auto);
-    assert!(matches!(out, Err(Error::MemoryBound { limit }) if limit == BOUND), "{out:?}");
+    let out = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &heavy,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    );
+    assert!(
+        matches!(out, Err(Error::MemoryBound { limit }) if limit == BOUND),
+        "{out:?}"
+    );
 
     let light = prepare_text(LIGHT).unwrap();
-    let rows = run_bounded(&Bound::new(WORKER, BOUND), &store, &light, &[], unlimited(), Strategy::Auto).unwrap();
+    let rows = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &light,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    )
+    .unwrap();
     assert_eq!(
         (rows.columns, rows.sorts, rows.rows, rows.truncated),
-        (in_process.columns, in_process.sorts, in_process.rows, in_process.truncated)
+        (
+            in_process.columns,
+            in_process.sorts,
+            in_process.rows,
+            in_process.truncated
+        )
     );
 }
 
 #[test]
 fn sqlite() {
-    check(|p| sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap(), |p| StoreFile::Sqlite(p.join("s.sqlite")));
+    check(
+        |p| sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap(),
+        |p| StoreFile::Sqlite(p.join("s.sqlite")),
+    );
 }
 
 #[test]
 fn redb() {
-    check(|p| sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap(), |p| StoreFile::Redb(p.join("s.redb")));
+    check(
+        |p| sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap(),
+        |p| StoreFile::Redb(p.join("s.redb")),
+    );
 }
 
 #[cfg(feature = "lmdb")]
@@ -106,7 +150,10 @@ fn lmdb() {
 #[cfg(feature = "duckdb")]
 #[test]
 fn duckdb() {
-    check(|p| sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap(), |p| StoreFile::DuckDb(p.join("s.duckdb")));
+    check(
+        |p| sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap(),
+        |p| StoreFile::DuckDb(p.join("s.duckdb")),
+    );
 }
 
 /// A SQLite store stays readable by the worker while the caller holds it
@@ -118,18 +165,50 @@ fn sqlite_while_open_and_errors() {
     populate(&s);
     let store = StoreFile::Sqlite(dir.path().join("s.sqlite"));
     let light = prepare_text(LIGHT).unwrap();
-    let rows = run_bounded(&Bound::new(WORKER, BOUND), &store, &light, &[], unlimited(), Strategy::Auto).unwrap();
+    let rows = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &light,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    )
+    .unwrap();
     assert_eq!(rows.rows.len(), 1);
 
-    let limits = Limits { max_derived: 10, ..unlimited() };
-    let out = run_bounded(&Bound::new(WORKER, BOUND), &store, &light, &[], limits, Strategy::Auto);
+    let limits = Limits {
+        max_derived: 10,
+        ..unlimited()
+    };
+    let out = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &light,
+        &[],
+        limits,
+        Strategy::Auto,
+    );
     assert!(matches!(out, Err(Error::Limit(_))), "{out:?}");
 
     let missing = StoreFile::Sqlite(dir.path().join("missing.sqlite"));
-    let out = run_bounded(&Bound::new(WORKER, BOUND), &missing, &light, &[], unlimited(), Strategy::Auto);
+    let out = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &missing,
+        &light,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    );
     assert!(matches!(out, Err(Error::Store(_))), "{out:?}");
 
-    let out = run_bounded(&Bound::new(dir.path().join("no-worker"), BOUND), &store, &light, &[], unlimited(), Strategy::Auto);
+    let out = run_bounded(
+        &Bound::new(dir.path().join("no-worker"), BOUND),
+        &store,
+        &light,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    );
     assert!(matches!(out, Err(Error::Worker(_))), "{out:?}");
 }
 
@@ -141,21 +220,51 @@ fn sqlite_while_open_and_errors() {
 fn review_findings() {
     use std::os::unix::ffi::OsStringExt;
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(std::ffi::OsString::from_vec(b"store-\xff.sqlite".to_vec()));
+    let path = dir
+        .path()
+        .join(std::ffi::OsString::from_vec(b"store-\xff.sqlite".to_vec()));
     let s = Store::new(sophia_store::sqlite::Sqlite::open(&path).unwrap());
     populate(&s);
     let store = StoreFile::Sqlite(path);
     let light = prepare_text(LIGHT).unwrap();
-    let rows = run_bounded(&Bound::new(WORKER, BOUND), &store, &light, &[], unlimited(), Strategy::Auto).unwrap();
+    let rows = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &light,
+        &[],
+        unlimited(),
+        Strategy::Auto,
+    )
+    .unwrap();
     assert_eq!(rows.rows.len(), 1);
 
-    let forever = Limits { deadline: Some(Duration::MAX), ..unlimited() };
-    let rows = run_bounded(&Bound::new(WORKER, BOUND), &store, &light, &[], forever, Strategy::Auto).unwrap();
+    let forever = Limits {
+        deadline: Some(Duration::MAX),
+        ..unlimited()
+    };
+    let rows = run_bounded(
+        &Bound::new(WORKER, BOUND),
+        &store,
+        &light,
+        &[],
+        forever,
+        Strategy::Auto,
+    )
+    .unwrap();
     assert_eq!(rows.rows.len(), 1);
 
-    let prefix = prepare_text("query q(s::Text)\n select a where name(a, _) && startswith(a, s)\nend").unwrap();
+    let prefix =
+        prepare_text("query q(s::Text)\n select a where name(a, _) && startswith(a, s)\nend")
+            .unwrap();
     let big = [sophia_query::Val::Text("x".repeat(8 << 20))];
-    let out = run_bounded(&Bound::new(WORKER, 4 * MIB), &store, &prefix, &big, unlimited(), Strategy::Auto);
+    let out = run_bounded(
+        &Bound::new(WORKER, 4 * MIB),
+        &store,
+        &prefix,
+        &big,
+        unlimited(),
+        Strategy::Auto,
+    );
     assert!(matches!(out, Err(Error::MemoryBound { .. })), "{out:?}");
 }
 
@@ -170,17 +279,32 @@ fn hanging_worker_is_killed_at_the_deadline() {
     let dir = tempfile::tempdir().unwrap();
     let store = StoreFile::Sqlite(dir.path().join("unused.sqlite"));
     let light = prepare_text(LIGHT).unwrap();
-    let limits = Limits { deadline: Some(Duration::from_millis(100)), ..unlimited() };
-    for (name, script) in [("open", "#!/bin/sh\nexec sleep 30\n"), ("closed", "#!/bin/sh\nexec 0<&- 1>&- 2>&-\nexec sleep 30\n")] {
+    let limits = Limits {
+        deadline: Some(Duration::from_millis(100)),
+        ..unlimited()
+    };
+    for (name, script) in [
+        ("open", "#!/bin/sh\nexec sleep 30\n"),
+        ("closed", "#!/bin/sh\nexec 0<&- 1>&- 2>&-\nexec sleep 30\n"),
+    ] {
         let worker = dir.path().join(name);
         std::fs::write(&worker, script).unwrap();
         std::fs::set_permissions(&worker, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let bound = Bound { grace: Duration::from_millis(100), ..Bound::new(&worker, BOUND) };
+        let bound = Bound {
+            grace: Duration::from_millis(100),
+            ..Bound::new(&worker, BOUND)
+        };
         let start = std::time::Instant::now();
         let out = run_bounded(&bound, &store, &light, &[], limits, Strategy::Auto);
         let took = start.elapsed();
-        assert!(matches!(out, Err(Error::Limit(ref m)) if m.contains("killed")), "{name}: {out:?}");
-        assert!(took >= Duration::from_millis(200) && took < Duration::from_secs(10), "{name}: {took:?}");
+        assert!(
+            matches!(out, Err(Error::Limit(ref m)) if m.contains("killed")),
+            "{name}: {out:?}"
+        );
+        assert!(
+            took >= Duration::from_millis(200) && took < Duration::from_secs(10),
+            "{name}: {took:?}"
+        );
     }
 }
 
@@ -196,13 +320,31 @@ fn a_grandchild_holding_the_pipes_does_not_hold_the_caller() {
     let worker = dir.path().join("forker");
     std::fs::write(&worker, "#!/bin/sh\nsleep 30 &\nexec sleep 30\n").unwrap();
     std::fs::set_permissions(&worker, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let bound = Bound { grace: Duration::from_millis(100), ..Bound::new(&worker, BOUND) };
-    let limits = Limits { deadline: Some(Duration::from_millis(100)), ..unlimited() };
+    let bound = Bound {
+        grace: Duration::from_millis(100),
+        ..Bound::new(&worker, BOUND)
+    };
+    let limits = Limits {
+        deadline: Some(Duration::from_millis(100)),
+        ..unlimited()
+    };
     let light = prepare_text(LIGHT).unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(run_bounded(&bound, &store, &light, &[], limits, Strategy::Auto));
+        let _ = tx.send(run_bounded(
+            &bound,
+            &store,
+            &light,
+            &[],
+            limits,
+            Strategy::Auto,
+        ));
     });
-    let out = rx.recv_timeout(Duration::from_secs(10)).expect("run_bounded still waiting 10 s after deadline + grace (200 ms)");
-    assert!(matches!(out, Err(Error::Limit(ref m)) if m.contains("killed")), "{out:?}");
+    let out = rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("run_bounded still waiting 10 s after deadline + grace (200 ms)");
+    assert!(
+        matches!(out, Err(Error::Limit(ref m)) if m.contains("killed")),
+        "{out:?}"
+    );
 }

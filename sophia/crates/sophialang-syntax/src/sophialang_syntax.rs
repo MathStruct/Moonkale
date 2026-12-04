@@ -43,10 +43,20 @@ pub fn split_path(path: &str) -> Vec<&str> {
 /// Parsing and elaborating are recursive and run at any depth through
 /// explicit stacks (SP-015), on the caller's thread: no parser thread, which
 /// wasm would not have. A panic is reported as an error, not propagated.
-pub fn parse_text(env: &dyn Env, ns: &str, text: &str, limits: Limits) -> Result<(Vec<Item>, Vec<Diagnostic>), Vec<Diagnostic>> {
+pub fn parse_text(
+    env: &dyn Env,
+    ns: &str,
+    text: &str,
+    limits: Limits,
+) -> Result<(Vec<Item>, Vec<Diagnostic>), Vec<Diagnostic>> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let items = parser::parse(text, limits).map_err(|d| vec![d])?;
         elab::elaborate(env, ns, &items).map_err(|d| vec![d])
     }))
-    .unwrap_or_else(|_| Err(vec![Diagnostic::error(Span::default(), "the parser panicked")]))
+    .unwrap_or_else(|_| {
+        Err(vec![Diagnostic::error(
+            Span::default(),
+            "the parser panicked",
+        )])
+    })
 }

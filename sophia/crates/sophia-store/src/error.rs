@@ -13,7 +13,11 @@ pub enum StoreError {
     #[error("not found: {0}")]
     NotFound(String),
     #[error("name {path:?} changed: expected version {expected}, found {found}")]
-    Conflict { path: String, expected: u64, found: u64 },
+    Conflict {
+        path: String,
+        expected: u64,
+        found: u64,
+    },
     #[error("invalid name path {path:?}: segment {segment:?}")]
     InvalidPath { path: String, segment: String },
     #[error("query refused: {0}")]
@@ -21,13 +25,21 @@ pub enum StoreError {
     /// A record arrived with an id already stored under another kind. A
     /// kind must follow from content (SP-012), so this is a frontend bug.
     #[error("record {id} is stored with kind {stored:?}, not {new:?}")]
-    KindConflict { id: String, stored: String, new: String },
+    KindConflict {
+        id: String,
+        stored: String,
+        new: String,
+    },
     /// A recursive component would be stored with other than
     /// `component_size` distinct members, indexed 0 to size − 1. A frontend
     /// bug: a normal form that collapses symmetric members must count
     /// classes (Gemini's X-BUG-01, Moonkale `06fd112c`).
     #[error("component {component} claims {size} members but would have {stored}")]
-    IncompleteComponent { component: String, size: u32, stored: usize },
+    IncompleteComponent {
+        component: String,
+        size: u32,
+        stored: usize,
+    },
     /// `replace_files`: a name is owned by a file outside the batch (its
     /// path in `owner`; empty when no file owns it). Retry with that file
     /// in the batch (SPEC-009 §7).

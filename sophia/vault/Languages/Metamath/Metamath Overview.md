@@ -2,7 +2,7 @@
 
 > Metamath in Sophia: the first real corpus (B-16 rung 1), and the first language whose analysis Sophia has **checked against an independent reference implementation**. 2026-10-20.
 >
-> Sources: Megill and Wheeler, *Metamath: A Computer Language for Mathematical Proofs* (2019); set.mm and iset.mm (github.com/metamath/set.mm); metamath-exe (github.com/metamath/metamath-exe, commit `9898f5d`, built from source); `crates/sophia-ingest/src/metamath.rs` ([[crates/sophia-ingest/src/metamath|metamath]]); [[Real Code Corpora]] §3–§4; `sophia-mm-check` ([[sophia-mm-check]]).
+> Sources: Megill and Wheeler, *Metamath: A Computer Language for Mathematical Proofs* (2019); set.mm and iset.mm (github.com/metamath/set.mm); metamath-exe (github.com/metamath/metamath-exe, commit `9898f5d`, built from source); `crates/sophia-ingest/src/metamath.rs` ([[metamath]]); [[Real Code Corpora]] §3–§4; `sophia-mm-check` ([[sophia-mm-check]]).
 
 ## Status by level
 

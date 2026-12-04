@@ -2,10 +2,10 @@
 # See src/sophia_hash.md and vault/Specifications/SPEC-001 Sophia Store v0.md §4.
 [package]
 name = "sophia-hash"
-version.workspace = true
-edition.workspace = true
+version = "0.1.12"
+edition = "2024"
 license.workspace = true
-rust-version.workspace = true
+rust-version = "1.88"
 
 [lib]
 path = "src/sophia_hash.rs"

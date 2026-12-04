@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **Monorepo note (2026-12-04):** Sophia now lives inside `MathStruct/Moonkale` under `sophia/`. All `sophia/crates/*` crates belong to the root Moonkale Cargo workspace (`Cargo.toml` at repo root) and share `packages/services/content-id` (`moonkale-content-id`) directly via workspace path dependencies — cross-repository git pins and `HANDOFF-from-*.md` files between Sophia and Moonkale are superseded. Note basenames colliding with Moonkale's `markdown/` were prefixed with `Sophia ` (`Sophia Status.md`, `Sophia Backlog.md`, `Sophia Problem Log.md`, `Sophia Roadmap.md`, and landing page `sophia/Sophia.md`).
+
 Instructions for AI coding agents working in this repository. Humans: see
 [CONTRIBUTING.md](CONTRIBUTING.md); everything here applies to you too.
 

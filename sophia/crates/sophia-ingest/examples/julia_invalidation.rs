@@ -15,11 +15,22 @@ use std::collections::BTreeSet;
 use sophia_ingest::invalidation::{Fact, FactKind, Report, Rule, Run, Score};
 
 fn pr(s: Score) -> String {
-    format!("{}/{}/{} P {:.2} R {:.2}", s.tp, s.fp, s.fn_, s.precision(), s.recall())
+    format!(
+        "{}/{}/{} P {:.2} R {:.2}",
+        s.tp,
+        s.fp,
+        s.fn_,
+        s.precision(),
+        s.recall()
+    )
 }
 
 fn add(a: Score, b: Score) -> Score {
-    Score { tp: a.tp + b.tp, fp: a.fp + b.fp, fn_: a.fn_ + b.fn_ }
+    Score {
+        tp: a.tp + b.tp,
+        fp: a.fp + b.fp,
+        fn_: a.fn_ + b.fn_,
+    }
 }
 
 fn main() {
@@ -29,12 +40,17 @@ fn main() {
         args.remove(0);
     }
     println!("scores are tp/fp/fn, precision, recall");
-    println!("run\tfacts\tchanged\toverlap\tspecific\tinstances\tjulia\tunrecorded\toverlap~julia\tspecific~julia\tchanged~julia");
+    println!(
+        "run\tfacts\tchanged\toverlap\tspecific\tinstances\tjulia\tunrecorded\toverlap~julia\tspecific~julia\tchanged~julia"
+    );
     let mut sum: Option<Report> = None;
     for path in &args {
         let run = Run::parse(&std::fs::read_to_string(path).expect("read")).expect("parse");
         let r = run.report();
-        let name = std::path::Path::new(path).file_stem().unwrap().to_string_lossy();
+        let name = std::path::Path::new(path)
+            .file_stem()
+            .unwrap()
+            .to_string_lossy();
         println!(
             "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
             r.facts,
@@ -62,7 +78,12 @@ fn main() {
                     println!("  changed fact: {} :: {:?}", f.caller, f.sig);
                 }
             }
-            let julia: BTreeSet<String> = run.instances.iter().filter(|(_, l)| **l).map(|(k, _)| k.clone()).collect();
+            let julia: BTreeSet<String> = run
+                .instances
+                .iter()
+                .filter(|(_, l)| **l)
+                .map(|(k, _)| k.clone())
+                .collect();
             for rule in [Rule::Overlap, Rule::Specific] {
                 let sophia = run.affected(|f: &Fact| run.stale(f, rule));
                 for m in julia.difference(&sophia) {

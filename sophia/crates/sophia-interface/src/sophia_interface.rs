@@ -135,11 +135,18 @@ pub fn path_to_moonkale(p: &str) -> String {
 
 fn parent_ns(path: &str) -> &str {
     let segs = sophialang_syntax::split_path(path);
-    if segs.len() <= 1 { "" } else { &path[..path.len() - segs.last().unwrap().len() - 1] }
+    if segs.len() <= 1 {
+        ""
+    } else {
+        &path[..path.len() - segs.last().unwrap().len() - 1]
+    }
 }
 
 fn last_segment(path: &str) -> &str {
-    sophialang_syntax::split_path(path).last().copied().unwrap_or(path)
+    sophialang_syntax::split_path(path)
+        .last()
+        .copied()
+        .unwrap_or(path)
 }
 
 impl<B: Backend + Sync> Interface<B> {
@@ -148,14 +155,20 @@ impl<B: Backend + Sync> Interface<B> {
     pub fn open(backend: B, reader: impl Into<String>) -> Result<Self> {
         let store = Store::new(backend).with_actor("sophia-interface");
         profiles::ensure_built_ins(&store)?;
-        Ok(Interface { store, reader: reader.into() })
+        Ok(Interface {
+            store,
+            reader: reader.into(),
+        })
     }
 
     /// Opens without writing anything: no built-in profiles are added
     /// (missing ones read as Julia's). For a read-only backend, such as
     /// `Sqlite::from_bytes` in the web client (SPEC-009 §4).
     pub fn open_read_only(backend: B, reader: impl Into<String>) -> Self {
-        Interface { store: Store::new(backend).with_actor("sophia-interface"), reader: reader.into() }
+        Interface {
+            store: Store::new(backend).with_actor("sophia-interface"),
+            reader: reader.into(),
+        }
     }
 
     pub fn store(&self) -> &Store<B> {
@@ -183,7 +196,10 @@ impl<B: Backend + Sync> Interface<B> {
 
     fn definition_view(&self, tx: &dyn ReadTx, r: &Record) -> Result<NodeView> {
         let names = tx.names_of(&r.id)?;
-        let label = names.first().map(|n| Self::name_label(&n.path)).unwrap_or_else(|| r.id.short(12));
+        let label = names
+            .first()
+            .map(|n| Self::name_label(&n.path))
+            .unwrap_or_else(|| r.id.short(12));
         let def_kind = match r.kind.as_str() {
             "method" => "function",
             "data" | "layout" => "type",
@@ -197,8 +213,14 @@ impl<B: Backend + Sync> Interface<B> {
                 ("def_kind".into(), Prop::Text(def_kind.into())),
                 ("sophialang_kind".into(), Prop::Text(r.kind.clone())),
                 ("lang".into(), Prop::Text(r.lang.clone())),
-                ("frontend".into(), Prop::Text(r.normaliser.split('@').next().unwrap_or("").into())),
-                ("frontend_version".into(), Prop::Text(r.normaliser.split('@').nth(1).unwrap_or("").into())),
+                (
+                    "frontend".into(),
+                    Prop::Text(r.normaliser.split('@').next().unwrap_or("").into()),
+                ),
+                (
+                    "frontend_version".into(),
+                    Prop::Text(r.normaliser.split('@').nth(1).unwrap_or("").into()),
+                ),
                 ("content_id".into(), Prop::Text(r.id.to_hex())),
                 ("component".into(), Prop::Text(r.component.to_hex())),
                 ("component_index".into(), Prop::Int(r.index as i64)),
@@ -209,7 +231,9 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     fn nominal_view(&self, tx: &dyn ReadTx, id: &Digest) -> Result<Option<NodeView>> {
-        let Some(n) = tx.nominal(id)? else { return Ok(None) };
+        let Some(n) = tx.nominal(id)? else {
+            return Ok(None);
+        };
         let names = tx.names_of(id)?;
         let def_kind = match n.kind.as_str() {
             "generic" => "sophialang:GenericFunction",
@@ -220,7 +244,10 @@ impl<B: Backend + Sync> Interface<B> {
         Ok(Some(NodeView {
             key: Key::Content(*id),
             kind: "Definition".into(),
-            label: names.first().map(|n| Self::name_label(&n.path)).unwrap_or_else(|| n.label.clone()),
+            label: names
+                .first()
+                .map(|n| Self::name_label(&n.path))
+                .unwrap_or_else(|| n.label.clone()),
             props: vec![
                 ("def_kind".into(), Prop::Text(def_kind.into())),
                 ("nominal".into(), Prop::Bool(true)),
@@ -237,7 +264,10 @@ impl<B: Backend + Sync> Interface<B> {
             label: Self::name_label(&n.path),
             props: vec![
                 ("path".into(), Prop::Text(n.path.clone())),
-                ("visibility".into(), Prop::Text(n.visibility.as_str().into())),
+                (
+                    "visibility".into(),
+                    Prop::Text(n.visibility.as_str().into()),
+                ),
                 ("version".into(), Prop::Int(n.seq as i64)),
             ],
         }
@@ -247,13 +277,19 @@ impl<B: Backend + Sync> Interface<B> {
         NodeView {
             key: Key::ns(path),
             kind: "Directory".into(),
-            label: if path.is_empty() { "/".to_string() } else { Self::name_label(path) },
+            label: if path.is_empty() {
+                "/".to_string()
+            } else {
+                Self::name_label(path)
+            },
             props: vec![("path".into(), Prop::Text(path.into()))],
         }
     }
 
     fn namespace_exists(&self, tx: &dyn ReadTx, path: &str) -> Result<bool> {
-        Ok(path.is_empty() || tx.meta(&format!("ns/{path}"))?.is_some() || !tx.names_under(path, 2)?.iter().all(|n| n.path == path))
+        Ok(path.is_empty()
+            || tx.meta(&format!("ns/{path}"))?.is_some()
+            || !tx.names_under(path, 2)?.iter().all(|n| n.path == path))
     }
 
     pub fn node(&self, key: &Key) -> Result<Option<NodeView>> {
@@ -279,7 +315,9 @@ impl<B: Backend + Sync> Interface<B> {
                     return Ok(tx.name(path)?.map(|n| Self::name_view(&n)));
                 }
                 if let Some(hex) = s.strip_prefix("lineage:") {
-                    let Ok(l) = hex.parse::<Digest>() else { return Ok(None) };
+                    let Ok(l) = hex.parse::<Digest>() else {
+                        return Ok(None);
+                    };
                     let entries = tx.lineage(&l)?;
                     if entries.is_empty() {
                         return Ok(None);
@@ -349,9 +387,19 @@ impl<B: Backend + Sync> Interface<B> {
         {
             let mut g = Subgraph::default();
             let Key::Derived(s) = key else { return Ok(g) };
-            let Some(ns) = s.strip_prefix("ns:") else { return Ok(g) };
-            let depth = if ns.is_empty() { 0 } else { sophialang_syntax::split_path(ns).len() };
-            let base = if ns.is_empty() { String::new() } else { format!("{ns}.") };
+            let Some(ns) = s.strip_prefix("ns:") else {
+                return Ok(g);
+            };
+            let depth = if ns.is_empty() {
+                0
+            } else {
+                sophialang_syntax::split_path(ns).len()
+            };
+            let base = if ns.is_empty() {
+                String::new()
+            } else {
+                format!("{ns}.")
+            };
             let (subs, names) = Self::child_entries(tx, &base)?;
             let mut subs: BTreeSet<String> = subs.into_iter().collect();
             for (k, _) in tx.meta_prefix(&format!("ns/{base}"))? {
@@ -363,16 +411,31 @@ impl<B: Backend + Sync> Interface<B> {
             for sub in subs {
                 let k = Key::ns(&sub);
                 g.nodes.push(Self::namespace_view(&sub));
-                g.edges.push(EdgeView { from: key.clone(), to: k, kind: "Contains".into(), props: vec![] });
+                g.edges.push(EdgeView {
+                    from: key.clone(),
+                    to: k,
+                    kind: "Contains".into(),
+                    props: vec![],
+                });
             }
             for n in names {
-                g.edges.push(EdgeView { from: key.clone(), to: Key::name(&n.path), kind: "Contains".into(), props: vec![] });
+                g.edges.push(EdgeView {
+                    from: key.clone(),
+                    to: Key::name(&n.path),
+                    kind: "Contains".into(),
+                    props: vec![],
+                });
                 g.nodes.push(Self::name_view(&n));
             }
             if ns.is_empty() {
                 let k = Key::settings();
                 g.nodes.push(self.node_in(tx, &k)?.expect("settings node"));
-                g.edges.push(EdgeView { from: key.clone(), to: k, kind: "Contains".into(), props: vec![] });
+                g.edges.push(EdgeView {
+                    from: key.clone(),
+                    to: k,
+                    kind: "Contains".into(),
+                    props: vec![],
+                });
             }
             Ok(g)
         }
@@ -383,7 +446,12 @@ impl<B: Backend + Sync> Interface<B> {
         let out = matches!(dir, Direction::Out | Direction::Both);
         let inc = matches!(dir, Direction::In | Direction::Both);
         let mut v = Vec::new();
-        let e = |from: Key, to: Key, kind: &str| EdgeView { from, to, kind: kind.into(), props: vec![] };
+        let e = |from: Key, to: Key, kind: &str| EdgeView {
+            from,
+            to,
+            kind: kind.into(),
+            props: vec![],
+        };
         match key {
             Key::Derived(s) if s.starts_with("name:") => {
                 let path = &s[5..];
@@ -405,11 +473,9 @@ impl<B: Backend + Sync> Interface<B> {
                 }
             }
             Key::Derived(s) if s.starts_with("lineage:") => {
-                if inc {
-                    if let Ok(l) = s[8..].parse::<Digest>() {
-                        for en in tx.lineage(&l)? {
-                            v.push(e(Key::Content(en.id), key.clone(), "sophia:InLineage"));
-                        }
+                if inc && let Ok(l) = s[8..].parse::<Digest>() {
+                    for en in tx.lineage(&l)? {
+                        v.push(e(Key::Content(en.id), key.clone(), "sophia:InLineage"));
                     }
                 }
             }
@@ -435,12 +501,16 @@ impl<B: Backend + Sync> Interface<B> {
                             v.push(e(key.clone(), Key::Content(c), "Calls"));
                         }
                         for l in tx.lineages_of(d)? {
-                            v.push(e(key.clone(), Key::Derived(format!("lineage:{}", l.to_hex())), "sophia:InLineage"));
+                            v.push(e(
+                                key.clone(),
+                                Key::Derived(format!("lineage:{}", l.to_hex())),
+                                "sophia:InLineage",
+                            ));
                             for en in tx.lineage(&l)? {
-                                if en.id == *d {
-                                    if let Some(old) = en.supersedes {
-                                        v.push(e(key.clone(), Key::Content(old), "sophia:Supersedes"));
-                                    }
+                                if en.id == *d
+                                    && let Some(old) = en.supersedes
+                                {
+                                    v.push(e(key.clone(), Key::Content(old), "sophia:Supersedes"));
                                 }
                             }
                         }
@@ -471,7 +541,13 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// Nodes within `depth` hops, plus the edges among them.
-    pub fn neighbours(&self, key: &Key, depth: u32, dir: Direction, limit: usize) -> Result<Subgraph> {
+    pub fn neighbours(
+        &self,
+        key: &Key,
+        depth: u32,
+        dir: Direction,
+        limit: usize,
+    ) -> Result<Subgraph> {
         self.store.read(|tx| {
             let mut g = Subgraph::default();
             let mut seen: HashSet<Key> = HashSet::new();
@@ -484,7 +560,11 @@ impl<B: Backend + Sync> Interface<B> {
                 let mut next = Vec::new();
                 for k in &frontier {
                     for ed in self.edges_at(tx, k, dir)? {
-                        let other = if &ed.from == k { ed.to.clone() } else { ed.from.clone() };
+                        let other = if &ed.from == k {
+                            ed.to.clone()
+                        } else {
+                            ed.from.clone()
+                        };
                         if seen.insert(other.clone()) {
                             if g.nodes.len() >= limit {
                                 g.truncated = true;
@@ -503,7 +583,8 @@ impl<B: Backend + Sync> Interface<B> {
                 frontier = next;
             }
             let present: HashSet<&Key> = g.nodes.iter().map(|n| &n.key).collect();
-            g.edges.retain(|e| present.contains(&e.from) && present.contains(&e.to));
+            g.edges
+                .retain(|e| present.contains(&e.from) && present.contains(&e.to));
             Ok(g)
         })
     }
@@ -568,11 +649,23 @@ impl<B: Backend + Sync> Interface<B> {
                         s.strip_prefix("name:").map(parent)
                     };
                     if let Some(from) = from.filter(|f| present.contains(f)) {
-                        g.edges.push(EdgeView { from, to: k.clone(), kind: "Contains".into(), props: vec![] });
+                        g.edges.push(EdgeView {
+                            from,
+                            to: k.clone(),
+                            kind: "Contains".into(),
+                            props: vec![],
+                        });
                     }
                 }
             }
-            let dependency = ["Names", "References", "Calls", "Tests", "sophia:Supersedes", "sophia:InLineage"];
+            let dependency = [
+                "Names",
+                "References",
+                "Calls",
+                "Tests",
+                "sophia:Supersedes",
+                "sophia:InLineage",
+            ];
             let mut seen_edges: HashSet<EdgeView> = g.edges.iter().cloned().collect();
             for k in &keys {
                 // A namespace's edges are Contains, drawn above; listing its
@@ -586,7 +679,11 @@ impl<B: Backend + Sync> Interface<B> {
                 };
                 for e in self.edges_at(tx, k, dir)? {
                     let wanted = dependency.contains(&e.kind.as_str()) || e.kind == "MethodOf";
-                    if wanted && present.contains(&e.from) && present.contains(&e.to) && seen_edges.insert(e.clone()) {
+                    if wanted
+                        && present.contains(&e.from)
+                        && present.contains(&e.to)
+                        && seen_edges.insert(e.clone())
+                    {
                         g.edges.push(e);
                     }
                 }
@@ -609,12 +706,21 @@ impl<B: Backend + Sync> Interface<B> {
                 // The token first: an edit after it makes the token stale, so
                 // saving this text conflicts instead of overwriting the edit.
                 let token = self.text_token(path)?;
-                let n = self.store.resolve(path)?.ok_or_else(|| StoreError::NoSuchName(path.into()))?;
+                let n = self
+                    .store
+                    .resolve(path)?
+                    .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
                 Ok((self.print_target(n.target, path)?, token))
             }
             Key::Content(d) => {
-                let path = self.store.read(|tx| Ok(tx.names_of(d)?.first().map(|n| n.path.clone())))?;
-                let target = if self.store.record(d)?.is_some() { Target::Content(*d) } else { Target::Nominal(*d) };
+                let path = self
+                    .store
+                    .read(|tx| Ok(tx.names_of(d)?.first().map(|n| n.path.clone())))?;
+                let target = if self.store.record(d)?.is_some() {
+                    Target::Content(*d)
+                } else {
+                    Target::Nominal(*d)
+                };
                 let path = path.unwrap_or_else(|| format!("_{}", d.short(8)));
                 Ok((self.print_target(target, &path)?, 0))
             }
@@ -642,7 +748,9 @@ impl<B: Backend + Sync> Interface<B> {
                 return Ok(file);
             }
         }
-        Err(StoreError::Backend(format!("export of {namespace:?}: the namespace kept changing")))
+        Err(StoreError::Backend(format!(
+            "export of {namespace:?}: the namespace kept changing"
+        )))
     }
 
     /// The names `export` prints, with each one's recursive component (if
@@ -651,8 +759,11 @@ impl<B: Backend + Sync> Interface<B> {
     fn export_snapshot(&self, namespace: &str) -> Result<ExportSnapshot> {
         self.store.read(|tx| {
             let seq = tx.last_seq()?;
-            let mut names: Vec<NameEntry> =
-                tx.names_under(namespace, usize::MAX)?.into_iter().filter(|n| parent_ns(&n.path) == namespace).collect();
+            let mut names: Vec<NameEntry> = tx
+                .names_under(namespace, usize::MAX)?
+                .into_iter()
+                .filter(|n| parent_ns(&n.path) == namespace)
+                .collect();
             names.sort_by(|a, b| a.path.cmp(&b.path));
             let mut out = Vec::new();
             let mut signatures = Vec::new();
@@ -660,13 +771,21 @@ impl<B: Backend + Sync> Interface<B> {
             h.update(b"sophia-export-token-v1");
             for n in names {
                 let lang = match n.target {
-                    Target::Content(d) => {
-                        tx.record(&d)?.map(|r| (r.lang, (r.component_size > 1).then_some(r.component), r.kind == "relation"))
-                    }
+                    Target::Content(d) => tx.record(&d)?.map(|r| {
+                        (
+                            r.lang,
+                            (r.component_size > 1).then_some(r.component),
+                            r.kind == "relation",
+                        )
+                    }),
                     Target::Nominal(id) => tx.nominal(&id)?.map(|x| (x.lang, None, false)),
                 };
-                let Some((lang, component, signature)) = lang else { continue };
-                if lang != sophialang_core::normalise::LANG || sophia_store::folder::laid_out_in(tx, &n.path)?.is_some() {
+                let Some((lang, component, signature)) = lang else {
+                    continue;
+                };
+                if lang != sophialang_core::normalise::LANG
+                    || sophia_store::folder::laid_out_in(tx, &n.path)?.is_some()
+                {
                     continue;
                 }
                 h.update(n.path.as_bytes());
@@ -678,7 +797,9 @@ impl<B: Backend + Sync> Interface<B> {
                     let mut relation = None;
                     for rel in tx.memberships_of(&n.target.digest())? {
                         for r in tx.names_of(&rel)? {
-                            if parent_ns(&r.path) == namespace && relation.as_ref().is_none_or(|x: &String| r.path < *x) {
+                            if parent_ns(&r.path) == namespace
+                                && relation.as_ref().is_none_or(|x: &String| r.path < *x)
+                            {
                                 relation = Some(r.path);
                             }
                         }
@@ -690,12 +811,18 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 out.push((n, component));
             }
-            let token = u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
+            let token =
+                u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
             Ok((out, signatures, token, seq))
         })
     }
 
-    fn export_names(&self, namespace: &str, names: Vec<ExportName>, token: u64) -> Result<ExportedFile> {
+    fn export_names(
+        &self,
+        namespace: &str,
+        names: Vec<ExportName>,
+        token: u64,
+    ) -> Result<ExportedFile> {
         let mut text = String::new();
         let mut spans = Vec::new();
         let mut aliases = Vec::new();
@@ -724,7 +851,13 @@ impl<B: Backend + Sync> Interface<B> {
             }
             spans.push((n.path, span.0, span.1));
         }
-        Ok(ExportedFile { namespace: namespace.to_string(), text, spans, token, aliases })
+        Ok(ExportedFile {
+            namespace: namespace.to_string(),
+            text,
+            spans,
+            token,
+            aliases,
+        })
     }
 
     /// Where the text of a definition came from in a folder store: the
@@ -736,7 +869,9 @@ impl<B: Backend + Sync> Interface<B> {
         let (id, name) = match key {
             Key::Derived(s) if s.starts_with("name:") => {
                 let path = &s[5..];
-                let Some(n) = self.store.resolve(path)? else { return Ok(None) };
+                let Some(n) = self.store.resolve(path)? else {
+                    return Ok(None);
+                };
                 (n.target.digest(), Some(path.to_string()))
             }
             Key::Content(d) => (*d, None),
@@ -752,19 +887,30 @@ impl<B: Backend + Sync> Interface<B> {
     /// `print_target`, and for a sophialang group the name each member was
     /// printed under: `path` for the target, and for the other members a
     /// name in the same namespace when they have one (the smallest).
-    fn print_target_named(&self, target: Target, path: &str) -> Result<(String, HashMap<Digest, String>)> {
+    fn print_target_named(
+        &self,
+        target: Target,
+        path: &str,
+    ) -> Result<(String, HashMap<Digest, String>)> {
         let ns = parent_ns(path);
         let env = StoreEnv { store: &self.store };
         match target {
             Target::Content(d) => {
-                let r = self.store.record(&d)?.ok_or_else(|| StoreError::NotFound(d.to_hex()))?;
+                let r = self
+                    .store
+                    .record(&d)?
+                    .ok_or_else(|| StoreError::NotFound(d.to_hex()))?;
                 if r.lang == sophia_query::canon::LANG {
                     // A stored query (SPEC-007 §8) prints in the query syntax.
-                    let p = sophia_query::Prepared::from_record(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+                    let p = sophia_query::Prepared::from_record(&r)
+                        .map_err(|e| StoreError::Codec(e.to_string()))?;
                     return Ok((p.print(sophia_query::Profile::Julia), HashMap::new()));
                 }
-                let members: Vec<Record> =
-                    if r.component_size > 1 { self.store.read(|tx| tx.component(&r.component))? } else { vec![r.clone()] };
+                let members: Vec<Record> = if r.component_size > 1 {
+                    self.store.read(|tx| tx.component(&r.component))?
+                } else {
+                    vec![r.clone()]
+                };
                 if r.lang != sophialang_core::normalise::LANG {
                     return Ok((self.foreign_text(&members, &d, path)?, HashMap::new()));
                 }
@@ -776,10 +922,17 @@ impl<B: Backend + Sync> Interface<B> {
                         Some(path.to_string())
                     } else {
                         let names = self.store.read(|tx| tx.names_of(&m.id))?;
-                        let local = names.iter().filter(|n| parent_ns(&n.path) == ns).map(|n| &n.path).min();
+                        let local = names
+                            .iter()
+                            .filter(|n| parent_ns(&n.path) == ns)
+                            .map(|n| &n.path)
+                            .min();
                         local.or(names.first().map(|n| &n.path)).cloned()
                     };
-                    let name = full.as_deref().map(|p| last_segment(p).to_string()).unwrap_or_else(|| format!("_member{}", m.index));
+                    let name = full
+                        .as_deref()
+                        .map(|p| last_segment(p).to_string())
+                        .unwrap_or_else(|| format!("_member{}", m.index));
                     if let Some(p) = full {
                         paths.insert(m.id, p);
                     }
@@ -788,28 +941,56 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 let items: Vec<ToPrint> = named
                     .iter()
-                    .map(|(n, def, id, index)| ToPrint { name: n, def, id: Some(*id), index: *index, relation: false })
+                    .map(|(n, def, id, index)| ToPrint {
+                        name: n,
+                        def,
+                        id: Some(*id),
+                        index: *index,
+                        relation: false,
+                    })
                     .collect();
                 Ok((sophialang_syntax::print(&env, ns, &profile, &items), paths))
             }
             Target::Nominal(id) => {
-                let n = self.store.nominal(&id)?.ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+                let n = self
+                    .store
+                    .nominal(&id)?
+                    .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 let profile = self.profile_for(ns, &n.lang)?;
                 let members = self.store.methods(&id)?;
                 if n.kind == "relation" {
                     for m in &members {
-                        let r = self.store.record(m)?.ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+                        let r = self
+                            .store
+                            .record(m)?
+                            .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
                         if r.kind == "relation" {
-                            let def = definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
-                            let items = [ToPrint { name: last_segment(path), def: &def, id: None, index: 0, relation: true }];
-                            return Ok((sophialang_syntax::print(&env, ns, &profile, &items), HashMap::new()));
+                            let def =
+                                definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+                            let items = [ToPrint {
+                                name: last_segment(path),
+                                def: &def,
+                                id: None,
+                                index: 0,
+                                relation: true,
+                            }];
+                            return Ok((
+                                sophialang_syntax::print(&env, ns, &profile, &items),
+                                HashMap::new(),
+                            ));
                         }
                     }
                 }
                 let mut s = format!("# {} {} (nominal, version {})\n", n.kind, path, n.version);
                 for m in members {
                     let names = self.store.read(|tx| tx.names_of(&m))?;
-                    s.push_str(&format!("#   member {}\n", names.first().map(|n| n.path.clone()).unwrap_or_else(|| m.short(12))));
+                    s.push_str(&format!(
+                        "#   member {}\n",
+                        names
+                            .first()
+                            .map(|n| n.path.clone())
+                            .unwrap_or_else(|| m.short(12))
+                    ));
                 }
                 Ok((s, HashMap::new()))
             }
@@ -831,23 +1012,33 @@ impl<B: Backend + Sync> Interface<B> {
     fn foreign_text(&self, members: &[Record], id: &Digest, name: &str) -> Result<String> {
         let mut s = String::new();
         for m in members {
-            let header = format!("# {} {} {} ({})\n", m.lang, m.kind, m.id.short(12), m.normaliser);
+            let header = format!(
+                "# {} {} {} ({})\n",
+                m.lang,
+                m.kind,
+                m.id.short(12),
+                m.normaliser
+            );
             if m.lang == "source" {
                 s.push_str(&header);
                 s.push_str(&String::from_utf8_lossy(&m.bytes));
                 continue;
             }
             // A folder store's file manifest is the authority (SPEC-009).
-            if let Some(ts) = self.store.text_source(&m.id, (m.id == *id).then_some(name))? {
-                if let Some(src) = self.store.record(&ts.source)? {
-                    if let Some(t) = src.bytes.get(ts.start as usize..ts.end as usize) {
-                        s.push_str(&header);
-                        s.push_str(&format!("# read-only: from {} bytes {}..{}\n", ts.path, ts.start, ts.end));
-                        s.push_str(&String::from_utf8_lossy(t));
-                        s.push('\n');
-                        continue;
-                    }
-                }
+            if let Some(ts) = self
+                .store
+                .text_source(&m.id, (m.id == *id).then_some(name))?
+                && let Some(src) = self.store.record(&ts.source)?
+                && let Some(t) = src.bytes.get(ts.start as usize..ts.end as usize)
+            {
+                s.push_str(&header);
+                s.push_str(&format!(
+                    "# read-only: from {} bytes {}..{}\n",
+                    ts.path, ts.start, ts.end
+                ));
+                s.push_str(&String::from_utf8_lossy(t));
+                s.push('\n');
+                continue;
             }
             let spans: Vec<sophia_store::SourceSpan> = self
                 .store
@@ -858,39 +1049,67 @@ impl<B: Backend + Sync> Interface<B> {
                 .collect();
             let mut texts = Vec::new();
             for sp in spans {
-                let Some(src) = self.store.record(&sp.source)? else { continue };
-                let Some(t) = src.bytes.get(sp.start as usize..sp.end as usize) else { continue };
+                let Some(src) = self.store.record(&sp.source)? else {
+                    continue;
+                };
+                let Some(t) = src.bytes.get(sp.start as usize..sp.end as usize) else {
+                    continue;
+                };
                 let file = String::from_utf8_lossy(&src.display).into_owned();
                 texts.push((file, sp, String::from_utf8_lossy(t).into_owned()));
             }
             let word = sophia_store::folder::name_word(name);
-            let pick =
-                if m.id == *id { texts.iter().position(|(_, _, t)| sophia_store::folder::has_word(t, word)).unwrap_or(0) } else { 0 };
-            let text = if texts.is_empty() { None } else { Some(texts.swap_remove(pick)) };
+            let pick = if m.id == *id {
+                texts
+                    .iter()
+                    .position(|(_, _, t)| sophia_store::folder::has_word(t, word))
+                    .unwrap_or(0)
+            } else {
+                0
+            };
+            let text = if texts.is_empty() {
+                None
+            } else {
+                Some(texts.swap_remove(pick))
+            };
             match text {
                 Some((file, sp, t)) => {
                     s.push_str(&header);
-                    s.push_str(&format!("# read-only: the source it was read from, {file} bytes {}..{}\n", sp.start, sp.end));
+                    s.push_str(&format!(
+                        "# read-only: the source it was read from, {file} bytes {}..{}\n",
+                        sp.start, sp.end
+                    ));
                     s.push_str(&t);
                     s.push('\n');
                 }
                 None => {
                     s.push_str(&header);
-                    s.push_str(&format!("#   display: {}\n", String::from_utf8_lossy(&m.display)));
-                    s.push_str(&format!("#   {} bytes, {} references\n", m.bytes.len(), m.refs.len()));
+                    s.push_str(&format!(
+                        "#   display: {}\n",
+                        String::from_utf8_lossy(&m.display)
+                    ));
+                    s.push_str(&format!(
+                        "#   {} bytes, {} references\n",
+                        m.bytes.len(),
+                        m.refs.len()
+                    ));
                     for d in &m.refs {
                         let names = self.store.read(|tx| tx.names_of(d))?;
                         let label = match names.first() {
                             Some(n) => n.path.clone(),
                             None => match self.store.record(d)? {
-                                Some(r) if !r.display.is_empty() => String::from_utf8_lossy(&r.display).into_owned(),
+                                Some(r) if !r.display.is_empty() => {
+                                    String::from_utf8_lossy(&r.display).into_owned()
+                                }
                                 _ => d.short(12),
                             },
                         };
                         s.push_str(&format!("#   ref {label}\n"));
                     }
                     if m.lang == "julia" || m.lang == "rust" || m.lang == "python" {
-                        s.push_str("#   no stored source span: re-ingest the package to record one\n");
+                        s.push_str(
+                            "#   no stored source span: re-ingest the package to record one\n",
+                        );
                     }
                 }
             }
@@ -974,35 +1193,49 @@ impl<B: Backend + Sync> Interface<B> {
                         reprint_all = true;
                     }
                 }
-                Change { seq: e.seq, op: e.op.as_str().into(), keys, reprint_all }
+                Change {
+                    seq: e.seq,
+                    op: e.op.as_str().into(),
+                    keys,
+                    reprint_all,
+                }
             })
             .collect();
         Ok((out, c.next, c.more))
     }
 
     pub fn classify(dialect: &str) -> Risk {
-        if dialect == "sql" || dialect == "query" { Risk::ReadOnly } else { Risk::Unsupported }
+        if dialect == "sql" || dialect == "query" {
+            Risk::ReadOnly
+        } else {
+            Risk::Unsupported
+        }
     }
 
     /// A read-only query in Sophia's own query language, the `query`
     /// dialect (SPEC-007 §8): the table, plus a node for every id cell that
     /// names a definition or nominal entity. Runs on every backend. A query
     /// with parameters cannot run as text; store it and call it instead.
-    pub fn query(&self, text: &str, limits: sophia_query::Limits) -> Result<(sophia_store::query::Table, Subgraph)> {
-        let p = sophia_query::prepare_text(text).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
-        let rows = self
-            .store
-            .read(|tx| p.run(tx, &[], limits, sophia_query::Strategy::Auto).map_err(|e| StoreError::QueryRefused(e.to_string())))?;
+    pub fn query(
+        &self,
+        text: &str,
+        limits: sophia_query::Limits,
+    ) -> Result<(sophia_store::query::Table, Subgraph)> {
+        let p = sophia_query::prepare_text(text)
+            .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+        let rows = self.store.read(|tx| {
+            p.run(tx, &[], limits, sophia_query::Strategy::Auto)
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))
+        })?;
         let mut g = Subgraph::default();
         let mut seen = HashSet::new();
         for row in &rows.rows {
             for v in row {
-                if let sophia_query::Val::Id(d) = v {
-                    if seen.insert(*d) {
-                        if let Some(n) = self.node(&Key::Content(*d))? {
-                            g.nodes.push(n);
-                        }
-                    }
+                if let sophia_query::Val::Id(d) = v
+                    && seen.insert(*d)
+                    && let Some(n) = self.node(&Key::Content(*d))?
+                {
+                    g.nodes.push(n);
                 }
             }
         }
@@ -1014,8 +1247,16 @@ impl<B: Backend + Sync> Interface<B> {
 impl<B: Backend + Sync + sophia_store::query::ReadOnlyQuery> Interface<B> {
     /// A read-only `sql` query (SPEC-004 §5): the table, plus a node for
     /// every id column cell that names a definition or nominal entity.
-    pub fn sql(&self, query: &str, limits: sophia_store::query::QueryLimits) -> Result<(sophia_store::query::Table, Subgraph)> {
-        let t = sophia_store::query::ReadOnlyQuery::query_readonly(self.store.backend(), query, limits)?;
+    pub fn sql(
+        &self,
+        query: &str,
+        limits: sophia_store::query::QueryLimits,
+    ) -> Result<(sophia_store::query::Table, Subgraph)> {
+        let t = sophia_store::query::ReadOnlyQuery::query_readonly(
+            self.store.backend(),
+            query,
+            limits,
+        )?;
         let mut g = Subgraph::default();
         let mut seen = HashSet::new();
         for (i, col) in t.columns.iter().enumerate() {
@@ -1023,14 +1264,12 @@ impl<B: Backend + Sync + sophia_store::query::ReadOnlyQuery> Interface<B> {
                 continue;
             }
             for row in &t.rows {
-                if let sophia_store::query::Value::Text(s) = &row[i] {
-                    if let Ok(d) = s.parse::<Digest>() {
-                        if seen.insert(d) {
-                            if let Some(n) = self.node(&Key::Content(d))? {
-                                g.nodes.push(n);
-                            }
-                        }
-                    }
+                if let sophia_store::query::Value::Text(s) = &row[i]
+                    && let Ok(d) = s.parse::<Digest>()
+                    && seen.insert(d)
+                    && let Some(n) = self.node(&Key::Content(d))?
+                {
+                    g.nodes.push(n);
                 }
             }
         }
@@ -1061,7 +1300,10 @@ impl<B: Backend + Sync> Env for StoreEnv<'_, B> {
     }
 
     fn names_of(&self, target: &Digest) -> Vec<String> {
-        self.store.read(|tx| tx.names_of(target)).map(|v| v.into_iter().map(|n| n.path).collect()).unwrap_or_default()
+        self.store
+            .read(|tx| tx.names_of(target))
+            .map(|v| v.into_iter().map(|n| n.path).collect())
+            .unwrap_or_default()
     }
 }
 
@@ -1078,7 +1320,9 @@ type PrintedGroup = ((u32, u32), HashMap<Digest, String>);
 
 /// `Interface::text_token`, inside a read.
 fn text_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
-    let n = tx.name(path)?.ok_or_else(|| StoreError::NoSuchName(path.into()))?;
+    let n = tx
+        .name(path)?
+        .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
     let mut covered: Vec<(String, u64, Digest)> = vec![(n.path.clone(), n.seq, n.target.digest())];
     let mut h = blake3::Hasher::new();
     h.update(b"sophia-text-token-v1");

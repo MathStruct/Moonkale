@@ -49,7 +49,10 @@ fn write_wasm_fixture() {
 fn rusqlite_vacuum(path: &str) -> u64 {
     let s = sophia_store::sqlite::Sqlite::open(path).unwrap();
     drop(s);
-    std::process::Command::new("sqlite3").args([path, "VACUUM;"]).status().ok();
+    std::process::Command::new("sqlite3")
+        .args([path, "VACUUM;"])
+        .status()
+        .ok();
     std::fs::metadata(path).unwrap().len()
 }
 
@@ -58,8 +61,14 @@ fn rusqlite_vacuum(path: &str) -> u64 {
 #[test]
 fn from_bytes_reads_and_refuses_writes() {
     let bytes = include_bytes!("fixtures/web.sophia");
-    let i = Interface::open_read_only(sophia_store::sqlite::Sqlite::from_bytes(bytes).unwrap(), "web");
+    let i = Interface::open_read_only(
+        sophia_store::sqlite::Sqlite::from_bytes(bytes).unwrap(),
+        "web",
+    );
     assert!(i.store().resolve("sample.add").unwrap().is_some());
     assert!(i.store().is_derived().unwrap());
-    assert!(i.store().set_meta("x", b"y").is_err(), "a from_bytes store is read-only");
+    assert!(
+        i.store().set_meta("x", b"y").is_err(),
+        "a from_bytes store is read-only"
+    );
 }

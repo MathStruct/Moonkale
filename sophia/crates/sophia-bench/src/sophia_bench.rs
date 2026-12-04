@@ -76,7 +76,12 @@ pub struct Shape {
 
 impl Default for Shape {
     fn default() -> Self {
-        Shape { median_nodes: 60.0, sigma: 0.9, mean_refs: 3.0, recursive_fraction: 0.01 }
+        Shape {
+            median_nodes: 60.0,
+            sigma: 0.9,
+            mean_refs: 3.0,
+            recursive_fraction: 0.01,
+        }
     }
 }
 
@@ -94,9 +99,13 @@ impl Gen<'_> {
             return match self.rng.below(5) {
                 0 if self.depth > 0 => Term::Var(self.rng.below(self.depth.into()) as u32),
                 1 => Term::Lit(Lit::Int64(self.rng.below(1000) as i64)),
-                2 => Term::Nominal(builtin(["+", "*", "-", "==", "getindex"][self.rng.below(5) as usize])),
+                2 => Term::Nominal(builtin(
+                    ["+", "*", "-", "==", "getindex"][self.rng.below(5) as usize],
+                )),
                 3 if !self.refs.is_empty() => Term::Draft(self.refs.pop().unwrap()),
-                _ => Term::Prim(["add_int", "mul_int", "load_int64"][self.rng.below(3) as usize].into()),
+                _ => Term::Prim(
+                    ["add_int", "mul_int", "load_int64"][self.rng.below(3) as usize].into(),
+                ),
             };
         }
         match self.rng.below(10) {
@@ -105,7 +114,9 @@ impl Gen<'_> {
                 let head = if !self.refs.is_empty() && self.rng.below(2) == 0 {
                     Term::Draft(self.refs.pop().unwrap())
                 } else {
-                    Term::Nominal(builtin(["+", "*", "f", "g", "map"][self.rng.below(5) as usize]))
+                    Term::Nominal(builtin(
+                        ["+", "*", "f", "g", "map"][self.rng.below(5) as usize],
+                    ))
                 };
                 let args = (0..n).map(|_| self.term(budget)).collect();
                 Term::App(Box::new(head), args)
@@ -114,14 +125,23 @@ impl Gen<'_> {
                 self.depth += 1;
                 let body = self.term(budget);
                 self.depth -= 1;
-                Term::Lam { binder: Binder::named("x"), domain: None, body: Box::new(body) }
+                Term::Lam {
+                    binder: Binder::named("x"),
+                    domain: None,
+                    body: Box::new(body),
+                }
             }
             7..=8 => {
                 let value = self.term(budget);
                 self.depth += 1;
                 let body = self.term(budget);
                 self.depth -= 1;
-                Term::Let { binder: Binder::named("y"), ty: None, value: Box::new(value), body: Box::new(body) }
+                Term::Let {
+                    binder: Binder::named("y"),
+                    ty: None,
+                    value: Box::new(value),
+                    body: Box::new(body),
+                }
             }
             _ => Term::Hole(Box::new(Term::Nominal(builtin("Int64")))),
         }
@@ -136,15 +156,24 @@ pub fn generate(seed: u64, n: usize, shape: Shape) -> Vec<(String, Definition)> 
     let int64 = Term::Nominal(builtin("Int64"));
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
-        let nodes = (shape.median_nodes * (shape.sigma * rng.normal()).exp()).clamp(3.0, 5000.0) as i64;
-        let mut refs: Vec<u32> =
-            if i == 0 { Vec::new() } else { (0..rng.poisson(shape.mean_refs)).map(|_| rng.below(i as u64) as u32).collect() };
+        let nodes =
+            (shape.median_nodes * (shape.sigma * rng.normal()).exp()).clamp(3.0, 5000.0) as i64;
+        let mut refs: Vec<u32> = if i == 0 {
+            Vec::new()
+        } else {
+            (0..rng.poisson(shape.mean_refs))
+                .map(|_| rng.below(i as u64) as u32)
+                .collect()
+        };
         // Mutually recursive pairs: i references i+1 and i+1 references i.
         if i + 1 < n && i % 2 == 0 && rng.unit() < shape.recursive_fraction {
             refs.push(i as u32 + 1);
         }
         if i % 2 == 1 && out.len() == i {
-            let prev: &Definition = &out.last().map(|p: &(String, Definition)| p.1.clone()).unwrap();
+            let prev: &Definition = &out
+                .last()
+                .map(|p: &(String, Definition)| p.1.clone())
+                .unwrap();
             let mut refers_to_me = false;
             prev.walk(&mut |t| refers_to_me |= *t == Term::Draft(i as u32));
             if refers_to_me {
@@ -152,16 +181,27 @@ pub fn generate(seed: u64, n: usize, shape: Shape) -> Vec<(String, Definition)> 
             }
         }
         let mut budget = nodes;
-        let mut g = Gen { rng: &mut rng, depth: 1, refs };
+        let mut g = Gen {
+            rng: &mut rng,
+            depth: 1,
+            refs,
+        };
         let mut body = g.term(&mut budget);
         // Every planned reference appears somewhere.
         let leftover: Vec<u32> = std::mem::take(&mut g.refs);
         if !leftover.is_empty() {
-            body = Term::App(Box::new(body), leftover.into_iter().map(Term::Draft).collect());
+            body = Term::App(
+                Box::new(body),
+                leftover.into_iter().map(Term::Draft).collect(),
+            );
         }
         let def = Definition::method(
             Term::arrow(int64.clone(), int64.clone()),
-            Term::Lam { binder: Binder::named("x"), domain: None, body: Box::new(body) },
+            Term::Lam {
+                binder: Binder::named("x"),
+                domain: None,
+                body: Box::new(body),
+            },
         );
         out.push((format!("gen.m{:07}", i), def));
     }
@@ -171,11 +211,22 @@ pub fn generate(seed: u64, n: usize, shape: Shape) -> Vec<(String, Definition)> 
 /// Loads `(name, definition)` pairs into a store in batches of `batch`
 /// definitions. Recursive pairs never straddle a batch boundary because
 /// batches are even-sized. Returns the records in input order.
-pub fn ingest<B: Backend>(store: &Store<B>, program: &[(String, Definition)], batch: usize) -> Vec<Record> {
-    assert!(batch % 2 == 0, "even batches keep recursive pairs together");
+pub fn ingest<B: Backend>(
+    store: &Store<B>,
+    program: &[(String, Definition)],
+    batch: usize,
+) -> Vec<Record> {
+    assert!(
+        batch.is_multiple_of(2),
+        "even batches keep recursive pairs together"
+    );
     let mut ids: Vec<Digest> = Vec::with_capacity(program.len());
     let mut all = Vec::with_capacity(program.len());
-    for (start, chunk) in program.chunks(batch).enumerate().map(|(k, c)| (k * batch, c)) {
+    for (start, chunk) in program
+        .chunks(batch)
+        .enumerate()
+        .map(|(k, c)| (k * batch, c))
+    {
         // Rewrite drafts that point into earlier batches into refs.
         let defs: Vec<Definition> = chunk
             .iter()
@@ -187,9 +238,13 @@ pub fn ingest<B: Backend>(store: &Store<B>, program: &[(String, Definition)], ba
                 })
             })
             .collect();
-        let records = sophialang_core::normalise_batch(&defs, &mut Default::default()).expect("normalise");
-        let names: Vec<(String, usize, Visibility)> =
-            chunk.iter().enumerate().map(|(i, (n, _))| (n.clone(), i, Visibility::Public)).collect();
+        let records =
+            sophialang_core::normalise_batch(&defs, &mut Default::default()).expect("normalise");
+        let names: Vec<(String, usize, Visibility)> = chunk
+            .iter()
+            .enumerate()
+            .map(|(i, (n, _))| (n.clone(), i, Visibility::Public))
+            .collect();
         store.add(&records, &names).expect("add");
         ids.extend(records.iter().map(|r| r.id));
         all.extend(records);

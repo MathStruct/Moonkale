@@ -53,7 +53,7 @@ That is the concrete, defensible claim of this note: **the win is not caching, i
 3. Cache hit rate across two different projects sharing dependencies.
 4. Store size per package, and query latency to fetch one specialisation.
 
-These are the numbers that would justify the whole architecture, and they are obtainable long before any of the cross-language machinery exists. They belong at [[Roadmap|M2–M3]], not at the end.
+These are the numbers that would justify the whole architecture, and they are obtainable long before any of the cross-language machinery exists. They belong at [[Sophia Roadmap|M2–M3]], not at the end.
 
 ## Prior art worth copying rather than reinventing
 

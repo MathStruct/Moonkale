@@ -11,7 +11,10 @@ use std::path::Path;
 
 use sophia_ingest::invalidation::{Fact, FactKind, Rule, Run, Score};
 
-const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/julia-semantics/invalidation/truth");
+const DIR: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/julia-semantics/invalidation/truth"
+);
 
 fn run(change: &str) -> Run {
     let text = std::fs::read_to_string(Path::new(DIR).join(format!("{change}.tsv"))).unwrap();
@@ -24,8 +27,12 @@ fn s(tp: usize, fp: usize, fn_: usize) -> Score {
 
 /// The calls whose reachable methods changed, as "caller argument-types".
 fn changed_calls(r: &Run) -> Vec<String> {
-    let mut v: Vec<String> =
-        r.facts.iter().filter(|f| f.kind != FactKind::Own && f.changed()).map(|f| format!("{} {:?}", short(&f.caller), f.sig)).collect();
+    let mut v: Vec<String> = r
+        .facts
+        .iter()
+        .filter(|f| f.kind != FactKind::Own && f.changed())
+        .map(|f| format!("{} {:?}", short(&f.caller), f.sig))
+        .collect();
     v.sort();
     v
 }
@@ -33,7 +40,11 @@ fn changed_calls(r: &Run) -> Vec<String> {
 /// The one recorded instance that prints as `printed` (names end in ` in <method id>`).
 fn instance(r: &Run, printed: &str) -> String {
     let prefix = format!("MethodInstance for {printed} in ");
-    let v: Vec<&String> = r.instances.keys().filter(|k| k.starts_with(&prefix)).collect();
+    let v: Vec<&String> = r
+        .instances
+        .keys()
+        .filter(|k| k.starts_with(&prefix))
+        .collect();
     assert_eq!(v.len(), 1, "{printed}: {v:?}");
     v[0].clone()
 }
@@ -65,13 +76,29 @@ fn no_change_escapes_the_stale_set() {
     for c in CHANGES {
         let r = run(c);
         let rep = r.report();
-        assert_eq!((rep.overlap.fn_, rep.specific.fn_), (0, 0), "{c}: a rule missed a changed call");
-        assert_eq!(rep.julia_unrecorded, 0, "{c}: Julia invalidated an instance that was not recorded");
+        assert_eq!(
+            (rep.overlap.fn_, rep.specific.fn_),
+            (0, 0),
+            "{c}: a rule missed a changed call"
+        );
+        assert_eq!(
+            rep.julia_unrecorded, 0,
+            "{c}: Julia invalidated an instance that was not recorded"
+        );
         let changed = r.affected(Fact::changed);
-        let julia: BTreeSet<String> = r.instances.iter().filter(|(_, l)| **l).map(|(k, _)| k.clone()).collect();
+        let julia: BTreeSet<String> = r
+            .instances
+            .iter()
+            .filter(|(_, l)| **l)
+            .map(|(k, _)| k.clone())
+            .collect();
         for rule in [Rule::Overlap, Rule::Specific] {
             let stale = r.affected(|f: &Fact| r.stale(f, rule));
-            assert!(changed.is_subset(&stale), "{c} {rule:?}: {:?}", changed.difference(&stale).collect::<Vec<_>>());
+            assert!(
+                changed.is_subset(&stale),
+                "{c} {rule:?}: {:?}",
+                changed.difference(&stale).collect::<Vec<_>>()
+            );
             for m in julia.difference(&stale) {
                 assert!(!changed.contains(m), "{c} {rule:?}: {m}");
             }
@@ -88,11 +115,22 @@ fn a_more_specific_method_is_found_exactly() {
     assert_eq!((rep.overlap, rep.specific), (s(6, 1, 0), s(6, 0, 0)));
     assert_eq!((rep.julia, rep.specific_vs_julia), (18, s(18, 0, 0)));
     let calls = changed_calls(&r);
-    assert!(calls.iter().any(|c| c.starts_with("Main.Inval.use_sq(")), "{calls:?}");
-    assert!(!calls.iter().any(|c| c.starts_with("Main.Inval.use_circle(")), "{calls:?}");
+    assert!(
+        calls.iter().any(|c| c.starts_with("Main.Inval.use_sq(")),
+        "{calls:?}"
+    );
+    assert!(
+        !calls
+            .iter()
+            .any(|c| c.starts_with("Main.Inval.use_circle(")),
+        "{calls:?}"
+    );
     // `total` is invalidated only through Base's `mapreduce` chain: the edges carry it.
     let stale = r.affected(|f: &Fact| r.stale(f, Rule::Specific));
-    assert!(stale.contains(&instance(&r, "Main.Inval.total(::Vector{Main.Inval.Shape})")));
+    assert!(stale.contains(&instance(
+        &r,
+        "Main.Inval.total(::Vector{Main.Inval.Shape})"
+    )));
 }
 
 #[test]
@@ -118,11 +156,24 @@ fn a_redefinition_marks_one_instance_julia_keeps() {
     let rep = r.report();
     assert_eq!(rep.specific, s(6, 0, 0));
     assert_eq!(rep.specific_vs_julia, s(17, 1, 0));
-    let julia_keeps: Vec<&String> = r.instances.iter().filter(|(_, l)| !**l).map(|(k, _)| k).collect();
+    let julia_keeps: Vec<&String> = r
+        .instances
+        .iter()
+        .filter(|(_, l)| !**l)
+        .map(|(k, _)| k)
+        .collect();
     let marked = r.affected(|f: &Fact| r.stale(f, Rule::Specific));
-    let extra: Vec<&&String> = julia_keeps.iter().filter(|k| marked.contains(k.as_str())).collect();
+    let extra: Vec<&&String> = julia_keeps
+        .iter()
+        .filter(|k| marked.contains(k.as_str()))
+        .collect();
     assert_eq!(extra.len(), 1);
-    assert!(extra[0].starts_with("MethodInstance for Main.Inval.area(::Main.Inval.Shape) in Main.Inval.area@Inval.jl:17#"), "{extra:?}");
+    assert!(
+        extra[0].starts_with(
+            "MethodInstance for Main.Inval.area(::Main.Inval.Shape) in Main.Inval.area@Inval.jl:17#"
+        ),
+        "{extra:?}"
+    );
 }
 
 #[test]
@@ -136,8 +187,13 @@ fn the_instance_invoke_makes_is_its_own() {
         let rep = r.report();
         assert_eq!(rep.specific, s(7, 0, 0), "{c}");
         assert_eq!(rep.specific_vs_julia, s(20, 0, 0), "{c}");
-        let circles: Vec<&String> =
-            r.instances.keys().filter(|k| k.starts_with("MethodInstance for Main.Inval.area(::Main.Inval.Circle) in ")).collect();
+        let circles: Vec<&String> = r
+            .instances
+            .keys()
+            .filter(|k| {
+                k.starts_with("MethodInstance for Main.Inval.area(::Main.Inval.Circle) in ")
+            })
+            .collect();
         assert_eq!(circles.len(), 2, "{c}: {circles:?}");
     }
 }
@@ -157,7 +213,11 @@ fn parameters_and_type_arguments_are_told_apart() {
     // `scale(::Vector{Int})` does not touch the `Vector{Float64}` call;
     // `first_or(::Vector{Int}, ::Int)` is more specific than a `where` method;
     // `convert(::Type{Meters}, ::Int)` does not touch the `Float64` call.
-    for (c, changed, julia) in [("scale_int", 1, 3), ("first_or_int", 1, 3), ("convert_meters_int", 0, 0)] {
+    for (c, changed, julia) in [
+        ("scale_int", 1, 3),
+        ("first_or_int", 1, 3),
+        ("convert_meters_int", 0, 0),
+    ] {
         let rep = run(c).report();
         assert_eq!(rep.changed, changed, "{c}");
         assert_eq!(rep.overlap, s(changed, 0, 0), "{c}");
@@ -181,9 +241,21 @@ fn an_invoke_call_is_a_fact() {
     // skipped, so nothing marked `use_invoke` when `area(::Shape)` was replaced.
     let r = run("area_shape_redefined");
     let invoke = instance(&r, "Main.Inval.use_invoke(::Main.Inval.Circle)");
-    assert_eq!(r.instances.get(&invoke), Some(&true), "Julia invalidates it");
-    assert!(r.facts.iter().any(|f| f.caller == invoke && f.kind == FactKind::Invoke && f.changed()), "its invoke call changed");
-    assert!(r.affected(|f: &Fact| r.stale(f, Rule::Specific)).contains(&invoke));
+    assert_eq!(
+        r.instances.get(&invoke),
+        Some(&true),
+        "Julia invalidates it"
+    );
+    assert!(
+        r.facts
+            .iter()
+            .any(|f| f.caller == invoke && f.kind == FactKind::Invoke && f.changed()),
+        "its invoke call changed"
+    );
+    assert!(
+        r.affected(|f: &Fact| r.stale(f, Rule::Specific))
+            .contains(&invoke)
+    );
 }
 
 #[test]
@@ -202,6 +274,13 @@ fn an_invoke_call_is_followed_to_the_invoked_instance() {
     // caller of `invoke(Helper.g, Tuple{Number}, x)`.
     let r = run("helper_h_int");
     let caller = instance(&r, "Main.Inval.use_helper(::Int64)");
-    assert_eq!(r.instances.get(&caller), Some(&true), "Julia invalidates it");
-    assert!(r.affected(|f: &Fact| r.stale(f, Rule::Specific)).contains(&caller));
+    assert_eq!(
+        r.instances.get(&caller),
+        Some(&true),
+        "Julia invalidates it"
+    );
+    assert!(
+        r.affected(|f: &Fact| r.stale(f, Rule::Specific))
+            .contains(&caller)
+    );
 }

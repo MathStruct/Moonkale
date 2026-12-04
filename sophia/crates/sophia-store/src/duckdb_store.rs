@@ -98,10 +98,12 @@ fn digests_blob(ds: &[Digest]) -> Vec<u8> {
 }
 
 fn blob_digests(b: &[u8]) -> Result<Vec<Digest>> {
-    if b.len() % 32 != 0 {
+    if !b.len().is_multiple_of(32) {
         return Err(StoreError::Codec("digest list".into()));
     }
-    Ok(b.chunks(32).map(|c| Digest::from_slice(c).unwrap()).collect())
+    Ok(b.chunks(32)
+        .map(|c| Digest::from_slice(c).unwrap())
+        .collect())
 }
 
 /// The DuckDB backend.
@@ -126,16 +128,27 @@ impl DuckDb {
     /// one thread: each further thread's stack counts against a worker's
     /// memory bound.
     pub fn open_read_only(path: impl AsRef<Path>) -> Result<Self> {
-        let config = duckdb::Config::default().access_mode(duckdb::AccessMode::ReadOnly).and_then(|c| c.threads(1)).map_err(be)?;
+        let config = duckdb::Config::default()
+            .access_mode(duckdb::AccessMode::ReadOnly)
+            .and_then(|c| c.threads(1))
+            .map_err(be)?;
         let conn = Connection::open_with_flags(path.as_ref(), config).map_err(be)?;
-        conn.execute_batch("SET enable_external_access = false;").map_err(be)?;
-        Ok(DuckDb { conn: Mutex::new(conn), path: Some(path.as_ref().to_path_buf()) })
+        conn.execute_batch("SET enable_external_access = false;")
+            .map_err(be)?;
+        Ok(DuckDb {
+            conn: Mutex::new(conn),
+            path: Some(path.as_ref().to_path_buf()),
+        })
     }
 
     fn init(conn: Connection, path: Option<std::path::PathBuf>) -> Result<Self> {
         conn.execute_batch(SCHEMA).map_err(be)?;
-        conn.execute_batch("SET enable_external_access = false;").map_err(be)?;
-        Ok(DuckDb { conn: Mutex::new(conn), path })
+        conn.execute_batch("SET enable_external_access = false;")
+            .map_err(be)?;
+        Ok(DuckDb {
+            conn: Mutex::new(conn),
+            path,
+        })
     }
 
     /// Runs a read-only `sql` query. DuckDB has no authorizer, so the guard
@@ -163,20 +176,34 @@ impl DuckDb {
         // The timer is stopped and joined when `_timer` drops, on every
         // return path, so it cannot interrupt a later query on this
         // connection (Mistral's review of v0.1.9, finding 1).
-        let _timer = Timer::start(conn.interrupt_handle(), std::time::Duration::from_millis(limits.max_steps_k as u64));
+        let _timer = Timer::start(
+            conn.interrupt_handle(),
+            std::time::Duration::from_millis(limits.max_steps_k as u64),
+        );
         // What one query may allocate (Fable's review, S-3). DuckDB's limit
         // belongs to the database, so it is set for this query only and
         // reset afterwards; bulk loads are not bounded by it.
-        conn.execute_batch(&format!("SET memory_limit = '{}MiB';", QUERY_MEMORY_MIB)).map_err(be)?;
+        conn.execute_batch(&format!("SET memory_limit = '{}MiB';", QUERY_MEMORY_MIB))
+            .map_err(be)?;
         let tx = conn.transaction().map_err(be)?;
         let result = (|| -> Result<Table> {
-            let wrapped = format!("SELECT * FROM ({body}) AS sophia_query LIMIT {}", limits.max_rows.min(i64::MAX as usize - 1) + 1);
-            let mut stmt = tx.prepare(&wrapped).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
-            let mut rows = stmt.query([]).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+            let wrapped = format!(
+                "SELECT * FROM ({body}) AS sophia_query LIMIT {}",
+                limits.max_rows.min(i64::MAX as usize - 1) + 1
+            );
+            let mut stmt = tx
+                .prepare(&wrapped)
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+            let mut rows = stmt
+                .query([])
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
             let mut out_rows = Vec::new();
             let mut ncols = 0;
             let (mut bytes, mut over) = (0usize, false);
-            while let Some(row) = rows.next().map_err(|e| StoreError::QueryRefused(e.to_string()))? {
+            while let Some(row) = rows
+                .next()
+                .map_err(|e| StoreError::QueryRefused(e.to_string()))?
+            {
                 ncols = row.as_ref().column_count();
                 let mut out = Vec::with_capacity(ncols);
                 for i in 0..ncols {
@@ -200,7 +227,10 @@ impl DuckDb {
                     });
                 }
                 let size = out.iter().map(Value::size).sum::<usize>();
-                if out.iter().any(|v| v.size() > crate::query::max_value_bytes(&limits)) {
+                if out
+                    .iter()
+                    .any(|v| v.size() > crate::query::max_value_bytes(&limits))
+                {
                     return Err(StoreError::QueryRefused(format!(
                         "a value is longer than {} bytes",
                         crate::query::max_value_bytes(&limits)
@@ -218,7 +248,11 @@ impl DuckDb {
             let _ = ncols;
             let truncated = over || out_rows.len() > limits.max_rows;
             out_rows.truncate(limits.max_rows);
-            Ok(Table { columns, rows: out_rows, truncated })
+            Ok(Table {
+                columns,
+                rows: out_rows,
+                truncated,
+            })
         })();
         let _ = tx.rollback();
         let reset = conn.execute_batch("RESET memory_limit;").map_err(be);
@@ -239,19 +273,29 @@ struct Timer {
 }
 
 impl Timer {
-    fn start(handle: std::sync::Arc<duckdb::InterruptHandle>, budget: std::time::Duration) -> Timer {
+    fn start(
+        handle: std::sync::Arc<duckdb::InterruptHandle>,
+        budget: std::time::Duration,
+    ) -> Timer {
         let done = std::sync::Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
         let thread = {
             let done = done.clone();
             std::thread::spawn(move || {
                 let (lock, cv) = &*done;
-                let finished = cv.wait_timeout_while(lock.lock().unwrap_or_else(|e| e.into_inner()), budget, |d| !*d);
+                let finished = cv.wait_timeout_while(
+                    lock.lock().unwrap_or_else(|e| e.into_inner()),
+                    budget,
+                    |d| !*d,
+                );
                 if !finished.map(|f| *f.0).unwrap_or(true) {
                     handle.interrupt();
                 }
             })
         };
-        Timer { done, thread: Some(thread) }
+        Timer {
+            done,
+            thread: Some(thread),
+        }
     }
 }
 
@@ -315,9 +359,23 @@ struct DuckTx<'a> {
 }
 
 /// A `t_definition` row before its digests are checked.
-type RecordRow = (Vec<u8>, String, String, String, Vec<u8>, u32, u32, Vec<u8>, Vec<u8>, String, Vec<u8>, Vec<u8>);
+type RecordRow = (
+    Vec<u8>,
+    String,
+    String,
+    String,
+    Vec<u8>,
+    u32,
+    u32,
+    Vec<u8>,
+    Vec<u8>,
+    String,
+    Vec<u8>,
+    Vec<u8>,
+);
 
-const RECORD_COLS: &str = "id, lang, normaliser, kind, component, idx, size, bytes, display, status, refs, nominal_refs";
+const RECORD_COLS: &str =
+    "id, lang, normaliser, kind, component, idx, size, bytes, display, status, refs, nominal_refs";
 
 /// SQLite's authorizer has no DuckDB counterpart, so a query's parse tree
 /// is checked instead (SPEC-004 §5; Gemini's review §5.3). Every table it
@@ -327,13 +385,31 @@ const RECORD_COLS: &str = "id, lang, normaliser, kind, component, idx, size, byt
 /// and the file readers would reach past the views.
 fn only_views(conn: &Connection, body: &str) -> Result<()> {
     let refuse = |why: String| Err(StoreError::QueryRefused(why));
-    let json: String = conn.query_row("SELECT json_serialize_sql(CAST($1 AS VARCHAR))", [body], |r| r.get(0)).map_err(be)?;
-    let tree: serde_json::Value = serde_json::from_str(&json).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+    let json: String = conn
+        .query_row(
+            "SELECT json_serialize_sql(CAST($1 AS VARCHAR))",
+            [body],
+            |r| r.get(0),
+        )
+        .map_err(be)?;
+    let tree: serde_json::Value =
+        serde_json::from_str(&json).map_err(|e| StoreError::QueryRefused(e.to_string()))?;
     if tree["error"].as_bool() != Some(false) {
-        return refuse(tree["error_message"].as_str().unwrap_or("not a query").to_string());
+        return refuse(
+            tree["error_message"]
+                .as_str()
+                .unwrap_or("not a query")
+                .to_string(),
+        );
     }
-    let mut stmt = conn.prepare("SELECT lower(table_name) FROM duckdb_tables()").map_err(be)?;
-    let stored: HashSet<String> = stmt.query_map([], |r| r.get(0)).map_err(be)?.collect::<std::result::Result<_, _>>().map_err(be)?;
+    let mut stmt = conn
+        .prepare("SELECT lower(table_name) FROM duckdb_tables()")
+        .map_err(be)?;
+    let stored: HashSet<String> = stmt
+        .query_map([], |r| r.get(0))
+        .map_err(be)?
+        .collect::<std::result::Result<_, _>>()
+        .map_err(be)?;
     let mut ctes = HashSet::new();
     let mut tables = Vec::new();
     let mut functions = Vec::new();
@@ -348,11 +424,20 @@ fn only_views(conn: &Connection, body: &str) -> Result<()> {
                         m["schema_name"].as_str().unwrap_or("").to_string(),
                         m["table_name"].as_str().unwrap_or("").to_lowercase(),
                     )),
-                    Some("TABLE_FUNCTION") => functions.push(m["function"]["function_name"].as_str().unwrap_or("").to_lowercase()),
+                    Some("TABLE_FUNCTION") => functions.push(
+                        m["function"]["function_name"]
+                            .as_str()
+                            .unwrap_or("")
+                            .to_lowercase(),
+                    ),
                     _ => {}
                 }
                 if let Some(map) = m.get("cte_map").and_then(|c| c["map"].as_array()) {
-                    ctes.extend(map.iter().filter_map(|e| e["key"].as_str()).map(str::to_lowercase));
+                    ctes.extend(
+                        map.iter()
+                            .filter_map(|e| e["key"].as_str())
+                            .map(str::to_lowercase),
+                    );
                 }
                 stack.extend(m.values());
             }
@@ -363,11 +448,20 @@ fn only_views(conn: &Connection, body: &str) -> Result<()> {
         return refuse(format!("the CTE {c:?} shadows a stored table"));
     }
     for (catalog, schema, table) in &tables {
-        if !catalog.is_empty() || !schema.is_empty() || !(VIEWS.contains(&table.as_str()) || ctes.contains(table)) {
-            return refuse(format!("{table:?} is not one of the views ({})", VIEWS.join(", ")));
+        if !catalog.is_empty()
+            || !schema.is_empty()
+            || !(VIEWS.contains(&table.as_str()) || ctes.contains(table))
+        {
+            return refuse(format!(
+                "{table:?} is not one of the views ({})",
+                VIEWS.join(", ")
+            ));
         }
     }
-    if let Some(f) = functions.iter().find(|f| !["range", "generate_series", "unnest"].contains(&f.as_str())) {
+    if let Some(f) = functions
+        .iter()
+        .find(|f| !["range", "generate_series", "unnest"].contains(&f.as_str()))
+    {
         return refuse(format!("table function {f:?}"));
     }
     Ok(())
@@ -445,7 +539,13 @@ impl DuckTx<'_> {
     }
 
     fn name_row(row: &duckdb::Row) -> duckdb::Result<(String, String, Vec<u8>, String, u64)> {
-        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, u(row, 4)?))
+        Ok((
+            row.get(0)?,
+            row.get(1)?,
+            row.get(2)?,
+            row.get(3)?,
+            u(row, 4)?,
+        ))
     }
 
     fn finish_name(r: (String, String, Vec<u8>, String, u64)) -> Result<NameEntry> {
@@ -458,7 +558,8 @@ impl DuckTx<'_> {
         Ok(NameEntry {
             path: r.0,
             target,
-            visibility: Visibility::parse(&r.3).ok_or_else(|| StoreError::Codec("visibility".into()))?,
+            visibility: Visibility::parse(&r.3)
+                .ok_or_else(|| StoreError::Codec("visibility".into()))?,
             seq: r.4,
         })
     }
@@ -466,31 +567,59 @@ impl DuckTx<'_> {
 
 impl ReadTx for DuckTx<'_> {
     fn record(&self, id: &Digest) -> Result<Option<Record>> {
-        let mut st = self.tx.prepare_cached(&format!("SELECT {RECORD_COLS} FROM t_definition WHERE id = $1")).map_err(be)?;
-        let row = st.query_row([id.as_bytes().as_slice()], |r| self.record_row(r)).optional().map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(&format!(
+                "SELECT {RECORD_COLS} FROM t_definition WHERE id = $1"
+            ))
+            .map_err(be)?;
+        let row = st
+            .query_row([id.as_bytes().as_slice()], |r| self.record_row(r))
+            .optional()
+            .map_err(be)?;
         row.map(|r| self.finish_record(r)).transpose()
     }
 
     fn has_record(&self, id: &Digest) -> Result<bool> {
-        let mut st = self.tx.prepare_cached("SELECT 1 FROM t_definition WHERE id = $1").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT 1 FROM t_definition WHERE id = $1")
+            .map_err(be)?;
         st.exists([id.as_bytes().as_slice()]).map_err(be)
     }
 
     fn component(&self, component: &Digest) -> Result<Vec<Record>> {
-        let mut st =
-            self.tx.prepare_cached(&format!("SELECT {RECORD_COLS} FROM t_definition WHERE component = $1 ORDER BY idx, id")).map_err(be)?;
-        let rows: Vec<_> = st.query_map([component.as_bytes().as_slice()], |r| self.record_row(r)).map_err(be)?.collect();
-        rows.into_iter().map(|r| self.finish_record(r.map_err(be)?)).collect()
+        let mut st = self
+            .tx
+            .prepare_cached(&format!(
+                "SELECT {RECORD_COLS} FROM t_definition WHERE component = $1 ORDER BY idx, id"
+            ))
+            .map_err(be)?;
+        let rows: Vec<_> = st
+            .query_map([component.as_bytes().as_slice()], |r| self.record_row(r))
+            .map_err(be)?
+            .collect();
+        rows.into_iter()
+            .map(|r| self.finish_record(r.map_err(be)?))
+            .collect()
     }
 
     fn dependants(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT src FROM t_ref WHERE dst = $1 ORDER BY src").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT src FROM t_ref WHERE dst = $1 ORDER BY src")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn record_count(&self) -> Result<u64> {
-        self.tx.query_row("SELECT count(*) FROM t_definition", [], |r| u(r, 0)).map_err(be)
+        self.tx
+            .query_row("SELECT count(*) FROM t_definition", [], |r| u(r, 0))
+            .map_err(be)
     }
 
     fn records_of_kind(&self, kind: Option<&str>, limit: usize) -> Result<Vec<Digest>> {
@@ -498,13 +627,27 @@ impl ReadTx for DuckTx<'_> {
             .tx
             .prepare_cached("SELECT id FROM t_definition WHERE (CAST($1 AS VARCHAR) IS NULL OR kind = $1) ORDER BY id LIMIT $2")
             .map_err(be)?;
-        let v: Vec<_> = st.query_map(params![kind, limit.min(i64::MAX as usize) as i64], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let v: Vec<_> = st
+            .query_map(params![kind, limit.min(i64::MAX as usize) as i64], |r| {
+                r.get::<_, Vec<u8>>(0)
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn name(&self, path: &str) -> Result<Option<NameEntry>> {
-        let mut st = self.tx.prepare_cached("SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = $1").map_err(be)?;
-        st.query_row([path], Self::name_row).optional().map_err(be)?.map(Self::finish_name).transpose()
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT path, target_kind, target, visibility, seq FROM t_name WHERE path = $1",
+            )
+            .map_err(be)?;
+        st.query_row([path], Self::name_row)
+            .optional()
+            .map_err(be)?
+            .map(Self::finish_name)
+            .transpose()
     }
 
     fn names_under(&self, prefix: &str, limit: usize) -> Result<Vec<NameEntry>> {
@@ -516,8 +659,16 @@ impl ReadTx for DuckTx<'_> {
                  ORDER BY path LIMIT $2",
             )
             .map_err(be)?;
-        let v: Vec<_> = st.query_map(params![prefix, limit.min(i64::MAX as usize) as i64], Self::name_row).map_err(be)?.collect();
-        v.into_iter().map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        let v: Vec<_> = st
+            .query_map(
+                params![prefix, limit.min(i64::MAX as usize) as i64],
+                Self::name_row,
+            )
+            .map_err(be)?
+            .collect();
+        v.into_iter()
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn names_from(&self, base: &str, from: &str, limit: usize) -> Result<Vec<NameEntry>> {
@@ -533,8 +684,16 @@ impl ReadTx for DuckTx<'_> {
                  ORDER BY path LIMIT $3",
             )
             .map_err(be)?;
-        let v: Vec<_> = st.query_map(params![start, upper, limit.min(i64::MAX as usize) as i64], Self::name_row).map_err(be)?.collect();
-        v.into_iter().map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        let v: Vec<_> = st
+            .query_map(
+                params![start, upper, limit.min(i64::MAX as usize) as i64],
+                Self::name_row,
+            )
+            .map_err(be)?
+            .collect();
+        v.into_iter()
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn names_of(&self, target: &Digest) -> Result<Vec<NameEntry>> {
@@ -542,12 +701,19 @@ impl ReadTx for DuckTx<'_> {
             .tx
             .prepare_cached("SELECT path, target_kind, target, visibility, seq FROM t_name WHERE target = $1 ORDER BY path")
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([target.as_bytes().as_slice()], Self::name_row).map_err(be)?.collect();
-        v.into_iter().map(|r| Self::finish_name(r.map_err(be)?)).collect()
+        let v: Vec<_> = st
+            .query_map([target.as_bytes().as_slice()], Self::name_row)
+            .map_err(be)?
+            .collect();
+        v.into_iter()
+            .map(|r| Self::finish_name(r.map_err(be)?))
+            .collect()
     }
 
     fn last_seq(&self) -> Result<u64> {
-        self.tx.query_row("SELECT coalesce(max(seq), 0) FROM t_log", [], |r| u(r, 0)).map_err(be)
+        self.tx
+            .query_row("SELECT coalesce(max(seq), 0) FROM t_log", [], |r| u(r, 0))
+            .map_err(be)
     }
 
     fn log_since(&self, seq: u64, limit: usize) -> Result<Vec<LogEntry>> {
@@ -556,17 +722,20 @@ impl ReadTx for DuckTx<'_> {
             .prepare_cached("SELECT seq, op, subject, old, new, actor, logged_at FROM t_log WHERE seq > $1 ORDER BY seq LIMIT $2")
             .map_err(be)?;
         let rows: Vec<_> = st
-            .query_map(params![seq as i64, limit.min(i64::MAX as usize) as i64], |r| {
-                Ok((
-                    u(r, 0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, String>(2)?,
-                    r.get::<_, Option<Vec<u8>>>(3)?,
-                    r.get::<_, Option<Vec<u8>>>(4)?,
-                    r.get::<_, String>(5)?,
-                    u(r, 6)?,
-                ))
-            })
+            .query_map(
+                params![seq as i64, limit.min(i64::MAX as usize) as i64],
+                |r| {
+                    Ok((
+                        u(r, 0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, String>(2)?,
+                        r.get::<_, Option<Vec<u8>>>(3)?,
+                        r.get::<_, Option<Vec<u8>>>(4)?,
+                        r.get::<_, String>(5)?,
+                        u(r, 6)?,
+                    ))
+                },
+            )
             .map_err(be)?
             .collect();
         rows.into_iter()
@@ -586,9 +755,21 @@ impl ReadTx for DuckTx<'_> {
     }
 
     fn nominal(&self, id: &NominalId) -> Result<Option<Nominal>> {
-        let mut st = self.tx.prepare_cached("SELECT lang, kind, label, created_seq, version FROM t_nominal WHERE id = $1").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT lang, kind, label, created_seq, version FROM t_nominal WHERE id = $1",
+            )
+            .map_err(be)?;
         st.query_row([id.as_bytes().as_slice()], |r| {
-            Ok(Nominal { id: *id, lang: r.get(0)?, kind: r.get(1)?, label: r.get(2)?, created_seq: u(r, 3)?, version: u(r, 4)? })
+            Ok(Nominal {
+                id: *id,
+                lang: r.get(0)?,
+                kind: r.get(1)?,
+                label: r.get(2)?,
+                created_seq: u(r, 3)?,
+                version: u(r, 4)?,
+            })
         })
         .optional()
         .map_err(be)
@@ -601,31 +782,63 @@ impl ReadTx for DuckTx<'_> {
                 "SELECT member, added_seq FROM t_relation WHERE nominal = $1 AND removed_seq IS NULL ORDER BY added_seq, member",
             )
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?))).map_err(be)?.collect();
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| {
+                Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?))
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter()
             .map(|r| {
                 let (m, a) = r.map_err(be)?;
-                Ok(RelationEntry { nominal: *id, member: dg(m)?, added_seq: a, removed_seq: None })
+                Ok(RelationEntry {
+                    nominal: *id,
+                    member: dg(m)?,
+                    added_seq: a,
+                    removed_seq: None,
+                })
             })
             .collect()
     }
 
     fn lineages_of(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT lineage FROM t_lineage WHERE id = $1 ORDER BY lineage").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT lineage FROM t_lineage WHERE id = $1 ORDER BY lineage")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn lineage(&self, lineage: &Digest) -> Result<Vec<LineageEntry>> {
-        let mut st = self.tx.prepare_cached("SELECT id, seq, supersedes FROM t_lineage WHERE lineage = $1 ORDER BY seq, id").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "SELECT id, seq, supersedes FROM t_lineage WHERE lineage = $1 ORDER BY seq, id",
+            )
+            .map_err(be)?;
         let v: Vec<_> = st
-            .query_map([lineage.as_bytes().as_slice()], |r| Ok((r.get::<_, Vec<u8>>(0)?, u(r, 1)?, r.get::<_, Option<Vec<u8>>>(2)?)))
+            .query_map([lineage.as_bytes().as_slice()], |r| {
+                Ok((
+                    r.get::<_, Vec<u8>>(0)?,
+                    u(r, 1)?,
+                    r.get::<_, Option<Vec<u8>>>(2)?,
+                ))
+            })
             .map_err(be)?
             .collect();
         v.into_iter()
             .map(|r| {
                 let (id, seq, sup) = r.map_err(be)?;
-                Ok(LineageEntry { lineage: *lineage, id: dg(id)?, seq, supersedes: opt_dg(sup)? })
+                Ok(LineageEntry {
+                    lineage: *lineage,
+                    id: dg(id)?,
+                    seq,
+                    supersedes: opt_dg(sup)?,
+                })
             })
             .collect()
     }
@@ -635,7 +848,10 @@ impl ReadTx for DuckTx<'_> {
             .tx
             .prepare_cached("SELECT nominal FROM t_relation WHERE member = $1 AND removed_seq IS NULL ORDER BY nominal")
             .map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
@@ -650,8 +866,14 @@ impl ReadTx for DuckTx<'_> {
     }
 
     fn annotation_ids(&self) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT id FROM t_annotation ORDER BY id").map_err(be)?;
-        let v: Vec<_> = st.query_map([], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT id FROM t_annotation ORDER BY id")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
@@ -702,30 +924,63 @@ impl ReadTx for DuckTx<'_> {
     }
 
     fn meta(&self, key: &str) -> Result<Option<Vec<u8>>> {
-        self.tx.query_row("SELECT value FROM t_meta WHERE key = $1", [key], |r| r.get(0)).optional().map_err(be)
+        self.tx
+            .query_row("SELECT value FROM t_meta WHERE key = $1", [key], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(be)
     }
 
     fn meta_prefix(&self, prefix: &str) -> Result<Vec<(String, Vec<u8>)>> {
-        let mut st = self.tx.prepare_cached("SELECT key, value FROM t_meta WHERE starts_with(key, $1) ORDER BY key").map_err(be)?;
-        let v: Vec<_> = st.query_map([prefix], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT key, value FROM t_meta WHERE starts_with(key, $1) ORDER BY key")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([prefix], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|r| r.map_err(be)).collect()
     }
 
     fn kind_of(&self, id: &Digest) -> Result<Option<String>> {
-        let mut st = self.tx.prepare_cached("SELECT kind FROM t_definition WHERE id = $1").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| r.get::<_, String>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT kind FROM t_definition WHERE id = $1")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, String>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().next().transpose().map_err(be)
     }
 
     fn refs_of(&self, id: &Digest) -> Result<Vec<Digest>> {
-        let mut st = self.tx.prepare_cached("SELECT dst FROM t_ref WHERE src = $1 ORDER BY dst").map_err(be)?;
-        let v: Vec<_> = st.query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0)).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT dst FROM t_ref WHERE src = $1 ORDER BY dst")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
     fn all_kinds(&self) -> Result<Vec<(Digest, String)>> {
-        let mut st = self.tx.prepare_cached("SELECT id, kind FROM t_definition").map_err(be)?;
-        let v: Vec<_> = st.query_map([], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT id, kind FROM t_definition")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| {
+                Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, String>(1)?))
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter()
             .map(|r| {
                 let (i, k) = r.map_err(be)?;
@@ -735,8 +990,16 @@ impl ReadTx for DuckTx<'_> {
     }
 
     fn all_refs(&self) -> Result<Vec<(Digest, Digest)>> {
-        let mut st = self.tx.prepare_cached("SELECT src, dst FROM t_ref").map_err(be)?;
-        let v: Vec<_> = st.query_map([], |r| Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?))).map_err(be)?.collect();
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT src, dst FROM t_ref")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| {
+                Ok((r.get::<_, Vec<u8>>(0)?, r.get::<_, Vec<u8>>(1)?))
+            })
+            .map_err(be)?
+            .collect();
         v.into_iter()
             .map(|r| {
                 let (a, b) = r.map_err(be)?;
@@ -774,13 +1037,21 @@ impl WriteTx for DuckTx<'_> {
         if n == 0 {
             return Ok(());
         }
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_ref(src, dst) VALUES ($1, $2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("INSERT OR IGNORE INTO t_ref(src, dst) VALUES ($1, $2)")
+            .map_err(be)?;
         for d in &r.refs {
-            st.execute([r.id.as_bytes().as_slice(), d.as_bytes().as_slice()]).map_err(be)?;
+            st.execute([r.id.as_bytes().as_slice(), d.as_bytes().as_slice()])
+                .map_err(be)?;
         }
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_nominal_ref(src, dst) VALUES ($1, $2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached("INSERT OR IGNORE INTO t_nominal_ref(src, dst) VALUES ($1, $2)")
+            .map_err(be)?;
         for d in &r.nominal_refs {
-            st.execute([r.id.as_bytes().as_slice(), d.as_bytes().as_slice()]).map_err(be)?;
+            st.execute([r.id.as_bytes().as_slice(), d.as_bytes().as_slice()])
+                .map_err(be)?;
         }
         Ok(())
     }
@@ -802,7 +1073,11 @@ impl WriteTx for DuckTx<'_> {
     }
 
     fn remove_name(&mut self, path: &str) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_name WHERE path = $1").map_err(be)?.execute([path]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_name WHERE path = $1")
+            .map_err(be)?
+            .execute([path])
+            .map_err(be)?;
         Ok(())
     }
 
@@ -880,23 +1155,40 @@ impl WriteTx for DuckTx<'_> {
                 digests_blob(&a.inputs)
             ])
             .map_err(be)?;
-        let mut st = self.tx.prepare_cached("INSERT OR IGNORE INTO t_annotation_subject(subject, id) VALUES ($1, $2)").map_err(be)?;
+        let mut st = self
+            .tx
+            .prepare_cached(
+                "INSERT OR IGNORE INTO t_annotation_subject(subject, id) VALUES ($1, $2)",
+            )
+            .map_err(be)?;
         for s in &a.subjects {
-            st.execute([s.as_bytes().as_slice(), a.id.as_bytes().as_slice()]).map_err(be)?;
+            st.execute([s.as_bytes().as_slice(), a.id.as_bytes().as_slice()])
+                .map_err(be)?;
         }
         Ok(())
     }
 
     fn remove_record(&mut self, id: &Digest) -> Result<()> {
-        for q in ["DELETE FROM t_ref WHERE src = $1", "DELETE FROM t_nominal_ref WHERE src = $1", "DELETE FROM t_definition WHERE id = $1"]
-        {
-            self.tx.prepare_cached(q).map_err(be)?.execute(params![id.as_bytes().as_slice()]).map_err(be)?;
+        for q in [
+            "DELETE FROM t_ref WHERE src = $1",
+            "DELETE FROM t_nominal_ref WHERE src = $1",
+            "DELETE FROM t_definition WHERE id = $1",
+        ] {
+            self.tx
+                .prepare_cached(q)
+                .map_err(be)?
+                .execute(params![id.as_bytes().as_slice()])
+                .map_err(be)?;
         }
         Ok(())
     }
 
     fn remove_fact(&mut self, id: &Digest) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_fact WHERE id = $1").map_err(be)?.execute(params![id.as_bytes().as_slice()]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_fact WHERE id = $1")
+            .map_err(be)?
+            .execute(params![id.as_bytes().as_slice()])
+            .map_err(be)?;
         Ok(())
     }
 
@@ -931,7 +1223,11 @@ impl WriteTx for DuckTx<'_> {
     }
 
     fn remove_meta(&mut self, key: &str) -> Result<()> {
-        self.tx.prepare_cached("DELETE FROM t_meta WHERE key = $1").map_err(be)?.execute([key]).map_err(be)?;
+        self.tx
+            .prepare_cached("DELETE FROM t_meta WHERE key = $1")
+            .map_err(be)?
+            .execute([key])
+            .map_err(be)?;
         Ok(())
     }
 }

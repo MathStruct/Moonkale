@@ -9,7 +9,11 @@ use sophia_ingest::module::{discover, ingest, package_root};
 const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden-moonkale/module");
 
 fn base(p: &str) -> String {
-    Path::new(p).file_name().unwrap().to_string_lossy().to_string()
+    Path::new(p)
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .to_string()
 }
 
 #[test]
@@ -41,13 +45,22 @@ fn sophia_reproduces_moonkale_module_ids() {
         let stored: BTreeMap<(String, String), String> = r
             .files
             .iter()
-            .flat_map(|(p, v)| v.iter().map(move |(def, rec)| ((base(p), format!("{}:{}", def.start, def.end)), rec.id.to_hex())))
+            .flat_map(|(p, v)| {
+                v.iter().map(move |(def, rec)| {
+                    (
+                        (base(p), format!("{}:{}", def.start, def.end)),
+                        rec.id.to_hex(),
+                    )
+                })
+            })
             .collect();
         for row in &rows {
             if row[2] == "calls_generic" {
                 let span = row[3].clone();
                 assert!(
-                    r.calls_generic.iter().any(|(f, s, n)| fname(*f) == row[1] && format!("{}:{}", s.0, s.1) == span && *n == row[4]),
+                    r.calls_generic.iter().any(|(f, s, n)| fname(*f) == row[1]
+                        && format!("{}:{}", s.0, s.1) == span
+                        && *n == row[4]),
                     "{root}: calls_generic {row:?} missing from {:?}",
                     r.calls_generic
                 );
@@ -60,20 +73,43 @@ fn sophia_reproduces_moonkale_module_ids() {
                 .find(|x| fname(x.key.0) == row[1] && format!("{}:{}", x.key.1, x.key.2) == row[3])
                 .unwrap_or_else(|| panic!("{root}: no definition {row:?}"));
             let got = match &x.identity {
-                Ok(i) => i.digest.iter().map(|b| format!("{b:02x}")).collect::<String>(),
+                Ok(i) => i
+                    .digest
+                    .iter()
+                    .map(|b| format!("{b:02x}"))
+                    .collect::<String>(),
                 Err(e) => format!("{e:?}"),
             };
             assert_eq!(got, row[4], "{root}: {} {}", row[1], row[2]);
             let deps: BTreeSet<String> = x.depends_on.iter().map(|&f| fname(f)).collect();
-            let want: BTreeSet<String> = row[5].split(',').filter(|s| !s.is_empty()).map(String::from).collect();
+            let want: BTreeSet<String> = row[5]
+                .split(',')
+                .filter(|s| !s.is_empty())
+                .map(String::from)
+                .collect();
             assert_eq!(deps, want, "{root}: depends_on of {}", row[2]);
-            let refs: BTreeSet<String> =
-                x.references.iter().map(|(s, t)| format!("{}:{}>{}:{}:{}", s.0, s.1, fname(t.0), t.1, t.2)).collect();
-            let want: BTreeSet<String> =
-                row.get(6).map(|c| c.split(',').filter(|s| !s.is_empty()).map(String::from).collect()).unwrap_or_default();
+            let refs: BTreeSet<String> = x
+                .references
+                .iter()
+                .map(|(s, t)| format!("{}:{}>{}:{}:{}", s.0, s.1, fname(t.0), t.1, t.2))
+                .collect();
+            let want: BTreeSet<String> = row
+                .get(6)
+                .map(|c| {
+                    c.split(',')
+                        .filter(|s| !s.is_empty())
+                        .map(String::from)
+                        .collect()
+                })
+                .unwrap_or_default();
             assert_eq!(refs, want, "{root}: references of {}", row[2]);
             if x.identity.is_ok() {
-                assert_eq!(stored[&(row[1].clone(), row[3].clone())], row[4], "{root}: stored record id of {}", row[2]);
+                assert_eq!(
+                    stored[&(row[1].clone(), row[3].clone())],
+                    row[4],
+                    "{root}: stored record id of {}",
+                    row[2]
+                );
             }
         }
     }
@@ -83,7 +119,11 @@ fn sophia_reproduces_moonkale_module_ids() {
 fn package_root_reads_project_toml() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir(dir.path().join("src")).unwrap();
-    std::fs::write(dir.path().join("Project.toml"), "name = \"Geo\"\nuuid = \"x\"\n").unwrap();
+    std::fs::write(
+        dir.path().join("Project.toml"),
+        "name = \"Geo\"\nuuid = \"x\"\n",
+    )
+    .unwrap();
     std::fs::write(dir.path().join("src/Geo.jl"), "module Geo end\n").unwrap();
     let (name, root) = package_root(dir.path()).unwrap();
     assert_eq!(name, "Geo");

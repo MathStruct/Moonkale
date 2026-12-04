@@ -2,10 +2,10 @@
 # src/sophialang_syntax.md and vault/Specifications/SPEC-005 Rendering Profiles.md.
 [package]
 name = "sophialang-syntax"
-version.workspace = true
-edition.workspace = true
+version = "0.1.12"
+edition = "2024"
 license.workspace = true
-rust-version.workspace = true
+rust-version = "1.88"
 
 [lib]
 path = "src/sophialang_syntax.rs"
