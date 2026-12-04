@@ -1,0 +1,59 @@
+# root	file	definition	start:end	digest|error	depends_on	references (span>file:start:end)
+Geo.jl	Geo.jl	helper	107:120	b497f42f3ea70b71e3f1afbe956f5afa45075c0508de7847004dae5d15a3710e	Geo.jl	
+Geo.jl	Geo.jl	scale	121:141	9592079cc2b3cbba7b18fdab1b58cc76d2c54690a3c95c17ac6035d7597d83c1	Geo.jl	132:138>Geo.jl:107:120
+Geo.jl	types.jl	Point	0:46	6ee15e3717dec41045c9c17b0e80822c75865e5efc345c2e96de9c79e16f56a0	types.jl	
+Geo.jl	types.jl	origin	47:73	1214e0e6837f51bc8e56107c3afc8bb4aaeecdf52f0fbd2e30c51d94aae2e7e1	types.jl	58:63>types.jl:0:46
+Geo.jl	types.jl	Wrap	74:107	d7730ec16b3bf22307212b7cbc8c1edbcb0ac40df4341ffb9953eb25a029ba73	types.jl	98:103>types.jl:0:46
+Geo.jl	types.jl	parent	108:128	8e85b63a0fb023755a66c6fb592afa168121ef3a46ae799bca8be5a24d5d0676	types.jl	
+Geo.jl	types.jl		129:177	26b08db28d0d84398e73703ac192f1b6adb6685d2f238d4c78d61c25f2f1a0cc	types.jl	150:154>types.jl:74:107
+Geo.jl	types.jl	SCALE	178:195	f0799c61daa1233fceba8c6c4e3c5efc4595733edd12100fcea7d34bfc5108f0	types.jl	
+Geo.jl	ops.jl	norm2	0:39	e73ea648e929a99b7d46794afbef9fa7f15f5ee9c152203d0b823eab86e0325d	types.jl,ops.jl	9:14>types.jl:0:46
+Geo.jl	ops.jl	dist	40:107	ad05c8ac193e3a5ee809413e1efef9c732b6ff913a868fb3c377d4d10359f4c2	types.jl,ops.jl	48:53>types.jl:0:46,58:63>types.jl:0:46,72:77>ops.jl:0:39,78:83>types.jl:0:46
+Geo.jl	ops.jl	len	108:131	780541305b290305dd468519e1249c871e7871c78bba27991e458b8ed8873aac	types.jl,ops.jl	115:120>types.jl:0:46
+Geo.jl	ops.jl	area	132:158	0c89262e86de6812473866205fc4702899968664851d93e9fc6a3f87f2afeab4	types.jl,ops.jl	140:145>types.jl:0:46
+Geo.jl	ops.jl	show2	159:190	60e1a6d3f2d4b89be710a5476af43f699d58f462335fc28891599e9a97785126	ops.jl	
+Geo.jl	ops.jl	twice	191:204	b8053ade65b985692c014baaa815f0bdd59992932aa2d2d50fb54aab1ada12b4	ops.jl	
+Geo.jl	ops.jl	twice	205:225	9ba055a28f52f8c0d4e1656e6858d7927a8193525c3c4fff4408defdefe1b3f2	ops.jl	
+Geo.jl	ops.jl	use_twice	226:249	cceda8598297425f89e0cb58675ce74a27ae030dd10b336d3ea2ab1801accf5c	ops.jl	
+Geo.jl	ops.jl	scaled	250:280	07b0652d2c92e3eabc610ca5c46c1f8c3476c52e31a6fc11aebd9b21bbd5e1c3	types.jl,ops.jl	260:265>types.jl:0:46,269:274>types.jl:178:195
+Geo.jl	ops.jl	show3	281:312	60e1a6d3f2d4b89be710a5476af43f699d58f462335fc28891599e9a97785126	ops.jl	
+Geo.jl	ops.jl	calls_generic	241:246	twice		
+Dyn.jl	Dyn.jl	f	71:86	d2e661b4a8e6739f3507beecb28bbb514989c57095ee4a4fbdafb9a00bd852a4	Dyn.jl	
+Dyn.jl	Dyn.jl	g	87:105	ffc47865060e516697d3badd4cde311e5e94102bf2703193b17719f066b9565e	Dyn.jl,types.jl	94:99>types.jl:0:46
+Dyn.jl	types.jl	Point	0:46	6ee15e3717dec41045c9c17b0e80822c75865e5efc345c2e96de9c79e16f56a0	types.jl	
+Dyn.jl	types.jl	origin	47:73	1214e0e6837f51bc8e56107c3afc8bb4aaeecdf52f0fbd2e30c51d94aae2e7e1	types.jl	58:63>types.jl:0:46
+Dyn.jl	types.jl	Wrap	74:107	d7730ec16b3bf22307212b7cbc8c1edbcb0ac40df4341ffb9953eb25a029ba73	types.jl	98:103>types.jl:0:46
+Dyn.jl	types.jl	parent	108:128	8e85b63a0fb023755a66c6fb592afa168121ef3a46ae799bca8be5a24d5d0676	types.jl	
+Dyn.jl	types.jl		129:177	26b08db28d0d84398e73703ac192f1b6adb6685d2f238d4c78d61c25f2f1a0cc	types.jl	150:154>types.jl:74:107
+Dyn.jl	types.jl	SCALE	178:195	f0799c61daa1233fceba8c6c4e3c5efc4595733edd12100fcea7d34bfc5108f0	types.jl	
+Callable.jl	Callable.jl	S	16:39	b730e13d9e4402639988558dc6f17aff5d7c4b0668f5c797400302b455f7e1d1	Callable.jl	
+Callable.jl	Callable.jl	Box	40:70	4681c3280d9244d37ea4d6d9efe3b2216967074cb30af175ec665d16ec841a08	Callable.jl	
+Callable.jl	Callable.jl		140:194	a94679c753d1d7f870cf61ab66ffcec4cf7598c362d81edc7f9608d82e438095	Callable.jl	176:179>Callable.jl:40:70
+Callable.jl	Callable.jl		258:267	e656c47f419827f9b0cc4d3169dffeebaa3cfc304b611febc13ab88df0bf7dd7	Callable.jl	
+Callable.jl	Callable.jl	first_of	318:346	46d64c5af6992ec5824f406d7c4d34bdc17a1b29ebe853afe13ac1606089c630	Callable.jl	
+Callable.jl	Callable.jl	uses_struct	347:370	f44d5ac650c84cc2bd31b7c5f0fed9e07bcb694962be70029908728c8489e798	Callable.jl	362:363>Callable.jl:16:39
+Callable.jl	Callable.jl	apply	371:389	c743611b79bcf41037a84b54250a1da896416dd9d9d060864abf605138a5b480	Callable.jl	
+Callable.jl	Callable.jl	apply	390:414	8428ca358c530ce07e9d7a6fe262179bb80bdfe69b857031037982753885c467	Callable.jl	
+Callable.jl	Callable.jl	twice	480:513	3ce97041a691ccbe1cc00ea3e50e1a4cf8581b6131ec57edbe3cfcd591bd6f67	Callable.jl	
+Callable.jl	Callable.jl	calls	514:543	d80fdbf77ee95524e92ee8e2aaa93028947d1c8a6f9e226a5f69aabbec1fd783	Callable.jl	
+Callable.jl	Callable.jl	calls_generic	525:530	apply		
+Macros.jl	Macros.jl	NoPivot	14:32	529cb7e97bf9d807d43dba244639306521ade853f6918d40f6e19c9a16571491	Macros.jl	
+Macros.jl	Macros.jl	fact!	33:68	11750995d2abad26165d2a95628180a500b724bf645b7e4cebfcd6920b88e6db	Macros.jl	
+Macros.jl	Macros.jl	twice	287:300	b8053ade65b985692c014baaa815f0bdd59992932aa2d2d50fb54aab1ada12b4	Macros.jl	
+Macros.jl	Macros.jl	thrice	334:363	ad0f58d7038f80d709452891d5689abf76145583a2ec5cbb5d7442749654b124	Macros.jl	
+Macros.jl	Macros.jl	halve	372:388	864ee83ca7233a3e88d87c635638db76ae4ef652ef43e08e800eaba6be9408a5	Macros.jl	
+Macros.jl	Macros.jl	picked	410:453	282d580a90a6b403700ff7e6bb1e2c27cddac4290540fc2f4972fe32d5cc9639	Macros.jl	437:442>Macros.jl:287:300
+Macros.jl	Macros.jl	configure	509:544	7ddfbf76d3b28434d971d48c34984a30ead8a13222da7d6a7797c9e02d1e08dc	Macros.jl	
+../geometry.jl	geometry.jl	Point	0:46	6ee15e3717dec41045c9c17b0e80822c75865e5efc345c2e96de9c79e16f56a0	geometry.jl	
+../geometry.jl	geometry.jl	norm2	48:87	e73ea648e929a99b7d46794afbef9fa7f15f5ee9c152203d0b823eab86e0325d	geometry.jl	57:62>geometry.jl:0:46
+../geometry.jl	geometry.jl	dist	89:181	e2a172ef42193138a71497cb83352096c46af3bb6dec6651344f2cfb1820e04b	geometry.jl	106:111>geometry.jl:0:46,116:121>geometry.jl:0:46,131:136>geometry.jl:0:46,168:173>geometry.jl:48:87
+../geometry.jl	geometry.jl	iseven2	183:266	0681747402007026eb6b1d99fe656d657a7b2be6473dc622a59ebee3e25951f2	geometry.jl	249:255>geometry.jl:268:352
+../geometry.jl	geometry.jl	isodd2	268:352	478012a3563ce35d846f8efec25d76c093ac4e537e506d79e94c36e68e651fe6	geometry.jl	334:341>geometry.jl:183:266
+../geometry.jl	geometry.jl	distance	416:513	e2a172ef42193138a71497cb83352096c46af3bb6dec6651344f2cfb1820e04b	geometry.jl	437:442>geometry.jl:0:46,448:453>geometry.jl:0:46,463:468>geometry.jl:0:46,500:505>geometry.jl:48:87
+../scopes.jl	scopes.jl	Band	0:44	17937743e544ecb712c140924aade3573dc80729d043145ca128055720ec4341	scopes.jl	
+../scopes.jl	scopes.jl	offset	46:80	a27f68787d9f29569f936843433c96e882e1bc18583d2b3a65d7ad22b23617df	scopes.jl	56:60>scopes.jl:0:44
+../scopes.jl	scopes.jl	total	82:215	d62b025206b1b0935d937d09374aa5b9f4ca36232cf5b6e622b37f1cc1e702b3	scopes.jl	
+../scopes.jl	scopes.jl	widths	217:329	b4f6fe36543be5ea9c8ea1c7a9bf694e3685c6536539a96f012cd80ed1f78a1e	scopes.jl	240:244>scopes.jl:0:44
+../scopes.jl	scopes.jl	shifted	331:448	83f6c04daaafc83f8f9dd6c9aab7e31eec52e8259443592355036a21d9eab73b	scopes.jl	400:406>scopes.jl:46:80,426:432>scopes.jl:46:80
+../scopes.jl	scopes.jl	guarded	450:610	905405b42b1a6ccdcd4b579bf9f63c119d5f3e88e0590dd9211a4d8defbd5bca	scopes.jl	470:474>scopes.jl:0:44,500:506>scopes.jl:46:80
+../scopes.jl	scopes.jl	countdown	612:682	2248b30aa50d99117af2a3212530025e735d5dc8360b4162b3a3e7877ef35933	scopes.jl	
