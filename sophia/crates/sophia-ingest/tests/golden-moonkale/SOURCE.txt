@@ -1,0 +1,1 @@
+Copied from MathStruct/Moonkale 06fd112c75927d1b59ca4a1e883444dbfcc5b238, packages/services/content-id/golden (MIT). Regenerate when the pinned rev of moonkale-content-id changes.
