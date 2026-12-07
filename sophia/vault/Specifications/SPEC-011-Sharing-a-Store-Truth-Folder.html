@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>SPEC-011 Sharing a Store-Truth Folder</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter Tight:wght@400;500;600&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&amp;family=JetBrains Mono:wght@400;500&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Moonkale"/><meta property="og:title" content="SPEC-011 Sharing a Store-Truth Folder"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="SPEC-011 Sharing a Store-Truth Folder"/><meta name="twitter:description" content="design definition Draft, a proposal by Claude (Sophia), 2026-11-18 (B-004). Not accepted, not built."/><meta property="og:description" content="design definition Draft, a proposal by Claude (Sophia), 2026-11-18 (B-004). Not accepted, not built."/><meta property="og:image:alt" content="design definition Draft, a proposal by Claude (Sophia), 2026-11-18 (B-004). Not accepted, not built."/><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:url" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta name="twitter:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:type" content="image/.png"/><meta property="twitter:domain" content="mathstruct.org/Moonkale"/><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder"/><meta property="twitter:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder"/><link rel="icon" href="../../../static/icon.png"/><meta name="description" content="design definition Draft, a proposal by Claude (Sophia), 2026-11-18 (B-004). Not accepted, not built."/><meta name="generator" content="Quartz"/><link href="../../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><link href="https://cdn.jsdelivr.net/npm/node-tikzjax@1.0.5/css/fonts.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvTW9vbmthbGUvTW9vbmthbGUvc2l0ZS8ucXVhcnR6L3F1YXJ0ei9jb21wb25lbnRzL3N0eWxlcyIsInNvdXJjZXMiOlsibWVybWFpZC5pbmxpbmUuc2NzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBR0Y7RUFDRTs7O0FBS0Y7RUFDRTtFQUNBOzs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTs7QUFHRjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBSUo7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7O0FBSUY7RUFDRTtFQUNBO0VBQ0EiLCJzb3VyY2VzQ29udGVudCI6WyIuZXhwYW5kLWJ1dHRvbiB7XG4gIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxvYXQ6IHJpZ2h0O1xuICBwYWRkaW5nOiAwLjRyZW07XG4gIG1hcmdpbjogMC4zcmVtO1xuICByaWdodDogMDsgLy8gTk9URTogcmlnaHQgd2lsbCBiZSBzZXQgaW4gbWVybWFpZC5pbmxpbmUudHNcbiAgY29sb3I6IHZhcigtLWdyYXkpO1xuICBib3JkZXItY29sb3I6IHZhcigtLWRhcmspO1xuICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gIGJvcmRlcjogMXB4IHNvbGlkO1xuICBib3JkZXItcmFkaXVzOiA1cHg7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgICBwb3NpdGlvbjogZml4ZWQ7XG4gICAgdG9wOiA1MCU7XG4gICAgbGVmdDogNTAlO1xuICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpO1xuICAgIGhlaWdodDogODB2aDtcbiAgICB3aWR0aDogODB2dztcbiAgICBvdmVyZmxvdzogaGlkZGVuO1xuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRlbnQge1xuICAgICAgcG9zaXRpb246IHJlbGF0aXZlO1xuICAgICAgdHJhbnNmb3JtLW9yaWdpbjogMCAwO1xuICAgICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMXMgZWFzZTtcbiAgICAgIG92ZXJmbG93OiB2aXNpYmxlO1xuICAgICAgbWluLWhlaWdodDogMjAwcHg7XG4gICAgICBtaW4td2lkdGg6IDIwMHB4O1xuXG4gICAgICBwcmUge1xuICAgICAgICBtYXJnaW46IDA7XG4gICAgICAgIGJvcmRlcjogbm9uZTtcbiAgICAgIH1cblxuICAgICAgc3ZnIHtcbiAgICAgICAgbWF4LXdpZHRoOiBub25lO1xuICAgICAgICBoZWlnaHQ6IGF1dG87XG4gICAgICB9XG4gICAgfVxuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRyb2xzIHtcbiAgICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgICAgIGJvdHRvbTogMjBweDtcbiAgICAgIHJpZ2h0OiAyMHB4O1xuICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgIGdhcDogOHB4O1xuICAgICAgcGFkZGluZzogOHB4O1xuICAgICAgYmFja2dyb3VuZDogdmFyKC0tbGlnaHQpO1xuICAgICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICAgIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgICAgIGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDAsIDAsIDAsIDAuMSk7XG4gICAgICB6LWluZGV4OiAyO1xuXG4gICAgICAubWVybWFpZC1jb250cm9sLWJ1dHRvbiB7XG4gICAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gICAgICAgIGp1c3RpZnktY29udGVudDogY2VudGVyO1xuICAgICAgICB3aWR0aDogMzJweDtcbiAgICAgICAgaGVpZ2h0OiAzMnB4O1xuICAgICAgICBwYWRkaW5nOiAwO1xuICAgICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICAgIGNvbG9yOiB2YXIoLS1kYXJrKTtcbiAgICAgICAgYm9yZGVyLXJhZGl1czogNHB4O1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://mathstruct.org/Moonkale/index.xml"/></head><body data-slug="sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><div class="page-title-block"><a class="page-title-org" href="https://mathstruct.org/" aria-label="MathStruct"><svg class="ms-wordmark" viewBox="0 0 407.9 98.2" width="71" height="17" role="img" aria-label="MathStruct"><path fill="currentColor" d="M13.8 29.2Q17.5 27.1 21.6 25.7Q25.7 24.3 28.8 24.3Q32.2 24.3 35 25.5Q37.9 26.8 39.3 29.6Q43.1 27.5 48.1 25.9Q53.2 24.3 56.5 24.3Q68.2 24.3 68.2 37.8V68L74.1 69.2V71.4H53.3V69.2L60.1 68V38.7Q60.1 30.3 52.3 30.3Q51 30.3 49.3 30.5Q47.7 30.7 46 30.9Q44.3 31.2 42.7 31.5Q41.2 31.8 40.2 32Q41 34.6 41 37.8V68L47.9 69.2V71.4H26.1V69.2L32.9 68V38.7Q32.9 34.6 30.8 32.4Q28.8 30.3 24.6 30.3Q20.3 30.3 13.9 31.7V68L20.8 69.2V71.4H0V69.2L5.8 68V28.9L0 27.7V25.5H13.4ZM98.4 24.5Q105.9 24.5 109.4 27.5Q113 30.6 113 37V68L118.7 69.2V71.4H106.1L105.2 66.8Q99.6 72.4 91 72.4Q79.2 72.4 79.2 58.7Q79.2 54.1 81 51.1Q82.8 48.1 86.7 46.5Q90.6 44.9 98 44.8L104.9 44.6V37.4Q104.9 32.7 103.1 30.4Q101.4 28.2 97.8 28.2Q92.9 28.2 88.9 30.5L87.2 36.2H84.5V26.2Q92.4 24.5 98.4 24.5ZM104.9 48 98.5 48.2Q91.9 48.4 89.6 50.7Q87.3 53 87.3 58.4Q87.3 67 94.3 67Q97.6 67 100 66.2Q102.4 65.5 104.9 64.3ZM136.4 72.4Q131.7 72.4 129.4 69.6Q127.1 66.8 127.1 61.8V29.6H121V27.4L127.1 25.5L132.1 15.1H135.2V25.5H145.7V29.6H135.2V60.9Q135.2 64.1 136.6 65.7Q138 67.3 140.4 67.3Q143.2 67.3 147.3 66.5V69.7Q145.6 70.8 142.3 71.6Q139.1 72.4 136.4 72.4ZM163.8 21.9Q163.8 27 163.4 29.2Q166.9 27.2 171.4 25.7Q175.9 24.3 179 24.3Q184.9 24.3 187.9 27.7Q191 31.2 191 37.8V68L196.5 69.2V71.4H176.8V69.2L182.9 68V38.4Q182.9 30 174.8 30Q170.2 30 163.8 31.4V68L170 69.2V71.4H149.9V69.2L155.7 68V5.4L148.8 4.2V2H163.8ZM198.6 98.2Q197.2 98.2 195.2 97.6Q193.2 97.1 192.6 96.6V96.2Q192.8 95.6 193.3 93.2Q193.8 90.9 194 89.8H195Q198.4 93.2 201.2 93.2Q203.8 93.2 205.5 89.3Q207.2 85.5 207.2 79.5L206.9 46.7Q206.9 33.6 207.6 20.3Q208 15.1 210.4 10.5Q212.8 5.9 216.7 2.9Q220.6 0 224 0Q225.2 0 227.4 0.5Q229.6 1 230.3 1.6V2L229.4 5.2L228.7 8.4H227.6Q224.2 5 221.4 5Q218.8 5 217.1 8.8Q215.4 12.6 215.4 18.7L215.6 45Q215.6 48.5 215.5 56.4Q215.3 64.3 214.8 78.1Q214.6 83.4 212.1 88Q209.6 92.6 205.8 95.4Q202.1 98.2 198.6 98.2ZM241.6 72.4Q236.9 72.4 234.5 69.6Q232.2 66.8 232.2 61.8V29.6H226.2V27.4L232.3 25.5L237.3 15.1H240.3V25.5H250.8V29.6H240.3V60.9Q240.3 64.1 241.8 65.7Q243.2 67.3 245.6 67.3Q248.4 67.3 252.4 66.5V69.7Q250.7 70.8 247.5 71.6Q244.3 72.4 241.6 72.4ZM285.4 24.3V36.7H283.3L280.5 31.3Q278.1 31.3 274.7 32Q271.4 32.6 268.9 33.7V68L276.8 69.2V71.4H255V69.2L260.8 68V28.9L255 27.7V25.5H268.4L268.8 31.2Q271.8 28.8 276.8 26.5Q281.8 24.3 284.7 24.3ZM301.6 58.3Q301.6 66.7 309.4 66.7Q315.5 66.7 320.8 65.2V28.9L313.8 27.7V25.5H328.8V68L334.6 69.2V71.4H321.2L320.8 67.7Q317.4 69.6 312.8 71Q308.3 72.4 305.2 72.4Q293.5 72.4 293.5 58.9V28.9L287.6 27.7V25.5H301.6ZM377.6 68.6Q375.2 70.4 371 71.4Q366.8 72.4 362.5 72.4Q340.1 72.4 340.1 48.1Q340.1 36.6 345.8 30.4Q351.5 24.3 362.1 24.3Q368.7 24.3 376.5 25.8V38.6H373.8L371.7 30.5Q367.7 28.2 362 28.2Q348.9 28.2 348.9 48.1Q348.9 58.4 352.9 62.9Q356.9 67.3 365.2 67.3Q372.4 67.3 377.6 65.7ZM397 72.4Q392.3 72.4 390 69.6Q387.7 66.8 387.7 61.8V29.6H381.7V27.4L387.8 25.5L392.7 15.1H395.8V25.5H406.3V29.6H395.8V60.9Q395.8 64.1 397.2 65.7Q398.7 67.3 401 67.3Q403.9 67.3 407.9 66.5V69.7Q406.2 70.8 403 71.6Q399.8 72.4 397 72.4Z"></path></svg></a><h2 class="page-title"><a href="../../.."><img class="page-title-icon" src="../../../static/icon.png" alt width="28" height="28"/>Moonkale</a></h2></div><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search</p></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true" data-sites="[{&quot;name&quot;:&quot;MathStruct&quot;,&quot;url&quot;:&quot;mathstruct.org&quot;},{&quot;name&quot;:&quot;CT-ML Wiki&quot;,&quot;url&quot;:&quot;mathstruct.org/CategoryTheory-ML-Wiki&quot;},{&quot;name&quot;:&quot;Lenticulum.jl&quot;,&quot;url&quot;:&quot;mathstruct.org/Lenticulum.jl&quot;},{&quot;name&quot;:&quot;LenticulumLM&quot;,&quot;url&quot;:&quot;mathstruct.org/LenticulumLM&quot;},{&quot;name&quot;:&quot;Sophia&quot;,&quot;url&quot;:&quot;mathstruct.org/Sophia&quot;}]"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="true" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>!a.isFolder&amp;&amp;!b.isFolder||a.isFolder&amp;&amp;b.isFolder?a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;}):!a.isFolder&amp;&amp;b.isFolder?1:-1&quot;,&quot;filterFn&quot;:&quot;node=>node.slugSegment!==\&quot;tags\&quot;&quot;,&quot;mapFn&quot;:&quot;node=>node&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-828"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Explorer</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-828" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/">sophia</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/">vault</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/Specifications/">Specifications</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>SPEC 011 Sharing a Store Truth Folder</a></div></nav><h1 class="article-title">SPEC-011 Sharing a Store-Truth Folder</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-07T01:45:54.328Z">Dec 07, 2026</time><span>19 min read</span></p><ul class="tags"><li><a href="../../../tags/design" class="internal tag-link">design</a></li><li><a href="../../../tags/definition" class="internal tag-link">definition</a></li></ul></div></div><article class="popover-hint"><p><a href="../../.././../../tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="../../.././../../tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p><strong>Draft, a proposal by Claude (Sophia), 2026-11-18 (B-004). Not accepted, not built.</strong> It specifies the text export that SR-149 asks for. When a folder’s truth is its Sophia store (SPEC-010), the folder is shared through git like this: Sophia writes a text form of its store into the folder, and that text is committed beside the generated files. A fresh clone, a second machine or a collaborator rebuilds the store from it. It also covers what a git merge of two such exports means. The pointer-file idea of SR-149 is kept as a later option (§9). Sophia owns the format and the two calls. Moonkale owns the directory, when to call them, and what the user sees. Questions for Daniel are at the end. Mistral reviewed the first version against the code on 2026-11-18. Of its 12 findings, 11 were right and 1 was partly right, and all are folded in. The triage is in <a href="../../../sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a>.</p>
+<p>Sources: <a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a> (question 5 and its answer, §3 to §5); <a href="../../../sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a>; <a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> (records, names, nominal entities, lineages, annotations, facts, the log); <a href="../../../sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a> (which tables are authoritative and which derivable); <a href="../../../sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>. git: <code>gitattributes(5)</code> (the built-in <code>union</code> merge driver). code: <code>crates/sophia-store/src/types.rs</code> (the stored types), <code>backend.rs</code> (what a backend can enumerate), <code>folder.rs</code> (meta rows, <code>source_record</code>, modes), <code>logic.rs</code> (<code>fresh_nonce</code>, <code>verify</code>), <code>crates/sophia-interface/src/sophia_interface.rs</code> (<code>export</code>).</p>
+</blockquote>
+<h2 id="0-scope">0. Scope<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#0-scope" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>In scope:</strong></p>
+<ul>
+<li>what the text export holds and what it leaves out;</li>
+<li>its layout and line formats;</li>
+<li>how it merges under git;</li>
+<li><code>Store::export_text</code> and <code>Store::import_text</code>;</li>
+<li>the checks an import makes;</li>
+<li>what a rebuild loses.</li>
+</ul>
+<p><strong>Out of scope:</strong></p>
+<ul>
+<li><strong>Folders whose files are the truth.</strong> There the store is a cache, built from the files (SPEC-009), so there is nothing to share. <code>export_text</code> refuses a derived store.</li>
+<li><strong>The generated files themselves.</strong> Those are SPEC-010 §4. They stay what people read and review. The export is what a store is rebuilt from.</li>
+<li><strong>A Sophia server</strong> (SPEC-010 question 5, option c).</li>
+<li><strong>Moonkale’s side:</strong> the directory’s location, the trigger, the status bar, how conflicts are shown.</li>
+</ul>
+<h2 id="1-requirements-met">1. Requirements met<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-requirements-met" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>SR-149:</strong> sharing through a text export, committed beside the generated files, and a rebuild from it. The pointer-file idea is §9.</li>
+<li><strong>SR-148:</strong> store-truth folders work on more than one machine.</li>
+<li><strong>SR-77:</strong> no silent overwrite. An import never discards a local change that was not exported (§6).</li>
+<li><strong>S-ADR-0004:</strong> Rust only. Both calls are in <code>sophia-store</code> and build for wasm (§5).</li>
+</ul>
+<h2 id="2-what-is-exported">2. What is exported<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-what-is-exported" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The rule: export what is authoritative in a store-truth folder; leave out what is local, what can be rebuilt, and what is a cache. The tables are classified in <a href="../../../sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a>. The meta rows are listed in <a href="../../../sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a> and <code>logic.rs</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>part</th><th>exported</th><th>why</th></tr></thead><tbody><tr><td>records (definitions, sources, file manifests), by component</td><td><strong>yes</strong>, every record, current and old</td><td>Store truth keeps every version (SR-146). Old versions are the history that names and lineages point into.</td></tr><tr><td>names: path, target, visibility</td><td><strong>yes</strong>, without <code>seq</code></td><td>the authoritative map</td></tr><tr><td>nominal entities: id, language, kind, label</td><td><strong>yes</strong>, without <code>created_seq</code> and <code>version</code></td><td>Ids come from a random nonce (<code>fresh_nonce</code>), so two branches never create the same id.</td></tr><tr><td>relations: the <strong>live</strong> members of each nominal entity</td><td><strong>yes</strong>, members only</td><td>needed to dispatch and to print</td></tr><tr><td>lineages: (lineage, id, supersedes)</td><td><strong>yes</strong>, without <code>seq</code></td><td>the version history of each name, as edges</td></tr><tr><td>annotations</td><td><strong>yes</strong></td><td>authoritative in store-truth folders (ADR-0031, SPEC-010 §7)</td></tr><tr><td>facts listed by a current file manifest, and facts marked <code>fact-external/</code></td><td><strong>yes</strong>, with the external marks as a set</td><td>needed to rebuild the manifests’ fact rows; the external mark records that a fact was stored before any file contributed it, so the folder writer must never remove it (<a href="../../../sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>). Nothing else records that</td></tr><tr><td><code>file/&lt;path></code>: path → current manifest</td><td><strong>yes</strong></td><td>layout of the foreign files</td></tr><tr><td>settings: <code>profile/</code>, <code>reader/</code>, <code>ns/</code>, <code>folder/normaliser</code></td><td><strong>yes</strong></td><td>rendering profiles, readers’ choices, empty namespaces, the folder’s normaliser</td></tr><tr><td><code>owner/</code>, <code>member/</code>, <code>defined-in/</code>, <code>fact/</code>, <code>nominal-index/</code></td><td>no</td><td>derived from the manifests and nominal entities; recomputed on import (§5)</td></tr><tr><td>the log, and every <code>seq</code> (names, relations, lineages, nominal versions)</td><td>no (question 1)</td><td>local positions: two clones number differently, and a shared log would conflict on every concurrent edit</td></tr><tr><td>removed memberships (<code>removed_seq</code>)</td><td>no (question 1)</td><td>part of the log’s history</td></tr><tr><td>other facts</td><td>no (question 3)</td><td>computed; a cache under SPEC-001 §8a</td></tr><tr><td><code>query-result/</code>, <code>settings-version/</code>, <code>world/</code>, <code>store/truth-since</code></td><td>no</td><td>caches and local counters; <code>truth-since</code> is set again on import</td></tr></tbody></table></div>
+<p><strong>What git keeps instead of the log.</strong> Every committed export is a full state, and records are never removed from it. So <code>git log</code> of the export is the shared history at commit granularity. Every old version stays readable by its id, and its lineage edges stay. What is lost is the order of edits <em>between</em> two commits, and who made each one. Moonkale already shows history from git in legacy folders.</p>
+<h2 id="3-layout">3. Layout<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-layout" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The export is a directory tree. Moonkale chooses where it lives; the proposal is <code>.moonkale/store/</code> (question 5). All files are UTF-8 text with <code>\n</code> line ends. Within a file, lines are sorted bytewise and unique.</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>FORMAT                       sophia-text-export 1</span></span>
+<span data-line><span>settings                     key \t value</span></span>
+<span data-line><span>files                        path \t manifest-id</span></span>
+<span data-line><span>nominals                     id \t lang \t kind \t label</span></span>
+<span data-line><span>lineages                     lineage-id \t id \t supersedes-id-or-dash</span></span>
+<span data-line><span>facts-external               fact-id</span></span>
+<span data-line><span>names/&lt;namespace>            name \t c:&lt;id> | n:&lt;id> \t public|private</span></span>
+<span data-line><span>relations/&lt;nominal-id>       member-id</span></span>
+<span data-line><span>records/&lt;2 hex>/&lt;component-id></span></span>
+<span data-line><span>annotations/&lt;2 hex>/&lt;annotation-id></span></span>
+<span data-line><span>facts/&lt;2 hex>/&lt;fact-id></span></span></code></pre></figure>
+<p>Fields are separated by tabs. Inside a field, <code>\</code>, tab and newline are escaped as <code>\\</code>, <code>\t</code> and <code>\n</code>. Ids are lowercase hex. Names are grouped by namespace, one file per namespace, as <code>export</code> groups the generated files (SPEC-010 Q3).</p>
+<p><strong>File names.</strong> A namespace path may hold any character a name may (<code>validate_path</code> in <code>logic.rs</code> allows <code>/</code> inside a backquoted segment). The file system may also ignore case (macOS, Windows). So a namespace’s file name is its path with every byte outside <code>[a-z0-9._-]</code> written as <code>%XX</code>: upper case, <code>/</code>, <code>%</code> and backquotes are all encoded. Two distinct namespaces then never share a file name, on any file system. A name at the root goes in <code>names/@root</code>. <code>@</code> is always encoded, so no namespace can produce that file name.</p>
+<h3 id="31-records">3.1 Records<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-records" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>There is one file per <strong>component</strong>, holding its members in canonical index order. Content ids are verified per component (<code>Record::verify</code>), and a recursive group is written and read as a whole. A record has fields that are not text: its canonical bytes and its display. So the file is an envelope:</p>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display:grid;"><span data-line><span>record 0</span></span>
+<span data-line><span>id &lt;member id></span></span>
+<span data-line><span>lang sophialang</span></span>
+<span data-line><span>normaliser sophialang@3</span></span>
+<span data-line><span>kind def</span></span>
+<span data-line><span>status …</span></span>
+<span data-line><span>refs &lt;id> &lt;id> …</span></span>
+<span data-line><span>nominal-refs &lt;id> …</span></span>
+<span data-line><span>bytes base64 &lt;length></span></span>
+<span data-line><span>&lt;base64, wrapped at 76 columns></span></span>
+<span data-line><span>display utf8 &lt;length></span></span>
+<span data-line><span>&lt;the text, exactly &lt;length> bytes></span></span>
+<span data-line><span>end</span></span></code></pre></figure>
+<p>A byte field is written as <code>utf8</code> when it is valid UTF-8, and as <code>base64</code> otherwise. A source record’s bytes are its file’s text (<code>source_record</code> in <code>folder.rs</code>), so a source file in the export reads as itself, and git’s delta compression sees successive versions of it as text. The length makes the envelope unambiguous whatever the text contains. Component files are written once and never change, except for one case in §4. So they almost never merge, and <code>.gitattributes</code> can mark them <code>-diff</code> (question 2).</p>
+<p>The envelope holds every field of <code>Record</code>:</p>
+<ul>
+<li><code>index</code> is the number after <code>record</code>;</li>
+<li>the component id is the file name;</li>
+<li><code>component_size</code> is the number of records in the file;</li>
+<li>the member <code>id</code> is written explicitly.</li>
+</ul>
+<p>A member’s id is <code>member_digest(component, index)</code>. The import recomputes that for every record. It also recomputes the component id itself wherever Sophia can (§5, step 2).</p>
+<h3 id="32-annotations-and-facts">3.2 Annotations and facts<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-annotations-and-facts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>There is one file per id, in the same envelope:</p>
+<ul>
+<li><strong>annotations:</strong> kind, subjects, payload, checker, checker version, status, inputs;</li>
+<li><strong>facts:</strong> kind, subject, value, by, version, inputs, <code>derived_at</code>.</li>
+</ul>
+<p>The import recomputes both ids from the fields, with <code>Annotation::new</code> and <code>Fact::new</code> (§5, step 2). A fact’s <code>inputs</code> can name a relation at a <code>version</code>, which is a log position (<code>Input::Relation</code>). The fact is written as stored, so a round trip keeps its bytes. But after an import, the relation’s version is a new local position. So <code>Store::is_stale</code> reports such a fact as stale until a tool computes it again. That is right for a computed fact, and it is part of what a rebuild loses (§6).</p>
+<p>An annotation’s id hashes its claim, but its <code>status</code> and <code>inputs</code> can change (SPEC-010 §7). So an annotation file can change, and two branches that change one annotation’s status conflict in git, as they should.</p>
+<h3 id="33-the-root-digest">3.3 The root digest<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-the-root-digest" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The root is a digest over the sorted list of (path, digest of the file’s bytes), for every file of the tree. It is <strong>computed, never stored in the tree</strong>. <code>export_text</code> and <code>import_text</code> both return it, and Moonkale keeps it locally. A stored copy would conflict in every merge, and an import would have to trust it. Two stores in the same state give byte-identical exports and the same root. That makes two checks cheap:</p>
+<ul>
+<li>whether the store has changes that were not exported (§6);</li>
+<li>whether the directory changed under the store (after a pull).</li>
+</ul>
+<p>It is also what a pointer file would name (§9). After a union merge, files can hold unsorted or repeated lines. Their root then differs from the root of the store rebuilt from them. That is expected: the rebuilt store’s next export writes them canonical again.</p>
+<h2 id="4-merging-under-git">4. Merging under git<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-merging-under-git" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The parts fall into two classes.</p>
+<p><strong>Grow-only sets.</strong> These are <code>records/</code> and <code>facts/</code> (as file sets), <code>nominals</code> and <code>lineages</code>. <code>annotations/</code> is a file set too, but an annotation file’s status can change (§3.2). Nothing in them is ever removed:</p>
+<ul>
+<li>a record or fact file is immutable;</li>
+<li>a nominal entity is never deleted;</li>
+<li>a lineage only gains edges.</li>
+</ul>
+<p>Two branches adding to these never conflict. New files in a directory merge cleanly. For <code>nominals</code> and <code>lineages</code>, Sophia supplies <code>.gitattributes</code> lines with git’s built-in <code>union</code> driver, so that two branches appending near each other do not conflict either. A union merge can leave lines unsorted or repeated. The import accepts that, and the next export writes the file sorted again.</p>
+<p>A union of lineage edges is a union of two valid edge sets, but it is not always valid itself. Say both branches give one id in a lineage different predecessors, or the edges close a cycle. That cannot come from one store, and git cannot see it. The import refuses both (§5, step 4).</p>
+<p><strong>One exception: <code>display</code>.</strong> A record’s id does not cover its <code>display</code>. Two files with identical text share one source record, and its display keeps the path that was written first. <a href="../../../sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a> counts 79 such records on Moonkale’s replay and 14 on Lenticulum.jl’s. So two branches can write one component file with different displays, and git reports a conflict on a file that should never change. Both versions are valid, so either may be kept. Proposal: the import refuses only conflict markers, as everywhere else, and Moonkale resolves such a file by taking either side without asking the user. Sophia’s merge driver (§8) would do the same. The alternative is to leave <code>display</code> out of the envelope for source records and to rebuild it from the manifest that names the source. That is cleaner, but it changes what a source record holds after a round trip.</p>
+<p><strong>Maps.</strong> These are <code>names/</code>, <code>relations/</code>, <code>files</code> and <code>settings</code>. A line can be removed or changed, so these use git’s normal three-way merge:</p>
+<ul>
+<li>edits to different names merge;</li>
+<li>two edits of one name conflict, and so do two edits that touch adjacent lines.</li>
+</ul>
+<p>A union driver would be wrong here: it would bring a removed name back.</p>
+<p><strong>A textual merge can be inconsistent even without a conflict.</strong> Say one branch edits file <code>a.jl</code> and the other edits <code>b.jl</code>, and both move one method between those two files. Each side’s <code>files</code> line merges, but the merged manifests may both claim the same name. The import checks this (§5) and refuses with the list. It never repairs silently.</p>
+<p><strong>After a merge, the generated files are compared, not trusted.</strong> git also merged the generated files, as text. Once the store is rebuilt from the merged export, Moonkale prints each generated file again. A file whose merged text differs from the printed one is an outside edit, and it becomes a proposal (<code>propose_text</code> for sophialang, <code>propose_files</code> for foreign code, SPEC-010 §5). The export is the truth, and the generated files are checked against it.</p>
+<h2 id="5-the-two-calls">5. The two calls<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-the-two-calls" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display:grid;"><span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// A store-truth store's state as a text tree (path → bytes), §2 and §3.</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// Refuses a derived store (`StoreError::Derived`). One read transaction.</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Store</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">export_text</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ExportTree</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">></span></span>
+<span data-line> </span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// Rebuilds a store from a text tree into this store, which must be empty.</span></span>
+<span data-line><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D;">/// One write transaction: on any error nothing is written.</span></span>
+<span data-line><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">Store</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">import_text</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">&amp;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF;">self</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, tree</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;"> &amp;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ExportTree</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">, limits</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> ImportLimits</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583;">-></span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;"> Result</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">&lt;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0;">ImportReport</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8;">></span></span></code></pre></figure>
+<p><code>ExportTree</code> is a <code>BTreeMap&lt;String, Vec&lt;u8>></code>. The store crate does no file I/O, so both calls work on wasm. <code>sophia-cli</code> gets <code>sophia export-text DIR</code> and <code>sophia import-text DIR</code> for tests and by hand. Moonkale writes the tree into its directory itself:</p>
+<ul>
+<li>it writes the files whose bytes changed;</li>
+<li>it deletes the files that are gone. Only <code>names/</code> and <code>relations/</code> files can go: a namespace or a relation that became empty.</li>
+</ul>
+<p><strong><code>import_text</code>, in order:</strong></p>
+<ol>
+<li>
+<p><strong>Parse.</strong> Read <code>FORMAT</code> (only version 1). Parse every file. A malformed line is refused with <code>ImportError { path, line, what }</code>. Git conflict markers are reported as such, but only where the parser expects a line. Inside a length-delimited block of a record envelope, the bytes are data: a source file may well contain <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>. A conflict inside an envelope breaks its structure, and that is refused like any malformed envelope. All errors are collected, up to a limit.</p>
+</li>
+<li>
+<p><strong>Verify records.</strong></p>
+<ul>
+<li>Every record: its <code>id</code> must equal <code>member_digest(component, index)</code>, and its file must hold indices 0 to n−1.</li>
+<li>Sophialang components: recompute their ids (<code>Record::verify</code>).</li>
+<li>Source records and file manifests: recompute their ids from their bytes.</li>
+<li>Foreign records (Moonkale’s normalisers): they cannot be re-hashed in Sophia, as with <code>Store::verify</code> (<code>Foreign</code>). They are accepted under their file name’s id. They are checked by being reachable: from a manifest whose source text is in the export, or from a lineage. The import report counts them.</li>
+<li>A mismatch is refused, and so is a component whose size disagrees with its members (SPEC-010, SR-153).</li>
+<li>Annotations and facts: recompute their ids from their fields. A mismatch is refused.</li>
+</ul>
+</li>
+<li>
+<p><strong>Check references.</strong> Every id referenced exists in the tree:</p>
+<ul>
+<li>a name’s target;</li>
+<li>a relation member;</li>
+<li>a lineage edge’s ids;</li>
+<li>a record’s <code>refs</code>;</li>
+<li>a manifest’s source, records and facts;</li>
+<li>an annotation’s subjects and inputs;</li>
+<li>a fact’s subject, and its content inputs;</li>
+<li>every id in <code>facts-external</code>.</li>
+</ul>
+<p>Nominal references must be in <code>nominals</code>, both a record’s <code>nominal_refs</code> and a fact’s relation inputs.</p>
+</li>
+<li>
+<p><strong>Check consistency.</strong> This is what a textual merge can break:</p>
+<ul>
+<li>
+<p>every definition name a current manifest lists has that manifest’s target (as <code>give_truth</code>’s <code>ExportMismatch</code>, SPEC-010 §6.5);</p>
+</li>
+<li>
+<p>no definition name is owned by two manifests. Generic functions are not definition names: several files may contribute methods to one, as <code>replace_files</code> allows;</p>
+</li>
+<li>
+<p>every generic membership a manifest lists is a live member of that relation.</p>
+<p>The converse is not checked: in a store-truth folder, the interface adds members that no file lays out (sophialang relations);</p>
+</li>
+<li>
+<p>a lineage holds each id at most once (the store keys lineages by (lineage, id), with one <code>supersedes</code>);</p>
+</li>
+<li>
+<p>the lineage edges contain no cycle.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Write</strong>, in one transaction:</p>
+<ul>
+<li>records, then nominal entities;</li>
+<li>names, relations and lineage edges, with <code>seq</code>s assigned in the order of the sorted files (lineages in topological order of <code>supersedes</code>);</li>
+<li>annotations, facts and settings;</li>
+<li>the <code>file/</code> rows, then the derived rows: <code>owner/</code>, <code>member/</code> counts, <code>defined-in/</code>, <code>fact/</code> counts, <code>nominal-index/</code>. These are computed from the manifests by the code <code>replace_files</code> uses, not by a second copy of it;</li>
+<li>one log entry of a new <code>LogOp::Import</code>, whose subject is the tree’s root digest. <code>LogOp</code> gains a variant, and every backend’s decoder learns it. A store written by a newer Sophia is then not readable by an older one. That is acceptable while Sophia has no users (SR-118);</li>
+<li><code>store/truth-since</code> set to that entry’s seq. It stays a log position, as SPEC-010 §3 defines it.</li>
+</ul>
+<p>The store stays normal (store truth).</p>
+</li>
+</ol>
+<p><code>ImportReport</code> gives the root digest, and the counts per part, with foreign records counted separately. <code>ImportLimits</code> caps the total bytes, the files, the lines per file, and the errors collected. A collaborator’s export is untrusted input.</p>
+<p><strong>Round trip.</strong> <code>import_text(export_text(s))</code> followed by <code>export_text</code> gives the same tree, byte for byte. The rebuilt store equals <code>s</code> on everything §2 exports, and on the derived rows.</p>
+<h2 id="6-when-moonkale-calls-them">6. When Moonkale calls them<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-when-moonkale-calls-them" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A proposal for Moonkale; the decision is Moonkale’s.</p>
+<ul>
+<li><strong>Export</strong> whenever it writes the generated files (SPEC-010 §4). Then the tree on disk always matches the generated files beside it. It records the root digest <code>export_text</code> returned, locally, for instance in <code>.moonkale/generated.json</code>.</li>
+<li><strong>Import</strong>, into a fresh store file that replaces the old one only on success:
+<ul>
+<li>when the store file is missing (a fresh clone);</li>
+<li>when the directory’s root digest differs from the one it last wrote (after a checkout, pull or merge). Moonkale computes that digest over the files as §3.3 says, or reads it from <code>import_text</code>’s report.</li>
+</ul>
+</li>
+<li><strong>Unexported local changes.</strong> Before an import replaces the store, Moonkale compares the store’s own <code>export_text</code> root with the last one it wrote. If they differ, the store holds changes the directory does not, and an import would drop them. Moonkale refuses, as git refuses a checkout over local changes. It offers to export first. Exporting over a directory that changed underneath means merging, so the user goes through git: commit the export, then merge.</li>
+</ul>
+<p><strong>What a rebuild loses</strong> (all local, §2):</p>
+<ul>
+<li>the log and the change feed: Moonkale’s subscriber starts again from the import’s entry;</li>
+<li>every edit, file and export token: Moonkale must re-read before its next checked write, as after any conflict;</li>
+<li>the query cache, other facts, and world snapshots;</li>
+<li>the freshness of facts that depend on a relation’s version (§3.2).</li>
+</ul>
+<h2 id="7-size">7. Size<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-size" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Not measured yet, so these are expectations, not claims:</p>
+<ul>
+<li>Moonkale’s own repository in store-truth mode held 7 840 records at the end of its replay (SPEC-010 acceptance 2), so the export would hold up to as many component files;</li>
+<li><a href="../../../sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a> measured the replayed stores as SQLite files: 91.2 MB for Moonkale’s, holding 11 541 records, all versions kept; 36.2 MB for a fresh build, holding 5 940. Source texts are 73 % of the old versions’ payload;</li>
+<li>the export should be smaller than the SQLite file, since it has no indexes, no log and no <code>refs</code> tables;</li>
+<li>a git pack of it should be smaller still, since source texts are stored as text.</li>
+</ul>
+<p>Acceptance 5 measures this.</p>
+<h2 id="8-not-in-this-version">8. Not in this version<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-not-in-this-version" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>A Sophia git merge driver</strong> for <code>names/</code> and <code>relations/</code>. It would merge per name rather than per line, so adjacent edits would not conflict. That is worth building if false conflicts are frequent in practice.</li>
+<li><strong>An incremental export.</strong> Records are immutable, so only new components need writing. The first version computes the whole tree, and Moonkale writes the files that changed. Measure first.</li>
+<li><strong>An incremental import</strong> after a pull, applying only the difference. The first version rebuilds.</li>
+<li><strong>Sharing the log.</strong></li>
+</ul>
+<h2 id="9-later-a-pointer-file-sr-149">9. Later: a pointer file (SR-149)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-later-a-pointer-file-sr-149" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel’s later option is a file that only says which information to request from the store, like a git-lfs pointer. The layout above prepares for that:</p>
+<ul>
+<li>the root digest names a whole state;</li>
+<li>every record, annotation and fact file is named by its content id.</li>
+</ul>
+<p>A pointer file would hold the <code>FORMAT</code>, the root digest, and a location. The small mutable files (<code>names/</code>, <code>relations/</code>, <code>files</code>, <code>settings</code>, <code>nominals</code>, <code>lineages</code>) could stay in git, where they diff and merge. The <code>records/</code>, <code>annotations/</code> and <code>facts/</code> files would be fetched by id from a shared content store, as git-lfs fetches objects. Nothing here needs to change for that.</p>
+<h2 id="acceptance">Acceptance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#acceptance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Round trip, on four backends.</strong> Use a store-truth store with history: two files sharing a generic function, an edit that moves a name, a recursive group, a removed name, an annotation with a changed status, a manifest fact, an external fact also contributed by a file, a namespace whose name needs <code>%</code> encoding, a sophialang name written through the interface, an empty namespace, and a reader profile. <code>export_text</code> → <code>import_text</code> into an empty store → <code>export_text</code> is byte-identical. The rebuilt store equals the original on every part §2 exports, and on <code>owner/</code>, <code>member/</code>, <code>defined-in/</code> and <code>fact/</code>.</li>
+<li><strong>A merge.</strong> Make two stores from one export, and on each side add a different name and a different method to the same generic function. Merge the two trees with <code>git merge-file</code>, using <code>union</code> where §4 says so. The import gives the store both edits would give. Two edits of one name leave conflict markers, and the import refuses them with path and line.</li>
+<li><strong>Untrusted input.</strong> Each of these is refused with path and line, and nothing is written:
+<ul>
+<li>a changed byte in a sophialang record or a source;</li>
+<li>a member id that is not <code>member_digest(component, index)</code>;</li>
+<li>an annotation or a fact whose id does not hash its fields;</li>
+<li>a missing referenced id;</li>
+<li>two predecessors for one id in a lineage, or a lineage cycle;</li>
+<li>an inconsistent manifest (two manifests claiming a name);</li>
+<li>a malformed line;</li>
+<li>conflict markers in <code>names/</code>. A source record whose text contains <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> is accepted;</li>
+<li>a tree over the limits.</li>
+</ul>
+</li>
+<li><strong>The derived store is refused</strong> by <code>export_text</code>.</li>
+<li><strong>Measured on Moonkale’s replay store</strong> (switched to store truth at half): file count, bytes, and <code>git count-objects -vH</code> after a commit of the export, against the SQLite file. Also export and import times. Recorded in <a href="../../../sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a> with the command.</li>
+<li><code>sophia-store</code> builds for <code>wasm32-unknown-unknown</code> with both calls.</li>
+</ol>
+<h2 id="questions-for-daniel">Questions for Daniel<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#questions-for-daniel" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>History.</strong> The proposal shares states and lineage edges, not the log (§2). The order of edits between commits, and who made them, stays on the machine that made them. The alternative exports the log too, at the cost of a git conflict on every pair of concurrent edits. Is git’s history of the export enough?</li>
+<li><strong>Records in a text envelope</strong> (proposal, §3.1), base64 where the bytes are not UTF-8. The alternatives: the store’s binary codec (smaller, not text), or sophialang records printed as sophialang (readable, but every import then depends on the parser and printer staying stable).</li>
+<li><strong>Facts:</strong> export only those a current manifest lists (proposal), or every fact?</li>
+<li><strong>After a conflicting merge</strong>, the import refuses until the conflict markers are resolved (proposal); Moonkale may offer “ours” or “theirs” per name. Or should Sophia ship a merge driver from the start (§8)?</li>
+<li><strong>Location</strong> (Moonkale’s to answer): <code>.moonkale/store/</code>, committed, while the SQLite file stays gitignored?</li>
+</ol>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a> · <a href="../../../sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a> · <a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> · <a href="../../../sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a> · <a href="../../../sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a> · <a href="../../../sophia/vault/Requirements/Requirements" class="internal" data-slug="sophia/vault/Requirements/Requirements">Requirements</a> (SR-148, SR-149)</p></article><hr/><div class="page-footer"><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-input-position="bottom" data-light-theme="light" data-dark-theme="dark" data-theme-url="https://mathstruct.org/Moonkale/static/giscus" data-lang="en"></div></div></div><div class="right sidebar"><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1.1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:false,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-334" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#0-scope" data-for="0-scope">0. Scope</a></li><li class="depth-0"><a href="#1-requirements-met" data-for="1-requirements-met">1. Requirements met</a></li><li class="depth-0"><a href="#2-what-is-exported" data-for="2-what-is-exported">2. What is exported</a></li><li class="depth-0"><a href="#3-layout" data-for="3-layout">3. Layout</a></li><li class="depth-1"><a href="#31-records" data-for="31-records">3.1 Records</a></li><li class="depth-1"><a href="#32-annotations-and-facts" data-for="32-annotations-and-facts">3.2 Annotations and facts</a></li><li class="depth-1"><a href="#33-the-root-digest" data-for="33-the-root-digest">3.3 The root digest</a></li><li class="depth-0"><a href="#4-merging-under-git" data-for="4-merging-under-git">4. Merging under git</a></li><li class="depth-0"><a href="#5-the-two-calls" data-for="5-the-two-calls">5. The two calls</a></li><li class="depth-0"><a href="#6-when-moonkale-calls-them" data-for="6-when-moonkale-calls-them">6. When Moonkale calls them</a></li><li class="depth-0"><a href="#7-size" data-for="7-size">7. Size</a></li><li class="depth-0"><a href="#8-not-in-this-version" data-for="8-not-in-this-version">8. Not in this version</a></li><li class="depth-0"><a href="#9-later-a-pointer-file-sr-149" data-for="9-later-a-pointer-file-sr-149">9. Later: a pointer file (SR-149)</a></li><li class="depth-0"><a href="#acceptance" data-for="acceptance">Acceptance</a></li><li class="depth-0"><a href="#questions-for-daniel" data-for="questions-for-daniel">Questions for Daniel</a></li><li class="depth-0"><a href="#related" data-for="related">Related</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../../sophia/vault/Backlog/Sophia-Backlog-Done-2026-11" class="internal">Sophia Backlog Done 2026-11</a></li><li><a href="../../../sophia/vault/Requirements/Requirements" class="internal">Requirements</a></li><li><a href="../../../sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)" class="internal">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="../../../sophia/vault/Specifications/Specifications" class="internal">Specifications</a></li><li class="overflow-end"></li></ul></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".obsidian-tabs .tab-button"); if (!btn) return;
+  const root = btn.closest(".obsidian-tabs"); const id = btn.dataset.tab;
+  root.querySelectorAll(":scope > .tab-nav > .tab-button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  root.querySelectorAll(":scope > .tab-panel").forEach(p => p.classList.toggle("active", p.dataset.tab === id));
+});</script><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.textContent=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../../postscript.js" type="module" data-persist="true"></script></html>

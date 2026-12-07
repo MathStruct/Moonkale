@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>Effects Memory and Resources</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter Tight:wght@400;500;600&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&amp;family=JetBrains Mono:wght@400;500&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Moonkale"/><meta property="og:title" content="Effects Memory and Resources"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Effects Memory and Resources"/><meta name="twitter:description" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."/><meta property="og:description" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."/><meta property="og:image:alt" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."/><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:url" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta name="twitter:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:type" content="image/.png"/><meta property="twitter:domain" content="mathstruct.org/Moonkale"/><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources"/><meta property="twitter:url" content="https://mathstruct.org/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources"/><link rel="icon" href="../../../static/icon.png"/><meta name="description" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."/><meta name="generator" content="Quartz"/><link href="../../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><link href="https://cdn.jsdelivr.net/npm/node-tikzjax@1.0.5/css/fonts.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvTW9vbmthbGUvTW9vbmthbGUvc2l0ZS8ucXVhcnR6L3F1YXJ0ei9jb21wb25lbnRzL3N0eWxlcyIsInNvdXJjZXMiOlsibWVybWFpZC5pbmxpbmUuc2NzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBR0Y7RUFDRTs7O0FBS0Y7RUFDRTtFQUNBOzs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTs7QUFHRjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBSUo7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7O0FBSUY7RUFDRTtFQUNBO0VBQ0EiLCJzb3VyY2VzQ29udGVudCI6WyIuZXhwYW5kLWJ1dHRvbiB7XG4gIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxvYXQ6IHJpZ2h0O1xuICBwYWRkaW5nOiAwLjRyZW07XG4gIG1hcmdpbjogMC4zcmVtO1xuICByaWdodDogMDsgLy8gTk9URTogcmlnaHQgd2lsbCBiZSBzZXQgaW4gbWVybWFpZC5pbmxpbmUudHNcbiAgY29sb3I6IHZhcigtLWdyYXkpO1xuICBib3JkZXItY29sb3I6IHZhcigtLWRhcmspO1xuICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gIGJvcmRlcjogMXB4IHNvbGlkO1xuICBib3JkZXItcmFkaXVzOiA1cHg7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgICBwb3NpdGlvbjogZml4ZWQ7XG4gICAgdG9wOiA1MCU7XG4gICAgbGVmdDogNTAlO1xuICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpO1xuICAgIGhlaWdodDogODB2aDtcbiAgICB3aWR0aDogODB2dztcbiAgICBvdmVyZmxvdzogaGlkZGVuO1xuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRlbnQge1xuICAgICAgcG9zaXRpb246IHJlbGF0aXZlO1xuICAgICAgdHJhbnNmb3JtLW9yaWdpbjogMCAwO1xuICAgICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMXMgZWFzZTtcbiAgICAgIG92ZXJmbG93OiB2aXNpYmxlO1xuICAgICAgbWluLWhlaWdodDogMjAwcHg7XG4gICAgICBtaW4td2lkdGg6IDIwMHB4O1xuXG4gICAgICBwcmUge1xuICAgICAgICBtYXJnaW46IDA7XG4gICAgICAgIGJvcmRlcjogbm9uZTtcbiAgICAgIH1cblxuICAgICAgc3ZnIHtcbiAgICAgICAgbWF4LXdpZHRoOiBub25lO1xuICAgICAgICBoZWlnaHQ6IGF1dG87XG4gICAgICB9XG4gICAgfVxuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRyb2xzIHtcbiAgICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgICAgIGJvdHRvbTogMjBweDtcbiAgICAgIHJpZ2h0OiAyMHB4O1xuICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgIGdhcDogOHB4O1xuICAgICAgcGFkZGluZzogOHB4O1xuICAgICAgYmFja2dyb3VuZDogdmFyKC0tbGlnaHQpO1xuICAgICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICAgIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgICAgIGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDAsIDAsIDAsIDAuMSk7XG4gICAgICB6LWluZGV4OiAyO1xuXG4gICAgICAubWVybWFpZC1jb250cm9sLWJ1dHRvbiB7XG4gICAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gICAgICAgIGp1c3RpZnktY29udGVudDogY2VudGVyO1xuICAgICAgICB3aWR0aDogMzJweDtcbiAgICAgICAgaGVpZ2h0OiAzMnB4O1xuICAgICAgICBwYWRkaW5nOiAwO1xuICAgICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICAgIGNvbG9yOiB2YXIoLS1kYXJrKTtcbiAgICAgICAgYm9yZGVyLXJhZGl1czogNHB4O1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://mathstruct.org/Moonkale/index.xml"/></head><body data-slug="sophia/vault/Design/Effects-Memory-and-Resources"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><div class="page-title-block"><a class="page-title-org" href="https://mathstruct.org/" aria-label="MathStruct"><svg class="ms-wordmark" viewBox="0 0 407.9 98.2" width="71" height="17" role="img" aria-label="MathStruct"><path fill="currentColor" d="M13.8 29.2Q17.5 27.1 21.6 25.7Q25.7 24.3 28.8 24.3Q32.2 24.3 35 25.5Q37.9 26.8 39.3 29.6Q43.1 27.5 48.1 25.9Q53.2 24.3 56.5 24.3Q68.2 24.3 68.2 37.8V68L74.1 69.2V71.4H53.3V69.2L60.1 68V38.7Q60.1 30.3 52.3 30.3Q51 30.3 49.3 30.5Q47.7 30.7 46 30.9Q44.3 31.2 42.7 31.5Q41.2 31.8 40.2 32Q41 34.6 41 37.8V68L47.9 69.2V71.4H26.1V69.2L32.9 68V38.7Q32.9 34.6 30.8 32.4Q28.8 30.3 24.6 30.3Q20.3 30.3 13.9 31.7V68L20.8 69.2V71.4H0V69.2L5.8 68V28.9L0 27.7V25.5H13.4ZM98.4 24.5Q105.9 24.5 109.4 27.5Q113 30.6 113 37V68L118.7 69.2V71.4H106.1L105.2 66.8Q99.6 72.4 91 72.4Q79.2 72.4 79.2 58.7Q79.2 54.1 81 51.1Q82.8 48.1 86.7 46.5Q90.6 44.9 98 44.8L104.9 44.6V37.4Q104.9 32.7 103.1 30.4Q101.4 28.2 97.8 28.2Q92.9 28.2 88.9 30.5L87.2 36.2H84.5V26.2Q92.4 24.5 98.4 24.5ZM104.9 48 98.5 48.2Q91.9 48.4 89.6 50.7Q87.3 53 87.3 58.4Q87.3 67 94.3 67Q97.6 67 100 66.2Q102.4 65.5 104.9 64.3ZM136.4 72.4Q131.7 72.4 129.4 69.6Q127.1 66.8 127.1 61.8V29.6H121V27.4L127.1 25.5L132.1 15.1H135.2V25.5H145.7V29.6H135.2V60.9Q135.2 64.1 136.6 65.7Q138 67.3 140.4 67.3Q143.2 67.3 147.3 66.5V69.7Q145.6 70.8 142.3 71.6Q139.1 72.4 136.4 72.4ZM163.8 21.9Q163.8 27 163.4 29.2Q166.9 27.2 171.4 25.7Q175.9 24.3 179 24.3Q184.9 24.3 187.9 27.7Q191 31.2 191 37.8V68L196.5 69.2V71.4H176.8V69.2L182.9 68V38.4Q182.9 30 174.8 30Q170.2 30 163.8 31.4V68L170 69.2V71.4H149.9V69.2L155.7 68V5.4L148.8 4.2V2H163.8ZM198.6 98.2Q197.2 98.2 195.2 97.6Q193.2 97.1 192.6 96.6V96.2Q192.8 95.6 193.3 93.2Q193.8 90.9 194 89.8H195Q198.4 93.2 201.2 93.2Q203.8 93.2 205.5 89.3Q207.2 85.5 207.2 79.5L206.9 46.7Q206.9 33.6 207.6 20.3Q208 15.1 210.4 10.5Q212.8 5.9 216.7 2.9Q220.6 0 224 0Q225.2 0 227.4 0.5Q229.6 1 230.3 1.6V2L229.4 5.2L228.7 8.4H227.6Q224.2 5 221.4 5Q218.8 5 217.1 8.8Q215.4 12.6 215.4 18.7L215.6 45Q215.6 48.5 215.5 56.4Q215.3 64.3 214.8 78.1Q214.6 83.4 212.1 88Q209.6 92.6 205.8 95.4Q202.1 98.2 198.6 98.2ZM241.6 72.4Q236.9 72.4 234.5 69.6Q232.2 66.8 232.2 61.8V29.6H226.2V27.4L232.3 25.5L237.3 15.1H240.3V25.5H250.8V29.6H240.3V60.9Q240.3 64.1 241.8 65.7Q243.2 67.3 245.6 67.3Q248.4 67.3 252.4 66.5V69.7Q250.7 70.8 247.5 71.6Q244.3 72.4 241.6 72.4ZM285.4 24.3V36.7H283.3L280.5 31.3Q278.1 31.3 274.7 32Q271.4 32.6 268.9 33.7V68L276.8 69.2V71.4H255V69.2L260.8 68V28.9L255 27.7V25.5H268.4L268.8 31.2Q271.8 28.8 276.8 26.5Q281.8 24.3 284.7 24.3ZM301.6 58.3Q301.6 66.7 309.4 66.7Q315.5 66.7 320.8 65.2V28.9L313.8 27.7V25.5H328.8V68L334.6 69.2V71.4H321.2L320.8 67.7Q317.4 69.6 312.8 71Q308.3 72.4 305.2 72.4Q293.5 72.4 293.5 58.9V28.9L287.6 27.7V25.5H301.6ZM377.6 68.6Q375.2 70.4 371 71.4Q366.8 72.4 362.5 72.4Q340.1 72.4 340.1 48.1Q340.1 36.6 345.8 30.4Q351.5 24.3 362.1 24.3Q368.7 24.3 376.5 25.8V38.6H373.8L371.7 30.5Q367.7 28.2 362 28.2Q348.9 28.2 348.9 48.1Q348.9 58.4 352.9 62.9Q356.9 67.3 365.2 67.3Q372.4 67.3 377.6 65.7ZM397 72.4Q392.3 72.4 390 69.6Q387.7 66.8 387.7 61.8V29.6H381.7V27.4L387.8 25.5L392.7 15.1H395.8V25.5H406.3V29.6H395.8V60.9Q395.8 64.1 397.2 65.7Q398.7 67.3 401 67.3Q403.9 67.3 407.9 66.5V69.7Q406.2 70.8 403 71.6Q399.8 72.4 397 72.4Z"></path></svg></a><h2 class="page-title"><a href="../../.."><img class="page-title-icon" src="../../../static/icon.png" alt width="28" height="28"/>Moonkale</a></h2></div><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search</p></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true" data-sites="[{&quot;name&quot;:&quot;MathStruct&quot;,&quot;url&quot;:&quot;mathstruct.org&quot;},{&quot;name&quot;:&quot;CT-ML Wiki&quot;,&quot;url&quot;:&quot;mathstruct.org/CategoryTheory-ML-Wiki&quot;},{&quot;name&quot;:&quot;Lenticulum.jl&quot;,&quot;url&quot;:&quot;mathstruct.org/Lenticulum.jl&quot;},{&quot;name&quot;:&quot;LenticulumLM&quot;,&quot;url&quot;:&quot;mathstruct.org/LenticulumLM&quot;},{&quot;name&quot;:&quot;Sophia&quot;,&quot;url&quot;:&quot;mathstruct.org/Sophia&quot;}]"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="true" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>!a.isFolder&amp;&amp;!b.isFolder||a.isFolder&amp;&amp;b.isFolder?a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;}):!a.isFolder&amp;&amp;b.isFolder?1:-1&quot;,&quot;filterFn&quot;:&quot;node=>node.slugSegment!==\&quot;tags\&quot;&quot;,&quot;mapFn&quot;:&quot;node=>node&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-709"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Explorer</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-709" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/">sophia</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/">vault</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/Design/">Design</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Effects Memory and Resources</a></div></nav><h1 class="article-title">Effects Memory and Resources</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-07T01:45:54.323Z">Dec 07, 2026</time><span>6 min read</span></p><ul class="tags"><li><a href="../../../tags/design" class="internal tag-link">design</a></li></ul></div></div><article class="popover-hint"><p><a href="../../.././../../tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, <em>Handling Algebraic Effects</em>, LMCS 9(4) (2013), <a href="https://arxiv.org/abs/1312.1399" class="external">arXiv:1312.1399<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; Román, <em>Promonads and String Diagrams for Effectful Categories</em>, <a href="https://arxiv.org/abs/2205.07664" class="external">arXiv:2205.07664<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; Benton, <em>A mixed linear and non-linear logic</em>, CSL 1994; code: <code>effects.rs</code></p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Effects-and-Handlers" class="external">Algebraic Effects and Handlers<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Freyd-Category" class="external">Freyd Category<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Call-by-Push-Value" class="external">Call-by-Push-Value<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Linear-Non-Linear-Adjunction" class="external">Linear-Non-Linear Adjunction<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Graded-Monad" class="external">Graded Monad<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<p><a href="../../../sophia/vault/The-Original-Idea" class="internal alias" data-slug="sophia/vault/The-Original-Idea">The Original Idea</a> mentions annotations that prove “correctness or solve memory management”. This note is about the part of the semantics that is hardest to unify across languages and easiest to forget: what a program <em>does</em> as opposed to what it <em>computes</em>.</p>
+<p><code>Project.toml</code> already lists <code>BorrowChecker</code> as a dependency, which suggests this is live territory rather than speculation.</p>
+<h2 id="effects-as-a-row-on-the-judgement">Effects as a row on the judgement<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#effects-as-a-row-on-the-judgement" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="../../../sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a>’s typing judgement is <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 50.000 19.000" width="4.545454545454546em" height="1.7272727272727273em" data-width="50.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QI" class="outline_glyph" d="M 139 716 C 110 716 83 691 86 661 L 122 211 C 123 194 129 185 139 185 C 149 185 155 193 156 210 L 192 661 C 195 691 168 716 139 716 Z M 192 56 C 192 87 169 113 139 113 C 109 113 86 87 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1Rs" class="outline_glyph" d="M 192 375 C 192 405 169 431 139 431 C 109 431 86 405 86 375 C 86 345 109 319 139 319 C 169 319 192 345 192 375 Z M 192 56 C 192 86 169 112 139 112 C 109 112 86 86 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1XYB" class="outline_glyph" d="M 274 641 L 376 641 C 443 641 487 626 509 596 C 538 555 541 520 550 450 L 583 450 L 554 680 L 33 680 L 33 641 L 61 641 C 96 641 117 639 124 634 C 131 629 135 617 135 599 L 135 81 C 135 63 131 51 124 46 C 117 41 96 39 61 39 L 33 39 L 33 0 C 59 2 110 3 187 3 C 274 3 330 2 356 0 L 356 39 L 320 39 C 267 39 238 44 233 55 C 231 60 230 69 230 82 L 230 606 C 230 641 236 641 274 641 Z "></path><path id="g6wLp1WUE" class="outline_glyph" d="M 532 366 L 103 366 L 103 660 C 103 676 95 684 80 684 C 64 684 56 676 56 660 L 56 24 C 56 8 64 0 80 0 C 95 0 103 8 103 24 L 103 318 L 532 318 C 548 318 556 326 556 342 C 556 355 545 366 532 366 Z "></path><path id="g6wLp1e4K" class="outline_glyph" d="M 137 3 C 155 3 217 0 236 0 C 251 0 258 8 258 23 C 258 32 252 38 239 39 C 210 40 196 50 196 69 C 196 78 205 98 224 128 C 251 173 270 206 283 228 L 526 228 C 526 221 527 207 530 185 C 537 112 541 72 541 67 C 541 48 519 39 474 39 C 455 39 446 31 446 15 C 446 5 452 0 464 0 C 488 0 564 3 588 3 C 608 3 679 0 699 0 C 714 0 721 8 721 24 C 721 34 712 39 694 39 C 666 39 649 41 644 44 C 639 47 635 56 634 71 L 574 689 C 571 708 572 716 551 716 C 539 716 529 710 522 697 L 178 120 C 148 70 108 43 59 39 C 43 38 35 30 35 15 C 35 5 41 0 52 0 C 68 0 121 3 137 3 Z M 492 577 L 522 267 L 307 267 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pkgnrXyGxWWMxdqZJVG45dA" data-page-width="50" data-page-height="19"><g data-tid="gkgnrXyGxWWMxdqZJVG45dA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p/54sZlscl5sQvVGqGKQAWM"><g data-tid="g/54sZlscl5sQvVGqGKQAWM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pZCJWAsJnaDkjZm+hIo6Tl0"><g data-tid="gZCJWAsJnaDkjZm+hIo6Tl0" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="p597j+swxPTQcBTJHPInIeU"><g data-tid="g597j+swxPTQcBTJHPInIeU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1XYB"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="39.06" height="62.50"><h5:div class="tsel" style="font-size:62px;">Γ</h5:div></foreignObject></g></g></g><g transform="translate(9.931,13.013)" data-tid="pD2ENysqea6o4aayQ6cLOzE"><g data-tid="gD2ENysqea6o4aayQ6cLOzE" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1WUE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size:62px;">⊢</h5:div></foreignObject></g></g></g><g transform="translate(19.707,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(26.734,13.013)" data-tid="pclBFEaTYgM0LRiSX4DHfQI"><g data-tid="gclBFEaTYgM0LRiSX4DHfQI" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Rs"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">:</h5:div></foreignObject></g></g></g><g transform="translate(32.847,13.013)" data-tid="pRuJ3JCciIqkMRDBi8hicls"><g data-tid="gRuJ3JCciIqkMRDBi8hicls" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1e4K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="46.88" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝐴</h5:div></foreignObject></g></g></g><g transform="translate(41.097,13.013)" data-tid="p6s7xQwPEPwowQogf17vU8U"><g data-tid="g6s7xQwPEPwowQogf17vU8U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">!</h5:div></foreignObject></g></g></g><g transform="translate(44.155,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜀</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> where <code>ε</code> is an <strong>effect row</strong> — an unordered set of effect constructors, with row polymorphism so that generic code can be effect-generic:</p>
+<p><svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 66.000 19.000" width="6em" height="1.7272727272727273em" data-width="66.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Q0" class="outline_glyph" d="M 139 106 C 107 106 86 82 86 50 C 86 20 109 -5 139 -5 C 153 -5 165 -1 174 8 L 175 0 C 175 -63 154 -117 112 -160 C 105 -168 101 -174 101 -178 C 101 -188 105 -193 114 -193 C 123 -193 135 -181 152 -158 C 186 -110 203 -57 203 0 C 203 53 185 106 139 106 Z "></path><path id="g6wLp1V0" class="outline_glyph" d="M 139 -250 C 152 -250 159 -242 159 -226 L 159 726 C 159 742 152 750 139 750 C 126 750 119 742 119 726 L 119 -226 C 119 -242 126 -250 139 -250 Z "></path><path id="g6wLp1cgD" class="outline_glyph" d="M 423 121 C 442 172 452 247 452 345 C 452 374 451 399 450 420 C 443 535 415 618 367 667 L 389 748 C 389 764 381 772 366 772 C 355 772 348 767 344 756 C 336 730 330 710 327 697 C 300 710 275 717 250 717 C 219 717 189 708 160 690 C 85 643 47 528 47 345 C 47 184 75 78 132 27 L 110 -54 C 110 -70 118 -78 133 -78 C 144 -78 151 -73 155 -62 C 163 -36 169 -17 172 -4 C 197 -17 222 -23 249 -23 C 330 -23 388 25 423 121 Z M 250 687 C 274 687 296 679 316 662 L 148 84 C 130 133 121 224 121 357 C 121 454 125 525 134 568 C 151 647 189 687 250 687 Z M 249 7 C 226 7 204 16 184 33 L 351 613 C 378 553 378 459 378 357 C 378 188 375 7 249 7 Z "></path><path id="g6wLp1bAI" class="outline_glyph" d="M 761 368 L 413 368 C 397 368 389 360 389 345 C 389 329 397 321 413 321 L 761 321 C 777 321 785 329 785 345 C 785 357 774 368 761 368 Z M 761 179 L 413 179 C 397 179 389 171 389 155 C 389 140 397 132 413 132 L 761 132 C 777 132 785 140 785 155 C 785 168 774 179 761 179 Z M 335 366 C 335 396 309 422 279 422 C 247 422 222 398 222 366 C 222 335 248 311 279 311 C 309 311 335 336 335 366 Z M 169 366 C 169 397 143 422 112 422 C 81 422 56 397 56 366 C 56 336 82 311 112 311 C 143 311 169 335 169 366 Z M 335 134 C 335 164 309 189 279 189 C 248 189 222 165 222 134 C 222 102 247 78 279 78 C 310 78 335 103 335 134 Z M 169 134 C 169 165 143 189 112 189 C 82 189 56 164 56 134 C 56 103 81 78 112 78 C 144 78 169 102 169 134 Z "></path><path id="g6wLp1RIL" class="outline_glyph" d="M 173 632 L 49 119 C 46 105 44 93 44 84 C 44 31 83 -11 136 -11 C 185 -11 220 41 241 145 C 241 154 236 159 225 159 C 217 159 211 152 208 138 C 188 59 165 19 138 19 C 121 19 113 33 113 60 C 113 75 115 91 119 107 L 258 679 L 258 683 C 255 690 249 694 242 694 C 210 694 136 685 124 684 C 109 682 102 674 102 659 C 102 650 111 645 130 645 C 147 645 173 645 173 632 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path><path id="g6wLp1awN" class="outline_glyph" d="M 361 442 C 248 442 154 320 129 220 L 33 -169 C 31 -177 30 -182 30 -185 C 30 -206 40 -216 61 -216 C 76 -216 89 -208 99 -193 L 160 46 C 183 7 215 -13 256 -13 C 322 -13 380 19 431 84 C 478 145 502 210 502 277 C 502 368 449 442 361 442 Z M 359 412 C 402 412 423 381 423 319 C 423 292 417 257 406 212 C 384 127 353 70 314 40 C 293 24 274 16 255 16 C 236 16 219 23 206 36 C 185 57 175 79 175 100 C 176 107 178 119 182 136 C 205 231 225 292 241 320 C 276 381 315 412 359 412 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pb/XU2JSDzEQPvyXfocF9EM" data-page-width="66" data-page-height="19"><g data-tid="gb/XU2JSDzEQPvyXfocF9EM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pdqPUip3KQtAthT4vcLzOw4"><g data-tid="gdqPUip3KQtAthT4vcLzOw4" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pdI6Qbk2kkHwDJd5+OESOHs"><g data-tid="gdI6Qbk2kkHwDJd5+OESOHs" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜀</h5:div></foreignObject></g></g></g><g transform="translate(8.182,13.013)" data-tid="pwQYFsWHFMIcSVT1Dw5xTwU"><g data-tid="gwQYFsWHFMIcSVT1Dw5xTwU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1bAI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="52.62" height="62.50"><h5:div class="tsel" style="font-size:62px;">⩴</h5:div></foreignObject></g></g></g><g transform="translate(20.499,5.500)" data-tid="pIZO7EYLItFUVwnwIWuzDqk"><g data-tid="gIZO7EYLItFUVwnwIWuzDqk" class="typst-group"><g transform="translate(0.000,7.513)" data-tid="pFjeNWVIueyYy8XvbRFjLgc"><g data-tid="gFjeNWVIueyYy8XvbRFjLgc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1cgD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size:62px;">∅</h5:div></foreignObject></g></g></g><g transform="translate(9.152,7.513)" data-tid="pX9YdtWKasB8GWt5lg6NUxQ"><g data-tid="gX9YdtWKasB8GWt5lg6NUxQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1V0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">|</h5:div></foreignObject></g></g></g><g transform="translate(15.862,7.513)" data-tid="pyfX1gRMgeUYJeKN47/F27c"><g data-tid="gyfX1gRMgeUYJeKN47/F27c" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RIL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="18.62" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑙</h5:div></foreignObject></g></g></g><g transform="translate(19.140,7.513)" data-tid="pTHisZG3cVrA3+PvHxzTjcw"><g data-tid="gTHisZG3cVrA3+PvHxzTjcw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">,</h5:div></foreignObject></g></g></g><g transform="translate(24.031,7.513)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜀</h5:div></foreignObject></g></g></g><g transform="translate(32.809,7.513)" data-tid="pX9YdtWKasB8GWt5lg6NUxQ"><g data-tid="gX9YdtWKasB8GWt5lg6NUxQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1V0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">|</h5:div></foreignObject></g></g></g><g transform="translate(39.519,7.513)" data-tid="poUpUC4laAkEo0Wg7kQFrFY"><g data-tid="goUpUC4laAkEo0Wg7kQFrFY" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1awN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="33.12" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜌</h5:div></foreignObject></g></g></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg></p>
+<p>where <code>ρ</code> is a row variable. The effect labels that matter for this project:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td><code>read(r)</code> / <code>write(r)</code></td><td>reads or writes region <code>r</code></td></tr><tr><td><code>alloc(r)</code></td><td>allocates in region <code>r</code> (GC heap, arena, stack)</td></tr><tr><td><code>free(r)</code></td><td>deallocates — present in C++/Rust frontends, absent in Julia</td></tr><tr><td><code>throw(E)</code></td><td>may raise <code>E</code></td></tr><tr><td><code>div</code></td><td>may not terminate</td></tr><tr><td><code>io</code></td><td>observable interaction with the world</td></tr><tr><td><code>unsafe</code></td><td>escapes the model entirely (inline asm, <code>unsafe</code> blocks, <code>ccall</code>)</td></tr><tr><td><code>nondet</code></td><td>result depends on scheduling, address layout, iteration order</td></tr></tbody></table></div>
+<p>Effects are hashed into the identity of a <code>Decl</code>, because a pure function and an impure function with the same body-shape are not the same function.</p>
+<h2 id="why-this-is-load-bearing-for-equivalence">Why this is load-bearing for equivalence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#why-this-is-load-bearing-for-equivalence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Two functions cannot be equivalent if they differ observably, and effects <em>are</em> the observations. Practically:</p>
+<ul>
+<li>Purity is what licenses the most valuable rewrites (CSE, reordering, memoisation, parallelisation). An effect row is the certificate that licenses them.</li>
+<li>Cross-language claims almost always need an effect-modulo. Julia’s allocator behaviour differs from C++‘s; a claim of equivalence “modulo <code>alloc</code>” is honest, a claim of plain equality is false. See the <code>modulo</code> machinery in <a href="../../../sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>.</li>
+<li><code>nondet</code> is the one that bites: hash iteration order, pointer-value-dependent behaviour, and floating-point reductions under parallel schedules are all sources of it, and none of them are visible in the syntax.</li>
+</ul>
+<h2 id="memory-three-incompatible-models-under-one-roof">Memory: three incompatible models under one roof<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#memory-three-incompatible-models-under-one-roof" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Language</th><th>Model</th><th>What SC must record</th></tr></thead><tbody><tr><td>Julia</td><td>tracing GC, everything heap-ish, escape analysis may stack-allocate</td><td>region = GC heap; no <code>free</code>; finalisers are <code>io</code>-ish</td></tr><tr><td>C++</td><td>manual, RAII, arbitrary aliasing, UB on misuse</td><td>explicit regions, explicit <code>free</code>, no aliasing guarantees unless <code>restrict</code></td></tr><tr><td>Rust</td><td>affine ownership, borrows with lifetimes, <code>&amp;mut</code> implies noalias</td><td>regions + borrow forms + lifetime constraints</td></tr><tr><td>Lean</td><td>GC with reference counting and functional-update-in-place</td><td>region = RC heap; uniqueness matters for perf, not semantics</td></tr></tbody></table></div>
+<p>The unifying device is <strong>regions plus a borrow discipline</strong>: <code>ptr(r)</code>, <code>ref(r, A)</code>, <code>mutref(r, A)</code> in <a href="../../../sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a>, with region variables quantified at function boundaries. This subsumes all four:</p>
+<ul>
+<li>Rust’s lifetimes <em>are</em> region variables; the mapping is nearly mechanical.</li>
+<li>C++ maps in with a single ambient unsafe region unless the frontend can prove better — so C++ code starts life with an <code>unsafe</code> effect and gets refined upward by analysis or annotation.</li>
+<li>Julia maps in with one GC region and a <code>noalias</code> obligation that is <em>false in general</em> (two <code>Array</code>s can alias via <code>view</code>/<code>reshape</code>/<code>unsafe_wrap</code>), so the frontend must be conservative.</li>
+<li>Lean maps in with an RC region where uniqueness is an optimisation hint.</li>
+</ul>
+<p>The important consequence: <strong>going from Julia to Rust is refinement, not equivalence.</strong> Rust’s model forbids programs Julia allows. A <code>REFINES</code> edge is the right relation, not <code>EQUIV</code>. Conflating them is how a system like this would produce a miscompiled aliasing bug.</p>
+<h2 id="aliasing-is-the-hardest-part">Aliasing is the hardest part<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#aliasing-is-the-hardest-part" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Nearly every cross-language memory bug reduces to aliasing assumptions:</p>
+<ul>
+<li>LLVM’s <code>noalias</code> on a parameter is a <em>promise</em>; violating it is UB, and the miscompilation appears far from the cause.</li>
+<li>Rust encodes <code>noalias</code> for <code>&amp;mut</code> — and the exact rules (Stacked Borrows / Tree Borrows) are still research, which is a sobering data point for anyone hoping to formalise Julia’s.</li>
+<li>Julia has no aliasing model at all beyond “arrays may alias”; <code>@inbounds</code>, <code>@simd</code> and <code>@fastmath</code> are unchecked promises with no formal statement.</li>
+</ul>
+<p>So: a Sophia frontend for Julia can only emit aliasing facts it can prove or that the user has asserted, and every such assertion must be a first-class, attributable <a href="../../../sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">witness</a> node rather than a flag on a line of code. That is arguably an improvement over the status quo, where <code>@inbounds</code> is an unattributable promise buried in a source file.</p>
+<h2 id="effects-algebraically">Effects, algebraically<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#effects-algebraically" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="../../../sophia/vault/Background/Unison/Unison-Abilities" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Abilities">Unison Abilities</a> and the algebraic-effects literature (Koka, Eff, OCaml 5) give the right shape: an effect is an <em>interface</em> of operations, and a handler is an interpretation. This matters here because it turns “does this Julia mutation mean the same thing as this C++ pointer write” into a question about handlers rather than about syntax, and because handlers compose. See <a href="../../../sophia/vault/Background/Semantics/Effect-System" class="internal alias" data-slug="sophia/vault/Background/Semantics/Effect-System">Effect System</a>.</p>
+<p>Categorically, effects are the Kleisli category of a monad (or, more precisely for multiple interacting effects, of a graded/parameterised monad); pure functions are the base category. That is why the <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Functor" class="external">functor<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> story in <a href="../../../sophia/vault/Design/Multi-AST-Layering" class="internal alias" data-slug="sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a> must be stated for the <em>effectful</em> category, not the pure one.</p>
+<h2 id="in-categorical-terms">In categorical terms<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#in-categorical-terms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>An effect row is a grade: the judgement <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 50.000 19.000" width="4.545454545454546em" height="1.7272727272727273em" data-width="50.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QI" class="outline_glyph" d="M 139 716 C 110 716 83 691 86 661 L 122 211 C 123 194 129 185 139 185 C 149 185 155 193 156 210 L 192 661 C 195 691 168 716 139 716 Z M 192 56 C 192 87 169 113 139 113 C 109 113 86 87 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1Rs" class="outline_glyph" d="M 192 375 C 192 405 169 431 139 431 C 109 431 86 405 86 375 C 86 345 109 319 139 319 C 169 319 192 345 192 375 Z M 192 56 C 192 86 169 112 139 112 C 109 112 86 86 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1XYB" class="outline_glyph" d="M 274 641 L 376 641 C 443 641 487 626 509 596 C 538 555 541 520 550 450 L 583 450 L 554 680 L 33 680 L 33 641 L 61 641 C 96 641 117 639 124 634 C 131 629 135 617 135 599 L 135 81 C 135 63 131 51 124 46 C 117 41 96 39 61 39 L 33 39 L 33 0 C 59 2 110 3 187 3 C 274 3 330 2 356 0 L 356 39 L 320 39 C 267 39 238 44 233 55 C 231 60 230 69 230 82 L 230 606 C 230 641 236 641 274 641 Z "></path><path id="g6wLp1WUE" class="outline_glyph" d="M 532 366 L 103 366 L 103 660 C 103 676 95 684 80 684 C 64 684 56 676 56 660 L 56 24 C 56 8 64 0 80 0 C 95 0 103 8 103 24 L 103 318 L 532 318 C 548 318 556 326 556 342 C 556 355 545 366 532 366 Z "></path><path id="g6wLp1e4K" class="outline_glyph" d="M 137 3 C 155 3 217 0 236 0 C 251 0 258 8 258 23 C 258 32 252 38 239 39 C 210 40 196 50 196 69 C 196 78 205 98 224 128 C 251 173 270 206 283 228 L 526 228 C 526 221 527 207 530 185 C 537 112 541 72 541 67 C 541 48 519 39 474 39 C 455 39 446 31 446 15 C 446 5 452 0 464 0 C 488 0 564 3 588 3 C 608 3 679 0 699 0 C 714 0 721 8 721 24 C 721 34 712 39 694 39 C 666 39 649 41 644 44 C 639 47 635 56 634 71 L 574 689 C 571 708 572 716 551 716 C 539 716 529 710 522 697 L 178 120 C 148 70 108 43 59 39 C 43 38 35 30 35 15 C 35 5 41 0 52 0 C 68 0 121 3 137 3 Z M 492 577 L 522 267 L 307 267 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pkgnrXyGxWWMxdqZJVG45dA" data-page-width="50" data-page-height="19"><g data-tid="gkgnrXyGxWWMxdqZJVG45dA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p/54sZlscl5sQvVGqGKQAWM"><g data-tid="g/54sZlscl5sQvVGqGKQAWM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pZCJWAsJnaDkjZm+hIo6Tl0"><g data-tid="gZCJWAsJnaDkjZm+hIo6Tl0" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="p597j+swxPTQcBTJHPInIeU"><g data-tid="g597j+swxPTQcBTJHPInIeU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1XYB"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="39.06" height="62.50"><h5:div class="tsel" style="font-size:62px;">Γ</h5:div></foreignObject></g></g></g><g transform="translate(9.931,13.013)" data-tid="pD2ENysqea6o4aayQ6cLOzE"><g data-tid="gD2ENysqea6o4aayQ6cLOzE" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1WUE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size:62px;">⊢</h5:div></foreignObject></g></g></g><g transform="translate(19.707,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(26.734,13.013)" data-tid="pclBFEaTYgM0LRiSX4DHfQI"><g data-tid="gclBFEaTYgM0LRiSX4DHfQI" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Rs"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">:</h5:div></foreignObject></g></g></g><g transform="translate(32.847,13.013)" data-tid="pRuJ3JCciIqkMRDBi8hicls"><g data-tid="gRuJ3JCciIqkMRDBi8hicls" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1e4K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="46.88" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝐴</h5:div></foreignObject></g></g></g><g transform="translate(41.097,13.013)" data-tid="p6s7xQwPEPwowQogf17vU8U"><g data-tid="g6s7xQwPEPwowQogf17vU8U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">!</h5:div></foreignObject></g></g></g><g transform="translate(44.155,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜀</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> lives in a graded monad’s Kleisli category, and effect rows that do not interfere are what makes two computations <em>central</em> with respect to each other — the formal content of the <code>ordering</code> modulo tag (<a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Freyd-Category" class="external">Freyd Category<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Graded-Monad" class="external">Graded Monad<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>).</li>
+<li>Effects as interfaces of operations with handlers as interpretations is Plotkin–Pretnar’s <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Effects-and-Handlers" class="external">algebraic effects<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; a handler is only <em>correct</em> if it is a model of the effect theory, and deciding that is undecidable in general — so “same meaning under all correct handlers” is a proof obligation, not a check.</li>
+<li>Julia → Rust being refinement rather than equivalence is the structural-rule picture of a <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Linear-Non-Linear-Adjunction" class="external">linear–non-linear adjunction<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>: GC languages live on the cartesian side, where values may be shared freely; Rust lives on the affine side, which only admits values that are explicitly duplicable.</li>
+</ul>
+<h2 id="open-questions">Open questions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#open-questions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Is a full region-and-borrow system in the core calculus worth its complexity, or should effects be a coarse annotation layer with the fine-grained story deferred? (Leaning: start coarse, <code>pure</code>/<code>alloc</code>/<code>mut</code>/<code>io</code>/<code>unsafe</code>, and refine.)</li>
+<li>Can Julia’s escape analysis be reused to infer regions, or must they be inferred from scratch?</li>
+<li>How are effect rows for <code>ccall</code>/<code>unsafe</code> handled — a universal bottom effect that poisons everything, or an explicit trusted annotation?</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="../../../sophia/vault/Background/Semantics/Effect-System" class="internal alias" data-slug="sophia/vault/Background/Semantics/Effect-System">Effect System</a></li>
+<li><a href="../../../sophia/vault/Background/Type-Theory/Linear-and-Affine-Types" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Linear-and-Affine-Types">Linear and Affine Types</a></li>
+<li><a href="../../../sophia/vault/Design/Cross-Language-Semantic-Hazards" class="internal alias" data-slug="sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a></li>
+<li><a href="../../../sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li>
+<li><a href="../../../sophia/vault/Background/Unison/Unison-Abilities" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Abilities">Unison Abilities</a></li>
+<li><a href="../../../sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a></li>
+<li><a href="../../../sophia/attic/sophia-core/src/effects" class="internal" data-slug="sophia/attic/sophia-core/src/effects">effects</a> — the Rust module that would implement this</li>
+</ul></article><hr/><div class="page-footer"><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-input-position="bottom" data-light-theme="light" data-dark-theme="dark" data-theme-url="https://mathstruct.org/Moonkale/static/giscus" data-lang="en"></div></div></div><div class="right sidebar"><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1.1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:false,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-249" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#effects-as-a-row-on-the-judgement" data-for="effects-as-a-row-on-the-judgement">Effects as a row on the judgement</a></li><li class="depth-0"><a href="#why-this-is-load-bearing-for-equivalence" data-for="why-this-is-load-bearing-for-equivalence">Why this is load-bearing for equivalence</a></li><li class="depth-0"><a href="#memory-three-incompatible-models-under-one-roof" data-for="memory-three-incompatible-models-under-one-roof">Memory: three incompatible models under one roof</a></li><li class="depth-0"><a href="#aliasing-is-the-hardest-part" data-for="aliasing-is-the-hardest-part">Aliasing is the hardest part</a></li><li class="depth-0"><a href="#effects-algebraically" data-for="effects-algebraically">Effects, algebraically</a></li><li class="depth-0"><a href="#in-categorical-terms" data-for="in-categorical-terms">In categorical terms</a></li><li class="depth-0"><a href="#open-questions" data-for="open-questions">Open questions</a></li><li class="depth-0"><a href="#related" data-for="related">Related</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../../sophia/attic/sophia-core/src/effects" class="internal">effects</a></li><li><a href="../../../sophia/vault/Background/Semantics/Effect-System" class="internal">Effect System</a></li><li><a href="../../../sophia/vault/Background/Type-Theory/Linear-and-Affine-Types" class="internal">Linear and Affine Types</a></li><li><a href="../../../sophia/vault/Design/Core-Calculus" class="internal">Core Calculus</a></li><li><a href="../../../sophia/vault/Design/Cross-Language-Semantic-Hazards" class="internal">Cross-Language Semantic Hazards</a></li><li><a href="../../../sophia/vault/Design/Design-Overview" class="internal">Design Overview</a></li><li><a href="../../../sophia/vault/Design/Glossary" class="internal">Glossary</a></li><li><a href="../../../sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability" class="internal">Julia SophiaLang Interoperability</a></li><li><a href="../../../sophia/vault/Map-of-Content" class="internal">Map of Content</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-007-Sophia-Query-Language" class="internal">SPEC-007 Sophia Query Language</a></li><li><a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal">Computational Trinitarianism</a></li><li class="overflow-end"></li></ul></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".obsidian-tabs .tab-button"); if (!btn) return;
+  const root = btn.closest(".obsidian-tabs"); const id = btn.dataset.tab;
+  root.querySelectorAll(":scope > .tab-nav > .tab-button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  root.querySelectorAll(":scope > .tab-panel").forEach(p => p.classList.toggle("active", p.dataset.tab === id));
+});</script><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.textContent=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../../postscript.js" type="module" data-persist="true"></script></html>

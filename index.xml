@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+    <channel>
+      <title>Moonkale</title>
+      <link>https://mathstruct.org/Moonkale</link>
+      <description>Last 10 notes on Moonkale</description>
+      <generator>Quartz -- quartz.jzhao.xyz</generator>
+      <item>
+    <title>Compression</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Compression</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Compression</guid>
+    <description><![CDATA[ design Shrinking what is kept, without touching identity. Part of Storage and Materialization. 2026-10-20. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Current Inventory</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory</guid>
+    <description><![CDATA[ implementation measurement What Sophia physically stores today (80f71ee and after), table by table, classified by Object Categories: authoritative, redundant (an index), derivable (a materialised view), or cache. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Fact Cache Experiment</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment</guid>
+    <description><![CDATA[ measurement storage B-035, part 1 (2026-11-20): the cheap-fact workload of the fact cache experiment (SPEC-001 Sophia Store v0 §8a, SR-152). ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Folder Store Garbage</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage</guid>
+    <description><![CDATA[ measurement design How much of a folder store (SPEC-009 Moonkale Folder Store) no current file reaches after real history, and a proposal for removing it. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Garbage Collection</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection</guid>
+    <description><![CDATA[ design How Sophia frees space: reachability for persisted objects, eviction for caches, compaction for the log. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Lean Layout Measurements</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements</guid>
+    <description><![CDATA[ measurement storage proposal M-1 and M-2 of Storage Measurements, measured 2026-11-20 (B-033). ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Materialization Policy</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy</guid>
+    <description><![CDATA[ design decision-input When Sophia keeps an object’s bytes. Default rules per category now; a cost model later, once workloads have been measured. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Object Categories</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories</guid>
+    <description><![CDATA[ design definition The kinds of object Sophia handles, and for each: identity and provenance, cost of reconstruction, reproducibility, dependencies and invalidation, materialisation and eviction, garbage collection, compression, and the benchmark that measures it. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Object Lifecycle</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle</guid>
+    <description><![CDATA[ design What happens to an object from the moment it is computed: discarded, cached or persisted, and how it moves between these. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item><item>
+    <title>Storage Measurements</title>
+    <link>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements</link>
+    <guid>https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements</guid>
+    <description><![CDATA[ measurement plan The measurements that decide Storage and Materialization’s open questions. Each has a hypothesis, a method and a failure criterion. ]]></description>
+    <pubDate>Mon, 07 Dec 2026 01:45:54 GMT</pubDate>
+  </item>
+    </channel>
+  </rss>

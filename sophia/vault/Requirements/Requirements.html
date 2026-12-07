@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>Requirements</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter Tight:wght@400;500;600&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&amp;family=JetBrains Mono:wght@400;500&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Moonkale"/><meta property="og:title" content="Requirements"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Requirements"/><meta name="twitter:description" content="overview design The requirements collected for Sophia, numbered SR-nn."/><meta property="og:description" content="overview design The requirements collected for Sophia, numbered SR-nn."/><meta property="og:image:alt" content="overview design The requirements collected for Sophia, numbered SR-nn."/><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:url" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta name="twitter:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:type" content="image/.png"/><meta property="twitter:domain" content="mathstruct.org/Moonkale"/><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Requirements/Requirements"/><meta property="twitter:url" content="https://mathstruct.org/Moonkale/sophia/vault/Requirements/Requirements"/><link rel="icon" href="../../../static/icon.png"/><meta name="description" content="overview design The requirements collected for Sophia, numbered SR-nn."/><meta name="generator" content="Quartz"/><link href="../../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><link href="https://cdn.jsdelivr.net/npm/node-tikzjax@1.0.5/css/fonts.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvTW9vbmthbGUvTW9vbmthbGUvc2l0ZS8ucXVhcnR6L3F1YXJ0ei9jb21wb25lbnRzL3N0eWxlcyIsInNvdXJjZXMiOlsibWVybWFpZC5pbmxpbmUuc2NzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBR0Y7RUFDRTs7O0FBS0Y7RUFDRTtFQUNBOzs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTs7QUFHRjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBSUo7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7O0FBSUY7RUFDRTtFQUNBO0VBQ0EiLCJzb3VyY2VzQ29udGVudCI6WyIuZXhwYW5kLWJ1dHRvbiB7XG4gIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxvYXQ6IHJpZ2h0O1xuICBwYWRkaW5nOiAwLjRyZW07XG4gIG1hcmdpbjogMC4zcmVtO1xuICByaWdodDogMDsgLy8gTk9URTogcmlnaHQgd2lsbCBiZSBzZXQgaW4gbWVybWFpZC5pbmxpbmUudHNcbiAgY29sb3I6IHZhcigtLWdyYXkpO1xuICBib3JkZXItY29sb3I6IHZhcigtLWRhcmspO1xuICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gIGJvcmRlcjogMXB4IHNvbGlkO1xuICBib3JkZXItcmFkaXVzOiA1cHg7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgICBwb3NpdGlvbjogZml4ZWQ7XG4gICAgdG9wOiA1MCU7XG4gICAgbGVmdDogNTAlO1xuICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpO1xuICAgIGhlaWdodDogODB2aDtcbiAgICB3aWR0aDogODB2dztcbiAgICBvdmVyZmxvdzogaGlkZGVuO1xuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRlbnQge1xuICAgICAgcG9zaXRpb246IHJlbGF0aXZlO1xuICAgICAgdHJhbnNmb3JtLW9yaWdpbjogMCAwO1xuICAgICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMXMgZWFzZTtcbiAgICAgIG92ZXJmbG93OiB2aXNpYmxlO1xuICAgICAgbWluLWhlaWdodDogMjAwcHg7XG4gICAgICBtaW4td2lkdGg6IDIwMHB4O1xuXG4gICAgICBwcmUge1xuICAgICAgICBtYXJnaW46IDA7XG4gICAgICAgIGJvcmRlcjogbm9uZTtcbiAgICAgIH1cblxuICAgICAgc3ZnIHtcbiAgICAgICAgbWF4LXdpZHRoOiBub25lO1xuICAgICAgICBoZWlnaHQ6IGF1dG87XG4gICAgICB9XG4gICAgfVxuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRyb2xzIHtcbiAgICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgICAgIGJvdHRvbTogMjBweDtcbiAgICAgIHJpZ2h0OiAyMHB4O1xuICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgIGdhcDogOHB4O1xuICAgICAgcGFkZGluZzogOHB4O1xuICAgICAgYmFja2dyb3VuZDogdmFyKC0tbGlnaHQpO1xuICAgICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICAgIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgICAgIGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDAsIDAsIDAsIDAuMSk7XG4gICAgICB6LWluZGV4OiAyO1xuXG4gICAgICAubWVybWFpZC1jb250cm9sLWJ1dHRvbiB7XG4gICAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gICAgICAgIGp1c3RpZnktY29udGVudDogY2VudGVyO1xuICAgICAgICB3aWR0aDogMzJweDtcbiAgICAgICAgaGVpZ2h0OiAzMnB4O1xuICAgICAgICBwYWRkaW5nOiAwO1xuICAgICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICAgIGNvbG9yOiB2YXIoLS1kYXJrKTtcbiAgICAgICAgYm9yZGVyLXJhZGl1czogNHB4O1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://mathstruct.org/Moonkale/index.xml"/></head><body data-slug="sophia/vault/Requirements/Requirements"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><div class="page-title-block"><a class="page-title-org" href="https://mathstruct.org/" aria-label="MathStruct"><svg class="ms-wordmark" viewBox="0 0 407.9 98.2" width="71" height="17" role="img" aria-label="MathStruct"><path fill="currentColor" d="M13.8 29.2Q17.5 27.1 21.6 25.7Q25.7 24.3 28.8 24.3Q32.2 24.3 35 25.5Q37.9 26.8 39.3 29.6Q43.1 27.5 48.1 25.9Q53.2 24.3 56.5 24.3Q68.2 24.3 68.2 37.8V68L74.1 69.2V71.4H53.3V69.2L60.1 68V38.7Q60.1 30.3 52.3 30.3Q51 30.3 49.3 30.5Q47.7 30.7 46 30.9Q44.3 31.2 42.7 31.5Q41.2 31.8 40.2 32Q41 34.6 41 37.8V68L47.9 69.2V71.4H26.1V69.2L32.9 68V38.7Q32.9 34.6 30.8 32.4Q28.8 30.3 24.6 30.3Q20.3 30.3 13.9 31.7V68L20.8 69.2V71.4H0V69.2L5.8 68V28.9L0 27.7V25.5H13.4ZM98.4 24.5Q105.9 24.5 109.4 27.5Q113 30.6 113 37V68L118.7 69.2V71.4H106.1L105.2 66.8Q99.6 72.4 91 72.4Q79.2 72.4 79.2 58.7Q79.2 54.1 81 51.1Q82.8 48.1 86.7 46.5Q90.6 44.9 98 44.8L104.9 44.6V37.4Q104.9 32.7 103.1 30.4Q101.4 28.2 97.8 28.2Q92.9 28.2 88.9 30.5L87.2 36.2H84.5V26.2Q92.4 24.5 98.4 24.5ZM104.9 48 98.5 48.2Q91.9 48.4 89.6 50.7Q87.3 53 87.3 58.4Q87.3 67 94.3 67Q97.6 67 100 66.2Q102.4 65.5 104.9 64.3ZM136.4 72.4Q131.7 72.4 129.4 69.6Q127.1 66.8 127.1 61.8V29.6H121V27.4L127.1 25.5L132.1 15.1H135.2V25.5H145.7V29.6H135.2V60.9Q135.2 64.1 136.6 65.7Q138 67.3 140.4 67.3Q143.2 67.3 147.3 66.5V69.7Q145.6 70.8 142.3 71.6Q139.1 72.4 136.4 72.4ZM163.8 21.9Q163.8 27 163.4 29.2Q166.9 27.2 171.4 25.7Q175.9 24.3 179 24.3Q184.9 24.3 187.9 27.7Q191 31.2 191 37.8V68L196.5 69.2V71.4H176.8V69.2L182.9 68V38.4Q182.9 30 174.8 30Q170.2 30 163.8 31.4V68L170 69.2V71.4H149.9V69.2L155.7 68V5.4L148.8 4.2V2H163.8ZM198.6 98.2Q197.2 98.2 195.2 97.6Q193.2 97.1 192.6 96.6V96.2Q192.8 95.6 193.3 93.2Q193.8 90.9 194 89.8H195Q198.4 93.2 201.2 93.2Q203.8 93.2 205.5 89.3Q207.2 85.5 207.2 79.5L206.9 46.7Q206.9 33.6 207.6 20.3Q208 15.1 210.4 10.5Q212.8 5.9 216.7 2.9Q220.6 0 224 0Q225.2 0 227.4 0.5Q229.6 1 230.3 1.6V2L229.4 5.2L228.7 8.4H227.6Q224.2 5 221.4 5Q218.8 5 217.1 8.8Q215.4 12.6 215.4 18.7L215.6 45Q215.6 48.5 215.5 56.4Q215.3 64.3 214.8 78.1Q214.6 83.4 212.1 88Q209.6 92.6 205.8 95.4Q202.1 98.2 198.6 98.2ZM241.6 72.4Q236.9 72.4 234.5 69.6Q232.2 66.8 232.2 61.8V29.6H226.2V27.4L232.3 25.5L237.3 15.1H240.3V25.5H250.8V29.6H240.3V60.9Q240.3 64.1 241.8 65.7Q243.2 67.3 245.6 67.3Q248.4 67.3 252.4 66.5V69.7Q250.7 70.8 247.5 71.6Q244.3 72.4 241.6 72.4ZM285.4 24.3V36.7H283.3L280.5 31.3Q278.1 31.3 274.7 32Q271.4 32.6 268.9 33.7V68L276.8 69.2V71.4H255V69.2L260.8 68V28.9L255 27.7V25.5H268.4L268.8 31.2Q271.8 28.8 276.8 26.5Q281.8 24.3 284.7 24.3ZM301.6 58.3Q301.6 66.7 309.4 66.7Q315.5 66.7 320.8 65.2V28.9L313.8 27.7V25.5H328.8V68L334.6 69.2V71.4H321.2L320.8 67.7Q317.4 69.6 312.8 71Q308.3 72.4 305.2 72.4Q293.5 72.4 293.5 58.9V28.9L287.6 27.7V25.5H301.6ZM377.6 68.6Q375.2 70.4 371 71.4Q366.8 72.4 362.5 72.4Q340.1 72.4 340.1 48.1Q340.1 36.6 345.8 30.4Q351.5 24.3 362.1 24.3Q368.7 24.3 376.5 25.8V38.6H373.8L371.7 30.5Q367.7 28.2 362 28.2Q348.9 28.2 348.9 48.1Q348.9 58.4 352.9 62.9Q356.9 67.3 365.2 67.3Q372.4 67.3 377.6 65.7ZM397 72.4Q392.3 72.4 390 69.6Q387.7 66.8 387.7 61.8V29.6H381.7V27.4L387.8 25.5L392.7 15.1H395.8V25.5H406.3V29.6H395.8V60.9Q395.8 64.1 397.2 65.7Q398.7 67.3 401 67.3Q403.9 67.3 407.9 66.5V69.7Q406.2 70.8 403 71.6Q399.8 72.4 397 72.4Z"></path></svg></a><h2 class="page-title"><a href="../../.."><img class="page-title-icon" src="../../../static/icon.png" alt width="28" height="28"/>Moonkale</a></h2></div><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search</p></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true" data-sites="[{&quot;name&quot;:&quot;MathStruct&quot;,&quot;url&quot;:&quot;mathstruct.org&quot;},{&quot;name&quot;:&quot;CT-ML Wiki&quot;,&quot;url&quot;:&quot;mathstruct.org/CategoryTheory-ML-Wiki&quot;},{&quot;name&quot;:&quot;Lenticulum.jl&quot;,&quot;url&quot;:&quot;mathstruct.org/Lenticulum.jl&quot;},{&quot;name&quot;:&quot;LenticulumLM&quot;,&quot;url&quot;:&quot;mathstruct.org/LenticulumLM&quot;},{&quot;name&quot;:&quot;Sophia&quot;,&quot;url&quot;:&quot;mathstruct.org/Sophia&quot;}]"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="true" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>!a.isFolder&amp;&amp;!b.isFolder||a.isFolder&amp;&amp;b.isFolder?a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;}):!a.isFolder&amp;&amp;b.isFolder?1:-1&quot;,&quot;filterFn&quot;:&quot;node=>node.slugSegment!==\&quot;tags\&quot;&quot;,&quot;mapFn&quot;:&quot;node=>node&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-764"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Explorer</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-764" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/">sophia</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/">vault</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/Requirements/">Requirements</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Requirements</a></div></nav><h1 class="article-title">Requirements</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-07T01:45:54.326Z">Dec 07, 2026</time><span>29 min read</span></p><ul class="tags"><li><a href="../../../tags/overview" class="internal tag-link">overview</a></li><li><a href="../../../tags/design" class="internal tag-link">design</a></li></ul></div></div><article class="popover-hint"><p><a href="../../.././../../tags/overview" class="tag-link internal alias" data-slug="tags/overview">overview</a> <a href="../../.././../../tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>The requirements collected for Sophia, numbered <code>SR-nn</code>. Each one says where it came from: Daniel’s own words (with date and place), or Moonkale’s needs (tagged with the Moonkale section that raised it). The older design notes in <code>vault/Design/</code> are <strong>not</strong> a source of requirements; they are a first reading, possibly a wrong one (<a href="../../../sophia/vault/Reading-of-the-Earlier-Vault" class="internal alias" data-slug="sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a>).</p>
+<p>Sources: Daniel’s statements in <a href="../../../sophia/vault/The-Original-Idea" class="internal alias" data-slug="sophia/vault/The-Original-Idea">The Original Idea</a>, <code>meta/Prompts/Prompt3.md</code>, Moonkale’s <code>markdown/architecture/North Star.md</code> (Daniel, 2026-10-14/15), Moonkale’s <code>ADR-0028</code> (Daniel, 2026-10-15), Daniel’s message of 2026-10-17; the Moonkale coordinator’s list of 2026-10-17 (summarised in <a href="../../../sophia/vault/Requirements/Moonkale-Interface-Needs" class="internal alias" data-slug="sophia/vault/Requirements/Moonkale-Interface-Needs">Moonkale Interface Needs</a>).</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Curry-Howard-Lambek-Correspondence" class="external">Curry-Howard-Lambek Correspondence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Attributed-C-Set" class="external">Attributed C-Set<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<h2 id="how-to-read-this-page">How to read this page<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-to-read-this-page" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Origin</strong>: <code>D</code> means Daniel said it, with where and when. <code>M</code> means Moonkale needs it, with the Moonkale section in brackets. <code>A</code> means an agent proposed it and Daniel has not confirmed it.</li>
+<li><strong>When</strong>: <code>v0</code> is needed for the base Sophia (<a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a>, Moonkale WP-68). <code>later</code> is not needed for v0. <code>long</code> is the long-term direction and is not planned.</li>
+<li><strong>Status</strong>: <code>open</code> (not addressed), <code>specified</code> (a spec answers it), <code>confirm</code> (needs Daniel’s yes or no), <code>done</code>.</li>
+<li>Daniel adds and changes requirements. An agent only adds <code>A</code> rows and marks them <code>confirm</code>.</li>
+</ul>
+<h2 id="from-daniel">From Daniel<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-daniel" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-01</td><td>The statements of a program live in a database, not in files. Each one has a reproducible identity computed by hashing it together with the tree of its dependencies.</td><td>D: Original Idea; North Star, 2026-10-14 (“something like Unison”)</td><td>v0</td><td>specified (SPEC-001 §4)</td></tr><tr><td>SR-02</td><td>Two different identities can be declared equivalent with a proof, instead of being merged.</td><td>D: Original Idea</td><td>later</td><td>open</td></tr><tr><td>SR-03</td><td>Many languages share one graph: existing languages (Rust, Julia, Python, C/C++, Lean, …) are parsed into it, next to the future language.</td><td>D: North Star, amended 2026-10-14</td><td>long</td><td>open. For v0, Moonkale’s index covers file-backed languages and Sophia covers only its own definitions.</td></tr><tr><td>SR-04</td><td>Types, functions and dataflow are all tracked, at least to some degree.</td><td>D: North Star, 2026-10-14</td><td>v0 (types, functions); later (dataflow)</td><td>specified in part (SPEC-003 §1–2)</td></tr><tr><td>SR-05</td><td>Dependent types: “a dependently typed Julia”, or Julia combined with Lean.</td><td>D: Original Idea; North Star</td><td>v0 can store them, later can check them</td><td>specified in part: types are terms in the core (SPEC-003 §1–2)</td></tr><tr><td>SR-06</td><td>Prolog-like elements: relations and rules are part of the language.</td><td>D: North Star, 2026-10-14; Lenticulum’s LT-24 to LT-29 (statistical logic programs)</td><td>v0 (stored); later (run)</td><td>specified in part (SPEC-003 §1–2)</td></tr><tr><td>SR-07</td><td>Several systems check the same term: dependent, cubical, algebraic (effects), and others.</td><td>D: North Star, 2026-10-14</td><td>later</td><td>specified as structure only (SPEC-001 §8)</td></tr><tr><td>SR-08</td><td>Annotations sit beside the code and are not compiled. They can be proofs (equivalence, implication, correctness, memory safety, safe concurrency), comments or Markdown.</td><td>D: Original Idea; North Star §7</td><td>v0 (docs); later (proofs)</td><td>specified in part (SPEC-001 §9)</td></tr><tr><td>SR-09</td><td>Tests are nodes attached to the code they test.</td><td>D: Original Idea</td><td>v0</td><td>specified (<code>test</code> kind, SPEC-003 §1–2)</td></tr><tr><td>SR-10</td><td>E-graphs, intermediate representations and DSLs all live inside the graph.</td><td>D: North Star, 2026-10-14</td><td>later</td><td>open (SPEC-001 §10 sketches it)</td></tr><tr><td>SR-11</td><td>Code compiles down to assembly, LLVM and MLIR.</td><td>D: Original Idea; North Star</td><td>later</td><td>open</td></tr><tr><td>SR-12</td><td>You can query the exact context of a piece of code.</td><td>D: Original Idea</td><td>v0</td><td>specified (SPEC-001 §11)</td></tr><tr><td>SR-13</td><td>Anyone who disagrees can replace the core and migrate the database to their own schema.</td><td>D: Original Idea</td><td>later</td><td>specified in part (hash versioning and migration, SPEC-001 §4.5)</td></tr><tr><td>SR-14</td><td>Improve Julia’s precompilation.</td><td>D: Original Idea</td><td>long</td><td>open</td></tr><tr><td>SR-15</td><td>Make old software usable instead of starting a new ecosystem.</td><td>D: Original Idea</td><td>long</td><td>open</td></tr><tr><td>SR-16</td><td><strong>Implement in Rust only.</strong> Julia is reserved for possible later experiments, such as machine learning on the code graph (graph kernels, GNNs, analytics), “maybe way later, but now not”.</td><td>D: Prompt3; superseded by the answer to SPEC-001 Q3, 2026-10-17</td><td>v0</td><td>done (<a href="../../../sophia/vault/Decisions/S-ADR-0004-Rust-for-the-store,-Julia-for-experiments" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0004-Rust-for-the-store,-Julia-for-experiments">S-ADR-0004 Rust for the store, Julia for experiments</a>, accepted)</td></tr><tr><td>SR-24</td><td>Later: machine learning and analytics on the code graph (graph kernels, GNNs), possibly in Julia, possibly with Sophia introspecting itself.</td><td>D: 2026-10-17</td><td>long</td><td>open</td></tr><tr><td>SR-17</td><td>The candidate databases are LadybugDB, HelixDB, TypeDB, FalkorDB, DuckDB and TursoDB.</td><td>D: Original Idea</td><td>v0</td><td>confirm (<a href="../../../sophia/vault/Decisions/S-ADR-0005-SQLite-first-behind-a-store-trait" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0005-SQLite-first-behind-a-store-trait">S-ADR-0005 SQLite first behind a store trait</a>)</td></tr><tr><td>SR-18</td><td>Build a <strong>base Sophia</strong>, even a partly non-functional one, to find out what its definitions need from the store.</td><td>D: Moonkale ADR-0028 §3 and WP-68, 2026-10-15; repeated 2026-10-17 (“have a run at the database compiler”)</td><td>v0</td><td>specified (SPEC-001)</td></tr><tr><td>SR-19</td><td>Syntax is the reader’s setting: keywords, index base, blocks and operators are projections chosen in settings, and editable projections must parse back to the same graph.</td><td>D: North Star §11, 2026-10-14 (Moonkale WP-30)</td><td>later; v0 must not prevent it</td><td>specified as a constraint (SPEC-005)</td></tr><tr><td>SR-20</td><td>The code graph meets a knowledge graph: notes, papers and concepts link to code nodes and back.</td><td>D: North Star §9</td><td>later</td><td>open</td></tr><tr><td>SR-21</td><td>Sophia exists first to give Moonkale something real to design against. Unison can stand in until then.</td><td>D: message of 2026-10-17</td><td>v0</td><td>specified (<a href="../../../sophia/vault/Decisions/S-ADR-0001-Sophia's-first-job-is-Moonkale's-code-store" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0001-Sophia's-first-job-is-Moonkale's-code-store">S-ADR-0001 Sophia’s first job is Moonkale’s code store</a>)</td></tr><tr><td>SR-23</td><td>Keep both store-backed sources: Moonkale builds the Unison source (WP-18) <strong>and</strong> the Sophia source (WP-68). Neither replaces the other.</td><td>D: answer to SPEC-001 Q1, 2026-10-17 (“keep both, it should be little problem to do both”)</td><td>v0</td><td>done (decided)</td></tr><tr><td>SR-22</td><td>Document extensively in the vault: decisions, specifications, problems, implementation plans, and the theory behind them.</td><td>D: message of 2026-10-17</td><td>always</td><td>in progress</td></tr></tbody></table></div>
+<h2 id="from-daniel-2026-10-20">From Daniel, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-daniel-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>From Daniel’s message of 2026-10-20, which answers SPEC-001 Q2 and adds the language’s principles. Rows SR-25 and onwards. In the Origin column, “D 10-20” means that message.</p>
+<h3 id="store-and-language">Store and language<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#store-and-language" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-25</td><td><strong>Sophia is the store; sophialang is the store’s own language.</strong> Keep them separate: every programming language should eventually live in the store, and sophialang is one of them.</td><td>D 10-20</td><td>v0</td><td>specified (<a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a>, <a href="../../../sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a>)</td></tr><tr><td>SR-26</td><td>Answer whether the canonical form should be compressed beyond normalisation, so that it is no longer human-readable, and whether that helps higher-order code, JIT compilation and macros. If it has serious benefits, plan for it.</td><td>D 10-20</td><td>v0 (answer); later (build)</td><td>answered (<a href="../../../sophia/vault/Research/Compression-and-Canonical-Form" class="internal alias" data-slug="sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a>)</td></tr><tr><td>SR-27</td><td>The surface syntax is Julia-flavoured by default.</td><td>D 10-20 (answer to Q2)</td><td>v0</td><td>specified (<a href="../../../sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>)</td></tr><tr><td>SR-28</td><td>How code is displayed depends <strong>entirely</strong> on the user’s declared settings (for example <code>fn</code>, <code>def</code> or <code>function</code>; 0- or 1-based indexing). The settings are stored <strong>in the database</strong>, not in JSON.</td><td>D 10-20</td><td>v0 (stored, default profile); later (other profiles)</td><td>specified (<a href="../../../sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>)</td></tr><tr><td>SR-29</td><td>When in doubt about which language’s behaviour to follow, follow Julia’s.</td><td>D 10-20</td><td>always</td><td>specified (<a href="../../../sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> §1)</td></tr></tbody></table></div>
+<h3 id="sophialang-principles">Sophialang principles<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sophialang-principles" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-51</td><td><strong>Autoresolve, unsafe, safe.</strong> What is left unspecified is resolved automatically. Explicit control goes as far as letting you shoot yourself in the foot (unsafe). An unsafe section is then made safe, or mostly safe, by a proof written in a DSL.</td><td>D 10-20</td><td>design now</td><td>specified (SPEC-002 §2)</td></tr><tr><td>SR-52</td><td>No element of sophialang makes compiled code inherently slower than C++, Rust or Julia.</td><td>D 10-20</td><td>design now</td><td>specified (SPEC-002 §3)</td></tr><tr><td>SR-53</td><td>Dependent types can be swapped for another type system when compiling. Correctness and other results are stored in the graph and do not affect the performance of the compiled program.</td><td>D 10-20</td><td>design now</td><td>specified (SPEC-002 §3, §4)</td></tr><tr><td>SR-54</td><td>A test is not re-run when the changes since its last run verifiably do not influence it.</td><td>D 10-20</td><td>v0 (by content id); later (finer)</td><td>specified (SPEC-001 §8; SPEC-002 §8)</td></tr><tr><td>SR-55</td><td>Sophialang is written in sophialang as soon as possible (self-hosting).</td><td>D 10-20</td><td>after the core runs</td><td>planned (<a href="../../../sophia/vault/Plans/Milestones" class="internal" data-slug="sophia/vault/Plans/Milestones">Milestones</a>)</td></tr><tr><td>SR-56</td><td>Memory: a garbage collector when nothing is specified, preferably running on another core without disturbing the main thread; explicit management like C++ when asked; and a proof DSL showing the explicit management is correct (like Rust’s borrow checker, but accepting more cases).</td><td>D 10-20</td><td>design now; build later</td><td>specified (SPEC-002 §5)</td></tr><tr><td>SR-57</td><td>Concurrency: resolved automatically when unspecified; an explicit way; concurrency proofs.</td><td>D 10-20</td><td>design now; build later</td><td>specified (SPEC-002 §6)</td></tr><tr><td>SR-58</td><td>JIT: compile when necessary, plus a DSL to prove that a section will not trigger a sudden JIT compilation.</td><td>D 10-20</td><td>design now; build later</td><td>specified (SPEC-002 §7)</td></tr><tr><td>SR-59</td><td>Polymorphism is multiple dispatch, unless there is a better reason for something else.</td><td>D 10-20</td><td>design now</td><td>specified (SPEC-002 §4)</td></tr><tr><td>SR-60</td><td>A compiled sophialang program can be obtained as a minimal binary (or other target) that does not need the Sophia machinery, as in the embedded case.</td><td>D 10-20</td><td>later</td><td>specified (<a href="../../../sophia/vault/Research/Minimal-Binaries" class="internal alias" data-slug="sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a>)</td></tr><tr><td>SR-61</td><td>A wiki article that systematises types: machine types (<code>Int64</code>, <code>Float64</code>, …), abstract types (<code>Union{}</code>, <code>Nothing</code>, <code>Any</code>), types that are only a UUID or hash, and the type systems that build further types (algebraic, dependent, cubical, linear, …), with each one’s place in Sophia.</td><td>D 10-20</td><td>v0 (doc)</td><td>done (<a href="../../../sophia/vault/Theory/Type-Taxonomy" class="internal alias" data-slug="sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a>)</td></tr></tbody></table></div>
+<h3 id="tooling-store-and-research">Tooling, store and research<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tooling-store-and-research" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-62</td><td>AI agents reach sophialang through a frontend, because no model is trained on its canonical form, and they have to cope with mixed-language content. Once existing languages are parsed in, models could be trained on sophialang directly.</td><td>D 10-20</td><td>v0 (projection); later (training)</td><td>specified (<a href="../../../sophia/vault/Research/LLMs-and-Mixed-Language-Code" class="internal alias" data-slug="sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a>)</td></tr><tr><td>SR-63</td><td><strong>Priority: the interface to Moonkale first</strong>, then each individual language parsed into the store.</td><td>D 10-20</td><td>v0</td><td>specified (<a href="../../../sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a>)</td></tr><tr><td>SR-64</td><td>Try several databases and compare them.</td><td>D 10-20</td><td>v0</td><td>planned (<a href="../../../sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>, <a href="../../../sophia/vault/Research/Database-Comparison" class="internal alias" data-slug="sophia/vault/Research/Database-Comparison">Database Comparison</a>)</td></tr><tr><td>SR-65</td><td>Metamath and a Lisp are easy cases that could come first, but sophialang is preferred.</td><td>D 10-20</td><td>v0</td><td>decided: sophialang first; a Lisp as an optional second frontend (<a href="../../../sophia/vault/Plans/Milestones" class="internal" data-slug="sophia/vault/Plans/Milestones">Milestones</a>)</td></tr><tr><td>SR-66</td><td>Precompilation needs analytics on top of the store (which statements are compiled most often). It is a goal, but not the first priority.</td><td>D 10-20</td><td>later</td><td>open</td></tr><tr><td>SR-67</td><td>A wiki article on computational trinitarianism, extensively, with its benefit to this project, the DSLs it yields, and how their statements are embedded in the code graph.</td><td>D 10-20</td><td>v0 (doc)</td><td>done (<a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a>)</td></tr><tr><td>SR-68</td><td>Document how the operating system could hinder or help Sophia: LispOS (Strandh), database operating systems.</td><td>D 10-20</td><td>v0 (doc)</td><td>done (<a href="../../../sophia/vault/Research/Operating-Systems-and-Sophia" class="internal alias" data-slug="sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a>)</td></tr><tr><td>SR-69</td><td>Would dedicated Lisp hardware help? What would it require, and what would it look like?</td><td>D 10-20</td><td>v0 (doc)</td><td>done (<a href="../../../sophia/vault/Research/Hardware-for-Sophia" class="internal alias" data-slug="sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a>)</td></tr><tr><td>SR-70</td><td>Look at Unison’s specifications and adopt what applies.</td><td>D 10-20</td><td>v0</td><td>done (<a href="../../../sophia/vault/Research/Adopting-from-Unison" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a>)</td></tr><tr><td>SR-71</td><td>Given the processor’s cache behaviour, what block size suits the language, and what hash-to-data ratio is efficient?</td><td>D 10-20</td><td>v0 (analysis); benchmarks decide</td><td>analysed (<a href="../../../sophia/vault/Research/Block-Size-and-Hash-Overhead" class="internal alias" data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a>)</td></tr><tr><td>SR-72</td><td>Keep an extensive benchmarking suite and benchmark documents.</td><td>D 10-20</td><td>v0 onwards</td><td>in progress (<a href="../../../sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>, <code>crates/sophia-bench</code>)</td></tr><tr><td>SR-73</td><td>This is an experiment. Record <strong>why things fail</strong> as carefully as what works. The dream is to abolish programming languages, or at least to reuse code seriously, with few downsides.</td><td>D 10-20</td><td>always</td><td>ongoing (<a href="../../../sophia/vault/Problems/Sophia-Problem-Log" class="internal alias" data-slug="sophia/vault/Problems/Sophia-Problem-Log">Sophia Problem Log</a>, <a href="../../../sophia/vault/Design/Open-Problems-and-Risks" class="internal alias" data-slug="sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a>)</td></tr><tr><td>SR-74</td><td>Sophia may later become Moonkale’s main engine for parsing and storing code.</td><td>D 10-20</td><td>long</td><td>open (SPEC-004 §8)</td></tr></tbody></table></div>
+<h2 id="from-the-external-review-2026-10-20">From the external review, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-the-external-review-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>An external review (ChatGPT) of commit <code>27cb3a7</code>, passed on by Daniel, who asked for more requirements and specifications to be drawn from it. Triage: <a href="../../../sophia/vault/Research/Review-2026-10-20-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a>. In the Origin column, “Rev” means that review.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-75</td><td>A recursive group with structurally symmetric members is stored, reloaded and verified without loss, stable under renaming and member permutation, on every backend.</td><td>Rev §2, demonstration 1</td><td>v0</td><td>done (quotient; <code>tests/symmetric.rs</code>)</td></tr><tr><td>SR-76</td><td>Builds, tests, proofs and dispatch resolutions are evaluated against an <strong>immutable, content-addressed world snapshot</strong>, not the current mutable world.</td><td>Rev §3, demonstration 3</td><td>v0 (store); M4 (use)</td><td>done in the store; use specified (SPEC-006 §2)</td></tr><tr><td>SR-77</td><td>An editable text carries a token covering everything its save would change. Two views cannot silently overwrite each other’s work or an unintended alias. When a bare definition is opened for editing, the editor keeps the navigation context or asks which name to edit.</td><td>Rev §1, demonstration 2</td><td>v0</td><td>done on Sophia’s side (SPEC-004 §3b); Moonkale’s side open</td></tr><tr><td>SR-78</td><td>SophiaLang has a <strong>mandatory</strong> well-formedness and execution semantics independent of optional checkers, and a representation contract no optional type system may contradict.</td><td>Rev §4, §5.1</td><td>v0 (spec)</td><td>specified (SPEC-002 §3a, SPEC-003 §7)</td></tr><tr><td>SR-79</td><td>Proofs never change a program’s semantic identity, but may change <strong>artifact identity</strong>. The artifact records the evidence the compiler used.</td><td>Rev §4</td><td>M5</td><td>specified (SPEC-006 §3)</td></tr><tr><td>SR-80</td><td>Learned parameters are content-addressed <strong>parameter artifacts</strong>. A model instance is (program id, parameter artifact id). Training is a replayable derived fact.</td><td>Rev §5.2</td><td>with execution (M4)</td><td>specified (SPEC-006 §4)</td></tr><tr><td>SR-81</td><td>The core distinguishes pure from effectful computation, with a reserved path for I/O, exceptions, state, nondeterminism, concurrency and staging. Call-by-push-value is evaluated.</td><td>Rev §5.3</td><td>design now</td><td>specified as a boundary (SPEC-003 §8)</td></tr><tr><td>SR-82</td><td>Proof trust is recorded per proof: checker, trusted kernel, assumptions, certificate, versions, world. Policies say which checkers they trust.</td><td>Rev §8.4</td><td>M4/M6</td><td>specified (SPEC-006 §5)</td></tr><tr><td>SR-83</td><td>Benchmarks include real repositories and Moonkale’s <strong>edit-to-updated-graph latency</strong>, with cold and warm caches, allocations, resident memory and latency distributions.</td><td>Rev §7</td><td>M2/M3</td><td>planned (B-15, B-16)</td></tr><tr><td>SR-84</td><td>Cross-system and cross-language claims go through explicit interpretations that state which properties they preserve, with proof obligations.</td><td>Rev §6</td><td>later</td><td>specified (<a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a> §0)</td></tr><tr><td>SR-85</td><td>Invalidation after a method-table change is minimal, by signature overlap, not “any change invalidates all”.</td><td>Rev §3</td><td>M4</td><td>open (SP-006, B-09)</td></tr><tr><td>SR-86</td><td>Macro hygiene, phases and quotation are specified, not assumed from de Bruijn indices.</td><td>Rev §8.1</td><td>with macros</td><td>open</td></tr><tr><td>SR-87</td><td>A closed-world contract governs standalone binaries: reflection, dynamic loading, foreign calls and generated code.</td><td>Rev §8.2</td><td>M5</td><td>specified (SPEC-006 §3)</td></tr><tr><td>SR-88</td><td>Migrations separate canonical identity (normaliser, hash) from physical encoding.</td><td>Rev §8.7</td><td>later</td><td>specified (SPEC-006 §6)</td></tr><tr><td>SR-89</td><td><strong>P0 gate:</strong> foundational invariants count as settled only after the three acceptance demonstrations pass: symmetric recursion, two-view editing, reproducible dispatch.</td><td>Rev §9, §10</td><td>now</td><td>demonstrations 1 and 2 pass (2 through Moonkale’s <code>Source</code> with two clients, Moonkale <code>46a06b65</code>, <a href="../../../sophia/vault/Plans/Milestones" class="internal" data-slug="sophia/vault/Plans/Milestones">Milestones</a>); 3 passes at the store level, end to end waits for M4 (B-038)</td></tr></tbody></table></div>
+<h2 id="from-daniels-query-language-proposal-2026-10-20">From Daniel’s query-language proposal, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-daniels-query-language-proposal-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel proposed a native query language and forwarded an external review of the proposal as his direction (<a href="../../../sophia/vault/Research/Review-2026-10-20-Query-Language-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a>). “Q §n” cites the review’s sections; “Q msg” its suggested message, which Daniel sent on.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-90</td><td>Sophia has its <strong>own storage-independent query algebra and query language</strong>. SQL is one frontend or translation target, not the fundamental interface.</td><td>Q §1, Q msg</td><td>now</td><td>done (SPEC-007; <a href="../../../sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra">S-ADR-0011 Sophia has its own query algebra</a>)</td></tr><tr><td>SR-91</td><td>Queries are first-class Sophia statements, stored in the graph.</td><td>Q §3, Q msg 1</td><td>now</td><td>done (SPEC-007 §8)</td></tr><tr><td>SR-92</td><td>Queries have a canonical representation and stable content ids; their physical encoding may be compressed.</td><td>Q §3, Q msg 2</td><td>now</td><td>done, except literal order (SPEC-007 §4.1, SP-009)</td></tr><tr><td>SR-93</td><td>Proofs, optimisations, compiled implementations and benchmark results can be attached to queries.</td><td>Q §3, Q msg 3</td><td>later</td><td>possible today through annotations and facts on the query id (SPEC-007 §8); nothing produces them yet</td></tr><tr><td>SR-94</td><td>Query results are identified by query, snapshot and parameters, not by the query’s hash.</td><td>Q §3, Q msg 4</td><td>now</td><td>done, with a coarse snapshot (SPEC-007 §4.3, SP-010)</td></tr><tr><td>SR-95</td><td>Several syntax frontends, Julia-like by default.</td><td>Q §5, Q msg 5</td><td>now</td><td>done: <code>julia</code> (parse and print), <code>datalog</code> (print) (SPEC-007 §5)</td></tr><tr><td>SR-96</td><td>Query semantics are independent of storage. Backends expose access paths and capabilities; the planner decides. The algebra depends on neither SQL nor LMDB’s key order.</td><td>Q §1, §6, Q msg 6</td><td>now</td><td>done (SPEC-007 §2, §6; all four backends)</td></tr><tr><td>SR-97</td><td>The query DSL can eventually be implemented in sophialang itself.</td><td>Q msg 7</td><td>M6</td><td>planned (SPEC-007 §9, S-ADR-0012)</td></tr><tr><td>SR-98</td><td>Query planning, optimisation and incremental view maintenance are extensible components.</td><td>Q msg 8</td><td>now (planner, rewrite); later (incremental)</td><td>partly done: greedy planner, magic sets as IR → IR (SPEC-007 §6)</td></tr><tr><td>SR-99</td><td>Ordinary sophialang evaluation and declarative relational query semantics stay distinct; queries are a typed DSL <code>Query{S, A, E}</code>.</td><td>Q §5, Q msg 9</td><td>now</td><td>done (SPEC-007 §3.4; <a href="../../../sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives">S-ADR-0012 The query IR is a separate IR on shared primitives</a>)</td></tr><tr><td>SR-100</td><td>Moonkale and AI agents use the same typed query interface, not backend-specific SQL.</td><td>Q msg 10</td><td>now (Moonkale); M3b (agents)</td><td>done for Moonkale (the <code>query</code> dialect, SPEC-007 §8)</td></tr><tr><td>SR-101</td><td>Investigate storing Sophia’s canonical graph almost directly as LMDB values: binary encoding, but no JSON or SQL layer; zero-copy is an optimisation, never a correctness requirement.</td><td>Q §4, Q msg</td><td>now (measure)</td><td>measured (<a href="../../../sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs" class="internal alias" data-slug="sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a>)</td></tr><tr><td>SR-102</td><td>Datalog (recursive rules) is part of the query algebra from the start, even if an executor supports only a subset.</td><td>Q §6</td><td>now</td><td>done</td></tr><tr><td>SR-103</td><td>Study TypeQL, CQL and Datalog; adopt ideas, not systems.</td><td>Q §2, Q msg</td><td>now</td><td>done (<a href="../../../sophia/vault/Research/Query-Languages-for-Sophia" class="internal alias" data-slug="sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a>)</td></tr><tr><td>SR-104</td><td>No permanent backend before Moonkale’s edit-latency benchmarks; LMDB’s single writer is measured before it serves a multi-agent server.</td><td>Q §6, Q msg</td><td>before the choice</td><td>accepted (<a href="../../../sophia/vault/Decisions/S-ADR-0010-Primary-backend-and-an-analytics-replica" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0010-Primary-backend-and-an-analytics-replica">S-ADR-0010 Primary backend and an analytics replica</a>)</td></tr><tr><td>SR-105</td><td>The query IR and Moonkale integration come before more storage backends; no new database engine is built.</td><td>Q msg</td><td>now</td><td>followed</td></tr><tr><td>SR-106</td><td>Long-term: program and query optimisation converge. Queries become compiled functions, functions are partially evaluated against database state, proofs establish query equivalences, materialised views are reusable computations. Only after a small, correct algebra works on at least two backends.</td><td>Q msg (end)</td><td>later</td><td>direction (SPEC-007 §11)</td></tr></tbody></table></div>
+<h2 id="from-the-m3a-review-2026-10-20">From the M3a review, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-the-m3a-review-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>From the external review of <code>d0c08b4</code> (<a href="../../../sophia/vault/Research/Review-2026-10-20-M3a-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a>), forwarded by Daniel; “R3 §n” cites its sections. Daniel added: nobody uses Moonkale, Lenticulum or Sophia yet, so big alterations are fine.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-107</td><td>A cached result is stored under the id of exactly the snapshot it was computed from; result identity is semantic, and execution policy (limits) never changes what a hit returns beyond the caller’s own row cap.</td><td>R3 §3, §4</td><td>now</td><td>done (SPEC-007 §4.3)</td></tr><tr><td>SR-108</td><td>Queries run under a resource budget: steps, rows, derived tuples, estimated bytes, wall time, cancellation. Untrusted (agent) queries additionally get a hard memory bound from outside the executor.</td><td>R3 §5</td><td>now (budget); M3b (hard bound)</td><td>budget done (SPEC-007 §6.0); hard bound done (B-017, 2026-11-18: a worker process under <code>RLIMIT_DATA</code>, Linux; redb and DuckDB only while no other process writes them)</td></tr><tr><td>SR-109</td><td>Canonicalisation guarantees canon(πQ) = canon(Q) for every transformation it claims to normalise, or refuses; the guarantee is property-tested.</td><td>R3 §7</td><td>now</td><td>done (SPEC-007 §4.1)</td></tr><tr><td>SR-110</td><td>Every optimisation is differentially tested against unoptimised evaluation on random programs and data; later, it carries checkable certificates.</td><td>R3 §8</td><td>now (tests); later (certificates)</td><td>done for magic sets and the SQL translation</td></tr><tr><td>SR-111</td><td>Queries call typed, pure, cost-annotated functions through one mechanism, not a growing list of built-ins.</td><td>R3 §6</td><td>later</td><td>design proposed (SPEC-007 §13, 2026-11-18, B-019); build B-067 to B-070</td></tr><tr><td>SR-112</td><td>One record shape for transformations and their evidence, shared by every optimiser and frontend.</td><td>R3 §10</td><td>interface now, build later</td><td>specified (SPEC-006 §6a)</td></tr><tr><td>SR-113</td><td>Real-code benchmarks and Moonkale’s edit loop come before the agent server.</td><td>R3 §9</td><td>now</td><td>adopted (<a href="../../../sophia/vault/Plans/Milestones" class="internal" data-slug="sophia/vault/Plans/Milestones">Milestones</a>)</td></tr></tbody></table></div>
+<h2 id="from-daniel-2026-10-20-the-three-projects">From Daniel, 2026-10-20 (the three projects)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-daniel-2026-10-20-the-three-projects" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel: “Moonkale was meant as an editor for Lenticulum.jl. Now Sophia is somewhat intermingled with it, so it would be a good idea to think the three things together.” Also: “no one really uses Moonkale, Lenticulum or Sophia right now, so you may make really big alterations later.”</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-114</td><td>Moonkale, Lenticulum.jl and Sophia are designed together: Moonkale edits, Sophia stores (and later runs), Lenticulum is the program.</td><td>Daniel</td><td>now</td><td>plan (<a href="../../../sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a> §1)</td></tr><tr><td>SR-115</td><td>Lenticulum.jl runs in Sophia: a goal, but a later one; easier Julia packages first.</td><td>Daniel</td><td>later</td><td>planned (E-9, after the semantic-boundary experiments, SR-124)</td></tr><tr><td>SR-116</td><td>Sophia’s Julia (and Rust, Python) ingestion uses the same normal form as Moonkale’s WP-66 content ids, ideally the same code.</td><td>follows from SR-114</td><td>rung 2</td><td>in use (2026-10-20): the shared crate <code>moonkale-content-id</code> gives identical ids on Moonkale’s golden fixtures; one resolver difference reported</td></tr><tr><td>SR-117</td><td>Real-code corpora: linear algebra (BLAS-like, in Julia and Rust), Metamath, then Lean.</td><td>Daniel</td><td>now</td><td>Metamath done; ladder in <a href="../../../sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a></td></tr><tr><td>SR-118</td><td>Large breaking changes are acceptable while there are no users: prefer the right design over compatibility.</td><td>Daniel</td><td>now</td><td>adopted</td></tr></tbody></table></div>
+<h2 id="from-daniel-and-the-real-code-review-2026-10-20">From Daniel and the real-code review, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-daniel-and-the-real-code-review-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel’s requests with the fourth external review (<a href="../../../sophia/vault/Research/Review-2026-10-20-Real-Code-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a>, “R4 §n”). Daniel: “keep extensive documentation in the vault on what statements should actually be saved in the database and what intermediate statements can be cheaply generated. I kinda don’t mind if for a short time the memory usage goes high, but once the thing is computed not everything needs to be stored.” And: “a folder for each language where the parsing and interoperability with sophialang is documented.” On LuxCore as the next step: it “proves relatively little as it avoids possibly the AD and Reactant or other backend libraries that full Lux.jl brings with it.”</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-119</td><td>The vault documents, per kind of object, what is persisted and what is computed and discarded: identity and provenance, reconstruction cost, reproducibility, invalidation, materialisation and eviction, garbage collection, compression, benchmarks.</td><td>Daniel</td><td>now</td><td>done (<a href="../../../sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>)</td></tr><tr><td>SR-120</td><td>High transient memory is acceptable if released after the computation; permanent storage holds only what cannot be cheaply had again.</td><td>Daniel</td><td>now</td><td>policy (<a href="../../../sophia/vault/Storage-and-Materialization/Materialization-Policy" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a>); queries already budgeted</td></tr><tr><td>SR-121</td><td>An object’s logical identity is separate from whether its bytes are materialised; dropping bytes never changes an id.</td><td>Daniel, R4</td><td>now</td><td>invariant (<a href="../../../sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>)</td></tr><tr><td>SR-122</td><td>One vault folder per language (sophialang, Julia, Rust, Python, Lisp, Metamath, Lean, …) documenting parsing, canonicalisation, name resolution, types, runtime semantics, interoperability with sophialang, compilation and limitations.</td><td>Daniel</td><td>now</td><td>done (<a href="../../../sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a>)</td></tr><tr><td>SR-123</td><td>Support is stated per level (parsed, normalised, resolved, lowered, executable, verified) and per feature, with evidence; never as a percentage of definitions with ids.</td><td>Daniel, R4</td><td>now</td><td>adopted (<a href="../../../sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a>)</td></tr><tr><td>SR-124</td><td>Experiments target semantic boundaries (dispatch, macros, AD, compiler transformations, Reactant/MLIR) rather than ingesting ever larger packages; full Lux.jl later, LuxCore alone not; Lenticulum after. Each experiment has hypotheses, failure criteria and measurements.</td><td>Daniel, R4 §6</td><td>now</td><td>plan (<a href="../../../sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a>)</td></tr><tr><td>SR-125</td><td>Moonkale integration and editing performance remain priorities.</td><td>Daniel</td><td>now</td><td>B-15 waits for Moonkale’s revision</td></tr><tr><td>SR-126</td><td>For now: specifications, small experiments and benchmarks, not new major subsystems; no automatic caching system before workloads are measured; document before changing the storage layout.</td><td>Daniel</td><td>now</td><td>adopted</td></tr><tr><td>SR-127</td><td>A generic function is identified by (module, binding name), never by name alone; methods that extend another module’s function belong to it.</td><td>R4 §4</td><td>now</td><td>done (<a href="../../../sophia/vault/Languages/Julia/Julia-Name-Resolution" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a>; <code>tests/generics.rs</code>)</td></tr><tr><td>SR-128</td><td>Proof-dependency answers are checked against an independent implementation before they are trusted.</td><td>R4 §2</td><td>now</td><td>done for Metamath (<code>sophia-mm-check</code> vs metamath.exe)</td></tr><tr><td>SR-129</td><td>A semantic conformance suite per language compares Sophia’s facts with the language implementation’s, classifying each as known, approximated, left open or wrong.</td><td>R4 §6</td><td>now</td><td>Julia parts 1–2 done (<a href="../../../sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>)</td></tr><tr><td>SR-130</td><td>Generic identity, method table at a world, and dispatch result are distinct objects; derived and compiled code that depends on dispatch cites the world.</td><td>R4 §5</td><td>now (spec)</td><td>specified (SPEC-006 §1a)</td></tr><tr><td>SR-131</td><td>A record’s kind follows from its content; a conflicting kind is refused (SP-012).</td><td>R4 §7</td><td>now</td><td>done (<code>StoreError::KindConflict</code>)</td></tr><tr><td>SR-132</td><td>Physical storage may use compact local keys for edges; content hashes stay the public identity.</td><td>R4 §3</td><td>later (measure first)</td><td>proposed (<a href="../../../sophia/vault/Storage-and-Materialization/Compression" class="internal" data-slug="sophia/vault/Storage-and-Materialization/Compression">Compression</a>, SP-011)</td></tr></tbody></table></div>
+<h2 id="from-the-second-real-code-review-2026-10-20">From the second real-code review, 2026-10-20<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-the-second-real-code-review-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>From the review of <code>85189737</code> (<a href="../../../sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a>, “R5 §n”), forwarded by Daniel.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-133</td><td>Before any canonical or derived bytes are dropped, every record must be rebuildable from immutable stored sources plus a versioned manifest (frontend, normaliser, paths, environment), and verified against its stored identity; tested on all backends.</td><td>R5 §1, §3</td><td>now</td><td>done for module-mode Julia and Metamath (<code>source.rs</code>, <code>tests/reconstruct.rs</code>)</td></tr><tr><td>SR-134</td><td>Authoritative sources, canonical representations, derived indexes and cached artifacts stay separate categories.</td><td>R5 §5</td><td>now</td><td>adopted (<a href="../../../sophia/vault/Storage-and-Materialization/Object-Categories" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a>)</td></tr><tr><td>SR-135</td><td>AD and compiler measurements separate transformation, compilation, execution and restoration time.</td><td>R5 §2</td><td>now</td><td>done for Reactant (E-AD-1)</td></tr><tr><td>SR-136</td><td>Persistent artifact reuse is claimed only after an artifact has been restored and run in a fresh process with the same result.</td><td>R5 §2</td><td>now</td><td>Reactant: shown; Julia pkgimage + Enzyme: fails</td></tr><tr><td>SR-137</td><td>For Lean, source syntax, elaborated terms, kernel declarations and proof objects are distinct objects; every claim of verification names its checker and where it ran.</td><td>R5 §4</td><td>now</td><td>specified (<a href="../../../sophia/vault/Languages/Lean/Lean-Overview" class="internal alias" data-slug="sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a>); Mathlib re-checked here by Lean’s kernel on 2026-11-20 (E-10, B-029)</td></tr><tr><td>SR-138</td><td>S-ADR-0012 accepted: the query algebra stays a separate IR sharing identity, types and evidence infrastructure with sophialang.</td><td>R5 §1</td><td>now</td><td>accepted</td></tr><tr><td>SR-139</td><td>Next order: finish Mathlib and Reactant; reconstruction before compaction; Moonkale’s end-to-end edit benchmark; cross-session artifacts; compact edges; only then other compilers or the agent server.</td><td>R5 §4</td><td>now</td><td>adopted (<a href="../../../sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a>)</td></tr><tr><td>SR-140</td><td>WebAssembly as a compilation target, “for way later”. Daniel (2026-10-22): <strong>both</strong>. (a) sophialang code compiled to WASM (a backend beside the planned ones; WASM’s validation and sandbox make the artifact checkable and portable, an input-addressed artifact in the sense of SPEC-006 §3); (b) Sophia’s own crates built for wasm32 (a store or the query engine in a browser). (b) conflicts with SR-39 / S-ADR-0005 (the wasm client never opens the store) and needs its own decision before it is built.</td><td>D (2026-10-22)</td><td>later</td><td>both wanted; not planned before SR-139’s order is done</td></tr><tr><td>SR-145</td><td>No limit on expressiveness: terms of any depth are stored, decoded, printed and parsed; depth may cost memory, never a refusal or a crash. Deep regions are the UI’s to fold.</td><td>D (2026-10-24, revision of SP-015, relayed by the Moonkale agent)</td><td>next</td><td>done 2026-10-24: no depth limit, no recursion on the call stack, native and wasm (<a href="../../../sophia/vault/Problems/SP-015-Stored-definitions-deeper-than-the-parse-limit-cannot-be-edited" class="internal alias" data-slug="sophia/vault/Problems/SP-015-Stored-definitions-deeper-than-the-parse-limit-cannot-be-edited">SP-015 Stored definitions deeper than the parse limit cannot be edited</a>)</td></tr><tr><td>SR-146</td><td>The source of truth is a setting, and it decides what history is kept. <strong>Files are the truth:</strong> the store is derived from them, history is in the files and their diffs (git), and what no current file reaches is removed from the store, old versions included. <strong>The store is the truth:</strong> files are an export, and every version is appended to the graph, which is the version history; nothing is removed.</td><td>D (2026-10-24, answer to <a href="../../../sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a>)</td><td>next</td><td>done 2026-10-24: collection in <code>replace_files</code> and <code>Store::collect_folder</code> in derived mode only (<a href="../../../sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>)</td></tr><tr><td>SR-147</td><td>A research questions section, as in Lenticulum.jl’s vault: self-contained research questions that arise during implementation and discussion of the theory are recorded there.</td><td>D 2026-10-25</td><td>now</td><td>done 2026-10-25 (<a href="../../../sophia/vault/Research-Questions/Research-Questions" class="internal alias" data-slug="sophia/vault/Research-Questions/Research-Questions">Research Questions</a>, RQ-001 to RQ-003)</td></tr><tr><td>SR-148</td><td>Where the truth lives (Moonkale ADR-0030, Daniel’s words): “If there are legacy data where working on a folder is expected, then the folder should be the source of truth, except if the user explicitly moves the source of truth into Sophia. In all other cases assume Sophia store to be the source of truth, even if there are files generated from the store.” For Sophia: moving a folder’s truth into the store and back, and files generated from a store-truth project, with outside edits to them taken back as proposals.</td><td>D 2026-10-26 (Moonkale ADR-0030, <code>874d0c2b</code>)</td><td>next</td><td>specified, accepted 2026-10-26 (<a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a>)</td></tr><tr><td>SR-150</td><td>Saving text whose reference now points at other content than when the edited name was last saved warns, and does not conflict (option C of three: leave it silent, widen the edit token to cover references, or warn). The save uses what the name means now.</td><td>D 2026-10-29</td><td>now</td><td>done: <code>Interface::write_text</code> warning, test <code>a_moved_reference_warns_on_save</code></td></tr><tr><td>SR-151</td><td>Moonkale’s ADR-0031 accepted: comments, docs and proofs are Sophia annotations in store-truth folders and stay in Moonkale’s <code>annotations.jsonl</code> elsewhere. Typings stay facts. Daniel’s remark: one result can be both a costly computation (finding a dependent type) and a claim, so ‘fact or annotation’ may be too coarse; there may be several kinds of each. Open; answered in <a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a> §7’s notes once he decides.</td><td>D 2026-10-30</td><td>WP-19</td><td>accepted: SPEC-010 §7 (accepted 2026-10-30, not built); the remark is open</td></tr><tr><td>SR-152</td><td>The fact cache of SPEC-001 §8a. What enters it is a setting (every content-only fact, or a cost threshold, or off), with the default chosen by experiment. Local only at first, one per user at first.</td><td>D 2026-10-31</td><td>later</td><td>proposal answered; experiment planned, nothing built</td></tr><tr><td>SR-153</td><td>Act on Gemini’s review (2026-11-07): move the <code>moonkale-content-id</code> pin to Moonkale’s X-BUG-01 fix, make <code>Store::verify</code> say when it cannot check another tool’s ids, and make the five small fixes.</td><td>D 2026-11-08</td><td>now</td><td>done: <code>v0.1.9</code> (<a href="../../../sophia/vault/Research/Review-2026-11-07-Gemini-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a>)</td></tr><tr><td>SR-154</td><td>sophialang is meant as <strong>one language with three parts</strong>: a programming language that executes (Julia/Lisp-like), a query language, and a type-theory language that can describe arbitrary types and type systems. The other specifications should hold for all three. Storing types, proofs and other information in the store must not slow down the executed program. Daniel would rather move from SQL to Sophia’s query language over a key-value store (LMDB, RocksDB or redb). Asked whether this is still in scope.</td><td>D 2026-11-09</td><td>later</td><td>open: in scope. The programming and query parts are planned to meet through S-ADR-0012’s <code>Query{S, A}</code>. The store already runs queries without SQL on redb and LMDB (S-ADR-0011). Storing must not slow execution: SR-52/53. The type-system language is not specified anywhere: <a href="../../../sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems" class="internal alias" data-slug="sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems">RQ-004 A Language for Defining Type Systems</a></td></tr><tr><td>SR-155</td><td>Accepting an outside edit of a generated sophialang file removes the names the text dropped (option 1 of B-060). The proposal that lists them is the confirmation; the definitions and their history stay in the store.</td><td>D 2026-11-18</td><td>next</td><td>planned: <a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a> §8, B-060</td></tr><tr><td>SR-156</td><td>The agent server <code>sophia-mcp</code> is built on <code>rmcp</code>, the official Rust MCP SDK, rather than a hand-written JSON-RPC layer or a community SDK.</td><td>D 2026-11-18</td><td>M3b</td><td>done for the first slice (B-062, <a href="../../../sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>)</td></tr><tr><td>SR-157</td><td><code>sophia-mcp</code> gets the edit tools <code>edit(path, text, version)</code>, <code>add(namespace, name, text)</code>, <code>save_query(namespace, name, text)</code> and <code>run(name, params)</code>. The server stays read-only unless started with <code>--allow-edits</code>.</td><td>D 2026-11-18</td><td>M3b</td><td>done (B-063, <a href="../../../sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>)</td></tr><tr><td>SR-159</td><td><code>sophia-mcp</code> serves every backend. On redb and DuckDB, which lock their file while it is open for writing, the server is read-only: the write flags are refused at startup rather than closing the store around each query or handing the worker a copy.</td><td>D 2026-11-18</td><td>M3b</td><td>done (B-064, <a href="../../../sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>, <a href="../../../sophia/crates/sophia-mcp/src/backends" class="internal" data-slug="sophia/crates/sophia-mcp/src/backends">backends</a>)</td></tr><tr><td>SR-158</td><td>All the tools, <code>rename</code> and <code>delete</code> included, with a flag for each of the more critical groups, as a general measure: every tool has a permission class, reading is always allowed, and each riskier class is served only with its own startup flag.</td><td>D 2026-11-18</td><td>M3b</td><td>done (B-063: classes <code>Read</code>, <code>Write</code> (<code>--allow-edits</code>), <code>Remove</code> (<code>--allow-removals</code>), <a href="../../../sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>)</td></tr><tr><td>SR-160</td><td>The fact cache’s default policy is <code>facts/cache-policy = threshold(1 ms)</code>: only facts that cost 1 ms or more to compute enter the per-user cache (<a href="../../../sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a>).</td><td>D 2026-11-21</td><td>later</td><td>specified (SPEC-001 §8a); cache not built</td></tr><tr><td>SR-149</td><td>A store-truth folder is shared through a text export of its store, committed beside the generated files, from which the store is rebuilt (SPEC-010 Q5, option b), “fine for now”. Later perhaps a file type that only says which information to request from the store, a pointer like a git-lfs pointer file, instead of the full text.</td><td>D 2026-10-26 (relayed by the Moonkale agent)</td><td>next</td><td>specified as a draft: <a href="../../../sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a> (2026-11-18, B-004), five questions for Daniel; not built</td></tr></tbody></table></div>
+<h2 id="from-moonkale">From Moonkale<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-moonkale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each row cites the Moonkale page or section it comes from. Moonkale will cite these numbers back from its Code Graph Schema.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>#</th><th>Requirement</th><th>Origin</th><th>When</th><th>Status</th></tr></thead><tbody><tr><td>SR-141</td><td>Sophia stores Moonkale’s code graph: one store per opened folder under <code>.moonkale/</code>, a derived cache of the files (deleting it loses nothing; rebuilt when missing or stale). Files stay the truth; Sophia never prints back to them.</td><td>M (ADR-0029, accepted by Daniel 2026-10-23)</td><td>next</td><td>accepted (SPEC-009, Daniel 2026-10-24)</td></tr><tr><td>SR-142</td><td>Moonkale’s index hands Sophia already-normalised records (WP-66 ids, canonical bytes, refs, spans); one parse, on Moonkale’s side.</td><td>M (ADR-0029; WP-21)</td><td>next</td><td>accepted (SPEC-009 §1)</td></tr><tr><td>SR-143</td><td>”Replace everything that came from file F” in one transaction, including names that move between files.</td><td>M (WP-21)</td><td>next</td><td>accepted (SPEC-009 §2)</td></tr><tr><td>SR-144</td><td>Default-backend gates: a Sophia tag, SP-015 closed, the store working in wasm (or a server fallback), the Moonkale repo measured over days.</td><td>M (ADR-0029 §5)</td><td>next</td><td>tracked (SPEC-009 §4, §5)</td></tr><tr><td>SR-30</td><td>A Rust crate that a Moonkale source adapter wraps as a <code>moonkale_core::Source</code>. A server mode comes later.</td><td>M (reply §2; ADR-0005)</td><td>v0</td><td>specified (SPEC-004 §1–3)</td></tr><tr><td>SR-31</td><td>Browsing through <code>Query::{Node, Children, Neighbours, All}</code>.</td><td>M (reply §2; <code>core/src/source/query.rs</code>)</td><td>v0</td><td>specified (SPEC-004 §2)</td></tr><tr><td>SR-32</td><td>A named <code>Query::Text</code> dialect for Sophia’s own query language, with a stated result shape (table, subgraph, or both).</td><td>M (reply §2; North Star §8)</td><td>v0: <code>sql</code> read-only; now also <code>query</code></td><td>done: <code>sql</code> (SPEC-001 §11) and <code>query</code>, Sophia’s own language, on every backend (SPEC-007 §8)</td></tr><tr><td>SR-33</td><td>Structural edits through <code>Source::apply</code>: add, replace or delete a definition, rename (move a name), add or remove an annotation. Edits are revision-checked and return the new content ids.</td><td>M (reply §2; Code Graph Schema §5)</td><td>v0 (without annotations)</td><td>specified (SPEC-004 §1–3.3)</td></tr><tr><td>SR-34</td><td>A canonical printer that turns a definition into text, plus a parser from text back into the graph that reports errors as diagnostics.</td><td>M (reply §2; ADR-0028)</td><td>v0</td><td>specified (SPEC-005)</td></tr><tr><td>SR-35</td><td>Typechecking and elaboration on demand. The results are L3 nodes with provenance (<code>by</code>, <code>by_version</code>, <code>input</code>, <code>derived_at</code>), so stale results show as stale.</td><td>M (Code Graph Schema §7; North Star §5)</td><td>later (one simple checker in v0.x)</td><td>specified (SPEC-001 §8)</td></tr><tr><td>SR-36</td><td>Provenance queries: what a node was lowered to, and what it was derived from.</td><td>M (Code Graph Schema §2, §7)</td><td>later</td><td>specified as structure only (SPEC-001 §10)</td></tr><tr><td>SR-37</td><td>A change feed, <code>changes_since(seq)</code>. A push subscription is optional.</td><td>M (reply §2; <code>Source::changes_since</code>)</td><td>v0</td><td>specified (SPEC-001 §7)</td></tr><tr><td>SR-38</td><td>The descriptor declares <code>truth: Store</code>.</td><td>M (ADR-0028; <code>descriptor.rs</code>)</td><td>v0</td><td>specified (SPEC-004 §1)</td></tr><tr><td>SR-39</td><td>An embedded store that builds on Linux, macOS and Windows. The server opens it; the wasm client never does. The store can be swapped behind Sophia’s own interface.</td><td>M (reply §3; P-144; ADR-0014)</td><td>v0</td><td>specified (S-ADR-0005)</td></tr><tr><td>SR-40</td><td>The content-id rule: what is hashed, whether types and annotations count, how members of a recursive group are ordered, and how the hash is versioned and migrated.</td><td>M (Code Graph Schema §4 and the WP-66 section)</td><td>v0</td><td>specified (SPEC-001 §4)</td></tr><tr><td>SR-41</td><td>Identity: is the content id enough, or does an edited definition need a stable handle, the way a file location gives one?</td><td>M (Code Graph Schema §4, §5)</td><td>v0</td><td>specified (SPEC-001 §5; <a href="../../../sophia/vault/Decisions/S-ADR-0003-Identity-is-content,-names-and-lineage" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0003-Identity-is-content,-names-and-lineage">S-ADR-0003 Identity is content, names and lineage</a>)</td></tr><tr><td>SR-42</td><td>The definition kinds that apply to Sophia, and the namespaced <code>sophia:*</code> kinds it needs.</td><td>M (Code Graph Schema §3, §6)</td><td>v0</td><td>specified (SPEC-003 §1–2)</td></tr><tr><td>SR-43</td><td>The names model: namespaces, aliases, re-exports with visibility, what a rename does, and whether names have history or branches.</td><td>M (Code Graph Schema §5)</td><td>v0 (namespaces, aliases, rename); later (branches)</td><td>specified (SPEC-001 §5)</td></tr><tr><td>SR-44</td><td>How one definition carries several typings: an L3 node or an annotation?</td><td>M (Code Graph Schema §6; North Star §5)</td><td>later</td><td>specified (SPEC-001 §8)</td></tr><tr><td>SR-45</td><td>Which layers (L0 to L4+) Sophia owns, and what its IR layers and lowering edges are.</td><td>M (Code Graph Schema §2)</td><td>v0 (which layers); later (IR)</td><td>specified (SPEC-001 §2)</td></tr><tr><td>SR-46</td><td>How e-classes and e-nodes map to nodes and edges; whether they are persisted or derived; whether an equivalence can point at a content id.</td><td>M (North Star §4)</td><td>later</td><td>sketched (SPEC-001 §10)</td></tr><tr><td>SR-47</td><td>Proofs as annotations: the payload, the checker’s identity and version, and how they go stale.</td><td>M (Code Graph Schema §6, §7; WP-19)</td><td>later</td><td>specified (SPEC-001 §8)</td></tr><tr><td>SR-48</td><td>Holes and unresolved references: are they allowed in the store, and are they hashed?</td><td>M (Code Graph Schema §6 <code>Unresolved</code>; North Star §6)</td><td>v0</td><td>specified (SPEC-001 §4.4)</td></tr><tr><td>SR-50</td><td>Security: the <code>sql</code> dialect is read-only by enforcement (an authorizer, no <code>ATTACH</code>, a row cap, a step budget); the adapter classifies query risk (<code>Source::classify</code>); the parser is bounded in size and count (not depth, since SR-145).</td><td>M (Security.md, the rules at its end; review of 2026-10-17)</td><td>v0</td><td>specified (SPEC-005.2, §11)</td></tr><tr><td>SR-49</td><td>Acceptance for WP-68: a handful of Sophia definitions stored, named and drawn in Moonkale.</td><td>M (Work Packages, WP-68)</td><td>v0</td><td>specified (SPEC-004 §9)</td></tr></tbody></table></div>
+<h2 id="changes">Changes<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#changes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>2026-11-21: SR-160 added: the fact cache’s default policy <code>threshold(1 ms)</code> (Daniel accepted B-095’s proposal).</li>
+<li>2026-11-18: SR-155 added: an accept of a proposed sophialang file removes the dropped names (Daniel, option 1 of B-060).</li>
+<li>2026-11-18: SR-156 added: <code>sophia-mcp</code> uses <code>rmcp</code> (Daniel).</li>
+<li>2026-11-18: SR-157 added: the edit tools of <code>sophia-mcp</code>, behind <code>--allow-edits</code> (Daniel).</li>
+<li>2026-11-18: SR-159 added: <code>sophia-mcp</code> on every backend; redb and DuckDB read-only (Daniel chose it over closing the store or copying it).</li>
+<li>2026-11-18: SR-158 added: rename and delete too, each riskier class of tools behind its own flag (Daniel). SR-157’s “no rename or delete” withdrawn.</li>
+<li>2026-11-09: SR-154 added: sophialang as one language with three parts (programming, queries, type systems), with three external reviews of the question (<a href="../../../sophia/vault/Research/Review-2026-11-09-Scope-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a>).</li>
+<li>2026-11-08: SR-153 added: act on Gemini’s review (pin move, <code>verify</code>, five fixes).</li>
+<li>2026-10-31: SR-152 added: the fact cache’s policy is a setting, decided by experiment; local and per user at first.</li>
+<li>2026-10-30: SR-151 added: ADR-0031 accepted, with the fact/annotation remark.</li>
+<li>2026-10-29: SR-150 added: a moved reference warns on save (Daniel chose option C, after Codex’s second review of SPEC-010).</li>
+<li>2026-10-26: SR-149 added: sharing store-truth folders by a text export (Daniel’s answer to SPEC-010 Q5, relayed by the Moonkale agent).</li>
+<li>2026-10-26: SR-148 added: where the truth lives (Daniel’s decision in Moonkale ADR-0030).</li>
+<li>2026-10-25: SR-147 added: a research questions section (Daniel).</li>
+<li>2026-10-24: SR-146 added: the source-of-truth setting decides between collecting (files) and appending history (store) (Daniel, answer to the garbage measurement).</li>
+<li>2026-10-24: SR-145 added: no limit on expressiveness (Daniel’s revision of SP-015, ~10:15).</li>
+<li>2026-10-24: SR-141 to SR-143 accepted with SPEC-009 (Daniel); SP-015’s proposal and the v0.1.0 tag approved (SP-015 revised the same day, SR-145).</li>
+<li>2026-10-23: SR-141 to SR-144 added (Moonkale ADR-0029, accepted by Daniel: Sophia stores the code graph).</li>
+<li>2026-10-22: SR-140 added (WASM as a compilation target, for later).</li>
+<li>2026-10-20: SR-133 to SR-139 added (the second real-code review).</li>
+<li>2026-10-20: SR-119 to SR-132 added (storage and materialisation, language folders, semantic-boundary experiments; the real-code review).</li>
+<li>2026-10-20: SR-114 to SR-118 added (the three projects together; real-code corpora).</li>
+<li>2026-10-20: SR-107 to SR-113 added from the review of M3a.</li>
+<li>2026-10-20: SR-90 to SR-106 added from Daniel’s query-language proposal and its forwarded review; SR-32 updated (the <code>query</code> dialect).</li>
+<li>2026-10-20: SR-75 to SR-89 added from the external review.</li>
+<li>2026-10-20: SR-25 to SR-29 and SR-51 to SR-74 added from Daniel’s message of 2026-10-20 (the SR-25 to SR-29 block was still free).</li>
+<li>2026-10-17: SR-50 added from the Moonkale agent’s review.</li>
+<li>2026-10-17: page created. Daniel’s statements collected from the sources above; Moonkale’s needs from its coordinator’s list.</li>
+</ul></article><hr/><div class="page-footer"><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-input-position="bottom" data-light-theme="light" data-dark-theme="dark" data-theme-url="https://mathstruct.org/Moonkale/static/giscus" data-lang="en"></div></div></div><div class="right sidebar"><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1.1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:false,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-285" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#how-to-read-this-page" data-for="how-to-read-this-page">How to read this page</a></li><li class="depth-0"><a href="#from-daniel" data-for="from-daniel">From Daniel</a></li><li class="depth-0"><a href="#from-daniel-2026-10-20" data-for="from-daniel-2026-10-20">From Daniel, 2026-10-20</a></li><li class="depth-1"><a href="#store-and-language" data-for="store-and-language">Store and language</a></li><li class="depth-1"><a href="#sophialang-principles" data-for="sophialang-principles">Sophialang principles</a></li><li class="depth-1"><a href="#tooling-store-and-research" data-for="tooling-store-and-research">Tooling, store and research</a></li><li class="depth-0"><a href="#from-the-external-review-2026-10-20" data-for="from-the-external-review-2026-10-20">From the external review, 2026-10-20</a></li><li class="depth-0"><a href="#from-daniels-query-language-proposal-2026-10-20" data-for="from-daniels-query-language-proposal-2026-10-20">From Daniel’s query-language proposal, 2026-10-20</a></li><li class="depth-0"><a href="#from-the-m3a-review-2026-10-20" data-for="from-the-m3a-review-2026-10-20">From the M3a review, 2026-10-20</a></li><li class="depth-0"><a href="#from-daniel-2026-10-20-the-three-projects" data-for="from-daniel-2026-10-20-the-three-projects">From Daniel, 2026-10-20 (the three projects)</a></li><li class="depth-0"><a href="#from-daniel-and-the-real-code-review-2026-10-20" data-for="from-daniel-and-the-real-code-review-2026-10-20">From Daniel and the real-code review, 2026-10-20</a></li><li class="depth-0"><a href="#from-the-second-real-code-review-2026-10-20" data-for="from-the-second-real-code-review-2026-10-20">From the second real-code review, 2026-10-20</a></li><li class="depth-0"><a href="#from-moonkale" data-for="from-moonkale">From Moonkale</a></li><li class="depth-0"><a href="#changes" data-for="changes">Changes</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../../sophia/vault/Decisions/S-ADR-0001-Sophia's-first-job-is-Moonkale's-code-store" class="internal">S-ADR-0001 Sophia's first job is Moonkale's code store</a></li><li><a href="../../../sophia/vault/Decisions/S-ADR-0004-Rust-for-the-store,-Julia-for-experiments" class="internal">S-ADR-0004 Rust for the store, Julia for experiments</a></li><li><a href="../../../sophia/vault/Decisions/S-ADR-0005-SQLite-first-behind-a-store-trait" class="internal">S-ADR-0005 SQLite first behind a store trait</a></li><li><a href="../../../sophia/vault/Map-of-Content" class="internal">Map of Content</a></li><li><a href="../../../sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal">Semantic Boundary Experiments</a></li><li><a href="../../../sophia/vault/Reading-of-the-Earlier-Vault" class="internal">Reading of the Earlier Vault</a></li><li><a href="../../../sophia/vault/Requirements/Moonkale-Interface-Needs" class="internal">Moonkale Interface Needs</a></li><li><a href="../../../sophia/vault/Research/Review-2026-10-20-(external)" class="internal">Review 2026-10-20 (external)</a></li><li><a href="../../../sophia/vault/Research/Review-2026-10-20-M3a-(external)" class="internal">Review 2026-10-20 M3a (external)</a></li><li><a href="../../../sophia/vault/Research/Review-2026-10-20-Query-Language-(external)" class="internal">Review 2026-10-20 Query Language (external)</a></li><li><a href="../../../sophia/vault/Research/Review-2026-10-20-Real-Code-(external)" class="internal">Review 2026-10-20 Real Code (external)</a></li><li><a href="../../../sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)" class="internal">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="../../../sophia/vault/Sophia-Status" class="internal">Sophia Status</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal">SPEC-001 Sophia Store v0</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder" class="internal">SPEC-011 Sharing a Store-Truth Folder</a></li><li><a href="../../../sophia/vault/Specifications/Specifications" class="internal">Specifications</a></li><li><a href="../../../sophia/vault/Start-Here" class="internal">Start Here</a></li><li><a href="../../../sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal">Storage and Materialization</a></li><li class="overflow-end"></li></ul></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".obsidian-tabs .tab-button"); if (!btn) return;
+  const root = btn.closest(".obsidian-tabs"); const id = btn.dataset.tab;
+  root.querySelectorAll(":scope > .tab-nav > .tab-button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  root.querySelectorAll(":scope > .tab-panel").forEach(p => p.classList.toggle("active", p.dataset.tab === id));
+});</script><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.textContent=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../../postscript.js" type="module" data-persist="true"></script></html>

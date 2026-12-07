@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>Type Taxonomy</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter Tight:wght@400;500;600&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&amp;family=JetBrains Mono:wght@400;500&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Moonkale"/><meta property="og:title" content="Type Taxonomy"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Type Taxonomy"/><meta name="twitter:description" content="definition overview A systematic overview of the kinds of types a language can have, and the place of each in Sophia (SR-61)."/><meta property="og:description" content="definition overview A systematic overview of the kinds of types a language can have, and the place of each in Sophia (SR-61)."/><meta property="og:image:alt" content="definition overview A systematic overview of the kinds of types a language can have, and the place of each in Sophia (SR-61)."/><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:url" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta name="twitter:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:type" content="image/.png"/><meta property="twitter:domain" content="mathstruct.org/Moonkale"/><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Theory/Type-Taxonomy"/><meta property="twitter:url" content="https://mathstruct.org/Moonkale/sophia/vault/Theory/Type-Taxonomy"/><link rel="icon" href="../../../static/icon.png"/><meta name="description" content="definition overview A systematic overview of the kinds of types a language can have, and the place of each in Sophia (SR-61)."/><meta name="generator" content="Quartz"/><link href="../../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><link href="https://cdn.jsdelivr.net/npm/node-tikzjax@1.0.5/css/fonts.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvTW9vbmthbGUvTW9vbmthbGUvc2l0ZS8ucXVhcnR6L3F1YXJ0ei9jb21wb25lbnRzL3N0eWxlcyIsInNvdXJjZXMiOlsibWVybWFpZC5pbmxpbmUuc2NzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBR0Y7RUFDRTs7O0FBS0Y7RUFDRTtFQUNBOzs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTs7QUFHRjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBSUo7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7O0FBSUY7RUFDRTtFQUNBO0VBQ0EiLCJzb3VyY2VzQ29udGVudCI6WyIuZXhwYW5kLWJ1dHRvbiB7XG4gIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxvYXQ6IHJpZ2h0O1xuICBwYWRkaW5nOiAwLjRyZW07XG4gIG1hcmdpbjogMC4zcmVtO1xuICByaWdodDogMDsgLy8gTk9URTogcmlnaHQgd2lsbCBiZSBzZXQgaW4gbWVybWFpZC5pbmxpbmUudHNcbiAgY29sb3I6IHZhcigtLWdyYXkpO1xuICBib3JkZXItY29sb3I6IHZhcigtLWRhcmspO1xuICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gIGJvcmRlcjogMXB4IHNvbGlkO1xuICBib3JkZXItcmFkaXVzOiA1cHg7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgICBwb3NpdGlvbjogZml4ZWQ7XG4gICAgdG9wOiA1MCU7XG4gICAgbGVmdDogNTAlO1xuICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpO1xuICAgIGhlaWdodDogODB2aDtcbiAgICB3aWR0aDogODB2dztcbiAgICBvdmVyZmxvdzogaGlkZGVuO1xuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRlbnQge1xuICAgICAgcG9zaXRpb246IHJlbGF0aXZlO1xuICAgICAgdHJhbnNmb3JtLW9yaWdpbjogMCAwO1xuICAgICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMXMgZWFzZTtcbiAgICAgIG92ZXJmbG93OiB2aXNpYmxlO1xuICAgICAgbWluLWhlaWdodDogMjAwcHg7XG4gICAgICBtaW4td2lkdGg6IDIwMHB4O1xuXG4gICAgICBwcmUge1xuICAgICAgICBtYXJnaW46IDA7XG4gICAgICAgIGJvcmRlcjogbm9uZTtcbiAgICAgIH1cblxuICAgICAgc3ZnIHtcbiAgICAgICAgbWF4LXdpZHRoOiBub25lO1xuICAgICAgICBoZWlnaHQ6IGF1dG87XG4gICAgICB9XG4gICAgfVxuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRyb2xzIHtcbiAgICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgICAgIGJvdHRvbTogMjBweDtcbiAgICAgIHJpZ2h0OiAyMHB4O1xuICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgIGdhcDogOHB4O1xuICAgICAgcGFkZGluZzogOHB4O1xuICAgICAgYmFja2dyb3VuZDogdmFyKC0tbGlnaHQpO1xuICAgICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICAgIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgICAgIGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDAsIDAsIDAsIDAuMSk7XG4gICAgICB6LWluZGV4OiAyO1xuXG4gICAgICAubWVybWFpZC1jb250cm9sLWJ1dHRvbiB7XG4gICAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gICAgICAgIGp1c3RpZnktY29udGVudDogY2VudGVyO1xuICAgICAgICB3aWR0aDogMzJweDtcbiAgICAgICAgaGVpZ2h0OiAzMnB4O1xuICAgICAgICBwYWRkaW5nOiAwO1xuICAgICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICAgIGNvbG9yOiB2YXIoLS1kYXJrKTtcbiAgICAgICAgYm9yZGVyLXJhZGl1czogNHB4O1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://mathstruct.org/Moonkale/index.xml"/></head><body data-slug="sophia/vault/Theory/Type-Taxonomy"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><div class="page-title-block"><a class="page-title-org" href="https://mathstruct.org/" aria-label="MathStruct"><svg class="ms-wordmark" viewBox="0 0 407.9 98.2" width="71" height="17" role="img" aria-label="MathStruct"><path fill="currentColor" d="M13.8 29.2Q17.5 27.1 21.6 25.7Q25.7 24.3 28.8 24.3Q32.2 24.3 35 25.5Q37.9 26.8 39.3 29.6Q43.1 27.5 48.1 25.9Q53.2 24.3 56.5 24.3Q68.2 24.3 68.2 37.8V68L74.1 69.2V71.4H53.3V69.2L60.1 68V38.7Q60.1 30.3 52.3 30.3Q51 30.3 49.3 30.5Q47.7 30.7 46 30.9Q44.3 31.2 42.7 31.5Q41.2 31.8 40.2 32Q41 34.6 41 37.8V68L47.9 69.2V71.4H26.1V69.2L32.9 68V38.7Q32.9 34.6 30.8 32.4Q28.8 30.3 24.6 30.3Q20.3 30.3 13.9 31.7V68L20.8 69.2V71.4H0V69.2L5.8 68V28.9L0 27.7V25.5H13.4ZM98.4 24.5Q105.9 24.5 109.4 27.5Q113 30.6 113 37V68L118.7 69.2V71.4H106.1L105.2 66.8Q99.6 72.4 91 72.4Q79.2 72.4 79.2 58.7Q79.2 54.1 81 51.1Q82.8 48.1 86.7 46.5Q90.6 44.9 98 44.8L104.9 44.6V37.4Q104.9 32.7 103.1 30.4Q101.4 28.2 97.8 28.2Q92.9 28.2 88.9 30.5L87.2 36.2H84.5V26.2Q92.4 24.5 98.4 24.5ZM104.9 48 98.5 48.2Q91.9 48.4 89.6 50.7Q87.3 53 87.3 58.4Q87.3 67 94.3 67Q97.6 67 100 66.2Q102.4 65.5 104.9 64.3ZM136.4 72.4Q131.7 72.4 129.4 69.6Q127.1 66.8 127.1 61.8V29.6H121V27.4L127.1 25.5L132.1 15.1H135.2V25.5H145.7V29.6H135.2V60.9Q135.2 64.1 136.6 65.7Q138 67.3 140.4 67.3Q143.2 67.3 147.3 66.5V69.7Q145.6 70.8 142.3 71.6Q139.1 72.4 136.4 72.4ZM163.8 21.9Q163.8 27 163.4 29.2Q166.9 27.2 171.4 25.7Q175.9 24.3 179 24.3Q184.9 24.3 187.9 27.7Q191 31.2 191 37.8V68L196.5 69.2V71.4H176.8V69.2L182.9 68V38.4Q182.9 30 174.8 30Q170.2 30 163.8 31.4V68L170 69.2V71.4H149.9V69.2L155.7 68V5.4L148.8 4.2V2H163.8ZM198.6 98.2Q197.2 98.2 195.2 97.6Q193.2 97.1 192.6 96.6V96.2Q192.8 95.6 193.3 93.2Q193.8 90.9 194 89.8H195Q198.4 93.2 201.2 93.2Q203.8 93.2 205.5 89.3Q207.2 85.5 207.2 79.5L206.9 46.7Q206.9 33.6 207.6 20.3Q208 15.1 210.4 10.5Q212.8 5.9 216.7 2.9Q220.6 0 224 0Q225.2 0 227.4 0.5Q229.6 1 230.3 1.6V2L229.4 5.2L228.7 8.4H227.6Q224.2 5 221.4 5Q218.8 5 217.1 8.8Q215.4 12.6 215.4 18.7L215.6 45Q215.6 48.5 215.5 56.4Q215.3 64.3 214.8 78.1Q214.6 83.4 212.1 88Q209.6 92.6 205.8 95.4Q202.1 98.2 198.6 98.2ZM241.6 72.4Q236.9 72.4 234.5 69.6Q232.2 66.8 232.2 61.8V29.6H226.2V27.4L232.3 25.5L237.3 15.1H240.3V25.5H250.8V29.6H240.3V60.9Q240.3 64.1 241.8 65.7Q243.2 67.3 245.6 67.3Q248.4 67.3 252.4 66.5V69.7Q250.7 70.8 247.5 71.6Q244.3 72.4 241.6 72.4ZM285.4 24.3V36.7H283.3L280.5 31.3Q278.1 31.3 274.7 32Q271.4 32.6 268.9 33.7V68L276.8 69.2V71.4H255V69.2L260.8 68V28.9L255 27.7V25.5H268.4L268.8 31.2Q271.8 28.8 276.8 26.5Q281.8 24.3 284.7 24.3ZM301.6 58.3Q301.6 66.7 309.4 66.7Q315.5 66.7 320.8 65.2V28.9L313.8 27.7V25.5H328.8V68L334.6 69.2V71.4H321.2L320.8 67.7Q317.4 69.6 312.8 71Q308.3 72.4 305.2 72.4Q293.5 72.4 293.5 58.9V28.9L287.6 27.7V25.5H301.6ZM377.6 68.6Q375.2 70.4 371 71.4Q366.8 72.4 362.5 72.4Q340.1 72.4 340.1 48.1Q340.1 36.6 345.8 30.4Q351.5 24.3 362.1 24.3Q368.7 24.3 376.5 25.8V38.6H373.8L371.7 30.5Q367.7 28.2 362 28.2Q348.9 28.2 348.9 48.1Q348.9 58.4 352.9 62.9Q356.9 67.3 365.2 67.3Q372.4 67.3 377.6 65.7ZM397 72.4Q392.3 72.4 390 69.6Q387.7 66.8 387.7 61.8V29.6H381.7V27.4L387.8 25.5L392.7 15.1H395.8V25.5H406.3V29.6H395.8V60.9Q395.8 64.1 397.2 65.7Q398.7 67.3 401 67.3Q403.9 67.3 407.9 66.5V69.7Q406.2 70.8 403 71.6Q399.8 72.4 397 72.4Z"></path></svg></a><h2 class="page-title"><a href="../../.."><img class="page-title-icon" src="../../../static/icon.png" alt width="28" height="28"/>Moonkale</a></h2></div><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search</p></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true" data-sites="[{&quot;name&quot;:&quot;MathStruct&quot;,&quot;url&quot;:&quot;mathstruct.org&quot;},{&quot;name&quot;:&quot;CT-ML Wiki&quot;,&quot;url&quot;:&quot;mathstruct.org/CategoryTheory-ML-Wiki&quot;},{&quot;name&quot;:&quot;Lenticulum.jl&quot;,&quot;url&quot;:&quot;mathstruct.org/Lenticulum.jl&quot;},{&quot;name&quot;:&quot;LenticulumLM&quot;,&quot;url&quot;:&quot;mathstruct.org/LenticulumLM&quot;},{&quot;name&quot;:&quot;Sophia&quot;,&quot;url&quot;:&quot;mathstruct.org/Sophia&quot;}]"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="true" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>!a.isFolder&amp;&amp;!b.isFolder||a.isFolder&amp;&amp;b.isFolder?a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;}):!a.isFolder&amp;&amp;b.isFolder?1:-1&quot;,&quot;filterFn&quot;:&quot;node=>node.slugSegment!==\&quot;tags\&quot;&quot;,&quot;mapFn&quot;:&quot;node=>node&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-862"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Explorer</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-862" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/">sophia</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/">vault</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../sophia/vault/Theory/">Theory</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Type Taxonomy</a></div></nav><h1 class="article-title">Type Taxonomy</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-07T01:45:54.330Z">Dec 07, 2026</time><span>7 min read</span></p><ul class="tags"><li><a href="../../../tags/definition" class="internal tag-link">definition</a></li><li><a href="../../../tags/overview" class="internal tag-link">overview</a></li></ul></div></div><article class="popover-hint"><p><a href="../../.././../../tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a> <a href="../../.././../../tags/overview" class="tag-link internal alias" data-slug="tags/overview">overview</a></p>
+<blockquote>
+<p>A systematic overview of the kinds of types a language can have, and the place of each in Sophia (SR-61). Types play <strong>three different roles</strong>, and most confusion about “types” comes from mixing them up:</p>
+<ul>
+<li><strong>representation</strong>: how many bits there are, and where they go;</li>
+<li><strong>identity and classification</strong>: which values belong together, and which method applies;</li>
+<li><strong>specification</strong>: what is true of a value.</li>
+</ul>
+<p>Machine types belong to the first role, Julia’s abstract types and nominal “types as a UUID” to the second, and the type <em>systems</em> (algebraic, dependent, cubical, linear, refinement, …) mostly to the third. Sophialang keeps the three roles apart, so that the specification systems can be exchanged without changing compiled code (<a href="../../../sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> §3).</p>
+<p>Sources: Bezanson et al., <em>Julia: Dynamism and Performance Reconciled by Design</em>, OOPSLA 2018 (the type lattice, <code>Union{}</code>, <code>UnionAll</code>); Zappa Nardelli et al., <em>Julia Subtyping: A Rational Reconstruction</em>, OOPSLA 2018; Pierce, <em>Types and Programming Languages</em>, 2002; Martin-Löf, <em>Intuitionistic Type Theory</em>, 1984; Cohen, Coquand, Huber and Mörtberg, <em>Cubical Type Theory</em>, TYPES 2015; Atkey, <em>QTT</em>, LICS 2018; Rondon, Kawaguchi and Jhala, <em>Liquid Types</em>, PLDI 2008; Honda, <em>Types for Dyadic Interaction</em>, CONCUR 1993; Leijen, <em>Koka</em>, 2014; Siek and Taha, <em>Gradual Typing</em>, 2006; Castagna, <em>Programming with Union, Intersection and Negation Types</em>, 2023; Rossberg, Russo and Dreyer, <em>F-ing Modules</em>, JFP 2014 (generativity). code: <code>crates/sophialang-core</code> (planned).</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Category-with-Families" class="external">Category with Families<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Polynomial-Functor" class="external">Polynomial Functor<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Linear-Non-Linear-Adjunction" class="external">Linear-Non-Linear Adjunction<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Effects-and-Handlers" class="external">Algebraic Effects and Handlers<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Curry-Howard-Lambek-Correspondence" class="external">Curry-Howard-Lambek Correspondence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>. This vault: <a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a>.</p>
+</blockquote>
+<h2 id="the-map">The map<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-map" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure class="tikz"><svg class="tikz-light" xmlns="http://www.w3.org/2000/svg" width="544.81" height="133.249" viewBox="-72 -72 408.608 99.936"><g stroke="#000" stroke-miterlimit="10" stroke-width=".4"><path fill="none" d="M44.214-72.02H-68.07a4 4 0 0 0-4 4v17.371a4 4 0 0 0 4 4H44.214a4 4 0 0 0 4-4V-68.02a4 4 0 0 0-4-4ZM-72.07-46.649"></path><g stroke="none"><text x="14.585" y="-70.334" font-family="cmr9" font-size="9" transform="translate(-56.81 7.797)">Represen</text><text x="51.025" y="-70.334" font-family="cmr9" font-size="9" transform="translate(-56.81 7.797)">tation</text><text x="-11.928" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">bits,</text><text x="7.008" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">la</text><text x="13.384" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">y</text><text x="17.634" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">out,</text><text x="35.106" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">calling</text><text x="62.023" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">con</text><text x="74.537" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">v</text><text x="78.787" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">en</text><text x="87.051" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">tion</text></g><path fill="none" d="M183.241-72.07H77.431a4 4 0 0 0-4 4v17.471a4 4 0 0 0 4 4h105.81a4 4 0 0 0 4-4V-68.07a4 4 0 0 0-4-4ZM73.431-46.599"></path><g stroke="none"><text x="-8.724" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">Classi¯cation</text><text x="47.907" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">&amp;</text><text x="58.184" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">iden</text><text x="74.889" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">tit</text><text x="84.396" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">y</text><text x="-11.928" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">whic</text><text x="4.836" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">h</text><text x="12.392" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">v</text><text x="16.406" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">alues,</text><text x="40.065" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">whic</text><text x="56.829" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">h</text><text x="64.384" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">metho</text><text x="87.76" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">d</text></g><path fill="none" d="M325.505-71.292H219.694a4 4 0 0 0-4 4v15.916a4 4 0 0 0 4 4h105.811a4 4 0 0 0 4-4v-15.916a4 4 0 0 0-4-4ZM215.694-47.376"></path><g stroke="none"><text x="-11.928" y="-70.334" font-family="cmr9" font-size="9" transform="translate(258.96 8.625)">Sp</text><text x="-1.393" y="-70.334" font-family="cmr9" font-size="9" transform="translate(258.96 8.625)">eci¯cation</text><text x="-8.818" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">what</text><text x="12.432" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">is</text><text x="20.979" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">true</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-70.334" transform="translate(-46.33 50.18)">In</text><text x="-4.381" y="-70.334" transform="translate(-46.33 50.18)">t64,</text><text x="12.62" y="-70.334" transform="translate(-46.33 50.18)">Float64,</text><text x="46.026" y="-70.334" transform="translate(-46.33 50.18)">Bo</text><text x="56.529" y="-70.334" transform="translate(-46.33 50.18)">ol,</text><text x="68.334" y="-70.334" transform="translate(-46.33 50.18)">Ptr</text><text x="-5.842" y="-59.334" transform="translate(-46.33 50.18)">structs,</text><text x="24.482" y="-59.334" transform="translate(-46.33 50.18)">tuples,</text><text x="51.919" y="-59.334" transform="translate(-46.33 50.18)">arra</text><text x="66.808" y="-59.334" transform="translate(-46.33 50.18)">ys</text></g><g stroke="none" font-size="8"><text x="-11.928" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">An</text><text x="-1.075" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">y</text><text x="2.703" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">,</text><text x="7.897" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Union</text><text x="30.32" y="-81.334" font-family="cmsy8" transform="translate(85.495 55.68)">fg</text><text x="38.82" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">,</text><text x="44.015" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Nothing,</text><text x="79.187" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Union</text><text x="-6.824" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">abstract</text><text x="26.286" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">t</text><text x="29.355" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">yp</text><text x="38.8" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">es,</text><text x="51.125" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">nominal</text><text x="83.709" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">ids,</text><text x="2.79" y="-59.334" font-family="cmr8" transform="translate(85.495 55.68)">parameters</text><text x="46.769" y="-59.334" font-family="cmr8" transform="translate(85.495 55.68)">(UnionAll)</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-6.541" y="-81.334" transform="translate(224.122 55.68)">algebraic,</text><text x="31.716" y="-81.334" transform="translate(224.122 55.68)">dep</text><text x="45.175" y="-81.334" transform="translate(224.122 55.68)">enden</text><text x="66.661" y="-81.334" transform="translate(224.122 55.68)">t,</text><text x="75.162" y="-81.334" transform="translate(224.122 55.68)">cubical,</text><text x="-11.928" y="-70.334" transform="translate(224.122 55.68)">linear/QTT,</text><text x="37.191" y="-70.334" transform="translate(224.122 55.68)">re¯nemen</text><text x="72.851" y="-70.334" transform="translate(224.122 55.68)">t,</text><text x="81.351" y="-70.334" transform="translate(224.122 55.68)">session,</text><text x="-.898" y="-59.334" transform="translate(224.122 55.68)">e®ect,</text><text x="23.894" y="-59.334" transform="translate(224.122 55.68)">mo</text><text x="35.464" y="-59.334" transform="translate(224.122 55.68)">dal,</text><text x="51.992" y="-59.334" transform="translate(224.122 55.68)">probabilistic</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(-32.989 82.35)">exists</text><text x="11.542" y="-59.334" transform="translate(-32.989 82.35)">at</text><text x="21.931" y="-59.334" transform="translate(-32.989 82.35)">run</text><text x="37.521" y="-59.334" transform="translate(-32.989 82.35)">time</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(100.165 81.668)">exists</text><text x="11.542" y="-59.334" transform="translate(100.165 81.668)">at</text><text x="21.931" y="-59.334" transform="translate(100.165 81.668)">dispatc</text><text x="48.187" y="-59.334" transform="translate(100.165 81.668)">h</text><text x="55.743" y="-59.334" transform="translate(100.165 81.668)">time</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(254.49 81.668)">erased</text><text x="14.099" y="-59.334" transform="translate(254.49 81.668)">(usage</text><text x="40.591" y="-59.334" transform="translate(254.49 81.668)">0)</text></g></g></svg><svg class="tikz-dark" fill="#f4f4f3" xmlns="http://www.w3.org/2000/svg" width="544.81" height="133.249" viewBox="-72 -72 408.608 99.936"><g stroke="#f4f4f3" stroke-miterlimit="10" stroke-width=".4"><path fill="none" d="M44.214-72.02H-68.07a4 4 0 0 0-4 4v17.371a4 4 0 0 0 4 4H44.214a4 4 0 0 0 4-4V-68.02a4 4 0 0 0-4-4ZM-72.07-46.649"></path><g stroke="none"><text x="14.585" y="-70.334" font-family="cmr9" font-size="9" transform="translate(-56.81 7.797)">Represen</text><text x="51.025" y="-70.334" font-family="cmr9" font-size="9" transform="translate(-56.81 7.797)">tation</text><text x="-11.928" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">bits,</text><text x="7.008" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">la</text><text x="13.384" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">y</text><text x="17.634" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">out,</text><text x="35.106" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">calling</text><text x="62.023" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">con</text><text x="74.537" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">v</text><text x="78.787" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">en</text><text x="87.051" y="-59.334" font-family="cmr8" font-size="8" transform="translate(-56.81 7.797)">tion</text></g><path fill="none" d="M183.241-72.07H77.431a4 4 0 0 0-4 4v17.471a4 4 0 0 0 4 4h105.81a4 4 0 0 0 4-4V-68.07a4 4 0 0 0-4-4ZM73.431-46.599"></path><g stroke="none"><text x="-8.724" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">Classi¯cation</text><text x="47.907" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">&amp;</text><text x="58.184" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">iden</text><text x="74.889" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">tit</text><text x="84.396" y="-70.334" font-family="cmr9" font-size="9" transform="translate(90.059 7.847)">y</text><text x="-11.928" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">whic</text><text x="4.836" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">h</text><text x="12.392" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">v</text><text x="16.406" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">alues,</text><text x="40.065" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">whic</text><text x="56.829" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">h</text><text x="64.384" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">metho</text><text x="87.76" y="-59.334" font-family="cmr8" font-size="8" transform="translate(90.059 7.847)">d</text></g><path fill="none" d="M325.505-71.292H219.694a4 4 0 0 0-4 4v15.916a4 4 0 0 0 4 4h105.811a4 4 0 0 0 4-4v-15.916a4 4 0 0 0-4-4ZM215.694-47.376"></path><g stroke="none"><text x="-11.928" y="-70.334" font-family="cmr9" font-size="9" transform="translate(258.96 8.625)">Sp</text><text x="-1.393" y="-70.334" font-family="cmr9" font-size="9" transform="translate(258.96 8.625)">eci¯cation</text><text x="-8.818" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">what</text><text x="12.432" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">is</text><text x="20.979" y="-59.334" font-family="cmr8" font-size="8" transform="translate(258.96 8.625)">true</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-70.334" transform="translate(-46.33 50.18)">In</text><text x="-4.381" y="-70.334" transform="translate(-46.33 50.18)">t64,</text><text x="12.62" y="-70.334" transform="translate(-46.33 50.18)">Float64,</text><text x="46.026" y="-70.334" transform="translate(-46.33 50.18)">Bo</text><text x="56.529" y="-70.334" transform="translate(-46.33 50.18)">ol,</text><text x="68.334" y="-70.334" transform="translate(-46.33 50.18)">Ptr</text><text x="-5.842" y="-59.334" transform="translate(-46.33 50.18)">structs,</text><text x="24.482" y="-59.334" transform="translate(-46.33 50.18)">tuples,</text><text x="51.919" y="-59.334" transform="translate(-46.33 50.18)">arra</text><text x="66.808" y="-59.334" transform="translate(-46.33 50.18)">ys</text></g><g stroke="none" font-size="8"><text x="-11.928" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">An</text><text x="-1.075" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">y</text><text x="2.703" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">,</text><text x="7.897" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Union</text><text x="30.32" y="-81.334" font-family="cmsy8" transform="translate(85.495 55.68)">fg</text><text x="38.82" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">,</text><text x="44.015" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Nothing,</text><text x="79.187" y="-81.334" font-family="cmr8" transform="translate(85.495 55.68)">Union</text><text x="-6.824" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">abstract</text><text x="26.286" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">t</text><text x="29.355" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">yp</text><text x="38.8" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">es,</text><text x="51.125" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">nominal</text><text x="83.709" y="-70.334" font-family="cmr8" transform="translate(85.495 55.68)">ids,</text><text x="2.79" y="-59.334" font-family="cmr8" transform="translate(85.495 55.68)">parameters</text><text x="46.769" y="-59.334" font-family="cmr8" transform="translate(85.495 55.68)">(UnionAll)</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-6.541" y="-81.334" transform="translate(224.122 55.68)">algebraic,</text><text x="31.716" y="-81.334" transform="translate(224.122 55.68)">dep</text><text x="45.175" y="-81.334" transform="translate(224.122 55.68)">enden</text><text x="66.661" y="-81.334" transform="translate(224.122 55.68)">t,</text><text x="75.162" y="-81.334" transform="translate(224.122 55.68)">cubical,</text><text x="-11.928" y="-70.334" transform="translate(224.122 55.68)">linear/QTT,</text><text x="37.191" y="-70.334" transform="translate(224.122 55.68)">re¯nemen</text><text x="72.851" y="-70.334" transform="translate(224.122 55.68)">t,</text><text x="81.351" y="-70.334" transform="translate(224.122 55.68)">session,</text><text x="-.898" y="-59.334" transform="translate(224.122 55.68)">e®ect,</text><text x="23.894" y="-59.334" transform="translate(224.122 55.68)">mo</text><text x="35.464" y="-59.334" transform="translate(224.122 55.68)">dal,</text><text x="51.992" y="-59.334" transform="translate(224.122 55.68)">probabilistic</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(-32.989 82.35)">exists</text><text x="11.542" y="-59.334" transform="translate(-32.989 82.35)">at</text><text x="21.931" y="-59.334" transform="translate(-32.989 82.35)">run</text><text x="37.521" y="-59.334" transform="translate(-32.989 82.35)">time</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(100.165 81.668)">exists</text><text x="11.542" y="-59.334" transform="translate(100.165 81.668)">at</text><text x="21.931" y="-59.334" transform="translate(100.165 81.668)">dispatc</text><text x="48.187" y="-59.334" transform="translate(100.165 81.668)">h</text><text x="55.743" y="-59.334" transform="translate(100.165 81.668)">time</text></g><g stroke="none" font-family="cmr8" font-size="8"><text x="-11.928" y="-59.334" transform="translate(254.49 81.668)">erased</text><text x="14.099" y="-59.334" transform="translate(254.49 81.668)">(usage</text><text x="40.591" y="-59.334" transform="translate(254.49 81.668)">0)</text></g></g></svg></figure>
+<h2 id="1-representation-types-what-the-processor-sees">1. Representation types: what the processor sees<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-representation-types-what-the-processor-sees" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Type</th><th>What it is</th><th>Defined by</th></tr></thead><tbody><tr><td><code>Int8</code>–<code>Int128</code>, <code>UInt8</code>–<code>UInt128</code></td><td>two’s-complement integers of a fixed width</td><td>the processor (registers, ALU)</td></tr><tr><td><code>Float16</code>, <code>Float32</code>, <code>Float64</code> (<code>BFloat16</code>)</td><td>IEEE 754 binary floating point</td><td>the processor’s FPU or vector unit</td></tr><tr><td><code>Bool</code>, <code>Char</code></td><td>one byte; a Unicode scalar value (Julia uses 32 bits)</td><td>convention on top of integers</td></tr><tr><td><code>Ptr{T}</code></td><td>an address</td><td>the processor’s address width</td></tr><tr><td><code>Vec{N,T}</code> (SIMD)</td><td>a vector register</td><td>SSE, AVX, NEON, SVE</td></tr><tr><td><strong>composite concrete types</strong>: structs, tuples, fixed arrays</td><td>layouts derived from their fields: size, alignment, padding</td><td>the compiler’s layout rules (C ABI, or Julia’s <code>isbits</code>)</td></tr></tbody></table></div>
+<ul>
+<li><strong>In Sophia:</strong> primitive types are built-in <strong>nominal</strong> definitions (<code>primitive type Int64 64 end</code>, as in Julia) with a declared bit width. Composite layouts are content-addressed <code>layout</code> definitions (<a href="../../../sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a> §3).</li>
+<li><strong>These are the only types that exist at run time.</strong> The compiler needs exactly these to generate code, which is why every other kind of type can be erased (SPEC-002 §3).</li>
+</ul>
+<h2 id="2-the-classification-lattice-julias-abstract-types">2. The classification lattice: Julia’s abstract types<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-the-classification-lattice-julias-abstract-types" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Julia organises types in a lattice used for <strong>dispatch</strong>:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Type</th><th>Meaning</th><th>Logic reading</th></tr></thead><tbody><tr><td><code>Any</code></td><td>the top: every value</td><td>⊤ (true)</td></tr><tr><td><code>Union{}</code></td><td>the bottom: no value. The type of a computation that never returns (<code>throw</code>, an infinite loop)</td><td>⊥ (false)</td></tr><tr><td><code>Nothing</code></td><td>a type with exactly one value, <code>nothing</code></td><td>the unit type, 1</td></tr><tr><td><code>Union{A, B}</code></td><td>values of <code>A</code> or of <code>B</code> (untagged: the value knows its concrete type)</td><td>A ∨ B</td></tr><tr><td><code>abstract type Number end</code></td><td>a named set of concrete types, declared by subtyping (<code>Int64 &lt;: Signed &lt;: Integer &lt;: Real &lt;: Number</code>)</td><td>a predicate, given extensionally by declaration</td></tr><tr><td><code>UnionAll</code> (<code>Vector{T} where T&lt;:Real</code>)</td><td>a family of types over a bounded parameter</td><td>bounded ∃ (or ∀, depending on position)</td></tr><tr><td><code>Type{T}</code></td><td>the singleton type whose only value is the type <code>T</code></td><td>types as values</td></tr><tr><td><code>Tuple{A, B}</code></td><td>covariant tuples. Method signatures are tuple types</td><td>A ∧ B</td></tr></tbody></table></div>
+<ul>
+<li><strong>In Sophia:</strong> these are <strong>classifications for dispatch</strong>. A method’s signature is a tuple type in this lattice, and dispatch picks the most specific applicable signature (SPEC-002 §4).</li>
+<li>Abstract types are nominal (§3), because declaring <code>abstract type Shape end</code> twice should give two different families.</li>
+<li><code>Union{}</code> is also how sophialang types a computation that never returns, which matters to the effect checker.</li>
+</ul>
+<h2 id="3-types-as-identity-a-uuid-or-a-hash">3. Types as identity: a UUID or a hash<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-types-as-identity-a-uuid-or-a-hash" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A type can be <strong>only an identity</strong>: a fresh name with no structure, or structure that is deliberately ignored. This is <strong>generativity</strong>: each declaration makes a new type, even if it is textually identical to another.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>Form</th><th>Example</th><th>Use</th></tr></thead><tbody><tr><td><strong>nominal type</strong></td><td>Julia <code>struct Meters; x::Float64; end</code> and <code>struct Seconds; x::Float64; end</code> are different types with the same layout</td><td>units, domain distinctions, dispatch</td></tr><tr><td><strong>fresh / generative type</strong> (“draw a random type”)</td><td>Unison <code>unique type</code>, ML’s generative datatypes, <code>gensym</code>-like <code>newtype</code></td><td>guaranteed-distinct tags; capabilities; brands</td></tr><tr><td><strong>structural type</strong></td><td>Unison <code>structural type</code>, a sophialang <code>data</code></td><td>two equal declarations <em>are</em> one type: the hash is the identity</td></tr><tr><td><strong>phantom / brand types</strong></td><td><code>Handle{Owner}</code> where <code>Owner</code> has no values</td><td>to prove <em>who</em> may use something (capabilities)</td></tr></tbody></table></div>
+<ul>
+<li><strong>In Sophia:</strong> this is exactly the store’s distinction between <strong>nominal entities</strong> (a fresh 256-bit id, SPEC-001 §4.3) and <strong>content-addressed definitions</strong>.</li>
+<li><code>struct</code>, <code>abstract</code>, <code>primitive</code> and generic functions are nominal. <code>data</code> is structural.</li>
+<li>“Just draw a random type whenever you need one” is the <code>nominal</code> operation of the store.</li>
+</ul>
+<h2 id="4-type-systems-ways-of-building-more-types">4. Type systems: ways of building more types<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-type-systems-ways-of-building-more-types" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each row below is a <em>type system</em>, a discipline for building and checking types. In Sophia each one is a <strong>checker</strong> that produces derived facts of kind <code>typing</code> (SPEC-001 §9). Several systems can check the same definition.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="table-container"><table><thead><tr><th>System</th><th>Builds</th><th>Reads as (logic)</th><th>Erased at run time?</th><th>Status in Sophia</th></tr></thead><tbody><tr><td><strong>Algebraic</strong> (sums, products, inductive and coinductive types)</td><td><code>data Nat</code>, <code>Either</code>, records, recursive types</td><td>∨, ∧, least and greatest fixed points</td><td>no: these are data</td><td>core v0 (<code>data</code>, <code>struct</code>)</td></tr><tr><td><strong>Parametric polymorphism</strong> (System F)</td><td><code>∀A. A → A</code></td><td>second-order ∀</td><td>yes</td><td>core v0 (<code>Pi</code> over <code>Type</code>)</td></tr><tr><td><strong>Dependent</strong> (Martin-Löf: Π, Σ, indexed families, universes)</td><td><code>Vec(A, n)</code>, <code>(n : Nat) → Vec(A, n)</code></td><td>first-order ∀, ∃ over values</td><td>the indices are usually erased</td><td>core v0 (stored), checker at M5</td></tr><tr><td><strong>Identity and paths</strong>: intensional MLTT; <strong>cubical</strong> (path types, univalence, higher inductive types)</td><td><code>x = y</code>; <code>Path A x y</code>; quotients</td><td>equality as a type; equivalences <em>are</em> equalities</td><td>yes</td><td>later; a cubical checker as a separate system</td></tr><tr><td><strong>Linear, affine, quantitative</strong> (QTT: usages 0, 1, ω)</td><td>values used exactly once; erasure</td><td>linear logic (⊗, ⊸)</td><td>the usage-0 parts are</td><td>core v0 (usages on binders); checker at M5</td></tr><tr><td><strong>Ownership and regions</strong> (Rust-like, separation logic)</td><td><code>&amp;'a T</code>, <code>&amp;mut T</code>, <code>Box&lt;T></code></td><td>separation logic (∗, −∗)</td><td>yes</td><td>the memory DSL (SPEC-002 §5)</td></tr><tr><td><strong>Refinement</strong> (liquid types)</td><td><code>{x : Int64 | x > 0}</code></td><td>predicates over values, decided by SMT</td><td>yes</td><td>later; an SMT-backed checker</td></tr><tr><td><strong>Session types</strong></td><td>protocols on channels: <code>!Int. ?Bool. end</code></td><td>linear logic (Caires–Pfenning)</td><td>yes</td><td>the concurrency DSL (SPEC-002 §6)</td></tr><tr><td><strong>Effect types and rows</strong> (Koka, algebraic effects)</td><td><code>Int →{io, exn} Int</code></td><td>modal / monadic logic</td><td>yes</td><td>later; required for autoresolved parallelism</td></tr><tr><td><strong>Modal types</strong> (staging: □A as “code of A”)</td><td>compile-time vs run-time values</td><td>S4 necessity</td><td>yes</td><td>the JIT DSL (SPEC-002 §7)</td></tr><tr><td><strong>Gradual types</strong></td><td><code>?</code> or <code>Any</code> as the dynamic type, with casts</td><td>—</td><td>the casts remain</td><td>already Julia’s model: <code>Any</code></td></tr><tr><td><strong>Set-theoretic types</strong> (union, intersection, negation)</td><td><code>Union{A,B}</code>, <code>A ∩ B</code>, <code>¬A</code></td><td>Boolean algebra of types</td><td>partly</td><td><code>Union</code> in v0 (dispatch); the rest later</td></tr><tr><td><strong>Probabilistic types</strong></td><td><code>Dist(A)</code>: distributions over A</td><td>Markov categories</td><td>no: these are data</td><td>for weighted rules (Lenticulum LT-24 to LT-29)</td></tr></tbody></table></div>
+<h2 id="5-how-they-fit-together-in-sophialang">5. How they fit together in sophialang<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-how-they-fit-together-in-sophialang" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>A definition’s declared type is a core term</strong> (SPEC-003 §2). Dependent and polymorphic types are just terms. Types from other systems are written in their DSLs and stored as annotations or as typing facts.</li>
+<li><strong>Dispatch uses only the classification lattice</strong> (§2 and §3), computed from representation and nominal types. The dependent index <code>n</code> in <code>Vec(A, n)</code> does not take part in dispatch, unless a method’s signature explicitly asks for a value-level singleton type, as Julia’s <code>Val{n}</code> does.</li>
+<li><strong>The compiler uses only representation types</strong> (§1), plus resolved dispatch.</li>
+<li><strong>Checkers add facts.</strong> “Under system <em>S</em>, definition <em>d</em> has type <em>T</em>” is a derived fact. A build can <em>require</em> facts (“every definition reachable from <code>main</code> checks under <code>sophialang-dependent</code>”), but never <em>consumes</em> them for code generation. That is SR-53’s “exchange the type system without performance cost”, made precise.</li>
+</ol>
+<h2 id="6-open-points">6. Open points<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-open-points" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Subtyping and dependent types interact badly</strong>: decidability and coherence. Julia’s subtyping is itself famously intricate (Zappa Nardelli et al. 2018). The dependent checker may have to treat the lattice as opaque, using only nominal subtyping. → to be recorded as a problem when the checker is built.</li>
+<li><strong>Cubical and erasure:</strong> path types are erased, but transport along univalence is a <em>computation</em>. If a program uses univalence to move a function between two representations, the transport is run-time code and has a cost. That has to be visible, never hidden (SR-52).</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="../../../sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> · <a href="../../../sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a> · <a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a> · <a href="../../../sophia/vault/Background/Type-Theory/Dependent-Types" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Dependent-Types">Dependent Types</a> · <a href="../../../sophia/vault/Background/Type-Theory/Linear-and-Affine-Types" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Linear-and-Affine-Types">Linear and Affine Types</a> · <a href="../../../sophia/vault/Background/Semantics/Effect-System" class="internal alias" data-slug="sophia/vault/Background/Semantics/Effect-System">Effect System</a> · <a href="../../../sophia/vault/Background/Julia/Multiple-Dispatch" class="internal alias" data-slug="sophia/vault/Background/Julia/Multiple-Dispatch">Multiple Dispatch</a></p></article><hr/><div class="page-footer"><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-input-position="bottom" data-light-theme="light" data-dark-theme="dark" data-theme-url="https://mathstruct.org/Moonkale/static/giscus" data-lang="en"></div></div></div><div class="right sidebar"><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1.1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:false,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div><div class="toc desktop-only"><button type="button" class="toc-header" aria-controls="toc-365" aria-expanded="true"><h3>Table of Contents</h3><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><ul id="list-1" class="toc-content overflow"><li class="depth-0"><a href="#the-map" data-for="the-map">The map</a></li><li class="depth-0"><a href="#1-representation-types-what-the-processor-sees" data-for="1-representation-types-what-the-processor-sees">1. Representation types: what the processor sees</a></li><li class="depth-0"><a href="#2-the-classification-lattice-julias-abstract-types" data-for="2-the-classification-lattice-julias-abstract-types">2. The classification lattice: Julia’s abstract types</a></li><li class="depth-0"><a href="#3-types-as-identity-a-uuid-or-a-hash" data-for="3-types-as-identity-a-uuid-or-a-hash">3. Types as identity: a UUID or a hash</a></li><li class="depth-0"><a href="#4-type-systems-ways-of-building-more-types" data-for="4-type-systems-ways-of-building-more-types">4. Type systems: ways of building more types</a></li><li class="depth-0"><a href="#5-how-they-fit-together-in-sophialang" data-for="5-how-they-fit-together-in-sophialang">5. How they fit together in sophialang</a></li><li class="depth-0"><a href="#6-open-points" data-for="6-open-points">6. Open points</a></li><li class="depth-0"><a href="#related" data-for="related">Related</a></li><li class="overflow-end"></li></ul></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../../sophia/crates/sophialang-core/src/sophialang_core" class="internal">sophialang_core</a></li><li><a href="../../../sophia/vault/Languages/Julia/Julia-Types" class="internal">Julia Types</a></li><li><a href="../../../sophia/vault/Languages/SophiaLang/SophiaLang-Overview" class="internal">SophiaLang Overview</a></li><li><a href="../../../sophia/vault/Map-of-Content" class="internal">Map of Content</a></li><li><a href="../../../sophia/vault/Requirements/Requirements" class="internal">Requirements</a></li><li><a href="../../../sophia/vault/Research/Adopting-from-Unison" class="internal">Adopting from Unison</a></li><li><a href="../../../sophia/vault/Sophia-Status" class="internal">Sophia Status</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal">SPEC-001 Sophia Store v0</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal">SPEC-002 Sophialang Principles</a></li><li><a href="../../../sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal">SPEC-003 Sophialang Core v0</a></li><li><a href="../../../sophia/vault/Theory/Computational-Trinitarianism" class="internal">Computational Trinitarianism</a></li><li class="overflow-end"></li></ul></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".obsidian-tabs .tab-button"); if (!btn) return;
+  const root = btn.closest(".obsidian-tabs"); const id = btn.dataset.tab;
+  root.querySelectorAll(":scope > .tab-nav > .tab-button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  root.querySelectorAll(":scope > .tab-panel").forEach(p => p.classList.toggle("active", p.dataset.tab === id));
+});</script><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.textContent=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../../postscript.js" type="module" data-persist="true"></script></html>

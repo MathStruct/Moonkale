@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><title>Operational Semantics</title><meta charset="utf-8"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter Tight:wght@400;500;600&amp;family=Inter:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&amp;family=JetBrains Mono:wght@400;500&amp;display=swap"/><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin="anonymous"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="og:site_name" content="Moonkale"/><meta property="og:title" content="Operational Semantics"/><meta property="og:type" content="website"/><meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="Operational Semantics"/><meta name="twitter:description" content="definition Sources: background card; Plotkin, A structural approach to operational semantics (1981; J. Log. Algebr. Program."/><meta property="og:description" content="definition Sources: background card; Plotkin, A structural approach to operational semantics (1981; J. Log. Algebr. Program."/><meta property="og:image:alt" content="definition Sources: background card; Plotkin, A structural approach to operational semantics (1981; J. Log. Algebr. Program."/><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:url" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta name="twitter:image" content="https://mathstruct.org/Moonkale/static/og-image.png"/><meta property="og:image:type" content="image/.png"/><meta property="twitter:domain" content="mathstruct.org/Moonkale"/><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Background/Semantics/Operational-Semantics"/><meta property="twitter:url" content="https://mathstruct.org/Moonkale/sophia/vault/Background/Semantics/Operational-Semantics"/><link rel="icon" href="../../../../static/icon.png"/><meta name="description" content="definition Sources: background card; Plotkin, A structural approach to operational semantics (1981; J. Log. Algebr. Program."/><meta name="generator" content="Quartz"/><link href="../../../../index.css" rel="stylesheet" type="text/css" data-persist="true"/><link href="https://cdn.jsdelivr.net/npm/node-tikzjax@1.0.5/css/fonts.css" rel="stylesheet" type="text/css" data-persist="true"/><style>.expand-button {
+  position: absolute;
+  display: flex;
+  float: right;
+  padding: 0.4rem;
+  margin: 0.3rem;
+  right: 0;
+  color: var(--gray);
+  border-color: var(--dark);
+  background-color: var(--light);
+  border: 1px solid;
+  border-radius: 5px;
+  opacity: 0;
+  transition: 0.2s;
+}
+.expand-button > svg {
+  fill: var(--light);
+  filter: contrast(0.3);
+}
+.expand-button:hover {
+  cursor: pointer;
+  border-color: var(--secondary);
+}
+.expand-button:focus {
+  outline: 0;
+}
+
+pre:hover > .expand-button {
+  opacity: 1;
+  transition: 0.2s;
+}
+
+#mermaid-container {
+  position: fixed;
+  contain: layout;
+  z-index: 999;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: none;
+  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.5);
+}
+#mermaid-container.active {
+  display: inline-block;
+}
+#mermaid-container > #mermaid-space {
+  border: 1px solid var(--lightgray);
+  background-color: var(--light);
+  border-radius: 5px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: 80vh;
+  width: 80vw;
+  overflow: hidden;
+}
+#mermaid-container > #mermaid-space > .mermaid-content {
+  position: relative;
+  transform-origin: 0 0;
+  transition: transform 0.1s ease;
+  overflow: visible;
+  min-height: 200px;
+  min-width: 200px;
+}
+#mermaid-container > #mermaid-space > .mermaid-content pre {
+  margin: 0;
+  border: none;
+}
+#mermaid-container > #mermaid-space > .mermaid-content svg {
+  max-width: none;
+  height: auto;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 2;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--lightgray);
+  background: var(--light);
+  color: var(--dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-family: var(--bodyFont);
+  transition: all 0.2s ease;
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:hover {
+  background: var(--lightgray);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:active {
+  transform: translateY(1px);
+}
+#mermaid-container > #mermaid-space > .mermaid-controls .mermaid-control-button:nth-child(2) {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+/*# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VSb290IjoiL2hvbWUvcnVubmVyL3dvcmsvTW9vbmthbGUvTW9vbmthbGUvc2l0ZS8ucXVhcnR6L3F1YXJ0ei9jb21wb25lbnRzL3N0eWxlcyIsInNvdXJjZXMiOlsibWVybWFpZC5pbmxpbmUuc2NzcyJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQTtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBR0Y7RUFDRTs7O0FBS0Y7RUFDRTtFQUNBOzs7QUFJSjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7O0FBRUE7RUFDRTs7QUFHRjtFQUNFO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTs7QUFHRjtFQUNFO0VBQ0E7O0FBSUo7RUFDRTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBOztBQUVBO0VBQ0U7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTtFQUNBO0VBQ0E7RUFDQTs7QUFFQTtFQUNFOztBQUdGO0VBQ0U7O0FBSUY7RUFDRTtFQUNBO0VBQ0EiLCJzb3VyY2VzQ29udGVudCI6WyIuZXhwYW5kLWJ1dHRvbiB7XG4gIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgZGlzcGxheTogZmxleDtcbiAgZmxvYXQ6IHJpZ2h0O1xuICBwYWRkaW5nOiAwLjRyZW07XG4gIG1hcmdpbjogMC4zcmVtO1xuICByaWdodDogMDsgLy8gTk9URTogcmlnaHQgd2lsbCBiZSBzZXQgaW4gbWVybWFpZC5pbmxpbmUudHNcbiAgY29sb3I6IHZhcigtLWdyYXkpO1xuICBib3JkZXItY29sb3I6IHZhcigtLWRhcmspO1xuICBiYWNrZ3JvdW5kLWNvbG9yOiB2YXIoLS1saWdodCk7XG4gIGJvcmRlcjogMXB4IHNvbGlkO1xuICBib3JkZXItcmFkaXVzOiA1cHg7XG4gIG9wYWNpdHk6IDA7XG4gIHRyYW5zaXRpb246IDAuMnM7XG5cbiAgJiA+IHN2ZyB7XG4gICAgZmlsbDogdmFyKC0tbGlnaHQpO1xuICAgIGZpbHRlcjogY29udHJhc3QoMC4zKTtcbiAgfVxuXG4gICY6aG92ZXIge1xuICAgIGN1cnNvcjogcG9pbnRlcjtcbiAgICBib3JkZXItY29sb3I6IHZhcigtLXNlY29uZGFyeSk7XG4gIH1cblxuICAmOmZvY3VzIHtcbiAgICBvdXRsaW5lOiAwO1xuICB9XG59XG5cbnByZSB7XG4gICY6aG92ZXIgPiAuZXhwYW5kLWJ1dHRvbiB7XG4gICAgb3BhY2l0eTogMTtcbiAgICB0cmFuc2l0aW9uOiAwLjJzO1xuICB9XG59XG5cbiNtZXJtYWlkLWNvbnRhaW5lciB7XG4gIHBvc2l0aW9uOiBmaXhlZDtcbiAgY29udGFpbjogbGF5b3V0O1xuICB6LWluZGV4OiA5OTk7XG4gIGxlZnQ6IDA7XG4gIHRvcDogMDtcbiAgd2lkdGg6IDEwMHZ3O1xuICBoZWlnaHQ6IDEwMHZoO1xuICBvdmVyZmxvdzogaGlkZGVuO1xuICBkaXNwbGF5OiBub25lO1xuICBiYWNrZHJvcC1maWx0ZXI6IGJsdXIoNHB4KTtcbiAgYmFja2dyb3VuZDogcmdiYSgwLCAwLCAwLCAwLjUpO1xuXG4gICYuYWN0aXZlIHtcbiAgICBkaXNwbGF5OiBpbmxpbmUtYmxvY2s7XG4gIH1cblxuICAmID4gI21lcm1haWQtc3BhY2Uge1xuICAgIGJvcmRlcjogMXB4IHNvbGlkIHZhcigtLWxpZ2h0Z3JheSk7XG4gICAgYmFja2dyb3VuZC1jb2xvcjogdmFyKC0tbGlnaHQpO1xuICAgIGJvcmRlci1yYWRpdXM6IDVweDtcbiAgICBwb3NpdGlvbjogZml4ZWQ7XG4gICAgdG9wOiA1MCU7XG4gICAgbGVmdDogNTAlO1xuICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlKC01MCUsIC01MCUpO1xuICAgIGhlaWdodDogODB2aDtcbiAgICB3aWR0aDogODB2dztcbiAgICBvdmVyZmxvdzogaGlkZGVuO1xuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRlbnQge1xuICAgICAgcG9zaXRpb246IHJlbGF0aXZlO1xuICAgICAgdHJhbnNmb3JtLW9yaWdpbjogMCAwO1xuICAgICAgdHJhbnNpdGlvbjogdHJhbnNmb3JtIDAuMXMgZWFzZTtcbiAgICAgIG92ZXJmbG93OiB2aXNpYmxlO1xuICAgICAgbWluLWhlaWdodDogMjAwcHg7XG4gICAgICBtaW4td2lkdGg6IDIwMHB4O1xuXG4gICAgICBwcmUge1xuICAgICAgICBtYXJnaW46IDA7XG4gICAgICAgIGJvcmRlcjogbm9uZTtcbiAgICAgIH1cblxuICAgICAgc3ZnIHtcbiAgICAgICAgbWF4LXdpZHRoOiBub25lO1xuICAgICAgICBoZWlnaHQ6IGF1dG87XG4gICAgICB9XG4gICAgfVxuXG4gICAgJiA+IC5tZXJtYWlkLWNvbnRyb2xzIHtcbiAgICAgIHBvc2l0aW9uOiBhYnNvbHV0ZTtcbiAgICAgIGJvdHRvbTogMjBweDtcbiAgICAgIHJpZ2h0OiAyMHB4O1xuICAgICAgZGlzcGxheTogZmxleDtcbiAgICAgIGdhcDogOHB4O1xuICAgICAgcGFkZGluZzogOHB4O1xuICAgICAgYmFja2dyb3VuZDogdmFyKC0tbGlnaHQpO1xuICAgICAgYm9yZGVyOiAxcHggc29saWQgdmFyKC0tbGlnaHRncmF5KTtcbiAgICAgIGJvcmRlci1yYWRpdXM6IDZweDtcbiAgICAgIGJveC1zaGFkb3c6IDAgMnB4IDRweCByZ2JhKDAsIDAsIDAsIDAuMSk7XG4gICAgICB6LWluZGV4OiAyO1xuXG4gICAgICAubWVybWFpZC1jb250cm9sLWJ1dHRvbiB7XG4gICAgICAgIGRpc3BsYXk6IGZsZXg7XG4gICAgICAgIGFsaWduLWl0ZW1zOiBjZW50ZXI7XG4gICAgICAgIGp1c3RpZnktY29udGVudDogY2VudGVyO1xuICAgICAgICB3aWR0aDogMzJweDtcbiAgICAgICAgaGVpZ2h0OiAzMnB4O1xuICAgICAgICBwYWRkaW5nOiAwO1xuICAgICAgICBib3JkZXI6IDFweCBzb2xpZCB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodCk7XG4gICAgICAgIGNvbG9yOiB2YXIoLS1kYXJrKTtcbiAgICAgICAgYm9yZGVyLXJhZGl1czogNHB4O1xuICAgICAgICBjdXJzb3I6IHBvaW50ZXI7XG4gICAgICAgIGZvbnQtc2l6ZTogMTZweDtcbiAgICAgICAgZm9udC1mYW1pbHk6IHZhcigtLWJvZHlGb250KTtcbiAgICAgICAgdHJhbnNpdGlvbjogYWxsIDAuMnMgZWFzZTtcblxuICAgICAgICAmOmhvdmVyIHtcbiAgICAgICAgICBiYWNrZ3JvdW5kOiB2YXIoLS1saWdodGdyYXkpO1xuICAgICAgICB9XG5cbiAgICAgICAgJjphY3RpdmUge1xuICAgICAgICAgIHRyYW5zZm9ybTogdHJhbnNsYXRlWSgxcHgpO1xuICAgICAgICB9XG5cbiAgICAgICAgLy8gU3R5bGUgdGhlIHJlc2V0IGJ1dHRvbiBkaWZmZXJlbnRseVxuICAgICAgICAmOm50aC1jaGlsZCgyKSB7XG4gICAgICAgICAgd2lkdGg6IGF1dG87XG4gICAgICAgICAgcGFkZGluZzogMCAxMnB4O1xuICAgICAgICAgIGZvbnQtc2l6ZTogMTRweDtcbiAgICAgICAgfVxuICAgICAgfVxuICAgIH1cbiAgfVxufVxuIl19 */</style><link href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet" type="text/css" data-persist="true"/><script src="../../../../prescript.js" type="application/javascript" data-persist="true"></script><script type="application/javascript" data-persist="true">const fetchData = fetch("../../../../static/contentIndex.json").then(data => data.json())</script><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="https://mathstruct.org/Moonkale/index.xml"/></head><body data-slug="sophia/vault/Background/Semantics/Operational-Semantics"><div id="quartz-root" class="page"><div id="quartz-body"><div class="left sidebar"><div class="page-title-block"><a class="page-title-org" href="https://mathstruct.org/" aria-label="MathStruct"><svg class="ms-wordmark" viewBox="0 0 407.9 98.2" width="71" height="17" role="img" aria-label="MathStruct"><path fill="currentColor" d="M13.8 29.2Q17.5 27.1 21.6 25.7Q25.7 24.3 28.8 24.3Q32.2 24.3 35 25.5Q37.9 26.8 39.3 29.6Q43.1 27.5 48.1 25.9Q53.2 24.3 56.5 24.3Q68.2 24.3 68.2 37.8V68L74.1 69.2V71.4H53.3V69.2L60.1 68V38.7Q60.1 30.3 52.3 30.3Q51 30.3 49.3 30.5Q47.7 30.7 46 30.9Q44.3 31.2 42.7 31.5Q41.2 31.8 40.2 32Q41 34.6 41 37.8V68L47.9 69.2V71.4H26.1V69.2L32.9 68V38.7Q32.9 34.6 30.8 32.4Q28.8 30.3 24.6 30.3Q20.3 30.3 13.9 31.7V68L20.8 69.2V71.4H0V69.2L5.8 68V28.9L0 27.7V25.5H13.4ZM98.4 24.5Q105.9 24.5 109.4 27.5Q113 30.6 113 37V68L118.7 69.2V71.4H106.1L105.2 66.8Q99.6 72.4 91 72.4Q79.2 72.4 79.2 58.7Q79.2 54.1 81 51.1Q82.8 48.1 86.7 46.5Q90.6 44.9 98 44.8L104.9 44.6V37.4Q104.9 32.7 103.1 30.4Q101.4 28.2 97.8 28.2Q92.9 28.2 88.9 30.5L87.2 36.2H84.5V26.2Q92.4 24.5 98.4 24.5ZM104.9 48 98.5 48.2Q91.9 48.4 89.6 50.7Q87.3 53 87.3 58.4Q87.3 67 94.3 67Q97.6 67 100 66.2Q102.4 65.5 104.9 64.3ZM136.4 72.4Q131.7 72.4 129.4 69.6Q127.1 66.8 127.1 61.8V29.6H121V27.4L127.1 25.5L132.1 15.1H135.2V25.5H145.7V29.6H135.2V60.9Q135.2 64.1 136.6 65.7Q138 67.3 140.4 67.3Q143.2 67.3 147.3 66.5V69.7Q145.6 70.8 142.3 71.6Q139.1 72.4 136.4 72.4ZM163.8 21.9Q163.8 27 163.4 29.2Q166.9 27.2 171.4 25.7Q175.9 24.3 179 24.3Q184.9 24.3 187.9 27.7Q191 31.2 191 37.8V68L196.5 69.2V71.4H176.8V69.2L182.9 68V38.4Q182.9 30 174.8 30Q170.2 30 163.8 31.4V68L170 69.2V71.4H149.9V69.2L155.7 68V5.4L148.8 4.2V2H163.8ZM198.6 98.2Q197.2 98.2 195.2 97.6Q193.2 97.1 192.6 96.6V96.2Q192.8 95.6 193.3 93.2Q193.8 90.9 194 89.8H195Q198.4 93.2 201.2 93.2Q203.8 93.2 205.5 89.3Q207.2 85.5 207.2 79.5L206.9 46.7Q206.9 33.6 207.6 20.3Q208 15.1 210.4 10.5Q212.8 5.9 216.7 2.9Q220.6 0 224 0Q225.2 0 227.4 0.5Q229.6 1 230.3 1.6V2L229.4 5.2L228.7 8.4H227.6Q224.2 5 221.4 5Q218.8 5 217.1 8.8Q215.4 12.6 215.4 18.7L215.6 45Q215.6 48.5 215.5 56.4Q215.3 64.3 214.8 78.1Q214.6 83.4 212.1 88Q209.6 92.6 205.8 95.4Q202.1 98.2 198.6 98.2ZM241.6 72.4Q236.9 72.4 234.5 69.6Q232.2 66.8 232.2 61.8V29.6H226.2V27.4L232.3 25.5L237.3 15.1H240.3V25.5H250.8V29.6H240.3V60.9Q240.3 64.1 241.8 65.7Q243.2 67.3 245.6 67.3Q248.4 67.3 252.4 66.5V69.7Q250.7 70.8 247.5 71.6Q244.3 72.4 241.6 72.4ZM285.4 24.3V36.7H283.3L280.5 31.3Q278.1 31.3 274.7 32Q271.4 32.6 268.9 33.7V68L276.8 69.2V71.4H255V69.2L260.8 68V28.9L255 27.7V25.5H268.4L268.8 31.2Q271.8 28.8 276.8 26.5Q281.8 24.3 284.7 24.3ZM301.6 58.3Q301.6 66.7 309.4 66.7Q315.5 66.7 320.8 65.2V28.9L313.8 27.7V25.5H328.8V68L334.6 69.2V71.4H321.2L320.8 67.7Q317.4 69.6 312.8 71Q308.3 72.4 305.2 72.4Q293.5 72.4 293.5 58.9V28.9L287.6 27.7V25.5H301.6ZM377.6 68.6Q375.2 70.4 371 71.4Q366.8 72.4 362.5 72.4Q340.1 72.4 340.1 48.1Q340.1 36.6 345.8 30.4Q351.5 24.3 362.1 24.3Q368.7 24.3 376.5 25.8V38.6H373.8L371.7 30.5Q367.7 28.2 362 28.2Q348.9 28.2 348.9 48.1Q348.9 58.4 352.9 62.9Q356.9 67.3 365.2 67.3Q372.4 67.3 377.6 65.7ZM397 72.4Q392.3 72.4 390 69.6Q387.7 66.8 387.7 61.8V29.6H381.7V27.4L387.8 25.5L392.7 15.1H395.8V25.5H406.3V29.6H395.8V60.9Q395.8 64.1 397.2 65.7Q398.7 67.3 401 67.3Q403.9 67.3 407.9 66.5V69.7Q406.2 70.8 403 71.6Q399.8 72.4 397 72.4Z"></path></svg></a><h2 class="page-title"><a href="../../../.."><img class="page-title-icon" src="../../../../static/icon.png" alt width="28" height="28"/>Moonkale</a></h2></div><div class="spacer mobile-only"></div><div class="flex-component" style="flex-direction: row; flex-wrap: nowrap; gap: 1rem;"><div style="flex-grow: 1; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><div class="search"><button class="search-button"><svg role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.9 19.7"><title>Search</title><g class="search-path" fill="none"><path stroke-linecap="square" d="M18.5 18.3l-5.4-5.4"></path><circle cx="8" cy="8" r="7"></circle></g></svg><p>Search</p></button><div class="search-container"><div class="search-space"><input autocomplete="off" class="search-bar" name="search" type="text" aria-label="Search for something" placeholder="Search for something"/><div class="search-layout" data-preview="true" data-sites="[{&quot;name&quot;:&quot;MathStruct&quot;,&quot;url&quot;:&quot;mathstruct.org&quot;},{&quot;name&quot;:&quot;CT-ML Wiki&quot;,&quot;url&quot;:&quot;mathstruct.org/CategoryTheory-ML-Wiki&quot;},{&quot;name&quot;:&quot;Lenticulum.jl&quot;,&quot;url&quot;:&quot;mathstruct.org/Lenticulum.jl&quot;},{&quot;name&quot;:&quot;LenticulumLM&quot;,&quot;url&quot;:&quot;mathstruct.org/LenticulumLM&quot;},{&quot;name&quot;:&quot;Sophia&quot;,&quot;url&quot;:&quot;mathstruct.org/Sophia&quot;}]"></div></div></div></div></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="darkmode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="dayIcon" x="0px" y="0px" viewBox="0 0 35 35" style="enable-background:new 0 0 35 35" xml:space="preserve" aria-label="Dark mode"><title>Dark mode</title><path d="M6,17.5C6,16.672,5.328,16,4.5,16h-3C0.672,16,0,16.672,0,17.5    S0.672,19,1.5,19h3C5.328,19,6,18.328,6,17.5z M7.5,26c-0.414,0-0.789,0.168-1.061,0.439l-2,2C4.168,28.711,4,29.086,4,29.5    C4,30.328,4.671,31,5.5,31c0.414,0,0.789-0.168,1.06-0.44l2-2C8.832,28.289,9,27.914,9,27.5C9,26.672,8.329,26,7.5,26z M17.5,6    C18.329,6,19,5.328,19,4.5v-3C19,0.672,18.329,0,17.5,0S16,0.672,16,1.5v3C16,5.328,16.671,6,17.5,6z M27.5,9    c0.414,0,0.789-0.168,1.06-0.439l2-2C30.832,6.289,31,5.914,31,5.5C31,4.672,30.329,4,29.5,4c-0.414,0-0.789,0.168-1.061,0.44    l-2,2C26.168,6.711,26,7.086,26,7.5C26,8.328,26.671,9,27.5,9z M6.439,8.561C6.711,8.832,7.086,9,7.5,9C8.328,9,9,8.328,9,7.5    c0-0.414-0.168-0.789-0.439-1.061l-2-2C6.289,4.168,5.914,4,5.5,4C4.672,4,4,4.672,4,5.5c0,0.414,0.168,0.789,0.439,1.06    L6.439,8.561z M33.5,16h-3c-0.828,0-1.5,0.672-1.5,1.5s0.672,1.5,1.5,1.5h3c0.828,0,1.5-0.672,1.5-1.5S34.328,16,33.5,16z     M28.561,26.439C28.289,26.168,27.914,26,27.5,26c-0.828,0-1.5,0.672-1.5,1.5c0,0.414,0.168,0.789,0.439,1.06l2,2    C28.711,30.832,29.086,31,29.5,31c0.828,0,1.5-0.672,1.5-1.5c0-0.414-0.168-0.789-0.439-1.061L28.561,26.439z M17.5,29    c-0.829,0-1.5,0.672-1.5,1.5v3c0,0.828,0.671,1.5,1.5,1.5s1.5-0.672,1.5-1.5v-3C19,29.672,18.329,29,17.5,29z M17.5,7    C11.71,7,7,11.71,7,17.5S11.71,28,17.5,28S28,23.29,28,17.5S23.29,7,17.5,7z M17.5,25c-4.136,0-7.5-3.364-7.5-7.5    c0-4.136,3.364-7.5,7.5-7.5c4.136,0,7.5,3.364,7.5,7.5C25,21.636,21.636,25,17.5,25z"></path></svg><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="nightIcon" x="0px" y="0px" viewBox="0 0 100 100" style="enable-background:new 0 0 100 100" xml:space="preserve" aria-label="Light mode"><title>Light mode</title><path d="M96.76,66.458c-0.853-0.852-2.15-1.064-3.23-0.534c-6.063,2.991-12.858,4.571-19.655,4.571  C62.022,70.495,50.88,65.88,42.5,57.5C29.043,44.043,25.658,23.536,34.076,6.47c0.532-1.08,0.318-2.379-0.534-3.23  c-0.851-0.852-2.15-1.064-3.23-0.534c-4.918,2.427-9.375,5.619-13.246,9.491c-9.447,9.447-14.65,22.008-14.65,35.369  c0,13.36,5.203,25.921,14.65,35.368s22.008,14.65,35.368,14.65c13.361,0,25.921-5.203,35.369-14.65  c3.872-3.871,7.064-8.328,9.491-13.246C97.826,68.608,97.611,67.309,96.76,66.458z"></path></svg></button></div><div style="flex-grow: 0; flex-shrink: 1; flex-basis: auto; order: 0; align-self: center; justify-self: center;"><button class="readermode"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" class="readerIcon" fill="currentColor" stroke="currentColor" stroke-width="0.2" stroke-linecap="round" stroke-linejoin="round" width="64px" height="64px" viewBox="0 0 24 24" aria-label="Reader mode"><title>Reader mode</title><g transform="translate(-1.8, -1.8) scale(1.15, 1.2)"><path d="M8.9891247,2.5 C10.1384702,2.5 11.2209868,2.96705384 12.0049645,3.76669482 C12.7883914,2.96705384 13.8709081,2.5 15.0202536,2.5 L18.7549359,2.5 C19.1691495,2.5 19.5049359,2.83578644 19.5049359,3.25 L19.5046891,4.004 L21.2546891,4.00457396 C21.6343849,4.00457396 21.9481801,4.28672784 21.9978425,4.6528034 L22.0046891,4.75457396 L22.0046891,20.25 C22.0046891,20.6296958 21.7225353,20.943491 21.3564597,20.9931534 L21.2546891,21 L2.75468914,21 C2.37499337,21 2.06119817,20.7178461 2.01153575,20.3517706 L2.00468914,20.25 L2.00468914,4.75457396 C2.00468914,4.37487819 2.28684302,4.061083 2.65291858,4.01142057 L2.75468914,4.00457396 L4.50368914,4.004 L4.50444233,3.25 C4.50444233,2.87030423 4.78659621,2.55650904 5.15267177,2.50684662 L5.25444233,2.5 L8.9891247,2.5 Z M4.50368914,5.504 L3.50468914,5.504 L3.50468914,19.5 L10.9478955,19.4998273 C10.4513189,18.9207296 9.73864328,18.5588115 8.96709342,18.5065584 L8.77307039,18.5 L5.25444233,18.5 C4.87474657,18.5 4.56095137,18.2178461 4.51128895,17.8517706 L4.50444233,17.75 L4.50368914,5.504 Z M19.5049359,17.75 C19.5049359,18.1642136 19.1691495,18.5 18.7549359,18.5 L15.2363079,18.5 C14.3910149,18.5 13.5994408,18.8724714 13.0614828,19.4998273 L20.5046891,19.5 L20.5046891,5.504 L19.5046891,5.504 L19.5049359,17.75 Z M18.0059359,3.999 L15.0202536,4 L14.8259077,4.00692283 C13.9889509,4.06666544 13.2254227,4.50975805 12.7549359,5.212 L12.7549359,17.777 L12.7782651,17.7601316 C13.4923805,17.2719483 14.3447024,17 15.2363079,17 L18.0059359,16.999 L18.0056891,4.798 L18.0033792,4.75457396 L18.0056891,4.71 L18.0059359,3.999 Z M8.9891247,4 L6.00368914,3.999 L6.00599909,4.75457396 L6.00599909,4.75457396 L6.00368914,4.783 L6.00368914,16.999 L8.77307039,17 C9.57551536,17 10.3461406,17.2202781 11.0128313,17.6202194 L11.2536891,17.776 L11.2536891,5.211 C10.8200889,4.56369974 10.1361548,4.13636104 9.37521067,4.02745763 L9.18347055,4.00692283 L8.9891247,4 Z"></path></g></svg></button></div></div><div class="explorer" data-behavior="link" data-collapsed="collapsed" data-savestate="true" data-data-fns="{&quot;order&quot;:[&quot;filter&quot;,&quot;map&quot;,&quot;sort&quot;],&quot;sortFn&quot;:&quot;(a,b)=>!a.isFolder&amp;&amp;!b.isFolder||a.isFolder&amp;&amp;b.isFolder?a.displayName.localeCompare(b.displayName,void 0,{numeric:!0,sensitivity:\&quot;base\&quot;}):!a.isFolder&amp;&amp;b.isFolder?1:-1&quot;,&quot;filterFn&quot;:&quot;node=>node.slugSegment!==\&quot;tags\&quot;&quot;,&quot;mapFn&quot;:&quot;node=>node&quot;}"><button type="button" class="explorer-toggle mobile-explorer hide-until-loaded" data-mobile="true" aria-controls="explorer-668"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide-menu"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg></button><button type="button" class="title-button explorer-toggle desktop-explorer" data-mobile="false" aria-expanded="true"><h2>Explorer</h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button><div id="explorer-668" class="explorer-content" aria-expanded="false" role="group"><ul class="explorer-ul overflow" id="list-0"><li class="overflow-end"></li></ul></div><template id="template-file"><li><a href="#"></a></li></template><template id="template-folder"><li><div class="folder-container"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="5 8 14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="folder-icon"><polyline points="6 9 12 15 18 9"></polyline></svg><div><button class="folder-button"><span class="folder-title"></span></button></div></div><div class="folder-outer"><ul class="content"></ul></div></li></template></div></div><div class="center"><div class="page-header"><div class="popover-hint"><nav class="breadcrumb-container" aria-label="breadcrumbs"><div class="breadcrumb-element"><a href="../../../../">Home</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../../sophia/">sophia</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../../sophia/vault/">vault</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../../sophia/vault/Background/">Background</a><p> ❯ </p></div><div class="breadcrumb-element"><a href="../../../../sophia/vault/Background/Semantics/">Semantics</a><p> ❯ </p></div><div class="breadcrumb-element"><a href>Operational Semantics</a></div></nav><h1 class="article-title">Operational Semantics</h1><p show-comma="true" class="content-meta"><time datetime="2026-12-07T01:45:54.322Z">Dec 07, 2026</time><span>2 min read</span></p><ul class="tags"><li><a href="../../../../tags/definition" class="internal tag-link">definition</a></li></ul></div></div><article class="popover-hint"><p><a href="../../../.././../../../tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p>Sources: background card; Plotkin, <em>A structural approach to operational semantics</em> (1981; J. Log. Algebr. Program. 60–61, 2004)</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Contextual-Equivalence" class="external">Contextual Equivalence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Bisimulation" class="external">Bisimulation<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<p>A definition of what a program <em>does</em>, given as inference rules describing execution steps on syntax. Two standard styles:</p>
+<p><strong>Small-step</strong> (structural, Plotkin): a relation <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 29.000 19.000" width="2.6363636363636362em" height="1.7272727272727273em" data-width="29.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1VUD" class="outline_glyph" d="M 932 234 C 939 237 943 243 943 250 C 943 257 939 263 932 266 C 884 282 839 316 797 368 C 769 403 750 444 741 491 C 738 504 730 510 717 510 C 701 510 693 502 693 485 L 694 483 L 694 482 C 711 395 755 326 828 274 L 82 274 C 66 274 58 266 58 250 C 58 234 66 226 82 226 L 828 226 C 755 174 711 105 694 18 L 694 17 L 693 15 C 693 -2 701 -10 717 -10 C 730 -10 738 -4 741 9 C 750 56 769 97 797 132 C 839 184 884 218 932 234 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1Z4X" class="outline_glyph" d="M 284 549 C 259 549 242 539 233 518 L 65 96 L 110 96 L 332 463 C 337 472 340 482 340 493 C 340 523 314 549 284 549 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pZfpQeWQiddkrCSASTcA/u4" data-page-width="29" data-page-height="19"><g data-tid="gZfpQeWQiddkrCSASTcA/u4" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pDI0ELBZ0g4M4zKqCsFIS48"><g data-tid="gDI0ELBZ0g4M4zKqCsFIS48" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pGGqOdLaIwJ4EweJzU0tv/A"><g data-tid="gGGqOdLaIwJ4EweJzU0tv/A" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(7.027,13.013)" data-tid="pfWULrAoM/x8AqHbXOTFlqc"><g data-tid="gfWULrAoM/x8AqHbXOTFlqc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g><g transform="translate(21.082,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(25.053,9.020)" data-tid="pUx06iNCzhJY79vWMtCaLSc"><g data-tid="gUx06iNCzhJY79vWMtCaLSc" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1Z4X"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="25.44" height="62.50"><h5:div class="tsel" style="font-size:62px;">′</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> on configurations, one reduction at a time.</p>
+<p><svg style="vertical-align:-0.6354545454545455em;" class="typst-doc" viewBox="0 0 152.000 20.000" width="13.818181818181818em" height="1.8181818181818181em" data-width="152.000" data-height="20.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Qk" class="outline_glyph" d="M 318 -248 C 327 -248 332 -243 332 -234 C 332 -231 330 -227 327 -223 C 275 -183 233 -117 202 -26 C 175 53 161 131 161 208 L 161 292 C 161 369 175 447 202 526 C 233 617 275 683 327 723 C 330 726 332 730 332 734 C 332 743 327 748 318 748 C 317 748 314 747 311 745 C 251 699 201 631 160 540 C 121 453 101 371 101 292 L 101 208 C 101 129 121 47 160 -40 C 201 -131 251 -199 311 -245 C 314 -247 317 -248 318 -248 Z "></path><path id="g6wLp1Qo" class="outline_glyph" d="M 78 -245 C 138 -199 188 -131 229 -40 C 268 47 288 129 288 208 L 288 292 C 288 371 268 453 229 540 C 188 631 138 699 78 745 C 75 747 72 748 71 748 C 62 748 57 743 57 734 C 57 730 59 726 62 723 C 114 683 156 617 187 526 C 214 447 228 369 228 292 L 228 208 C 228 131 214 53 187 -26 C 156 -117 114 -183 62 -223 C 59 -227 57 -231 57 -234 C 57 -243 62 -248 71 -248 C 72 -248 75 -247 78 -245 Z "></path><path id="g6wLp1Q8" class="outline_glyph" d="M 192 53 C 192 82 168 106 139 106 C 110 106 86 82 86 53 C 86 24 110 0 139 0 C 168 0 192 24 192 53 Z "></path><path id="g6wLp1RA" class="outline_glyph" d="M 444 718 C 445 720 445 723 445 726 C 445 742 437 750 421 750 C 410 750 403 745 399 734 L 57 -218 C 56 -220 56 -223 56 -226 C 56 -242 64 -250 80 -250 C 91 -250 98 -245 102 -234 Z "></path><path id="g6wLp1Tw" class="outline_glyph" d="M 233 -202 L 159 -202 L 159 702 L 233 702 C 248 702 256 710 256 726 C 256 742 248 750 233 750 L 114 750 L 114 -250 L 233 -250 C 248 -250 256 -242 256 -226 C 256 -214 245 -202 233 -202 Z "></path><path id="g6wLp1T4" class="outline_glyph" d="M 45 -250 L 164 -250 L 164 750 L 45 750 C 30 750 22 742 22 726 C 22 710 30 702 45 702 L 119 702 L 119 -202 L 45 -202 C 30 -202 22 -210 22 -226 C 22 -242 30 -250 45 -250 Z "></path><path id="g6wLp1VUD" class="outline_glyph" d="M 932 234 C 939 237 943 243 943 250 C 943 257 939 263 932 266 C 884 282 839 316 797 368 C 769 403 750 444 741 491 C 738 504 730 510 717 510 C 701 510 693 502 693 485 L 694 483 L 694 482 C 711 395 755 326 828 274 L 82 274 C 66 274 58 266 58 250 C 58 234 66 226 82 226 L 828 226 C 755 174 711 105 694 18 L 694 17 L 693 15 C 693 -2 701 -10 717 -10 C 730 -10 738 -4 741 9 C 750 56 769 97 797 132 C 839 184 884 218 932 234 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1RwL" class="outline_glyph" d="M 369 391 C 369 383 378 370 394 350 C 410 330 418 307 418 281 C 418 252 404 203 375 134 C 354 86 306 18 247 18 C 201 18 178 45 178 100 C 178 139 197 208 235 307 C 243 328 247 345 247 357 C 247 407 213 442 163 442 C 119 442 84 417 59 367 C 39 326 29 300 29 287 C 29 278 34 273 45 273 C 58 273 60 279 64 293 C 87 373 119 413 160 413 C 173 413 180 404 180 385 C 180 369 175 347 164 318 C 127 219 108 152 108 115 C 108 64 125 29 159 10 C 186 -4 214 -11 243 -11 C 332 -11 394 85 420 162 C 452 256 468 325 468 369 C 468 418 452 442 421 442 C 396 442 369 416 369 391 Z "></path><path id="g6wLp1R4L" class="outline_glyph" d="M 527 373 C 527 419 482 442 432 442 C 389 442 355 419 329 373 C 308 419 273 442 222 442 C 173 442 133 419 101 374 C 74 335 60 306 60 287 C 60 278 65 273 75 273 C 84 273 90 278 92 287 C 111 345 153 413 220 413 C 253 413 269 392 269 351 C 269 330 251 252 216 118 C 199 51 169 18 126 18 C 112 18 99 21 88 26 C 114 36 127 54 127 80 C 127 106 114 119 87 119 C 54 119 29 91 29 58 C 29 12 76 -11 125 -11 C 167 -11 201 12 228 58 C 247 12 283 -11 335 -11 C 383 -11 423 12 455 57 C 482 96 496 125 496 144 C 496 153 491 158 481 158 C 472 158 467 153 464 144 C 447 87 402 18 337 18 C 304 18 287 38 287 79 C 287 92 292 120 303 165 L 337 300 C 356 375 387 413 431 413 C 445 413 458 410 469 405 C 442 396 429 378 429 351 C 429 325 443 312 470 312 C 502 312 527 341 527 373 Z "></path><path id="g6wLp1aYN" class="outline_glyph" d="M 86 -13 C 97 -13 109 -6 122 9 L 355 285 C 390 189 416 117 433 68 C 444 37 451 19 456 12 C 467 -3 486 -11 512 -11 L 533 -11 C 543 -10 548 -6 548 3 C 548 5 546 9 542 14 C 535 21 528 36 520 59 L 319 621 C 302 670 261 694 196 694 C 181 694 174 689 174 679 C 174 672 180 667 191 664 C 205 660 214 655 219 649 C 226 641 236 621 247 589 L 342 322 L 72 53 C 59 40 53 29 53 20 C 53 2 68 -13 86 -13 Z "></path><path id="g6wLp1bYQ" class="outline_glyph" d="M 360 666 C 314 624 249 603 164 603 L 143 603 L 143 551 L 164 551 C 215 551 261 560 303 577 L 303 89 C 303 78 302 70 299 66 C 294 56 262 51 203 51 L 150 51 L 150 0 C 189 3 256 4 352 4 C 448 4 515 3 554 0 L 554 51 L 501 51 C 442 51 410 56 404 66 C 402 70 401 78 401 89 L 401 632 C 401 666 397 666 360 666 Z "></path><path id="g6wLp1eUQ" class="outline_glyph" d="M 152 424 C 188 424 214 450 214 486 C 214 521 196 542 161 548 C 192 593 240 615 305 615 C 400 615 476 556 476 464 C 476 401 432 332 344 257 L 104 52 C 96 45 92 39 91 34 L 91 0 L 556 0 L 590 199 L 540 199 C 531 145 522 115 513 108 C 508 105 473 103 410 103 L 229 103 C 358 198 386 217 469 276 C 509 305 537 332 554 357 C 577 392 589 428 589 465 C 589 532 560 583 503 619 C 454 650 395 666 325 666 C 266 666 214 651 169 622 C 117 589 91 544 91 488 C 91 450 121 424 152 424 Z "></path><path id="g6wLp1d8T" class="outline_glyph" d="M 380 416 C 380 427 369 433 347 433 L 259 433 L 294 575 C 294 577 297 587 297 589 C 297 613 285 625 260 625 C 230 625 213 600 206 566 L 174 433 L 77 433 C 54 433 42 430 42 408 C 42 396 53 390 75 390 L 163 390 L 107 162 C 97 122 92 97 92 88 C 92 29 141 -10 200 -10 C 251 -10 295 14 330 63 C 359 104 374 131 374 145 C 374 156 368 162 355 162 C 350 162 346 161 343 160 C 337 153 333 146 331 141 C 309 92 263 26 203 26 C 183 26 173 41 173 70 C 173 81 175 94 179 110 L 248 390 L 345 390 C 368 390 380 395 380 416 Z "></path><path id="g6wLp1XEW" class="outline_glyph" d="M 348 -297 C 357 -297 362 -292 362 -283 C 362 -278 360 -275 357 -272 C 301 -229 256 -157 222 -56 C 193 31 178 115 178 198 L 178 302 C 178 385 193 469 222 556 C 256 657 301 729 357 772 C 360 775 362 778 362 783 C 362 792 357 797 348 797 C 344 797 341 796 340 794 C 275 744 221 670 178 571 C 137 477 116 387 116 302 L 116 198 C 116 113 137 23 178 -71 C 221 -170 275 -244 340 -294 C 341 -296 344 -297 348 -297 Z "></path><path id="g6wLp1XIW" class="outline_glyph" d="M 82 -294 C 147 -244 201 -170 244 -71 C 285 23 306 113 306 198 L 306 302 C 306 387 285 477 244 571 C 201 670 147 744 82 794 C 81 796 78 797 74 797 C 65 797 60 792 60 783 C 60 778 62 775 65 772 C 121 729 166 657 200 556 C 229 469 244 385 244 302 L 244 198 C 244 115 229 31 200 -56 C 166 -157 121 -229 65 -272 C 62 -275 60 -278 60 -283 C 60 -292 65 -297 74 -297 C 78 -297 81 -296 82 -294 Z "></path><path id="g6wLp1aUX" class="outline_glyph" d="M 341 634 C 312 634 292 621 281 596 L 80 94 L 133 94 L 397 532 C 404 544 407 556 407 567 C 407 603 377 634 341 634 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p3R402zwFu/AK4twW4RzIzs" data-page-width="152" data-page-height="20"><g data-tid="g3R402zwFu/AK4twW4RzIzs" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pOsR+V7azPnw6psYpvEHJWI"><g data-tid="gOsR+V7azPnw6psYpvEHJWI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pcHXTlws1zPs9qKpt2Faq9U"><g data-tid="gcHXTlws1zPs9qKpt2Faq9U" class="typst-group"><g transform="translate(0.000,0.906)" data-tid="pphV7VsHZ2nsCMTEBoniLsU"><g data-tid="gphV7VsHZ2nsCMTEBoniLsU" class="typst-group"><g transform="translate(7.910,6.137)" data-tid="pZGJC5KNOOloUFgnlCnfSA0"><g data-tid="gZGJC5KNOOloUFgnlCnfSA0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1XEW"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="26.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">(</h5:div></foreignObject></g></g></g><g transform="translate(11.160,6.137)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(14.486,8.039)" data-tid="pJwj/0dF+UwIECW37H4ZcKc"><g data-tid="gJwj/0dF+UwIECW37H4ZcKc" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1bYQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">1</h5:div></foreignObject></g></g></g><g transform="translate(18.663,6.137)" data-tid="pGI4au/gHUrcciAuknDBLzs"><g data-tid="gGI4au/gHUrcciAuknDBLzs" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g><g transform="translate(26.363,6.137)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(29.689,8.565)" data-tid="pJwj/0dF+UwIECW37H4ZcKc"><g data-tid="gJwj/0dF+UwIECW37H4ZcKc" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1bYQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">1</h5:div></foreignObject></g></g></g><g transform="translate(33.435,6.975)" data-tid="pxv2sNdY11xEeJ4Ubjw82H4"><g data-tid="gxv2sNdY11xEeJ4Ubjw82H4" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1aUX"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="30.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">′</h5:div></foreignObject></g></g></g><g transform="translate(36.863,6.137)" data-tid="pW66saLhqAI8cnFPKG8pi+k"><g data-tid="gW66saLhqAI8cnFPKG8pi+k" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1XIW"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="26.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">)</h5:div></foreignObject></g></g></g><g transform="translate(1.100,11.089)" data-tid="pey5vtOx8388OMN6+z41aP4"><g data-tid="gey5vtOx8388OMN6+z41aP4" class="typst-group"><g transform="translate(0.000,4.812)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(3.326,6.714)" data-tid="pJwj/0dF+UwIECW37H4ZcKc"><g data-tid="gJwj/0dF+UwIECW37H4ZcKc" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1bYQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">1</h5:div></foreignObject></g></g></g><g transform="translate(7.503,4.812)" data-tid="pdxjBhvXlb4QGQpQ6/oWxk0"><g data-tid="gdxjBhvXlb4QGQpQ6/oWxk0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1QE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="20.75" height="62.50"><h5:div class="tsel" style="font-size:62px;"> </h5:div></foreignObject></g></g></g><g transform="translate(10.059,4.812)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(13.386,6.714)" data-tid="pmrfuo4gz4nEHDt3BW+nNgU"><g data-tid="gmrfuo4gz4nEHDt3BW+nNgU" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1eUQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">2</h5:div></foreignObject></g></g></g><g transform="translate(17.563,4.812)" data-tid="pGI4au/gHUrcciAuknDBLzs"><g data-tid="gGI4au/gHUrcciAuknDBLzs" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g><g transform="translate(25.263,4.812)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(28.589,7.240)" data-tid="pJwj/0dF+UwIECW37H4ZcKc"><g data-tid="gJwj/0dF+UwIECW37H4ZcKc" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1bYQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">1</h5:div></foreignObject></g></g></g><g transform="translate(32.334,5.651)" data-tid="pxv2sNdY11xEeJ4Ubjw82H4"><g data-tid="gxv2sNdY11xEeJ4Ubjw82H4" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1aUX"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="30.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">′</h5:div></foreignObject></g></g></g><g transform="translate(35.763,4.812)" data-tid="pdxjBhvXlb4QGQpQ6/oWxk0"><g data-tid="gdxjBhvXlb4QGQpQ6/oWxk0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1QE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="20.75" height="62.50"><h5:div class="tsel" style="font-size:62px;"> </h5:div></foreignObject></g></g></g><g transform="translate(38.320,4.812)" data-tid="pGFlGNBy/VrcFWM8Wzv5wv0"><g data-tid="gGFlGNBy/VrcFWM8Wzv5wv0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1d8T"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(41.646,6.714)" data-tid="pmrfuo4gz4nEHDt3BW+nNgU"><g data-tid="gmrfuo4gz4nEHDt3BW+nNgU" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1eUQ"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="42.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">2</h5:div></foreignObject></g></g></g></g></g><g transform="translate(1.100,9.357)" data-tid="pIMCugf4+NCAc6d7U1teQQo"><g data-tid="gIMCugf4+NCAc6d7U1teQQo"><path class="typst-shape" d="M 0 0 L 45.8227 0 " stroke-width="0.528" stroke-miterlimit="4" fill-rule="nonzero" fill="none" stroke="#000"></path></g></g></g></g><g transform="translate(70.023,13.013)" data-tid="pB2Qb/dYHn4coZ64IgkcfIo"><g data-tid="gB2Qb/dYHn4coZ64IgkcfIo" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qk"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size:62px;">(</h5:div></foreignObject></g></g></g><g transform="translate(74.302,13.013)" data-tid="p2ZLPqQ33K+YWr+XXn+jwL0"><g data-tid="g2ZLPqQ33K+YWr+XXn+jwL0" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aYN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="36.44" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝜆</h5:div></foreignObject></g></g></g><g transform="translate(80.715,13.013)" data-tid="paC5jTI5iVIAR7nmNDapkMw"><g data-tid="gaC5jTI5iVIAR7nmNDapkMw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1R4L"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="35.75" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑥</h5:div></foreignObject></g></g></g><g transform="translate(87.007,13.013)" data-tid="pHuwiaOFCdeIwi+Z29M3V3U"><g data-tid="gHuwiaOFCdeIwi+Z29M3V3U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q8"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">.</h5:div></foreignObject></g></g></g><g transform="translate(90.065,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(94.036,13.013)" data-tid="pNF1JwA06IyUr99HhvK/Evw"><g data-tid="gNF1JwA06IyUr99HhvK/Evw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qo"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size:62px;">)</h5:div></foreignObject></g></g></g><g transform="translate(98.315,13.013)" data-tid="pYrYL4hxGK2ssAyal3trzBM"><g data-tid="gYrYL4hxGK2ssAyal3trzBM" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="20.75" height="62.50"><h5:div class="tsel" style="font-size:62px;"> </h5:div></foreignObject></g></g></g><g transform="translate(101.967,13.013)" data-tid="pNVxIvK2YCJIZ8kUNUn/6e8"><g data-tid="gNVxIvK2YCJIZ8kUNUn/6e8" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RwL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑣</h5:div></foreignObject></g></g></g><g transform="translate(110.478,13.013)" data-tid="pfWULrAoM/x8AqHbXOTFlqc"><g data-tid="gfWULrAoM/x8AqHbXOTFlqc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g><g transform="translate(124.534,5.500)" data-tid="pTX0hZr2LlyIWOfJbHWjz+Q"><g data-tid="gTX0hZr2LlyIWOfJbHWjz+Q" class="typst-group"><g transform="translate(0.000,7.513)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(3.971,7.513)" data-tid="pUvy0MlzFpakvomixic6zfo"><g data-tid="gUvy0MlzFpakvomixic6zfo" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Tw"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.75" height="62.50"><h5:div class="tsel" style="font-size:62px;">[</h5:div></foreignObject></g></g></g><g transform="translate(7.095,7.513)" data-tid="pNVxIvK2YCJIZ8kUNUn/6e8"><g data-tid="gNVxIvK2YCJIZ8kUNUn/6e8" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RwL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑣</h5:div></foreignObject></g></g></g><g transform="translate(12.551,7.513)" data-tid="ppJxqDHfLsd09uMJq+H/+oc"><g data-tid="gpJxqDHfLsd09uMJq+H/+oc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RA"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size:62px;">/</h5:div></foreignObject></g></g></g><g transform="translate(18.051,7.513)" data-tid="paC5jTI5iVIAR7nmNDapkMw"><g data-tid="gaC5jTI5iVIAR7nmNDapkMw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1R4L"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="35.75" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑥</h5:div></foreignObject></g></g></g><g transform="translate(24.343,7.513)" data-tid="pnQ9/GX5l3rgTbffpSLt/t8"><g data-tid="gnQ9/GX5l3rgTbffpSLt/t8" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1T4"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size:62px;">]</h5:div></foreignObject></g></g></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg></p>
+<p><strong>Big-step</strong> (natural, Kahn): a relation <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 23.000 19.000" width="2.090909090909091em" height="1.7272727272727273em" data-width="23.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1ZYD" class="outline_glyph" d="M 563 127 C 572 131 576 138 576 148 C 576 164 568 172 552 172 C 550 172 547 171 542 170 C 498 147 459 119 425 87 L 425 679 C 425 695 417 703 402 703 C 386 703 378 695 378 679 L 378 35 C 348 -2 324 -43 306 -86 C 288 -43 264 -2 234 35 L 234 679 C 234 695 226 703 210 703 C 195 703 187 695 187 679 L 187 87 C 153 119 114 147 70 170 C 65 171 62 172 60 172 C 44 172 36 164 36 148 C 36 138 40 131 49 127 C 101 101 146 66 185 21 C 238 -41 273 -103 289 -164 C 293 -172 299 -176 306 -176 C 313 -176 319 -172 323 -164 C 339 -103 374 -41 427 21 C 466 66 511 101 563 127 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1RwL" class="outline_glyph" d="M 369 391 C 369 383 378 370 394 350 C 410 330 418 307 418 281 C 418 252 404 203 375 134 C 354 86 306 18 247 18 C 201 18 178 45 178 100 C 178 139 197 208 235 307 C 243 328 247 345 247 357 C 247 407 213 442 163 442 C 119 442 84 417 59 367 C 39 326 29 300 29 287 C 29 278 34 273 45 273 C 58 273 60 279 64 293 C 87 373 119 413 160 413 C 173 413 180 404 180 385 C 180 369 175 347 164 318 C 127 219 108 152 108 115 C 108 64 125 29 159 10 C 186 -4 214 -11 243 -11 C 332 -11 394 85 420 162 C 452 256 468 325 468 369 C 468 418 452 442 421 442 C 396 442 369 416 369 391 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pDcsHJLVOSpMDewZeY6sjOk" data-page-width="23" data-page-height="19"><g data-tid="gDcsHJLVOSpMDewZeY6sjOk" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="paG065RWrSB8ACPr/UWga1o"><g data-tid="gaG065RWrSB8ACPr/UWga1o" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pS4uISkhMgwsdPWucy5r2Rs"><g data-tid="gS4uISkhMgwsdPWucy5r2Rs" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(7.027,13.013)" data-tid="pnfMcefQLvSk9E5gRHGmmDk"><g data-tid="gnfMcefQLvSk9E5gRHGmmDk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1ZYD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size:62px;">⇓</h5:div></foreignObject></g></g></g><g transform="translate(16.803,13.013)" data-tid="pNVxIvK2YCJIZ8kUNUn/6e8"><g data-tid="gNVxIvK2YCJIZ8kUNUn/6e8" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RwL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.00" height="62.50"><h5:div class="tsel" style="font-size:62px;">𝑣</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> directly relating a term to its final value.</p>
+<p>Small-step is preferred when non-termination and interleaving matter — you can talk about a program that runs forever, and about concurrency, both of which big-step semantics handle awkwardly. Big-step is shorter for deterministic terminating languages.</p>
+<p>The relevance here is that <strong>you cannot state an equivalence claim without a semantics</strong>. <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Contextual-Equivalence" class="external">Contextual Equivalence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> is defined in terms of <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 7.000 19.000" width="0.6363636363636364em" height="1.7272727272727273em" data-width="7.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1ZYD" class="outline_glyph" d="M 563 127 C 572 131 576 138 576 148 C 576 164 568 172 552 172 C 550 172 547 171 542 170 C 498 147 459 119 425 87 L 425 679 C 425 695 417 703 402 703 C 386 703 378 695 378 679 L 378 35 C 348 -2 324 -43 306 -86 C 288 -43 264 -2 234 35 L 234 679 C 234 695 226 703 210 703 C 195 703 187 695 187 679 L 187 87 C 153 119 114 147 70 170 C 65 171 62 172 60 172 C 44 172 36 164 36 148 C 36 138 40 131 49 127 C 101 101 146 66 185 21 C 238 -41 273 -103 289 -164 C 293 -172 299 -176 306 -176 C 313 -176 319 -172 323 -164 C 339 -103 374 -41 427 21 C 466 66 511 101 563 127 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pDJ/xjFEfKQ8sOFycoSIHwI" data-page-width="7" data-page-height="19"><g data-tid="gDJ/xjFEfKQ8sOFycoSIHwI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pBu4axJMsIGssZL7H/aWDdI"><g data-tid="gBu4axJMsIGssZL7H/aWDdI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p53C6IrvMMC4Gby/u1zk8T4"><g data-tid="g53C6IrvMMC4Gby/u1zk8T4" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pnfMcefQLvSk9E5gRHGmmDk"><g data-tid="gnfMcefQLvSk9E5gRHGmmDk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1ZYD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size:62px;">⇓</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>; <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Bisimulation" class="external">Bisimulation<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> is defined in terms of <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 11.000 19.000" width="1em" height="1.7272727272727273em" data-width="11.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1VUD" class="outline_glyph" d="M 932 234 C 939 237 943 243 943 250 C 943 257 939 263 932 266 C 884 282 839 316 797 368 C 769 403 750 444 741 491 C 738 504 730 510 717 510 C 701 510 693 502 693 485 L 694 483 L 694 482 C 711 395 755 326 828 274 L 82 274 C 66 274 58 266 58 250 C 58 234 66 226 82 226 L 828 226 C 755 174 711 105 694 18 L 694 17 L 693 15 C 693 -2 701 -10 717 -10 C 730 -10 738 -4 741 9 C 750 56 769 97 797 132 C 839 184 884 218 932 234 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p45B2BGQYmYgj2kCsAVv4kM" data-page-width="11" data-page-height="19"><g data-tid="g45B2BGQYmYgj2kCsAVv4kM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p0O8aCjV9UcU7MuZcL8a8D8"><g data-tid="g0O8aCjV9UcU7MuZcL8a8D8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pqXnBPSnOy7k8t6a5bI6kNU"><g data-tid="gqXnBPSnOy7k8t6a5bI6kNU" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pfWULrAoM/x8AqHbXOTFlqc"><g data-tid="gfWULrAoM/x8AqHbXOTFlqc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>. So “this Julia code does the same as this C++ code” presupposes a <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 11.000 19.000" width="1em" height="1.7272727272727273em" data-width="11.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1VUD" class="outline_glyph" d="M 932 234 C 939 237 943 243 943 250 C 943 257 939 263 932 266 C 884 282 839 316 797 368 C 769 403 750 444 741 491 C 738 504 730 510 717 510 C 701 510 693 502 693 485 L 694 483 L 694 482 C 711 395 755 326 828 274 L 82 274 C 66 274 58 266 58 250 C 58 234 66 226 82 226 L 828 226 C 755 174 711 105 694 18 L 694 17 L 693 15 C 693 -2 701 -10 717 -10 C 730 -10 738 -4 741 9 C 750 56 769 97 797 132 C 839 184 884 218 932 234 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p45B2BGQYmYgj2kCsAVv4kM" data-page-width="11" data-page-height="19"><g data-tid="g45B2BGQYmYgj2kCsAVv4kM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p0O8aCjV9UcU7MuZcL8a8D8"><g data-tid="g0O8aCjV9UcU7MuZcL8a8D8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pqXnBPSnOy7k8t6a5bI6kNU"><g data-tid="gqXnBPSnOy7k8t6a5bI6kNU" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pfWULrAoM/x8AqHbXOTFlqc"><g data-tid="gfWULrAoM/x8AqHbXOTFlqc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1VUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="62.50" height="62.50"><h5:div class="tsel" style="font-size:62px;">→</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> or <svg style="vertical-align:-0.5445454545454546em;" class="typst-doc" viewBox="0 0 7.000 19.000" width="0.6363636363636364em" height="1.7272727272727273em" data-width="7.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1ZYD" class="outline_glyph" d="M 563 127 C 572 131 576 138 576 148 C 576 164 568 172 552 172 C 550 172 547 171 542 170 C 498 147 459 119 425 87 L 425 679 C 425 695 417 703 402 703 C 386 703 378 695 378 679 L 378 35 C 348 -2 324 -43 306 -86 C 288 -43 264 -2 234 35 L 234 679 C 234 695 226 703 210 703 C 195 703 187 695 187 679 L 187 87 C 153 119 114 147 70 170 C 65 171 62 172 60 172 C 44 172 36 164 36 148 C 36 138 40 131 49 127 C 101 101 146 66 185 21 C 238 -41 273 -103 289 -164 C 293 -172 299 -176 306 -176 C 313 -176 319 -172 323 -164 C 339 -103 374 -41 427 21 C 466 66 511 101 563 127 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pDJ/xjFEfKQ8sOFycoSIHwI" data-page-width="7" data-page-height="19"><g data-tid="gDJ/xjFEfKQ8sOFycoSIHwI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pBu4axJMsIGssZL7H/aWDdI"><g data-tid="gBu4axJMsIGssZL7H/aWDdI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p53C6IrvMMC4Gby/u1zk8T4"><g data-tid="g53C6IrvMMC4Gby/u1zk8T4" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pnfMcefQLvSk9E5gRHGmmDk"><g data-tid="gnfMcefQLvSk9E5gRHGmmDk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1ZYD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size:62px;">⇓</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> for both languages — and for Julia no such relation has ever been written down. See <a href="../../../../sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a> and the corresponding entry in <a href="../../../../sophia/vault/Design/Open-Problems-and-Risks" class="internal alias" data-slug="sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a>.</p>
+<p>Sophia’s practical response is to give the operational semantics for <a href="../../../../sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a> only, and require frontends to elaborate into it — so there is one semantics rather than <code>n</code>, and the per-language difficulty is pushed into the elaboration, where it is at least visible.</p>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Contextual-Equivalence" class="external">Contextual Equivalence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Bisimulation" class="external">Bisimulation<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em;" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></li>
+<li><a href="../../../../sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">Core Calculus</a></li>
+<li><a href="../../../../sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a></li>
+</ul></article><hr/><div class="page-footer"><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-mapping="pathname" data-strict="1" data-reactions-enabled="1" data-input-position="bottom" data-light-theme="light" data-dark-theme="dark" data-theme-url="https://mathstruct.org/Moonkale/static/giscus" data-lang="en"></div></div></div><div class="right sidebar"><div class="graph"><h3>Graph View</h3><div class="graph-outer"><div class="graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:1,&quot;scale&quot;:1.1,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.3,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:false,&quot;enableRadial&quot;:false}"></div><button class="global-graph-icon" aria-label="Global Graph"><svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 55 55" fill="currentColor" xml:space="preserve"><path d="M49,0c-3.309,0-6,2.691-6,6c0,1.035,0.263,2.009,0.726,2.86l-9.829,9.829C32.542,17.634,30.846,17,29,17
+                s-3.542,0.634-4.898,1.688l-7.669-7.669C16.785,10.424,17,9.74,17,9c0-2.206-1.794-4-4-4S9,6.794,9,9s1.794,4,4,4
+                c0.74,0,1.424-0.215,2.019-0.567l7.669,7.669C21.634,21.458,21,23.154,21,25s0.634,3.542,1.688,4.897L10.024,42.562
+                C8.958,41.595,7.549,41,6,41c-3.309,0-6,2.691-6,6s2.691,6,6,6s6-2.691,6-6c0-1.035-0.263-2.009-0.726-2.86l12.829-12.829
+                c1.106,0.86,2.44,1.436,3.898,1.619v10.16c-2.833,0.478-5,2.942-5,5.91c0,3.309,2.691,6,6,6s6-2.691,6-6c0-2.967-2.167-5.431-5-5.91
+                v-10.16c1.458-0.183,2.792-0.759,3.898-1.619l7.669,7.669C41.215,39.576,41,40.26,41,41c0,2.206,1.794,4,4,4s4-1.794,4-4
+                s-1.794-4-4-4c-0.74,0-1.424,0.215-2.019,0.567l-7.669-7.669C36.366,28.542,37,26.846,37,25s-0.634-3.542-1.688-4.897l9.665-9.665
+                C46.042,11.405,47.451,12,49,12c3.309,0,6-2.691,6-6S52.309,0,49,0z M11,9c0-1.103,0.897-2,2-2s2,0.897,2,2s-0.897,2-2,2
+                S11,10.103,11,9z M6,51c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S8.206,51,6,51z M33,49c0,2.206-1.794,4-4,4s-4-1.794-4-4
+                s1.794-4,4-4S33,46.794,33,49z M29,31c-3.309,0-6-2.691-6-6s2.691-6,6-6s6,2.691,6,6S32.309,31,29,31z M47,41c0,1.103-0.897,2-2,2
+                s-2-0.897-2-2s0.897-2,2-2S47,39.897,47,41z M49,10c-2.206,0-4-1.794-4-4s1.794-4,4-4s4,1.794,4,4S51.206,10,49,10z"></path></svg></button></div><div class="global-graph-outer"><div class="global-graph-container" data-cfg="{&quot;drag&quot;:true,&quot;zoom&quot;:true,&quot;depth&quot;:-1,&quot;scale&quot;:0.9,&quot;repelForce&quot;:0.5,&quot;centerForce&quot;:0.2,&quot;linkDistance&quot;:30,&quot;fontSize&quot;:0.6,&quot;opacityScale&quot;:1,&quot;showTags&quot;:true,&quot;removeTags&quot;:[],&quot;focusOnHover&quot;:true,&quot;enableRadial&quot;:true}"></div></div></div><div class="backlinks"><h3>Backlinks</h3><ul id="list-2" class="overflow"><li><a href="../../../../sophia/vault/Background/Background-Concepts" class="internal">Background Concepts</a></li><li><a href="../../../../sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal">State of the Art - Formal Semantics of Real Languages</a></li><li><a href="../../../../sophia/vault/State-of-the-Art/State-of-the-Art---Language-Semantics-Frameworks" class="internal">State of the Art - Language Semantics Frameworks</a></li><li class="overflow-end"></li></ul></div></div><footer class><p>Created with <a href="https://quartz.jzhao.xyz/">Quartz v4.5.2</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></div></body><script type="application/javascript" data-persist="true">document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".obsidian-tabs .tab-button"); if (!btn) return;
+  const root = btn.closest(".obsidian-tabs"); const id = btn.dataset.tab;
+  root.querySelectorAll(":scope > .tab-nav > .tab-button").forEach(b => b.classList.toggle("active", b.dataset.tab === id));
+  root.querySelectorAll(":scope > .tab-panel").forEach(p => p.classList.toggle("active", p.dataset.tab === id));
+});</script><script type="application/javascript" data-persist="true">function n(){let t=this.parentElement;t.classList.toggle("is-collapsed");let e=t.getElementsByClassName("callout-content")[0];if(!e)return;let l=t.classList.contains("is-collapsed");e.style.gridTemplateRows=l?"0fr":"1fr"}function c(){let t=document.getElementsByClassName("callout is-collapsible");for(let e of t){let l=e.getElementsByClassName("callout-title")[0],s=e.getElementsByClassName("callout-content")[0];if(!l||!s)continue;l.addEventListener("click",n),window.addCleanup(()=>l.removeEventListener("click",n));let o=e.classList.contains("is-collapsed");s.style.gridTemplateRows=o?"0fr":"1fr"}}document.addEventListener("nav",c);
+</script><script type="module" data-persist="true">function E(a,e){if(!a)return;function t(o){o.target===this&&(o.preventDefault(),o.stopPropagation(),e())}function n(o){o.key.startsWith("Esc")&&(o.preventDefault(),e())}a?.addEventListener("click",t),window.addCleanup(()=>a?.removeEventListener("click",t)),document.addEventListener("keydown",n),window.addCleanup(()=>document.removeEventListener("keydown",n))}function f(a){for(;a.firstChild;)a.removeChild(a.firstChild)}var m=class{constructor(e,t){this.container=e;this.content=t;this.setupEventListeners(),this.setupNavigationControls(),this.resetTransform()}isDragging=!1;startPan={x:0,y:0};currentPan={x:0,y:0};scale=1;MIN_SCALE=.5;MAX_SCALE=3;cleanups=[];setupEventListeners(){let e=this.onMouseDown.bind(this),t=this.onMouseMove.bind(this),n=this.onMouseUp.bind(this),o=this.onTouchStart.bind(this),r=this.onTouchMove.bind(this),i=this.onTouchEnd.bind(this),s=this.resetTransform.bind(this);this.container.addEventListener("mousedown",e),document.addEventListener("mousemove",t),document.addEventListener("mouseup",n),this.container.addEventListener("touchstart",o,{passive:!1}),document.addEventListener("touchmove",r,{passive:!1}),document.addEventListener("touchend",i),window.addEventListener("resize",s),this.cleanups.push(()=>this.container.removeEventListener("mousedown",e),()=>document.removeEventListener("mousemove",t),()=>document.removeEventListener("mouseup",n),()=>this.container.removeEventListener("touchstart",o),()=>document.removeEventListener("touchmove",r),()=>document.removeEventListener("touchend",i),()=>window.removeEventListener("resize",s))}cleanup(){for(let e of this.cleanups)e()}setupNavigationControls(){let e=document.createElement("div");e.className="mermaid-controls";let t=this.createButton("+",()=>this.zoom(.1)),n=this.createButton("-",()=>this.zoom(-.1)),o=this.createButton("Reset",()=>this.resetTransform());e.appendChild(n),e.appendChild(o),e.appendChild(t),this.container.appendChild(e)}createButton(e,t){let n=document.createElement("button");return n.textContent=e,n.className="mermaid-control-button",n.addEventListener("click",t),window.addCleanup(()=>n.removeEventListener("click",t)),n}onMouseDown(e){e.button===0&&(this.isDragging=!0,this.startPan={x:e.clientX-this.currentPan.x,y:e.clientY-this.currentPan.y},this.container.style.cursor="grabbing")}onMouseMove(e){this.isDragging&&(e.preventDefault(),this.currentPan={x:e.clientX-this.startPan.x,y:e.clientY-this.startPan.y},this.updateTransform())}onMouseUp(){this.isDragging=!1,this.container.style.cursor="grab"}onTouchStart(e){if(e.touches.length!==1)return;this.isDragging=!0;let t=e.touches[0];this.startPan={x:t.clientX-this.currentPan.x,y:t.clientY-this.currentPan.y}}onTouchMove(e){if(!this.isDragging||e.touches.length!==1)return;e.preventDefault();let t=e.touches[0];this.currentPan={x:t.clientX-this.startPan.x,y:t.clientY-this.startPan.y},this.updateTransform()}onTouchEnd(){this.isDragging=!1}zoom(e){let t=Math.min(Math.max(this.scale+e,this.MIN_SCALE),this.MAX_SCALE),n=this.content.getBoundingClientRect(),o=n.width/2,r=n.height/2,i=t-this.scale;this.currentPan.x-=o*i,this.currentPan.y-=r*i,this.scale=t,this.updateTransform()}updateTransform(){this.content.style.transform=`translate(${this.currentPan.x}px, ${this.currentPan.y}px) scale(${this.scale})`}resetTransform(){let t=this.content.querySelector("svg").getBoundingClientRect(),n=t.width/this.scale,o=t.height/this.scale;this.scale=1,this.currentPan={x:(this.container.clientWidth-n)/2,y:(this.container.clientHeight-o)/2},this.updateTransform()}},T=["--secondary","--tertiary","--gray","--light","--lightgray","--highlight","--dark","--darkgray","--codeFont"],y;document.addEventListener("nav",async()=>{let e=document.querySelector(".center").querySelectorAll("code.mermaid");if(e.length===0)return;y||=await import("https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.4.0/mermaid.esm.min.mjs");let t=y.default,n=new WeakMap;for(let r of e)n.set(r,r.innerText);async function o(){for(let s of e){s.removeAttribute("data-processed");let c=n.get(s);c&&(s.textContent=c)}let r=T.reduce((s,c)=>(s[c]=window.getComputedStyle(document.documentElement).getPropertyValue(c),s),{}),i=document.documentElement.getAttribute("saved-theme")==="dark";t.initialize({startOnLoad:!1,securityLevel:"loose",theme:i?"dark":"base",themeVariables:{fontFamily:r["--codeFont"],primaryColor:r["--light"],primaryTextColor:r["--darkgray"],primaryBorderColor:r["--tertiary"],lineColor:r["--darkgray"],secondaryColor:r["--secondary"],tertiaryColor:r["--tertiary"],clusterBkg:r["--light"],edgeLabelBackground:r["--highlight"]}}),await t.run({nodes:e})}await o(),document.addEventListener("themechange",o),window.addCleanup(()=>document.removeEventListener("themechange",o));for(let r=0;r<e.length;r++){let v=function(){let g=l.querySelector("#mermaid-space"),h=l.querySelector(".mermaid-content");if(!h)return;f(h);let w=i.querySelector("svg").cloneNode(!0);h.appendChild(w),l.classList.add("active"),g.style.cursor="grab",u=new m(g,h)},M=function(){l.classList.remove("active"),u?.cleanup(),u=null},i=e[r],s=i.parentElement,c=s.querySelector(".clipboard-button"),d=s.querySelector(".expand-button"),p=window.getComputedStyle(c),L=c.offsetWidth+parseFloat(p.marginLeft||"0")+parseFloat(p.marginRight||"0");d.style.right=`calc(${L}px + 0.3rem)`,s.prepend(d);let l=s.querySelector("#mermaid-container");if(!l)return;let u=null;d.addEventListener("click",v),E(l,M),window.addCleanup(()=>{u?.cleanup(),d.removeEventListener("click",v)})}});
+</script><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/copy-tex.min.js" type="application/javascript" data-persist="true"></script><script src="../../../../postscript.js" type="module" data-persist="true"></script></html>
