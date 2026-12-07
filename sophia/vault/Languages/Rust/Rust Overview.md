@@ -7,7 +7,7 @@
 | Level | Status | Evidence |
 |---|---|---|
 | L1 Parsed | yes: tree-sitter-rust via arborium | golden fixtures |
-| L2 Normalised | **partly**: WP-66, identical ids to Moonkale, but v8 refuses `for`, `match`, closures, `while let` and `let`-`else` outright: in matrixmultiply 0.3.10, 0 of 18 functions with a loop get an id, 210 of 220 without one do (2026-11-19, [[Cross-Language Gemm Structure]]); reported to Moonkale | `tests/code.rs`: every Rust digest in Moonkale's `references.tsv`; `refusals_name_the_refused_rust_construct` |
+| L2 Normalised | **partly**: WP-66, identical ids to Moonkale, but v8 (and v9, which changed only symmetric recursive groups) refuses `for`, `match`, closures, `while let` and `let`-`else` outright: in matrixmultiply 0.3.10, 0 of 18 functions with a loop get an id, 210 of 220 without one do (2026-11-19, [[Cross-Language Gemm Structure]]); reported to Moonkale | `tests/code.rs`: every Rust digest in Moonkale's `references.tsv`; `refusals_name_the_refused_rust_construct` |
 | L3 Resolved | **same-file names only**, by spelling | struct expressions are uses since v3 |
 | L4–L6 | no | — |
 
