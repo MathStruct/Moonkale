@@ -28,3 +28,5 @@
 **`remove_record(id)`** (2026-10-24, SR-146): deletes a record with its reference, component and kind rows. Only folder-store collection calls it, after checking that nothing reaches the record ([[folder]]).
 
 `annotation_ids` (2026-11-17, B-002) lists every stored annotation id, sorted, so `give_truth` can check that Moonkale exported each one (SPEC-010 §7). It is required, not a default: the SQL backends read `t_annotation`, the key-value backends scan the `annotation` table.
+
+`annotation_subjects` and `fact_subjects` (2026-12-07, G-BUG-19) list every digest an annotation or a fact is about, sorted and distinct: the full scans of the query language's `annotation` and `fact`, whose subjects need not be definitions or entities. The SQL backends read `t_annotation_subject` and `t_fact`, the key-value backends the leading digest of the `annotation_subject` and `fact_subject` keys.

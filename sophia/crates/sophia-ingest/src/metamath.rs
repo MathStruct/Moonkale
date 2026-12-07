@@ -96,6 +96,8 @@ struct Frame {
     /// (label, typecode, symbols, declaration order)
     essentials: Vec<(String, String, Vec<String>, usize)>,
     disjoint: Vec<(String, String)>,
+    /// Variables declared (`$v`) in this block: inactive after its `$}`.
+    vars: Vec<String>,
 }
 
 /// A mandatory hypothesis with its declaration order and label.
@@ -127,10 +129,8 @@ fn tokens(text: &str) -> Result<Vec<&str>, MmError> {
     while let Some(t) = it.next() {
         match t {
             "$(" => {
-                for c in it.by_ref() {
-                    if c == "$)" {
-                        break;
-                    }
+                if !it.by_ref().any(|c| c == "$)") {
+                    return Err(MmError::Syntax("unclosed $(".into(), out.len()));
                 }
             }
             "$[" => return Err(MmError::Include),
@@ -148,6 +148,11 @@ impl<'a> Parser<'a> {
     fn until(&mut self, end: &str) -> Result<Vec<&'a str>, MmError> {
         let start = self.pos;
         while self.pos < self.toks.len() && self.toks[self.pos] != end {
+            // No math symbol or label contains `$`: a keyword here means
+            // the statement was never ended (`$c a ${ $.`).
+            if self.toks[self.pos].contains('$') {
+                return self.err(format!("{} before {end}", self.toks[self.pos]));
+            }
             self.pos += 1;
         }
         if self.pos == self.toks.len() {
@@ -397,22 +402,46 @@ impl<'a> Parser<'a> {
                 let m = hyp_labels.len() as u64;
                 let n = labels.len() as u64;
                 let mut num: u64 = 0;
+                let mut saves: u64 = 0;
+                let overflow = || {
+                    MmError::Syntax(
+                        format!("{label}: compressed proof step out of range"),
+                        self.pos,
+                    )
+                };
                 for c in letters.bytes() {
                     match c {
                         b'A'..=b'T' => {
-                            let k = num * 20 + (c - b'A') as u64 + 1;
+                            let k = num
+                                .checked_mul(20)
+                                .and_then(|x| x.checked_add((c - b'A') as u64 + 1))
+                                .ok_or_else(overflow)?;
                             num = 0;
                             steps.push(if k <= m {
                                 St::Hyp(k - 1)
                             } else if k <= m + n {
                                 step(labels[(k - m - 1) as usize], &mut vnum)?
-                            } else {
+                            } else if k - m - n - 1 < saves {
                                 St::Saved(k - m - n - 1)
+                            } else {
+                                return Err(overflow());
                             });
                         }
-                        b'U'..=b'Y' => num = num * 5 + (c - b'U') as u64 + 1,
-                        b'Z' => steps.push(St::Save),
-                        b'?' => steps.push(St::Unknown),
+                        b'U'..=b'Y' => {
+                            num = num
+                                .checked_mul(5)
+                                .and_then(|x| x.checked_add((c - b'U') as u64 + 1))
+                                .ok_or_else(overflow)?
+                        }
+                        // `Z` saves the step before it, so one must be there.
+                        b'Z' => {
+                            if num != 0 || matches!(steps.last(), None | Some(St::Save)) {
+                                return self.err(format!("{label}: Z saves no step"));
+                            }
+                            saves += 1;
+                            steps.push(St::Save)
+                        }
+                        b'?' if num == 0 => steps.push(St::Unknown),
                         _ => {
                             return self.err(format!(
                                 "{label}: bad compressed proof character {}",
@@ -420,6 +449,11 @@ impl<'a> Parser<'a> {
                             ));
                         }
                     }
+                }
+                if num != 0 {
+                    return self.err(format!(
+                        "{label}: compressed proof ends inside a step number"
+                    ));
                 }
             } else {
                 for lab in &proof {
@@ -487,18 +521,33 @@ impl<'a> Parser<'a> {
                     if self.frames.len() <= 1 {
                         return self.err("unbalanced $}");
                     }
-                    self.frames.pop();
+                    if let Some(f) = self.frames.pop() {
+                        for v in &f.vars {
+                            self.vars.remove(v);
+                        }
+                    }
                 }
                 "$c" => {
                     self.until("$.")?;
                 }
                 "$v" => {
                     for v in self.until("$.")? {
-                        self.vars.insert(v.to_string());
+                        // Metamath §4.2.5: declared again only once inactive.
+                        if !self.vars.insert(v.to_string()) {
+                            return self.err(format!("variable {v} is already active"));
+                        }
+                        self.frames.last_mut().unwrap().vars.push(v.to_string());
                     }
                 }
                 "$d" => {
                     let vs = self.until("$.")?;
+                    if let Some(v) = vs
+                        .iter()
+                        .enumerate()
+                        .find_map(|(i, v)| vs[..i].contains(v).then_some(v))
+                    {
+                        return self.err(format!("$d names {v} twice"));
+                    }
                     let f = self.frames.last_mut().unwrap();
                     for i in 0..vs.len() {
                         for j in i + 1..vs.len() {
@@ -544,6 +593,9 @@ impl<'a> Parser<'a> {
                     }
                 }
             }
+        }
+        if self.frames.len() != 1 {
+            return self.err("unclosed ${");
         }
         Ok(())
     }
