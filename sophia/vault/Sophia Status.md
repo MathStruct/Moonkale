@@ -4,7 +4,7 @@
 
 ## Next session
 
-*Overwritten at the end of every task (see [[Sophia Backlog]]).* **2026-12-07.** Sophia now lives in the Moonkale repository under `sophia/`; sessions start from Moonkale's `markdown/Status.md`, whose "Next session" names the task. The Gemini 4 Carbon review of 2026-12-04 is being triaged in [[Review 2026-12-04 Gemini Carbon (external)]]: G-BUG-01 (the stored quotient of a symmetric group reordered to other ids; `sophialang-core@1`), G-BUG-09 (DuckDB CTE guard) and G-BUG-25 (includes outside the package) are fixed; G-BUG-02…06 are reproduced and queued as B-097. Next: G-BUG-13 and 15 (`sophia-interface`), then the rest of the note's "Not yet triaged" list.
+*Overwritten at the end of every task (see [[Sophia Backlog]]).* **2026-12-07.** Sophia now lives in the Moonkale repository under `sophia/`; sessions start from Moonkale's `markdown/Status.md`, whose "Next session" names the task. The Gemini 4 Carbon review of 2026-12-04 is being triaged in [[Review 2026-12-04 Gemini Carbon (external)]]: G-BUG-01 (the stored quotient of a symmetric group reordered to other ids; `sophialang-core@1`), G-BUG-09 (DuckDB CTE guard) and G-BUG-25 (includes outside the package) are fixed; G-BUG-02…06 are reproduced and queued as B-097; G-BUG-13 (annotations as graph nodes) and G-BUG-15 (a group save expects the versions its token covered) are fixed, with the remaining window in B-098. Next: G-BUG-18 to 20 (`sophia-query`), then the rest of the note's "Not yet triaged" list.
 
 **As of 2026-11-09.**
 
