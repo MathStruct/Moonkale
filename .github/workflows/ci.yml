@@ -140,7 +140,9 @@ jobs:
           cargo test -p moonkale-index --features sophia --test history_replay --locked
       - name: Sophia interface wasm32 tests under Node
         run: |
-          cargo install wasm-bindgen-cli --version 0.2.100 --locked || cargo install wasm-bindgen-cli --locked
+          # The runner must match the wasm-bindgen in Cargo.lock exactly (schema check).
+          WBG=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          cargo install wasm-bindgen-cli --version "$WBG" --locked
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="wasm-bindgen-test-runner" cargo test -p sophia-interface --target wasm32-unknown-unknown --no-default-features --features sqlite --test wasm_read --test wasm_deep --locked
 
   content-id-dependencies:

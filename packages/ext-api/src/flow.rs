@@ -6,7 +6,11 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+// Explicit paths: `fuzz/src/lib.rs` loads this file with `#[path]`, which
+// makes bare `mod` declarations resolve next to it instead of in `flow/`.
+#[path = "flow/typing.rs"]
 mod typing;
+#[path = "flow/units.rs"]
 pub mod units;
 
 pub use typing::{plates_of, type_issues, wire_refusal};

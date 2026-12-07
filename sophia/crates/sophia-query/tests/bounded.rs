@@ -17,6 +17,12 @@ const WORKER: &str = env!("CARGO_BIN_EXE_sophia-query-worker");
 const N: u64 = 700;
 const MIB: u64 = 1 << 20;
 const BOUND: u64 = 64 * MIB;
+/// DuckDB 1.20000 (DuckDB 2.0, Moonkale's pin since Sophia joined its
+/// workspace) needs between 256 and 320 MiB of `RLIMIT_DATA` to answer even
+/// `LIGHT` in the worker; 1.10506 fit in 64 MiB. `HEAVY` still breaks 512 MiB
+/// (measured 2026-12-07), so 384 MiB keeps both halves of the test meaningful.
+#[cfg(feature = "duckdb")]
+const DUCKDB_BOUND: u64 = 384 * MIB;
 /// The first `CHAIN` definitions form a chain.
 const CHAIN: u64 = 100;
 
@@ -74,7 +80,7 @@ const HEAVY: &str =
 /// The transitive closure of the chain from `d.0`, under the row cap.
 const LIGHT: &str = "query q()\n reach(a) = name(\"d.n0\", a)\n reach(b) = reach(a) && refs(a, b)\n select count(b) where reach(b)\nend";
 
-fn check<B: Backend>(make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFile) {
+fn check<B: Backend>(bound: u64, make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFile) {
     let dir = tempfile::tempdir().unwrap();
     let in_process = {
         let s = Store::new(make(dir.path()));
@@ -89,7 +95,7 @@ fn check<B: Backend>(make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFil
 
     let heavy = prepare_text(HEAVY).unwrap();
     let out = run_bounded(
-        &Bound::new(WORKER, BOUND),
+        &Bound::new(WORKER, bound),
         &store,
         &heavy,
         &[],
@@ -97,13 +103,13 @@ fn check<B: Backend>(make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFil
         Strategy::Auto,
     );
     assert!(
-        matches!(out, Err(Error::MemoryBound { limit }) if limit == BOUND),
+        matches!(out, Err(Error::MemoryBound { limit }) if limit == bound),
         "{out:?}"
     );
 
     let light = prepare_text(LIGHT).unwrap();
     let rows = run_bounded(
-        &Bound::new(WORKER, BOUND),
+        &Bound::new(WORKER, bound),
         &store,
         &light,
         &[],
@@ -125,6 +131,7 @@ fn check<B: Backend>(make: impl Fn(&Path) -> B, file: impl Fn(&Path) -> StoreFil
 #[test]
 fn sqlite() {
     check(
+        BOUND,
         |p| sophia_store::sqlite::Sqlite::open(p.join("s.sqlite")).unwrap(),
         |p| StoreFile::Sqlite(p.join("s.sqlite")),
     );
@@ -133,6 +140,7 @@ fn sqlite() {
 #[test]
 fn redb() {
     check(
+        BOUND,
         |p| sophia_store::redb_store::Redb::open(p.join("s.redb")).unwrap(),
         |p| StoreFile::Redb(p.join("s.redb")),
     );
@@ -142,6 +150,7 @@ fn redb() {
 #[test]
 fn lmdb() {
     check(
+        BOUND,
         |p| sophia_store::lmdb_store::Lmdb::open_with_map_size(p.join("s.lmdb"), 1 << 30).unwrap(),
         |p| StoreFile::Lmdb(p.join("s.lmdb")),
     );
@@ -151,6 +160,7 @@ fn lmdb() {
 #[test]
 fn duckdb() {
     check(
+        DUCKDB_BOUND,
         |p| sophia_store::duckdb_store::DuckDb::open(p.join("s.duckdb")).unwrap(),
         |p| StoreFile::DuckDb(p.join("s.duckdb")),
     );
