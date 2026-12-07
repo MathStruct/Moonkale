@@ -78,13 +78,28 @@ pub struct Discovered {
 /// it is included into: Julia evaluates `include("x.jl")` in each module
 /// that calls it, and a second include into the same module defines the
 /// same methods again ([[Julia Conformance]] part 9).
+///
+/// Every file must lie inside the package: the root file's directory, or
+/// its parent when that directory is `src` (old packages include
+/// `../deps/deps.jl`). An include by an absolute path, by `..` or through a
+/// symbolic link that leaves the package is refused (G-BUG-25, Gemini review
+/// of 2026-12-04: `Path::join` with an absolute path replaces the base).
 pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
     let mut d = Discovered::default();
     let mut bytes = 0usize;
     let mut seen: HashSet<(PathBuf, Vec<String>)> = HashSet::new();
+    let io = |p: &Path, e: std::io::Error| ModuleError::Io(format!("{}: {e}", p.display()));
+    let root_dir = root.canonicalize().map_err(|e| io(root, e))?;
+    let root_dir = root_dir.parent().unwrap_or(Path::new("/"));
+    let package = match root_dir.file_name() {
+        Some(n) if n == "src" => root_dir.parent().unwrap_or(root_dir),
+        _ => root_dir,
+    }
+    .to_path_buf();
     fn visit(
         path: &Path,
         base: Vec<String>,
+        package: &Path,
         d: &mut Discovered,
         bytes: &mut usize,
         seen: &mut HashSet<(PathBuf, Vec<String>)>,
@@ -92,6 +107,13 @@ pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
         let canon = path
             .canonicalize()
             .map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
+        if !canon.starts_with(package) {
+            return Err(ModuleError::Io(format!(
+                "{}: outside the package {}",
+                path.display(),
+                package.display()
+            )));
+        }
         if !seen.insert((canon, base.clone())) {
             return Ok(());
         }
@@ -123,6 +145,7 @@ pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
                 Some(rel) => visit(
                     &path.parent().unwrap_or(Path::new(".")).join(rel),
                     m,
+                    package,
                     d,
                     bytes,
                     seen,
@@ -132,7 +155,7 @@ pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
         }
         Ok(())
     }
-    visit(root, Vec::new(), &mut d, &mut bytes, &mut seen)?;
+    visit(root, Vec::new(), &package, &mut d, &mut bytes, &mut seen)?;
     Ok(d)
 }
 
