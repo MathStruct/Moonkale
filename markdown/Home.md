@@ -129,6 +129,7 @@ Moonkale is a **graph-native code and knowledge editor**: it opens folders *and*
 - [[Problem Ranking]] — the anticipated hard problems `R-01 … R-41`, with where each stands
 - [[Problem Log]] — problems hit while building, `P-nnn`; use [[Problem Template]]
 - [[Audit 2026-09-23]] — the twenty GitHub issues from the external audit
+- [[Audit 2026-12-22]] — evaluation of Moonkale, Sophia and sophialang: findings, issues #47–#55, and the review of the Sophia triage branch (folder `evaluation/`)
 - [[specifications/README|Specifications]] — small numbered requests and bugs (`markdown/specifications/NNN.md`), edited in place when done
 
 ## Research
