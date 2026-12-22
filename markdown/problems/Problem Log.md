@@ -2,7 +2,7 @@
 title: "Problem Log"
 tags: [problems, log]
 ---
-Running log of problems hit during implementation, `P-nnn`, sorted by number. A problem gets a row here; a long one also gets its own note (`P-nnn Title`, from [[Problem Template]]). P-001–P-003 were logged first; numbering continued at P-032 because `R-01 … R-31` were reserved for the anticipated problems in the [[Problem Ranking]] (until 2026-10-01 those were also called `P-nn`). Take the next free number.
+Running log of problems hit during implementation, `P-nnn`, sorted by number. A problem gets a row here; a long one also gets its own note (`P-nnn Title`, from [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/markdown/templates/Problem%20Template.md)). P-001–P-003 were logged first; numbering continued at P-032 because `R-01 … R-31` were reserved for the anticipated problems in the [[Problem Ranking]] (until 2026-10-01 those were also called `P-nn`). Take the next free number.
 
 Not here: the external audit's twenty GitHub issues — they have their own page, [[Audit 2026-09-23]] (overlaps: #13 = P-069, #17 ⊃ P-086, #19 ⊃ the rest of P-037).
 

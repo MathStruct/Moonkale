@@ -4,7 +4,7 @@ tags: [problem, testing, overview]
 status: resolved
 phase: WP-26/60
 ---
-**Status:** resolved · **Related:** [[Overview]], [[ADR-0027 Simple by default]]
+**Status:** resolved · **Related:** [[editors/Overview|Overview]], [[ADR-0027 Simple by default]]
 
 ## Problem
 

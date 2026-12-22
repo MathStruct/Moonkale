@@ -3,7 +3,7 @@ title: "Getting started — Moonkale for VS Code and Obsidian users"
 description: What Moonkale is, in the words of someone who already uses VS Code and Obsidian; the four ideas that make it different; a first session; what you can expect to work today and what not.
 tags: [tutorial, start]
 ---
-You use **VS Code** for code and **Obsidian** for notes. Moonkale is one app that does both — and something neither does: it treats everything you open as **one graph**. This page is for you; it stays away from the internals (those are behind [[Overview]] when you want them).
+You use **VS Code** for code and **Obsidian** for notes. Moonkale is one app that does both — and something neither does: it treats everything you open as **one graph**. This page is for you; it stays away from the internals (those are behind [[architecture/Overview|Overview]] when you want them).
 
 ## The four ideas
 
@@ -55,7 +55,7 @@ Differences you will notice: no canvas, no daily notes, no templates plugin, few
 ## What to expect
 Moonkale is at version 0.1: usable daily by its author, rough at the edges. Things that are solid: opening folders and databases, the graph, the rich editor with wiki-links and KaTeX, CodeMirror with language servers, git, history, the agent, remote folders over SSH. Things that are not there: a debugger, a marketplace, sync, most of Obsidian's plugin ecosystem, signed Windows/macOS builds. When something is wrong, say so — [[Feedback]] says where it goes (the issue forms label it for you), and the [[Problem Log]] is where every reported problem ends up with its fix.
 
-Next: [[Install]] · [[Feedback]] (how to report anything) · the [[Extension Catalogue]] (what each extension does and where it runs) · [[Remote and Server Modes]] (working on another machine) · [[Overview]] (how it is built).
+Next: [[Install]] · [[Feedback]] (how to report anything) · the [[Extension Catalogue]] (what each extension does and where it runs) · [[Remote and Server Modes]] (working on another machine) · [[architecture/Overview|Overview]] (how it is built).
 
 ## Code graph cache
 

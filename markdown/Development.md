@@ -148,9 +148,9 @@ site/build.sh --serve    # http://localhost:8080, rebuilds on save; needs git an
 Conventions:
 - `index.md` is the landing page; `Home.md` is the full map of contents.
 - Frontmatter: `title` (optional — the filename is used otherwise), `description`, `tags`. ADRs carry `status` and `date`; problems carry `status` and `phase`.
-- `Prompt*.md` are not published (`ignorePatterns` in `site/site.config.ts`); `templates/` is, since notes link to the [[Problem Template]].
+- `Prompt*.md` and `templates/` are not published (`ignorePatterns` in `site/site.config.ts`): a note names a prompt as `Prompt19`, without a link, and links to a template on GitHub.
 - Diagrams: Mermaid fences render everywhere. ```` ```tikz ```` and ```` ```typst ```` fences and `$…$` math also render on the site (Typst first, KaTeX fallback — see the MathStruct [authoring guide](https://mathstruct.org/guides/authoring) for the rules).
-- Every problem hit during implementation gets a note via [[Problem Template]] and a row in [[Problem Log]].
+- Every problem hit during implementation gets a note via [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/markdown/templates/Problem%20Template.md) and a row in [[Problem Log]].
 - Versioning of the vault itself is plain git; versioning *inside* Moonkale is described in [[Version Management]].
 - **Status is kept in one place, [[Status]]**, updated at the end of every milestone; the landing page, [[Home]] and the [[Roadmap]] link to it rather than repeating it.
 - **Design notes say what is built.** A note that describes more than exists carries an *As built* box at the top; when the code and a note disagree, the code is checked and the note fixed.

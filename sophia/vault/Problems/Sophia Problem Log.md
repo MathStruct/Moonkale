@@ -1,6 +1,6 @@
 #overview #open-problem
 
-> Problems found while specifying or building Sophia, numbered `SP-nnn` (the `S` keeps them apart from Moonkale's `P-nnn`). Each problem gets a note made from [[Problem Template]] and a line here. Closed problems stay listed, with what closed them.
+> Problems found while specifying or building Sophia, numbered `SP-nnn` (the `S` keeps them apart from Moonkale's `P-nnn`). Each problem gets a note made from [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/sophia/vault/templates/Problem%20Template.md) and a line here. Closed problems stay listed, with what closed them.
 
 | # | Problem | Status |
 |---|---|---|
