@@ -11,7 +11,7 @@ Moonkale is a **graph-native code and knowledge editor**: it opens folders *and*
 
 > [!info] Start here (the design record)
 > 1. [[Status]] — what is built today, area by area, and what is not.
-> 2. [[Overview]] — what the system is, in one diagram.
+> 2. [[architecture/Overview|Overview]] — what the system is, in one diagram.
 > 3. [[Project Structure]] — the crate layout and *why* each crate exists.
 > 4. [[Roadmap]] and [[Milestone 18 - Library Refactor]] — what comes next.
 > 5. [[Writing an Extension]] — the guide, because this project is extension-driven.
@@ -28,7 +28,7 @@ Moonkale is a **graph-native code and knowledge editor**: it opens folders *and*
 > The Obsidian vault root is the **repo root** (`Moonkale/.obsidian`); these notes live in `markdown/`. Installed plugins: Excalidraw, inline-tikz, wypst (Typst), tabs, document-comments. Diagrams here use Mermaid (core); Excalidraw/TikZ are available for richer ones.
 
 ## Architecture
-- [[Overview]]
+- [[architecture/Overview|Overview]]
 - [[Why Not a Plugin or Electron]] — why not a VS Code/Obsidian plugin, why Dioxus rather than Electron, and what Moonkale weighs (measured: ~80 MB private for the Rust side with a repo indexed, ~240 MB for the webview)
 - [[Project Structure]] — rationale for `packages/`
 - [[Platform Matrix]] — desktop / web / mobile: what runs where
@@ -127,7 +127,7 @@ Moonkale is a **graph-native code and knowledge editor**: it opens folders *and*
 - [[Status]] — what is built, area by area (the one status page)
 - [[Roadmap]] — what comes next and in which order; the milestones so far
 - [[Problem Ranking]] — the anticipated hard problems `R-01 … R-41`, with where each stands
-- [[Problem Log]] — problems hit while building, `P-nnn`; use [[Problem Template]]
+- [[Problem Log]] — problems hit while building, `P-nnn`; use [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/markdown/templates/Problem%20Template.md)
 - [[Audit 2026-09-23]] — the twenty GitHub issues from the external audit
 - [[Audit 2026-12-22]] — evaluation of Moonkale, Sophia and sophialang: findings, issues #47–#55, and the review of the Sophia triage branch (folder `evaluation/`)
 - [[specifications/README|Specifications]] — small numbered requests and bugs (`markdown/specifications/NNN.md`), edited in place when done

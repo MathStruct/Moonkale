@@ -3,7 +3,7 @@ title: "Extension catalogue — current, planned, core or separate"
 description: Every extension Moonkale has and every one it plans, with tier, crate, platform fit (desktop / web / mobile), what each needs from outside (server, binary, network), what should stay core and what belongs in a separate repository — and a critique of how much of the core could become extensions.
 tags: [extensions, moc, architecture, reference]
 ---
-From [[Prompt15]] (2026-09-19). **Rule: whoever adds, removes, retiers or moves an extension updates this page in the same change.** Mechanism: [[Extension System]]; writing one: [[Writing an Extension]]; where they come from after install: [[Publishing and Platforms]], [[Android Extensions and Bundling]].
+From `Prompt15` (2026-09-19). **Rule: whoever adds, removes, retiers or moves an extension updates this page in the same change.** Mechanism: [[Extension System]]; writing one: [[Writing an Extension]]; where they come from after install: [[Publishing and Platforms]], [[Android Extensions and Bundling]].
 
 Tiers ([[Extension System]]): **core** — always on, cannot be disabled; **optional** — on by default, can be switched off in the *Extensions* panel; **opt-in** — off until enabled. *Static* = a Rust crate compiled into a build and listed in `moonkale_distribution::default_extensions()` (one Cargo feature per optional extension, Milestone 18 phase 4.1; the shell's own four come from `moonkale_shell::builtin_extensions()`); *wasm* = a module loaded at runtime (JSON ABI v1: commands and agent tools only).
 

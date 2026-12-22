@@ -1,6 +1,6 @@
 #overview
 
-> Sophia's specifications, numbered `SPEC-nnn`. A specification answers numbered requirements ([[Requirements]]) and stays a draft until Daniel accepts it. Use [[Specification Template]] for a new one. Since 2026-10-20 the **store** (Sophia) and the **language** (sophialang) have separate specifications (SR-25).
+> Sophia's specifications, numbered `SPEC-nnn`. A specification answers numbered requirements ([[Requirements]]) and stays a draft until Daniel accepts it. Use [Specification Template](https://github.com/MathStruct/Moonkale/blob/master/sophia/vault/templates/Specification%20Template.md) for a new one. Since 2026-10-20 the **store** (Sophia) and the **language** (sophialang) have separate specifications (SR-25).
 
 | # | Specification | Status |
 |---|---|---|

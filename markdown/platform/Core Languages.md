@@ -3,13 +3,13 @@ title: "Core languages"
 description: The languages Daniel uses and will use — the ones Moonkale ships support for as core extensions — with what each has today (file detection, index, LSP, highlighting, preview) and what a "core language extension" must provide; everything else comes from a marketplace later.
 tags: [platform, languages, extensions, reference]
 ---
-From [[Prompt10]] (2026-09-19). This is the list Moonkale is built *for*: these get **core extensions** bundled with every build. Other languages register their extension in a marketplace later ([[Publishing and Platforms]]); the mechanism is the same `language` contribution ([[Contribution Points]]), only the packaging differs.
+From `Prompt10` (2026-09-19). This is the list Moonkale is built *for*: these get **core extensions** bundled with every build. Other languages register their extension in a marketplace later ([[Publishing and Platforms]]); the mechanism is the same `language` contribution ([[Contribution Points]]), only the packaging differs.
 
 ## The list
 
 | group | languages | why |
 |---|---|---|
-| programming | **Rust**, **Julia**, **Python**, **C/C++**, **JavaScript/TypeScript**, **Go**, **Lean 4** | what Daniel writes (Python added 2026-09-20, [[Prompt19]]) |
+| programming | **Rust**, **Julia**, **Python**, **C/C++**, **JavaScript/TypeScript**, **Go**, **Lean 4** | what Daniel writes (Python added 2026-09-20, `Prompt19`) |
 | environments / builds | **Nix**, **Pixi** (`pixi.toml`, TOML with a schema) | how the projects are set up |
 | databases | **SQL**, **Cypher**, **HelixQL**, **TypeQL**, **GraphQL** | the sources Moonkale opens ([[Data Sources]]) |
 | data | **JSON**, **TOML**, (YAML — used by Quartz and CI, so it stays) | configuration everywhere |

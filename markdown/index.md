@@ -23,7 +23,7 @@ It is written in Rust with [Dioxus](https://dioxuslabs.com), targets desktop, we
 
 - [[Getting Started]] — Moonkale for people who use VS Code and Obsidian
 - [[Status]] — what works today, what is missing
-- [[Overview]] — the system in one diagram
+- [[architecture/Overview|Overview]] — the system in one diagram
 - [[Project Structure]] — the crate layout and why each crate exists
 - [[Graph-Native Model]] — the one big bet
 - [[Writing an Extension]] — because the project is extension-driven
@@ -34,7 +34,7 @@ It is written in Rust with [Dioxus](https://dioxuslabs.com), targets desktop, we
 | | |
 |---|---|
 | [[Home\|Vault home]] | full map of contents · **[[Sophia]]** (the content-addressed code store & sophialang) |
-| Architecture | [[Overview]] · [[Project Structure]] · [[Platform Matrix]] · [[Graph-Native Model]] · [[Data Sources]] · [[Projects and Sources]] · [[Internal State]] · [[Security]] · [[Julia and Lenticulum]] · [[Publishing Sources]] · [[Remote and Server Modes]] · [[Annotations]] · [[Indexing]] · [[Extension System]] · [[JS Interop Boundary]] · [[JavaScript Inventory]] · [[LLM and RAG]] · [[Agent Sessions and Profiles]] · [[LSP and Terminal]] · [[Debugging and Logging]] · [[Version Management]] · [[Collaboration]] |
+| Architecture | [[architecture/Overview\|Overview]] · [[Project Structure]] · [[Platform Matrix]] · [[Graph-Native Model]] · [[Data Sources]] · [[Projects and Sources]] · [[Internal State]] · [[Security]] · [[Julia and Lenticulum]] · [[Publishing Sources]] · [[Remote and Server Modes]] · [[Annotations]] · [[Indexing]] · [[Extension System]] · [[JS Interop Boundary]] · [[JavaScript Inventory]] · [[LLM and RAG]] · [[Agent Sessions and Profiles]] · [[LSP and Terminal]] · [[Debugging and Logging]] · [[Version Management]] · [[Collaboration]] |
 | Editors | [[Code Editor]] · [[Code Editor Implementations]] · [[Markdown and Typst Editor]] · [[Table Editor]] · [[Graph View]] · [[Flow Editor]] · [[Terminal]] · [[Unicode Input]] · [[Case Selector]] · [[Markdown Diagrams and Math]] · [[Notebook Editor]] |
 | Extensions | [[Extension Catalogue]] · [[Writing an Extension]] · [[Contribution Points]] · [[Manifest Reference]] · [[Host API Reference]] · [[Publishing and Platforms]] · [[Claude Code Extension]] |
 | Decisions | [[ADR-0001 Dioxus instead of Lumino and Tauri]] … [[ADR-0014 One store for internal state]] — all in [[Home#Decisions (ADRs)\|Home]] |

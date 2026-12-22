@@ -3,7 +3,7 @@ title: "Case selector — the right backend for the size at hand"
 description: Editor and graph pick their backend by measured size — CodeMirror with the full display for normal files, a plain GPU-friendly text view for stupidly big ones; the CPU layout for normal graphs, a coarsened/precomputed or GPU-compute path past a hundred thousand nodes — with thresholds, hysteresis, a user override and an indicator. Design, with what already exists.
 tags: [editors, graph, performance, design]
 ---
-From [[Prompt13]] (2026-09-19). Zed's argument: one editor cannot be both rich and fluent on a 2 GB log; pick per case. Moonkale already has the seams for this — `CodeEditorBackend` behind a trait ([[JS Interop Boundary]]) and a graph pipeline with size-dependent switches — so the **case selector** is a rule that chooses among backends from measured properties, plus a user override and an indicator saying which one is active.
+From `Prompt13` (2026-09-19). Zed's argument: one editor cannot be both rich and fluent on a 2 GB log; pick per case. Moonkale already has the seams for this — `CodeEditorBackend` behind a trait ([[JS Interop Boundary]]) and a graph pipeline with size-dependent switches — so the **case selector** is a rule that chooses among backends from measured properties, plus a user override and an indicator saying which one is active.
 
 ## The selector itself
 - **Inputs are measured, never guessed**: bytes, line count, longest line, whether the file is binary/minified (for text); node and edge count, whether a GPU/WebGPU/WebGL2 is present, platform (phone vs desktop), whether a precomputed layout exists (for graphs).

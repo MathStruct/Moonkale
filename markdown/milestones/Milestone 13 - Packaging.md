@@ -3,7 +3,7 @@ title: "Milestone 13 — Packaging: the plan"
 description: Packages friends can install — pacman, apt, nix — with one-line instructions; a release pipeline on GitHub Actions that also produces Windows and macOS bundles nobody here can test; and every extension's settings shown with the extension. Record in Milestone 13 - Implementation Log.
 tags: [milestone, planning, packaging, release]
 ---
-From [[Prompt21]] (2026-09-21): *I would like to give this project to my friends* — a package for **pacman**, **apt** and **nix**, something to send with a short install instruction; *to what degree can GitHub build Windows and macOS packages* (untestable here); and *extension settings should be appended to the extension*.
+From `Prompt21` (2026-09-21): *I would like to give this project to my friends* — a package for **pacman**, **apt** and **nix**, something to send with a short install instruction; *to what degree can GitHub build Windows and macOS packages* (untestable here); and *extension settings should be appended to the extension*.
 
 Record: [[Milestone 13 - Implementation Log]]. Builds on [[Packaging Overview]], [[Arch Linux]], [[NixOS]], [[Licensing]] (a package is a combination — the third-party notices travel with it).
 

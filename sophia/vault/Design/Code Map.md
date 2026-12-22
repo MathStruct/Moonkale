@@ -54,7 +54,7 @@ Every source file in the repository has a markdown sibling of the same name desc
 | | `eval.rs`, `sql.rs` | [[eval]], [[sql]] | the native executor; the SQL translation |
 | | `tests/set_oriented.rs` | [[eval]] | the prefix path and anti-joins against tuple at a time (every backend) and SQL (B-014) |
 | | `tests/review_mistral_b016.rs` | [[sophia_query]] | every op invalidates the cached results that read what it changes, and only those (SP-010 step 1, B-016; Mistral's review probes) |
-| `sophia-ingest` | `sophia_ingest.rs`, `metamath.rs`, `code.rs`, `module.rs` | [[sophia_ingest]], [[crates/sophia-ingest/src/metamath\|metamath]], [[code]], [[module]] | frontends for real code (B-16): Metamath into statements, proofs and library collections; Julia, Rust and Python through Moonkale's shared WP-66 normal form; generic functions keyed by (module, name) |
+| `sophia-ingest` | `sophia_ingest.rs`, `metamath.rs`, `code.rs`, `module.rs` | [[sophia_ingest]], [[metamath]], [[code]], [[module]] | frontends for real code (B-16): Metamath into statements, proofs and library collections; Julia, Rust and Python through Moonkale's shared WP-66 normal form; generic functions keyed by (module, name) |
 | | `source.rs` | [[source]] | source files as records and the ingest manifest; `reconstruct` rebuilds and compares every record |
 | | `examples/lean_export_stats.rs` | [[lean_export_stats]] | measures a lean4export file (statements, programs, proofs) |
 | | `examples/lean_statements.rs` | [[lean_statements]] | E-10: repeated Lean statements by level of equality and cause; statement vs proof dependencies; axioms behind theorems |
@@ -93,7 +93,7 @@ Every source file in the repository has a markdown sibling of the same name desc
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
 
-The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[metamath]].
+The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].
 
 ## Julia
 

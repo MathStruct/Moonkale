@@ -3,7 +3,7 @@ title: "Milestone 16 — Sources follow the disk: the plan"
 description: The Explorer (now "Sources") follows changes on disk, with a refresh button for sources that are not watched; the graph's Local view gets its own layout and gives the Whole view back unchanged; Milkdown stops writing <br /> for empty lines and no longer hangs at "Loading rich editor…"; tabs can be dragged by touch. Record in Milestone 16 - Implementation Log.
 tags: [milestone, planning, explorer, sources, graph, markdown, android]
 ---
-From [[Prompt26]]. Record: [[Milestone 16 - Implementation Log]]. Background: [[Data Sources]], [[Graph View]], [[Markdown and Typst Editor]], [[P-045 Cross-window drag and drop]].
+From `Prompt26`. Record: [[Milestone 16 - Implementation Log]]. Background: [[Data Sources]], [[Graph View]], [[Markdown and Typst Editor]], [[P-045 Cross-window drag and drop]].
 
 ## What was asked, read carefully
 1. **The Explorer does not follow changes** made outside Moonkale (another editor, `git checkout`, an agent in a terminal). Track them. Some sources need no tracking (a repository imported as a source and never edited): those get a **refresh button** instead.

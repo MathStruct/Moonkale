@@ -45,4 +45,4 @@ Candidates, documented and not ordered yet: [[Unicode Input]] (spec [[004]]), [[
 1. **Risky things early, but not first.** The core model came first because it had to; the extension API waited for one real editor; the store waits for its comparison.
 2. **Every milestone ends runnable on at least two platforms.** No "we'll do web later" — that is how single-platform assumptions leak in.
 3. **Built-ins go through the extension API.** Retrofitting is how privileged paths appear — and where they appeared anyway (the catalogue in `ui`, driver calls in the Explorer), [[Milestone 18 - Library Refactor]] removes them.
-4. **Log every problem** in the [[Problem Log]] (`P-nnn`, [[Problem Template]]); update [[Status]] at the end of every milestone.
+4. **Log every problem** in the [[Problem Log]] (`P-nnn`, [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/markdown/templates/Problem%20Template.md)); update [[Status]] at the end of every milestone.

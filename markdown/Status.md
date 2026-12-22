@@ -137,13 +137,13 @@ focus and scoped Escape cancellation; five overview repetitions, three full
 smoke sweeps and all gates pass with the fix.
 The browser measured 14.63 ms for twelve tabs/two tiles and 23.25 ms for fifty
 tabs. All AGENTS gates, the complete browser feature matrix, the image regression
-and an inspected private desktop check pass. Local drag-to-dock, hot corner and animation remain later work. See [[Overview]] for scope and bounds.
+and an inspected private desktop check pass. Local drag-to-dock, hot corner and animation remain later work. See [[editors/Overview|Overview]] for scope and bounds.
 
 The cross-window follow-up adds labelled peer catalogues, Enter activation and
 source-backed card moves through the outer-session bus. Browser focus remains
 best effort; remote preview bodies are never sent. All gates, the reconciled
 62-case matrix, six post-fix suites and two-window desktop inspection pass.
-Desktop focus follows compositor policy; see [[Overview]].
+Desktop focus follows compositor policy; see [[editors/Overview|Overview]].
 
 ## Linked panels (WP-59, validated 2026-10-30)
 

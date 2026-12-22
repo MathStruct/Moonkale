@@ -1,6 +1,6 @@
 #overview
 
-> The decisions recorded for Sophia, numbered `S-ADR-nnnn`. The `S-` prefix keeps them apart from Moonkale's ADRs, which this vault cites as "Moonkale ADR-00nn". A decision is `proposed` until Daniel accepts it. An accepted decision is not reopened without a new ADR that supersedes it. Use [[ADR Template]] for a new one.
+> The decisions recorded for Sophia, numbered `S-ADR-nnnn`. The `S-` prefix keeps them apart from Moonkale's ADRs, which this vault cites as "Moonkale ADR-00nn". A decision is `proposed` until Daniel accepts it. An accepted decision is not reopened without a new ADR that supersedes it. Use [ADR Template](https://github.com/MathStruct/Moonkale/blob/master/sophia/vault/templates/ADR%20Template.md) for a new one.
 
 | # | Decision | Status |
 |---|---|---|

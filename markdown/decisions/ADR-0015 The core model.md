@@ -3,7 +3,7 @@ title: "ADR-0015 — The core model: properties, no GraphView, content ids, chan
 tags: [adr, core, library]
 status: accepted
 ---
-**Accepted 2026-10-03** (Milestone 18 phase 6.2; decisions left to "free hand" by Daniel, 2026-10-01). Context: [[Graph-Native Model]], [[Milestone 18 - Library Refactor]], [[Lenticulum goal|Lenticulum]] and Sophia as the outside users the library is for.
+**Accepted 2026-10-03** (Milestone 18 phase 6.2; decisions left to "free hand" by Daniel, 2026-10-01). Context: [[Graph-Native Model]], [[Milestone 18 - Library Refactor]], [[Julia and Lenticulum|Lenticulum]] and Sophia as the outside users the library is for.
 
 ## Context
 `moonkale-core` becomes something other repositories depend on (by git tag `lib-vN`, phase 6.3). Its design note described four things the code never had — node/edge properties, `GraphView`, `Source::subscribe`, and (as a candidate) content-addressed ids. Before the first tag each one is either built or removed from the design, because adding a field to `Node` later breaks every source.

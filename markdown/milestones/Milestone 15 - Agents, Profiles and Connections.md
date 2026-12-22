@@ -3,7 +3,7 @@ title: "Milestone 15 — Agents, profiles and connections: the plan"
 description: Saved agents (language-model profiles) with one chosen per session, several sessions running at once with their history in the Agent panel, saved SSH connections in a dropdown, extension settings only with the extension, and a Log in button for Claude Code. Record in Milestone 15 - Implementation Log.
 tags: [milestone, planning, agent, settings, remote]
 ---
-From [[Prompt24]]. Record: [[Milestone 15 - Implementation Log]]. Background: [[LLM and RAG]], [[Claude Code Extension]], [[Remote and Server Modes]].
+From `Prompt24`. Record: [[Milestone 15 - Implementation Log]]. Background: [[LLM and RAG]], [[Claude Code Extension]], [[Remote and Server Modes]].
 
 ## What was asked, read carefully
 1. The Extensions panel already has the on/off checkboxes — Settings must not repeat them. Settings keeps the *selectors* that pick one extension among several for the same job (which code editor, which terminal). Everything else an extension owns is under the extension.

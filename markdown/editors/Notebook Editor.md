@@ -3,7 +3,7 @@ title: "Notebook editor (.ipynb) — plan"
 description: A Jupyter notebook viewer/editor as an opt-in extension with no new dependencies, and kernel execution behind a Cargo feature (pure-Rust ZeroMQ) on desktop and server — Python via ipykernel, Julia via IJulia. Not built.
 tags: [editors, notebook, python, julia, planning]
 ---
-From [[Prompt19]] and the follow-up (2026-09-20): Daniel does not want dependencies of this kind in the core, but would not object to a notebook window safely behind an extension. The file and the kernel separate cleanly, so the extension can have the first without committing to the second.
+From `Prompt19` and the follow-up (2026-09-20): Daniel does not want dependencies of this kind in the core, but would not object to a notebook window safely behind an extension. The file and the kernel separate cleanly, so the extension can have the first without committing to the second.
 
 ## The file — easy, no new dependencies
 `.ipynb` is JSON (nbformat 4): `cells[]` of type `markdown` / `code` / `raw`, each code cell with `execution_count` and `outputs[]` — `stream` (stdout/stderr text), `display_data` / `execute_result` (a MIME bundle: `text/plain`, `text/html`, `image/png` and `image/jpeg` as base64, `image/svg+xml`, `text/markdown`, `text/latex`, `application/json`), `error` (traceback) — plus `metadata.kernelspec` and `metadata.language_info` naming the kernel and language.

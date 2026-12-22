@@ -3,7 +3,7 @@ title: "Claude Code extension — plan"
 description: How Moonkale becomes Claude Code's IDE and Claude Code becomes one of Moonkale's agents — on a Claude subscription, without an API key — in three levels (terminal, IDE bridge, agent provider), with Moonkale's policy gate in front of Claude Code's own permissions.
 tags: [extensions, agents, claude-code, planning]
 ---
-From [[Prompt14]] (2026-09-19): an extension for Claude Code itself, usable without a Claude API key. **It is possible**: the `claude` CLI (2.1.278 is installed here) authenticates with the subscription login stored by `claude login` in `~/.claude/`; anything that *spawns the CLI* inherits that, and Moonkale never sees a credential. What is *not* possible without a key is calling the Anthropic API directly — so this extension never does; the `anthropic` provider in `moonkale-llm` stays for people who have a key.
+From `Prompt14` (2026-09-19): an extension for Claude Code itself, usable without a Claude API key. **It is possible**: the `claude` CLI (2.1.278 is installed here) authenticates with the subscription login stored by `claude login` in `~/.claude/`; anything that *spawns the CLI* inherits that, and Moonkale never sees a credential. What is *not* possible without a key is calling the Anthropic API directly — so this extension never does; the `anthropic` provider in `moonkale-llm` stays for people who have a key.
 
 ## Three levels, each useful on its own
 

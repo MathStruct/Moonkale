@@ -4,7 +4,7 @@ tags: [adr, ui, ux, keybindings]
 status: accepted
 date: 2026-10-14
 ---
-**Status:** accepted 2026-10-14. Daniel stated the preference; Claude wrote it up. Related: [[Input Layouts]], [[Overview]], [[Core and Extensions]] (the "on by default" question), [[Editor Prior Art (Obsidian, VS Code, Zed)]].
+**Status:** accepted 2026-10-14. Daniel stated the preference; Claude wrote it up. Related: [[Input Layouts]], [[editors/Overview|Overview]], [[Core and Extensions]] (the "on by default" question), [[Editor Prior Art (Obsidian, VS Code, Zed)]].
 
 ## Context
 
@@ -27,7 +27,7 @@ Moonkale already grows chrome quickly: a menu bar, an activity rail with about t
 
    **Extensions don't add chrome by default:** an extension's rail entry, status item or toolbar button is offered, and the user (or the Detailed density) turns it on. Its commands are always in the palette.
 3. **Search first.**
-   - The title bar holds **one search field** ("Search or run a command…") showing its shortcut. It opens quick open, the palette and the overview ([[Overview]]) as one place.
+   - The title bar holds **one search field** ("Search or run a command…") showing its shortcut. It opens quick open, the palette and the overview ([[editors/Overview|Overview]]) as one place.
    - Every command is reachable **within two clicks or from the palette**; anything deeper is a bug.
 4. **Shortcuts in plain sight:**
    - **Everywhere a command appears,** its shortcut is shown: menu items, tooltips (always "Name (Ctrl+…)"), palette rows (already the case), context menus, and the overview's actions.

@@ -3,7 +3,7 @@ title: "JavaScript inventory — what is left, and how far from zero"
 description: Every place JavaScript/TypeScript still exists in Moonkale (four bundled packages, ~200 lines of inline eval scripts, Dioxus's own interpreter, dev-only tooling), what each would take to replace with Rust, and why node vs deno vs bun makes no difference to the shipped app.
 tags: [architecture, interop, javascript, reference]
 ---
-From [[Prompt12]] (2026-09-19). The Tauri-era frontend was Deno + Vite; this project is Rust with Dioxus, and JavaScript survives only where a Rust replacement does not exist yet. Principle: [[ADR-0002 Rust first, TypeScript behind traits]]; mechanism: [[JS Interop Boundary]]; candidates: [[Rust-native Editor Candidates]]. **Keep this page current when a bundle is added or removed.**
+From `Prompt12` (2026-09-19). The Tauri-era frontend was Deno + Vite; this project is Rust with Dioxus, and JavaScript survives only where a Rust replacement does not exist yet. Principle: [[ADR-0002 Rust first, TypeScript behind traits]]; mechanism: [[JS Interop Boundary]]; candidates: [[Rust-native Editor Candidates]]. **Keep this page current when a bundle is added or removed.**
 
 ## How Dioxus uses JavaScript (so the rest makes sense)
 - **Web build**: the app is Rust compiled to **wasm** and runs in the browser's engine. Dioxus does not render through a JS framework: Rust produces a binary stream of DOM mutations that a small JS shim (`dioxus-interpreter-js`, a few KB, part of Dioxus 0.7.10) applies; DOM events go back into wasm. That shim is the *only* JavaScript Dioxus itself needs.

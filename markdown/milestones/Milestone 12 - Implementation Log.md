@@ -3,7 +3,7 @@ title: "Milestone 12 — Implementation Log"
 description: What was built for "Agents and a native terminal" — Claude Code as a provider on the subscription, agent sessions that live on the server and survive every client, Connect to Server on desktop and phone, the first JavaScript-free editor (a Rust/Dioxus terminal) with a chooser, and an Extensions button in the activity bar.
 tags: [milestone, log, agents, terminal, extensions]
 ---
-Plan: [[Milestone 12 - Agents and a Native Terminal]] (from [[Prompt20]]).
+Plan: [[Milestone 12 - Agents and a Native Terminal]] (from `Prompt20`).
 
 > [!success] Steps 1–7 done (2026-09-21) — 5 new browser suites / 36 in the batch, 104 native tests, clippy clean
 > **Claude Code is a provider**: *Settings → Language model → Claude Code (subscription, no API key)* spawns the `claude` CLI headless in the open folder for every turn (`stream-json`, `--resume` for continuity, `permission_mode` `plan` by default), its tool activity shows as `▸ Read src/main.rs` lines, and a mock CLI covers it in tests. **Agent sessions on the server** (`agent.on_server`): a turn runs on the server to the end whether or not a window is open; the transcript is on disk under `.moonkale/agent-sessions/`; any client that connects later — the phone included — lists the sessions, reads the transcript and answers a pending approval. **Connect to Server…** on desktop *and* mobile (URL + token through the client relay). **Terminal (Rust)**: a second terminal extension with no JavaScript of ours — `vt100` grid, Dioxus rows, keys in Rust, colours, scrollback, Ctrl+click links — opt-in; with both enabled *New Terminal* asks which (or `terminal.implementation` decides). **Extensions** has its own panel and activity-bar entry.

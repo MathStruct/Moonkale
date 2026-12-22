@@ -3,7 +3,7 @@ title: "Milestone 16 — Implementation Log"
 description: What was built for "Sources follow the disk" — the Sources panel follows changes made outside Moonkale (↻ for sources that are not watched), the graph's Local view lays itself out and gives Whole back unchanged, the rich editor writes no <br /> and cannot hang at "Loading…", and tabs can be dragged by touch.
 tags: [milestone, log, explorer, sources, graph, markdown, android]
 ---
-Plan: [[Milestone 16 - Sources Follow the Disk]]. From [[Prompt26]].
+Plan: [[Milestone 16 - Sources Follow the Disk]]. From `Prompt26`.
 
 > [!success] Done 2026-09-28: 4 new Rust tests, 4 JavaScript tests, 42 browser suites (3 new)
 > **Sources follow the disk.** A file created, edited or deleted by another program (an editor, `git checkout`, an agent in a terminal) shows up in the Sources tree and the index without a click, on the desktop and in every client of a server: the browser, the phone, a remote SSH folder. Hidden and `.gitignore`d paths are not watched at all. A source that is not watched (a database) has a **↻** button, and every source has *Refresh* in its context menu. The side panel is called **Sources**. **Graph → Local** gets its own compact layout; **Whole** comes back with the same camera and positions. The rich editor writes **no `<br />`** for empty lines. Its start is bounded: a failure shows the reason and **Retry** instead of "Loading rich editor…". **Tabs drag by touch**: a long press picks a tab up and the finger docks it.

@@ -87,7 +87,7 @@ Browsers and webviews receive only the five standard buttons. Extra buttons on g
 
 | Key | Default command |
 |---|---|
-| F13 | Overview ([[Overview]]) |
+| F13 | Overview ([[editors/Overview\|Overview]]) |
 | F14 | Command palette |
 | F15 | Open with context ([[Linked Panels]]) |
 | F16 | Graph: Local ↔ Whole |
