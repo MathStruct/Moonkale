@@ -83,6 +83,6 @@ This repo uses Dioxus **0.7**; older APIs (`cx`, `Scope`, `use_state`) are gone.
 Sophia — the content-addressed code store, Datalog query engine, and `sophialang` — now lives directly inside this repository under `sophia/`:
 
 - `sophia/crates/*` (`sophia-hash`, `sophialang-core`, `sophialang-syntax`, `sophia-store`, `sophia-interface`, `sophia-query`, `sophia-ingest`, `sophia-mcp`, `sophia-bench`, `sophia-cli`) are members of the root Cargo workspace, linked by path (no cross-repo git pins).
-- `sophia/vault/` holds Sophia's specifications, decisions, research, and backlog (`sophia/vault/Sophia Status.md`, `sophia/vault/Backlog/Sophia Backlog.md`), published together with `markdown/` in the shared Quartz site (`site/build.sh`).
+- `sophia/vault/` holds Sophia's specifications, decisions, research, and backlog (`sophia/vault/Sophia Status.md`, `sophia/vault/Backlog/Sophia Backlog.md`), published together with `markdown/` in the shared site (`site/build.sh`).
 - `sophia/experiments/` holds standalone Julia/Lean measurement scripts; `nix develop ./sophia` (or `./sophia#lean`) provides Julia 1.12/1.13, `metamath`, and `elan`.
 - Read `sophia/AGENTS.md` before changing files under `sophia/`.

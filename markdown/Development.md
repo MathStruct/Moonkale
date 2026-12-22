@@ -31,7 +31,7 @@ Moonkale/
 │  └─ js/{codemirror,milkdown,xterm,wasm-host}/   isolated TypeScript packages
 ├─ markdown/             # this vault (design record; published as the website)
 ├─ packaging/            # PKGBUILDs, Debian, release scripts
-├─ site/                 # the website's Quartz config (the engine: MathStruct/quartz)
+├─ site/                 # the website's options (the engine: MathStruct/Icosahedrite)
 ├─ tools/                # check-deps.py: the layering rules, deps-allow.txt: today's known violations
 └─ .github/workflows/    # ci (fmt, layering, tests, clippy, wasm, e2e smoke), release, Pages deploy, labels
 ```
@@ -133,18 +133,18 @@ Source images live in `/assets` (`Moonkale.png` 1254², `Moonkale512.png`, `Moon
 
 The repository root is the Obsidian vault (`.obsidian/` at the root); the notes live in `markdown/`. Installed Obsidian plugins — Inline TikZ, Wypst (Typst), Markdown Tabs, Excalidraw, Document Comments — have matching build-time support in the site where it exists (TikZ, Typst, Tabs; Mermaid is built in).
 
-The website <https://mathstruct.org/Moonkale/> is built with [MathStruct's Quartz](https://github.com/MathStruct/quartz), shared by all MathStruct sites: Quartz 4 plus the plugins (TikZ, Typst, Tabs, ...), theme and layout they have in common. `site/` holds only what is Moonkale's own: `quartz.config.ts` and `quartz.layout.ts` (calls to the shared preset), `static/` (the icon and social preview, which replace Quartz's), `build.sh` (fetches the shared Quartz into `site/.quartz/` and builds) and `.tikz-cache/`. Pushing to `master` runs `.github/workflows/deploy.yml`, which builds `markdown/` and force-pushes the result as a single commit to the **`gh-pages`** branch. GitHub Pages serves that branch (Settings → Pages → Deploy from a branch: `gh-pages`, `/`, since 2026-10-15). The address comes from the organisation's site, which carries the `mathstruct.org` domain, so `gh-pages` has no `CNAME` file. Branch history is not kept: each deploy replaces it. A pull request that touches `markdown/` or `site/` is built too, and the rendered site is attached to the run as the `site` artifact.
+The website <https://mathstruct.org/Moonkale/> is built with [icosahedrite](https://github.com/MathStruct/Icosahedrite), the engine shared by all MathStruct sites, with the plugins (TikZ, Typst, Tabs, ...), theme and layout they have in common. `site/` holds only what is Moonkale's own: `site.config.ts` (its options), `static/` (the icon and social preview, which replace the engine's), `build.sh` (fetches the engine into `site/.quartz/` and builds) and `.tikz-cache/`. Pushing to `master` runs `.github/workflows/deploy.yml`, which builds `markdown/` and force-pushes the result as a single commit to the **`gh-pages`** branch. GitHub Pages serves that branch (Settings → Pages → Deploy from a branch: `gh-pages`, `/`, since 2026-10-15). The address comes from the organisation's site, which carries the `mathstruct.org` domain, so `gh-pages` has no `CNAME` file. Branch history is not kept: each deploy replaces it. A pull request that touches `markdown/` or `site/` is built too, and the rendered site is attached to the run as the `site` artifact.
 
 Preview locally:
 
 ```sh
-site/build.sh --serve    # http://localhost:8080, rebuilds on save; needs git and Node 22+
+site/build.sh --serve    # http://localhost:8080, rebuilds on save; needs git and Node 22.18+
 ```
 
 Conventions:
 - `index.md` is the landing page; `Home.md` is the full map of contents.
 - Frontmatter: `title` (optional — the filename is used otherwise), `description`, `tags`. ADRs carry `status` and `date`; problems carry `status` and `phase`.
-- `Prompt*.md` are not published (`ignorePatterns` in `site/quartz.config.ts`); `templates/` is, since notes link to the [[Problem Template]].
+- `Prompt*.md` are not published (`ignorePatterns` in `site/site.config.ts`); `templates/` is, since notes link to the [[Problem Template]].
 - Diagrams: Mermaid fences render everywhere. ```` ```tikz ```` and ```` ```typst ```` fences and `$…$` math also render on the site (Typst first, KaTeX fallback — see the MathStruct [authoring guide](https://mathstruct.org/guides/authoring) for the rules).
 - Every problem hit during implementation gets a note via [[Problem Template]] and a row in [[Problem Log]].
 - Versioning of the vault itself is plain git; versioning *inside* Moonkale is described in [[Version Management]].
