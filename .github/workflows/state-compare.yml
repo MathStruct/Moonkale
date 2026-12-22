@@ -6,10 +6,6 @@ name: State store comparison
 # job's summary.
 
 on:
-  # workflow_dispatch only works once this file is on the default branch, so
-  # on the refactor branch it also runs when the state crate changes.
-  push:
-    paths: ["packages/state/**", ".github/workflows/state-compare.yml"]
   workflow_dispatch:
     inputs:
       events:

@@ -324,7 +324,7 @@ fetches or silently regenerates them.
 
 `.github/workflows/ci.yml` keeps the full workspace, clippy, wasm check and
 browser suites on Ubuntu. The `portable` matrix adds `windows-latest` and
-`macos-14` (Apple silicon), initially **advisory**, with a 45-minute timeout
+`macos-15` (Apple silicon), initially **advisory**, with a 45-minute timeout
 per OS and separate Rust caches. It runs core, project-fs, index, ext-api,
 LLM and Unison tests, plus remote library tests, then checks the default
 extension distribution. These defaults match the desktop release's extension

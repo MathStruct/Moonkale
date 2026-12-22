@@ -1,12 +1,15 @@
 name: CI
 
-# Path-filtered CI for the unified Moonkale + Sophia repository:
-# - Pure vault / Quartz / documentation edits are ignored at the workflow trigger
-#   level (handled exclusively by deploy.yml).
-# - `changes` classifies touched paths (`tools/ci-changes.py`) so Sophia-only
-#   commits run Sophia + bridge tests in minutes without launching 60-minute
-#   browser suites, fuzzers, or Windows/macOS builds, and Moonkale-only UI
-#   commits skip standalone Sophia backends/wasm jobs.
+# What runs, and when:
+# - Every push to a branch. A pull request from this repository starts nothing of its
+#   own: its commits were pushed to a branch, and those results show on the PR. Only a
+#   fork's pull request runs here (as the merge with its base).
+# - Only what the change can affect: `changes` asks tools/ci-changes.py, which compares
+#   with the branch's last green run. Documentation and the website start nothing here
+#   (deploy.yml checks them). "Run workflow" by hand runs everything.
+# - The caches (about 9 GB of the 10 GB GitHub keeps per repository) are written by
+#   master and read by every branch. A branch writes its own only while master has none:
+#   GitHub deletes a cache that nothing used for 7 days.
 # Tags are built by release.yml, not here.
 
 on:
@@ -46,52 +49,75 @@ on:
       - ".tikz-cache/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# Cancelling is safe: the next run compares with the last green one, not with this one.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   CARGO_TERM_COLOR: always
-  # CI builds once from scratch (or a restored cache): incremental artefacts
-  # and debug info only cost disk on the runner.
+  # Incremental artefacts and debug info only cost disk and cache space on the runner.
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: 0
   DX_VERSION: 0.7.10
+  # Pinned: each Playwright release brings new browsers, and live-preview-properties
+  # fails with 1.66's Firefox 162 (WP-80).
+  PLAYWRIGHT_VERSION: 1.65.2
 
 jobs:
   changes:
     name: scope changed paths
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read # run history and the list of caches
     outputs:
-      any_code: ${{ steps.scope.outputs.any_code }}
-      moonkale_rust: ${{ steps.scope.outputs.moonkale_rust }}
-      sophia_rust: ${{ steps.scope.outputs.sophia_rust }}
-      sophia_bridge: ${{ steps.scope.outputs.sophia_bridge }}
+      lint: ${{ steps.scope.outputs.lint }}
+      test: ${{ steps.scope.outputs.test }}
+      sophia: ${{ steps.scope.outputs.sophia }}
+      portable: ${{ steps.scope.outputs.portable }}
       js: ${{ steps.scope.outputs.js }}
       fuzz: ${{ steps.scope.outputs.fuzz }}
       deps: ${{ steps.scope.outputs.deps }}
+      e2e: ${{ steps.scope.outputs.e2e }}
+      save_cache: ${{ steps.cache.outputs.save }}
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
       - id: scope
-        env:
-          CI_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-          CI_HEAD_SHA: ${{ github.sha }}
         run: python3 tools/ci-changes.py
+      - id: cache
+        name: Who writes the build caches
+        run: |
+          save=false
+          if [ "$GITHUB_REF" = refs/heads/master ]; then
+            save=true
+          elif [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=v0-rust-moonkale-e2e&ref=refs/heads/master" --jq .total_count || echo unknown)
+            echo "browser build caches on master: $n"
+            if [ "$n" = 0 ]; then save=true; fi
+          fi
+          echo "save=$save" | tee -a "$GITHUB_OUTPUT"
 
   lint:
     name: fmt + layering
     needs: changes
-    if: needs.changes.outputs.any_code == 'true'
+    if: needs.changes.outputs.lint == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           components: rustfmt
+      - name: The rules that choose CI jobs match the crates
+        run: python3 tools/test-ci-changes.py
       - name: rustfmt
         run: cargo fmt --all --check
       - name: Layering rules (tools/deps-allow.txt lists today's known violations)
@@ -108,32 +134,29 @@ jobs:
   sophia:
     name: Sophia crates + wasm + bridge
     needs: changes
-    if: needs.changes.outputs.sophia_rust == 'true'
+    if: needs.changes.outputs.sophia == 'true'
     runs-on: ubuntu-24.04
+    env:
+      CRATES: >-
+        -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store
+        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: ./.github/actions/linux-build
         with:
           targets: wasm32-unknown-unknown
           components: clippy
-      - uses: actions/setup-node@v4
+          cache-key: sophia
+          save-cache: ${{ needs.changes.outputs.save_cache }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-sophia
-      - name: Drop DuckDB source trees the cache restored incomplete
-        shell: bash
-        run: |
-          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
-            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
-          done
       - name: clippy (Sophia crates, all features)
         run: |
-          cargo clippy -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli --all-targets --all-features --locked -- -D warnings
+          cargo clippy $CRATES --all-targets --all-features --locked -- -D warnings
       - name: cargo test (Sophia crates, all features)
         run: |
-          cargo test -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli --all-features --locked
+          cargo test $CRATES --all-features --locked
       - name: Moonkale <-> Sophia adapter & history replay
         run: |
           cargo test -p moonkale-sources-sophia --locked
@@ -145,29 +168,14 @@ jobs:
           cargo install wasm-bindgen-cli --version "$WBG" --locked
           CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER="wasm-bindgen-test-runner" cargo test -p sophia-interface --target wasm32-unknown-unknown --no-default-features --features sqlite --test wasm_read --test wasm_deep --locked
 
-  content-id-dependencies:
-    name: Content-id dependency audit
-    needs: changes
-    if: needs.changes.outputs.deps == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-content-id-audit
-      - name: Install pinned dependency checker
-        run: cargo install cargo-deny --version 0.20.2 --locked
-      - name: Audit the new hashing dependency and its locked dependency graph
-        run: python3 tools/check-content-id-deps.py
-
   security:
     name: Dependency security + vendored checksums
     needs: changes
     if: needs.changes.outputs.deps == 'true'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+    env:
+      CARGO_DENY_VERSION: 0.20.2
+      CARGO_AUDIT_VERSION: 0.22.2
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -176,10 +184,15 @@ jobs:
           node-version: 22
       - name: Security gate regression tests (offline)
         run: python3 tools/test-security.py
-      - name: Install pinned Rust auditors
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/auditors
+          key: auditors-${{ runner.os }}-${{ env.CARGO_DENY_VERSION }}-${{ env.CARGO_AUDIT_VERSION }}
+      - name: Install pinned Rust auditors (does nothing when the cache has them)
         run: |
-          cargo install cargo-deny --version 0.20.2 --locked
-          cargo install cargo-audit --version 0.22.2 --locked
+          cargo install cargo-deny --version "$CARGO_DENY_VERSION" --locked --root ~/auditors
+          cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked --root ~/auditors
+          echo "$HOME/auditors/bin" >> "$GITHUB_PATH"
       - name: Rust licences, sources and advisories (shared dated exceptions)
         run: python3 tools/check-security.py rust
       - name: Every JS lockfile (production graph, high and critical block)
@@ -188,6 +201,9 @@ jobs:
       - name: Reviewed vendored SHA-256 manifest (offline)
         if: ${{ !cancelled() }}
         run: python3 tools/check-vendored.py
+      - name: The hashing dependency and its locked dependency graph
+        if: ${{ !cancelled() }}
+        run: python3 tools/check-content-id-deps.py
 
   fuzz:
     name: Fuzz ${{ matrix.target }} (advisory)
@@ -238,8 +254,8 @@ jobs:
       run:
         working-directory: packages/js/katex
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -260,7 +276,7 @@ jobs:
   portable:
     name: Portable ${{ matrix.os }} (advisory)
     needs: changes
-    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.sophia_bridge == 'true'
+    if: needs.changes.outputs.portable == 'true'
     runs-on: ${{ matrix.os }}
     continue-on-error: true
     timeout-minutes: 45
@@ -273,9 +289,10 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-      - uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: ci-portable-${{ runner.os }}-${{ runner.arch }}
+          shared-key: portable-${{ runner.os }}-${{ runner.arch }}
+          save-if: ${{ needs.changes.outputs.save_cache }}
       - name: Platform branches and filesystem tests
         run: cargo test -p moonkale-core -p moonkale-project-fs -p moonkale-index -p moonkale-content-id -p moonkale-ext-api -p moonkale-llm -p moonkale-sources-unison -p moonkale-sources-sophia --locked
       - name: Remote platform branches (library tests; SSH shim requires Unix)
@@ -288,31 +305,18 @@ jobs:
   test:
     name: Moonkale test + clippy + wasm check
     needs: changes
-    if: needs.changes.outputs.moonkale_rust == 'true'
+    if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - name: Free disk space (a clean workspace build needs ~30 GB)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h /
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build setup (WebKitGTK 4.1 and libxdo for the desktop crate; clang for RocksDB's bindgen and wasm C code)
+        uses: ./.github/actions/linux-build
         with:
           targets: wasm32-unknown-unknown
           components: clippy, rust-analyzer
-      - name: System libraries (WebKitGTK 4.1, libxdo; clang for RocksDB's bindgen and wasm C code)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev pkg-config binutils clang libclang-dev
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-test
-      - name: Drop DuckDB source trees the cache restored incomplete
-        shell: bash
-        run: |
-          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
-            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
-          done
+          packages: libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev pkg-config binutils clang libclang-dev
+          cache-key: moonkale-test
+          save-cache: ${{ needs.changes.outputs.save_cache }}
       - name: cargo test (Moonkale crates + Sophia core/interface)
         run: cargo test --workspace --exclude sophia-bench --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --locked
       - name: Sophia folder history replay (hermetic)
@@ -346,68 +350,52 @@ jobs:
       - run: df -h /
         if: always()
 
-  e2e-moonkale:
-    name: ${{ matrix.check_name }}
+  e2e:
+    name: ${{ matrix.group.check_name }}
     needs: changes
-    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.js == 'true'
+    if: needs.changes.outputs.e2e != '[]'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: default
-            check_name: browser smoke suites
-            features: julia,rocksdb,helix,crash-test
-            browser: firefox chromium
-            suites: plot table-edit proposals sharing agent-display terminal-private git git-sync git-everyday density mouse keymaps journey-keyboard journey-mouse shortcut-discovery crash-safety recovery sessions linked-panels window-panels overview files rich stores palette shell wiki live-preview-math live-preview-callouts live-preview-wiki-hover live-preview-properties doc-preview
-          - name: structural
-            check_name: browser structural edits
-            features: julia,structural-edits
-            browser: chromium
-            suites: structural-edits graph-rename group-history graph-a11y
+        # The groups of packages/web/tests/e2e/ci.json that the change can affect.
+        group: ${{ fromJSON(needs.changes.outputs.e2e) }}
     env:
       SERVE_WAIT: 3600
       SERVE_BACKEND_WAIT: 120
       SERVE_ATTEMPTS: 2
-      SUITES: ${{ matrix.suites }}
-      SERVE_FEATURES: ${{ matrix.features }}
+      SERVE_FEATURES: ${{ matrix.group.features }}
+      SUITES: ${{ matrix.group.suites }}
+      CODEMIRROR_SUITES: ${{ matrix.group.codemirror_suites }}
+      BROWSERS: ${{ matrix.group.browsers }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Startup recovery tests
         run: python3 packages/web/tests/e2e/test-serve.py
       - name: Working directory for the suites
         run: echo "MOONKALE_E2E=$RUNNER_TEMP/e2e" >> "$GITHUB_ENV"
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/linux-build
         with:
           targets: wasm32-unknown-unknown
-      - name: System libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev pkg-config binutils clang libclang-dev
+          components: ${{ matrix.group.name == 'structural' && 'rust-analyzer' || '' }} # graph rename
+          packages: pkg-config binutils clang libclang-dev
+          # One cache for all groups; `smoke` builds the most, so it writes it.
+          cache-key: moonkale-e2e
+          save-cache: ${{ needs.changes.outputs.save_cache == 'true' && matrix.group.name == 'smoke' }}
       - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
       - name: Dioxus CLI
         run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-e2e
-      - name: Drop DuckDB source trees the cache restored incomplete
-        shell: bash
-        run: |
-          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
-            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
-          done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Playwright (${{ matrix.browser }})
+      - name: Playwright
         run: |
           mkdir -p "$MOONKALE_E2E/e2e"
-          cd "$MOONKALE_E2E/e2e" && npm init -y >/dev/null && npm i playwright && npm audit --omit=dev --audit-level=high && npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Rust analyzer for graph rename
-        if: matrix.name == 'structural'
-        run: rustup component add rust-analyzer
+          cd "$MOONKALE_E2E/e2e"
+          npm init -y >/dev/null
+          npm i "playwright@$PLAYWRIGHT_VERSION"
+          npm audit --omit=dev --audit-level=high
+          npx playwright install --with-deps $BROWSERS
       - name: Fixture
         run: packages/web/tests/e2e/fixture.sh "$MOONKALE_E2E/m2root"
       - name: Start the web build (dx serve)
@@ -415,85 +403,18 @@ jobs:
         run: packages/web/tests/e2e/serve.sh start
       - name: Suites
         run: packages/web/tests/e2e/run-all.sh $SUITES
-      - name: Structural edits with CodeMirror
-        if: matrix.name == 'structural'
+      - name: Suites with the CodeMirror editor
+        if: matrix.group.codemirror_suites != ''
         env:
           STRUCTURAL_EDITOR: codemirror
-        run: packages/web/tests/e2e/run-all.sh structural-edits graph-rename
+        run: packages/web/tests/e2e/run-all.sh $CODEMIRROR_SUITES
       - name: Server log and screenshots on failure
         if: failure()
         run: tail -n 100 "$MOONKALE_E2E"/dx-*.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: e2e-shots-${{ matrix.name }}
-          path: |
-            ${{ runner.temp }}/e2e/shots
-            ${{ runner.temp }}/e2e/dx-*.log
-          retention-days: 7
-      - name: Stop the server
-        if: always()
-        run: packages/web/tests/e2e/serve.sh stop
-
-  e2e-sophia:
-    name: browser Sophia folder store
-    needs: changes
-    if: needs.changes.outputs.moonkale_rust == 'true' || needs.changes.outputs.sophia_bridge == 'true'
-    runs-on: ubuntu-24.04
-    env:
-      SERVE_WAIT: 3600
-      SERVE_BACKEND_WAIT: 120
-      SERVE_ATTEMPTS: 2
-      SUITES: sophia-folder
-      SERVE_FEATURES: sophia
-    steps:
-      - uses: actions/checkout@v4
-      - name: Startup recovery tests
-        run: python3 packages/web/tests/e2e/test-serve.py
-      - name: Working directory for the suites
-        run: echo "MOONKALE_E2E=$RUNNER_TEMP/e2e" >> "$GITHUB_ENV"
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - name: System libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libssl-dev pkg-config binutils clang libclang-dev
-      - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
-      - name: Dioxus CLI
-        run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: ci-e2e-sophia
-      - name: Drop DuckDB source trees the cache restored incomplete
-        shell: bash
-        run: |
-          for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
-            if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
-          done
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Playwright (chromium)
-        run: |
-          mkdir -p "$MOONKALE_E2E/e2e"
-          cd "$MOONKALE_E2E/e2e" && npm init -y >/dev/null && npm i playwright && npm audit --omit=dev --audit-level=high && npx playwright install --with-deps chromium
-      - name: Fixture
-        run: packages/web/tests/e2e/fixture.sh "$MOONKALE_E2E/m2root"
-      - name: Start the web build (dx serve)
-        timeout-minutes: 65
-        run: packages/web/tests/e2e/serve.sh start
-      - name: Suites
-        run: packages/web/tests/e2e/run-all.sh $SUITES
-      - name: Server log and screenshots on failure
-        if: failure()
-        run: tail -n 100 "$MOONKALE_E2E"/dx-*.log || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: e2e-shots-sophia
+          name: e2e-shots-${{ matrix.group.name }}
           path: |
             ${{ runner.temp }}/e2e/shots
             ${{ runner.temp }}/e2e/dx-*.log
