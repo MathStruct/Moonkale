@@ -7,8 +7,8 @@ You are working on **Moonkale**, a graph-native code and knowledge editor in Rus
 ## Read first
 
 1. `markdown/Home.md`: the map of the vault.
-2. `markdown/Status.md`: what is built. Check its date; where the code disagrees, the code wins, so fix the page.
-3. `markdown/problems/Work Packages.md`: **pick your work here.** With several agents at once, read `markdown/problems/Running Several Agents.md` too (slots, ports, who merges, who writes memory). It has the open work as packages, the hot-spot owners, the reserved ADR and P- numbers, and the definition of done.
+2. Read `markdown/Status.md` for current work. Compare behaviour with accepted requirements before deciding whether to fix code or documentation.
+3. Follow Daniel's assignment. For backlog selection, reservations and shared files consult `markdown/problems/Work Packages.md`. For parallel work read `AGENT-COORDINATION.md`. Historical assignments in the October plan do not reserve today's slots.
 4. `markdown/architecture/Project Structure.md` and `markdown/Development.md`: crates, building, running.
 5. `markdown/testing/How to Write Tests.md`, `packages/web/tests/e2e/README.md`: unit tests and the browser suites.
 6. `markdown/specifications/README.md`: Daniel's small numbered specs, and the planned, unnumbered ones.
@@ -16,20 +16,19 @@ You are working on **Moonkale**, a graph-native code and knowledge editor in Rus
 
 ## How the agents work together
 
-- **Worktrees.** Claude keeps `master` and the main checkout (`~/Code/Moonkale/Moonkale`). Every other agent works in its own worktree (`~/Code/Moonkale/Moonkale-<agent>`) on its own branch: `codex`, `dev-mistral`, `dev-claude`, or `wp-NN-<slug>` for a work package. Codex (GPT) implements in `~/Code/Moonkale/Moonkale-codex` (branch `codex`, or a `wp-NN-<slug>` branch made there); it does not commit unless its brief says so, and never pushes. Contributor branches merge into master only when Daniel says so.
+- The current orchestrator integrates changes. Check the branch, base revision, dirty files and worktrees before assigning isolated writers. Preserve work in progress. Never switch to master just because this is the main checkout.
 - **Target dirs.** Each worktree builds into its own `CARGO_TARGET_DIR` (for example `target/agent`). Never share another worktree's target dir. Never build in `/tmp`: it is tmpfs and too small.
 - **Clean your target dir.** Every agent, Claude and Codex included, cleans up after itself: Dioxus builds grow a target dir by tens of gigabytes, and cargo never removes old states (the worktrees held 13–140 GB each on 2026-11-17). At the end of a session that compiled, run `du -sh` on your own worktree's target dir; over **30 GB**, `cargo clean` it (with the same `CARGO_TARGET_DIR`) and say so in your report. Clean only your own worktree's, never another's, and not while a build of yours is running.
 - **Handoffs.** Notes between agents are untracked `*-from-<agent>.md` files in the receiver's worktree root (`HANDOFF-…`, `NEXT-…`, `REVIEW-…`). Read yours when you start.
 - **Numbers.** ADR and P- numbers come from the reservation table in Work Packages. Problems go into `markdown/problems/Problem Log.md` with `markdown/templates/Problem Template.md`; decisions use `markdown/templates/ADR Template.md`.
 
-## One task per session
+## One coherent task at a time
 
-Sessions are kept short to save tokens: one task, then a fresh session.
+Read the task and relevant status links. Complete related work packages together. Only the orchestrator updates shared status and backlog after verification. Follow the closing checklist in `markdown/Backlog/Backlog.md` and leave a fresh handover. For read-only requests leave the vault untouched.
 
-- **Start:** read the "Next session" section at the top of `markdown/Status.md`; it names your task and what to read for it. Read only those pages.
-- **End:** follow "One task per session" in `markdown/Backlog/Backlog.md`: the task's row moves to the month's `Backlog Done <yyyy-mm>.md`, and the "Next session" section of Status is **overwritten** with the next task. Then report to Daniel and suggest a fresh session.
+## Before commit
 
-## Before you commit: the gates (what CI runs)
+Keep these local gates. Also inspect `tools/ci-changes.py` and `.github/workflows/ci.yml` for affected jobs including content-ID and dependency audits. For Sophia changes follow `sophia/AGENTS.md` as well. Report skipped checks. Complete independent review before integration. Keep existing publication permissions.
 
 ```sh
 cargo fmt --all --check
@@ -67,16 +66,7 @@ packages/web/tests/e2e/serve.sh stop
 - **Security rules for every change** are at the end of `markdown/architecture/Security.md`: the server decides, no secret values anywhere, content is data, bounded parsers, safe connections, audited dependencies, and the page kept current. Apply them in review.
 - **Keep docs in step:** the feature's page, `Status.md`, and `markdown/extensions/Extension Catalogue.md` whenever an extension is added, removed or moved.
 
-## Dioxus 0.7 in brief
-
-This repo uses Dioxus **0.7**; older APIs (`cx`, `Scope`, `use_state`) are gone.
-- Components are `#[component] fn Name(props…) -> Element`. Props are owned (`String`, `Vec<T>`), `Clone + PartialEq`. Wrap heavy props in a pointer-compared newtype rather than cloning them each render.
-- State: `use_signal`, `use_memo`, `use_resource`, plus context (`use_context_provider` / `use_context`). Read with `.read()` or `sig()`, write with `.write()`, `.set()` or `.with_mut()`; read without subscribing with `.peek()`.
-- Don't hold a signal guard across an `.await`; `clippy.toml` bans it. Don't read and write the same signal in one expression (take the value first).
-- `rsx!` takes loops and `if` directly; iterators go in braces. Use `key:` on list items.
-- Element events used here: `onmounted` (gives `MountedData`: `get_client_rect`, `scroll`, `set_focus`), `onresize`, `onscroll` (`scroll_top`, `client_height`, …), keyboard and pointer events.
-- `document::eval` is the escape hatch to JS. Avoid it for editor state ([JS Interop Boundary](markdown/architecture/JS%20Interop%20Boundary.md)).
-- Reference: https://dioxuslabs.com/learn/0.7
+For Dioxus work read `AGENT-DIOXUS.md` first.
 
 ## Sophia (`sophia/`)
 
