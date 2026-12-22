@@ -80,7 +80,7 @@ End-to-end (real browser against the web build): `packages/web/tests/e2e/README.
 
 CI (`.github/workflows/ci.yml`) runs on every push to a branch, and only the jobs the change can affect: `tools/ci-changes.py` compares with the branch's last green run (or the point where it left `master`) and picks the jobs. Ask it with `tools/ci-changes.py --files <path> …`. A pull request from this repository starts no second run; the branch's results show on it. *Run workflow* on the Actions page runs everything. Which browser suites run is in `packages/web/tests/e2e/ci.json`.
 
-The build caches are written by `master` and read by every branch, because GitHub keeps 10 GB per repository. Add no large cache without removing one. GitHub deletes a cache that is unused for 7 days; until `master` has run again, a branch then keeps its own.
+The build caches are written by `master` and read by every branch, because GitHub keeps 10 GB per repository. Add no large cache without removing one. A changed `Cargo.lock` starts from an empty cache, so the first run after a dependency update is slow, and a branch that changes it stays slow until it is merged. GitHub deletes a cache that is unused for 7 days; until `master` has run again, a branch then keeps its own.
 
 The main checks, to run locally:
 
