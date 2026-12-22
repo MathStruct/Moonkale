@@ -9,7 +9,8 @@ name: CI
 #   (deploy.yml checks them). "Run workflow" by hand runs everything.
 # - The caches (about 9 GB of the 10 GB GitHub keeps per repository) are written by
 #   master and read by every branch. A branch writes its own only while master has none:
-#   GitHub deletes a cache that nothing used for 7 days.
+#   GitHub deletes a cache that nothing used for 7 days. A changed Cargo.lock starts
+#   from an empty cache, or old and new dependencies pile up past the limit.
 # Tags are built by release.yml, not here.
 
 on:
@@ -291,7 +292,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: portable-${{ runner.os }}-${{ runner.arch }}
+          shared-key: portable-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }} # as in linux-build
           save-if: ${{ needs.changes.outputs.save_cache }}
       - name: Platform branches and filesystem tests
         run: cargo test -p moonkale-core -p moonkale-project-fs -p moonkale-index -p moonkale-content-id -p moonkale-ext-api -p moonkale-llm -p moonkale-sources-unison -p moonkale-sources-sophia --locked

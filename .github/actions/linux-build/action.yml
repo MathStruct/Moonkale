@@ -45,7 +45,9 @@ runs:
         sudo apt-get install -y --no-install-recommends $PACKAGES
     - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       with:
-        shared-key: ${{ inputs.cache-key }}
+        # The lockfile's hash: rust-cache would otherwise restore the cache of an older
+        # lockfile and store old and new dependencies together (3.4 GB became 5.0 GB).
+        shared-key: ${{ inputs.cache-key }}-${{ hashFiles('Cargo.lock') }}
         save-if: ${{ inputs.save-cache }}
         # A failing test doesn't spoil the compiled dependencies.
         cache-on-failure: true
