@@ -8,8 +8,12 @@ use futures_util::{
     StreamExt,
 };
 use moonkale_ext_api::{t, Workspace};
-use moonkale_lsp::{Diagnostic, LspEvent, LspSession};
-use std::{collections::HashMap, rc::Rc, time::Duration};
+use moonkale_lsp::{Diagnostic, LspEvent, LspSession, TextChange};
+use std::{
+    collections::{HashMap, VecDeque},
+    rc::Rc,
+    time::Duration,
+};
 
 #[derive(Clone, Default)]
 struct Recovery {
@@ -42,15 +46,32 @@ fn finish_start(mut starting: Signal<Vec<String>>, key: &str) {
     }
 }
 
+/// How many edits a language server may lag behind before its results are dropped.
+const EDITS_KEPT: usize = 256;
+
+fn move_all(diagnostics: &[Diagnostic], change: &TextChange) -> Vec<Diagnostic> {
+    diagnostics.iter().filter_map(|d| d.moved(change)).collect()
+}
+
 #[derive(Clone)]
 struct OpenDocument {
     session: LspSession,
     clients: usize,
     retained: Option<Rc<()>>,
     version: i32,
+    /// The latest edits; the last one led to `version`.
+    edits: VecDeque<TextChange>,
     text: String,
     saved: String,
     key: String,
+}
+
+impl OpenDocument {
+    /// The edits made since `version`, oldest first; `None` if it is unknown.
+    fn edits_since(&self, version: i32) -> Option<impl Iterator<Item = &TextChange>> {
+        let count = usize::try_from(self.version.checked_sub(version)?).ok()?;
+        Some(self.edits.range(self.edits.len().checked_sub(count)?..))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -65,7 +86,6 @@ pub struct LspManager {
     documents: Signal<HashMap<String, OpenDocument>>,
     connections: Signal<HashMap<String, LspSession>>,
     pub diagnostics: Signal<HashMap<String, Vec<Diagnostic>>>,
-    diagnostic_versions: Signal<HashMap<String, Option<i32>>>,
 }
 
 // Cancellation and startup timeout must release both the starting marker and
@@ -142,7 +162,6 @@ impl LspManager {
             documents: Signal::new_in_scope(HashMap::new(), ScopeId::ROOT),
             connections: Signal::new_in_scope(HashMap::new(), ScopeId::ROOT),
             diagnostics: Signal::new_in_scope(HashMap::new(), ScopeId::ROOT),
-            diagnostic_versions: Signal::new_in_scope(HashMap::new(), ScopeId::ROOT),
         }
     }
 
@@ -328,20 +347,19 @@ impl LspManager {
         mut self,
         uri: &str,
         version: Option<i32>,
-        diagnostics: Vec<Diagnostic>,
+        mut diagnostics: Vec<Diagnostic>,
     ) {
         let uri = crate::uri::key(uri);
-        if self
-            .documents
-            .peek()
-            .get(&uri)
-            .is_some_and(|document| version.is_some_and(|version| version != document.version))
-        {
-            return;
+        if let (Some(document), Some(version)) = (self.documents.peek().get(&uri), version) {
+            // The server may answer for a text a few keystrokes old and then stay
+            // silent, because nothing changed for it: bring the result up to date.
+            let Some(edits) = document.edits_since(version) else {
+                return;
+            };
+            for change in edits {
+                diagnostics = move_all(&diagnostics, change);
+            }
         }
-        self.diagnostic_versions.with_mut(|versions| {
-            versions.insert(uri.clone(), version);
-        });
         self.diagnostics.with_mut(|values| {
             values.insert(uri, diagnostics);
         });
@@ -382,7 +400,6 @@ impl LspManager {
         let uri = normalized.as_str();
         if !self.documents.peek().contains_key(uri) {
             remove_entries(self.connections, &[uri.to_string()]);
-            remove_entries(self.diagnostic_versions, &[uri.to_string()]);
             remove_entries(self.diagnostics, &[uri.to_string()]);
         }
         self.documents.with_mut(|documents| {
@@ -401,6 +418,7 @@ impl LspManager {
                     clients: 1,
                     retained: None,
                     version: 1,
+                    edits: VecDeque::new(),
                     text,
                     saved,
                     key: Self::key(language, root),
@@ -423,15 +441,21 @@ impl LspManager {
         if !changed && !saved_changed {
             return;
         }
+        let mut edit = None;
         self.documents.with_mut(|documents| {
             let Some(document) = documents.get_mut(uri) else {
                 return;
             };
             if changed {
                 document.version += 1;
-                document
-                    .session
-                    .did_change_from(uri, document.version, &document.text, text);
+                edit =
+                    document
+                        .session
+                        .did_change_from(uri, document.version, &document.text, text);
+                document.edits.extend(edit);
+                if document.edits.len() > EDITS_KEPT {
+                    document.edits.pop_front();
+                }
                 document.text = text.to_string();
             }
             if saved_changed {
@@ -439,17 +463,18 @@ impl LspManager {
                 document.session.did_save(uri);
             }
         });
-        // Versioned ranges are stale after an edit; save-time reports without
-        // a version remain visible until the server publishes a replacement.
-        if changed
-            && self
-                .diagnostic_versions
-                .peek()
-                .get(uri)
-                .is_some_and(Option::is_some)
-        {
-            remove_entries(self.diagnostics, &[uri.to_string()]);
-            remove_entries(self.diagnostic_versions, &[uri.to_string()]);
+        // Diagnostics stay until the server replaces them: it doesn't repeat a list
+        // that an edit left unchanged (issue 62). Their ranges follow the text.
+        if let Some(change) = edit {
+            let moved = self.diagnostics.peek().get(uri).and_then(|old| {
+                let new = move_all(old, &change);
+                (new != *old).then_some(new)
+            });
+            if let Some(moved) = moved {
+                self.diagnostics.with_mut(|values| {
+                    values.insert(uri.to_string(), moved);
+                });
+            }
         }
     }
 
@@ -606,7 +631,6 @@ impl LspManager {
         });
         if !self.documents.peek().contains_key(uri) {
             remove_entries(self.connections, &[uri.to_string()]);
-            remove_entries(self.diagnostic_versions, &[uri.to_string()]);
             remove_entries(self.diagnostics, &[uri.to_string()]);
         }
     }
@@ -675,7 +699,6 @@ impl LspManager {
         remove_entries(self.connections, &uris);
         remove_entries(self.documents, &uris);
         remove_entries(self.diagnostics, &uris);
-        remove_entries(self.diagnostic_versions, &uris);
         true
     }
 
@@ -1734,7 +1757,6 @@ mod ownership_tests {
                 let _ = manager.documents.read();
                 let _ = manager.connections.read();
                 let _ = manager.diagnostics.read();
-                let _ = manager.diagnostic_versions.read();
                 let _ = manager.starting.read();
             });
             assert!(!manager.close_session("markdown@/project", &old));
@@ -1909,50 +1931,84 @@ mod ownership_tests {
                 vec![diagnostic.clone()],
             );
             assert_eq!(manager.diagnostics.peek()[uri], vec![diagnostic]);
-            manager.update_document(uri, "new", "old");
-            assert!(!manager.diagnostics.peek().contains_key(uri));
         });
     }
 
     #[test]
-    fn typing_retains_unversioned_diagnostics_but_invalidates_versioned_ranges() {
+    fn diagnostics_survive_edits_and_late_results_are_brought_up_to_date() {
         let mut dom = VirtualDom::new(app);
         dom.rebuild_in_place();
         dom.in_scope(ScopeId::ROOT, || {
-            let mut manager = LspManager::for_workspace(workspace());
-            let sent = Rc::new(RefCell::new(Vec::new()));
-            let (session, _) = LspSession::new(Box::new(Transport(sent)));
+            let manager = LspManager::for_workspace(workspace());
+            let (session, _) =
+                LspSession::new(Box::new(Transport(Rc::new(RefCell::new(Vec::new())))));
             let uri = "file:///tmp/project/main.rs";
-            manager.open_document(
-                session,
-                uri,
-                "rust",
-                "/tmp/project",
-                "old".into(),
-                "old".into(),
-            );
-            let diagnostic = Diagnostic {
+            let open = |text: &str| {
+                manager.open_document(
+                    session.clone(),
+                    uri,
+                    "rust",
+                    "/tmp/project",
+                    text.into(),
+                    text.into(),
+                );
+            };
+            open("bad");
+            let bad = |line| Diagnostic {
                 raw: None,
-                line: 0,
+                line,
                 col: 0,
-                end_line: 0,
+                end_line: line,
                 end_col: 3,
                 severity: "error",
-                message: "cargo check".into(),
+                message: "bad".into(),
             };
-            manager.diagnostics.with_mut(|values| {
-                values.insert(uri.into(), vec![diagnostic.clone()]);
+            let shown = || manager.diagnostics.peek().get(uri).cloned();
+            for version in [Some(1), None] {
+                manager.publish_diagnostics(uri, version, vec![bad(0)]);
+                assert_eq!(shown(), Some(vec![bad(0)]));
+            }
+            // Typing below keeps them and doesn't redraw the editor.
+            let (context, mut changed) = dioxus::core::ReactiveContext::new();
+            context.reset_and_run_in(|| {
+                let _ = manager.diagnostics.read();
             });
-            manager.diagnostic_versions.with_mut(|values| {
-                values.insert(uri.into(), None);
-            });
-            manager.update_document(uri, "first", "old");
-            assert_eq!(manager.diagnostics.peek()[uri], vec![diagnostic]);
-            manager.diagnostic_versions.with_mut(|values| {
-                values.insert(uri.into(), Some(2));
-            });
-            manager.update_document(uri, "second", "old");
-            assert!(!manager.diagnostics.peek().contains_key(uri));
+            manager.update_document(uri, "bad\n// x", "bad");
+            use futures_util::FutureExt;
+            assert!(changed.next().now_or_never().is_none());
+            assert_eq!(shown(), Some(vec![bad(0)]));
+            // A line above moves them; saving alone changes nothing.
+            manager.update_document(uri, "\nbad\n// x", "bad");
+            manager.update_document(uri, "\nbad\n// x", "\nbad\n// x");
+            assert_eq!(shown(), Some(vec![bad(1)]));
+
+            // Version 3 is current. A result for version 1 or 2 is moved here too.
+            for (version, line) in [(1, 0), (2, 0), (3, 1)] {
+                manager.publish_diagnostics(uri, Some(version), Vec::new());
+                assert_eq!(shown(), Some(Vec::new()));
+                manager.publish_diagnostics(uri, Some(version), vec![bad(line)]);
+                assert_eq!(shown(), Some(vec![bad(1)]), "version {version}");
+            }
+            // Unknown versions are refused: a future one, and one older than the edits kept.
+            for n in 0..EDITS_KEPT {
+                manager.update_document(uri, &format!("\nbad\n// {n}"), "bad");
+            }
+            let current = manager.peek_document_version(uri).unwrap();
+            for version in [
+                current - EDITS_KEPT as i32 - 1,
+                current + 1,
+                i32::MIN,
+                i32::MAX,
+            ] {
+                manager.publish_diagnostics(uri, Some(version), Vec::new());
+                assert_eq!(shown(), Some(vec![bad(1)]), "version {version}");
+            }
+            // Deleted text takes its diagnostics along, a reopened file starts empty.
+            manager.update_document(uri, &format!("\n\n// {}", EDITS_KEPT - 1), "bad");
+            assert_eq!(shown(), Some(Vec::new()));
+            manager.close_document(uri);
+            open("bad");
+            assert_eq!(shown(), None);
         });
     }
 }

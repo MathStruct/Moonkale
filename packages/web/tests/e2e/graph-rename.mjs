@@ -17,6 +17,7 @@ await context.addInitScript(engine => localStorage.setItem('moonkale.settings', 
 const page = await context.newPage();
 const base = `http://127.0.0.1:${process.env.PORT ?? 8080}`;
 const test = id => page.getByTestId(`structural-${id}`);
+const errorMarker = engine === 'native' ? '.mk-native-diagnostic-error' : '.cm-lint-marker-error';
 const input = () => engine === 'native' ? page.locator('.mk-crust[data-editor="rust"]').filter({ visible: true }).locator('.mk-editor-core-input-sink') : page.locator('.cm-content').filter({ visible: true });
 const step = async (name, run) => { await run(); console.log(`ok: ${name}`); };
 const api = async (path, data) => {
@@ -146,7 +147,7 @@ try {
     await page.waitForFunction(() => document.querySelector('.wb-status-bar').textContent.includes('index:'));
     index = (await api('sources/list', {})).find(source => source.family === 'Index');
     await begin('𐐀'); await openSource();
-    await page.locator(engine === 'native' ? '.mk-native-diagnostic-error' : '.cm-lint-marker-error').first().waitFor({ timeout: 120000 });
+    await page.locator(errorMarker).first().waitFor({ timeout: 120000 });
   });
   await step('dismissal ignores a delayed semantic rename response', async () => {
     await begin('𐐀'); await control(test('function'), 'selectOption', '0');
@@ -163,6 +164,9 @@ try {
   await step('rename includes unsaved references and respects shadowing/comments', async () => {
     await openSource(); await input().focus(); await page.keyboard.press('Control+End');
     await page.keyboard.press('Enter'); await page.keyboard.type('fn unsaved_user() { 𐐀(); }');
+    // rust-analyzer doesn't repeat errors an edit left unchanged (issue 62).
+    await page.waitForTimeout(1000);
+    if (!await page.locator(errorMarker).first().isVisible()) throw Error('typing elsewhere removed the error marker');
     await begin('𐐀'); await semanticPreview('新名');
     if (await test('proposed').textContent() !== changed) throw Error('semantic preview differs from exact expected bytes');
     if (fs.readFileSync(file, 'utf8') !== original) throw Error('preview wrote source');

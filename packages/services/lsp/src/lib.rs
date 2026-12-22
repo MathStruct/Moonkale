@@ -21,6 +21,6 @@ pub mod transport;
 pub use lsp_types;
 pub use session::{
     char_offset, strip_snippet, CodeAction, CompletionItem, Diagnostic, Location, LspEvent,
-    LspSession, TextEdit, WorkspaceEdit,
+    LspSession, TextChange, TextEdit, WorkspaceEdit,
 };
 pub use transport::{LspCloseFuture, LspTransport, LspTransportFuture, SpawnLsp};

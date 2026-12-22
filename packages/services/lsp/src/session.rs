@@ -23,6 +23,74 @@ pub struct Diagnostic {
     pub raw: Option<Value>,
 }
 
+impl Diagnostic {
+    /// This diagnostic after an edit; `None` when the edit deleted all of its text.
+    pub fn moved(&self, change: &TextChange) -> Option<Self> {
+        let (start, end) = change.map((self.line, self.col), (self.end_line, self.end_col))?;
+        let mut moved = self.clone();
+        (moved.line, moved.col) = start;
+        (moved.end_line, moved.end_col) = end;
+        // Code actions send the original payload back, so it moves along.
+        if let Some(range) = moved.raw.as_mut().and_then(|raw| raw.get_mut("range")) {
+            *range = json!({
+                "start": { "line": start.0, "character": start.1 },
+                "end": { "line": end.0, "character": end.1 }
+            });
+        }
+        Some(moved)
+    }
+}
+
+/// One replaced range, in 0-based lines and UTF-16 columns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextChange {
+    pub start: (u32, u32),
+    pub old_end: (u32, u32),
+    pub new_end: (u32, u32),
+}
+
+impl TextChange {
+    /// Where the range `start..end` of the old text lies in the new text. Text typed
+    /// right before or after it stays outside. `None` when it was deleted, or when it
+    /// was inside a replacement that changed the number of lines.
+    fn map(&self, start: (u32, u32), end: (u32, u32)) -> Option<((u32, u32), (u32, u32))> {
+        let after = |(line, col): (u32, u32)| {
+            if line == self.old_end.0 {
+                (self.new_end.0, self.new_end.1 + (col - self.old_end.1))
+            } else {
+                (line - self.old_end.0 + self.new_end.0, col)
+            }
+        };
+        // Disjoint edits (a rename) arrive as one replacement around everything between
+        // them. With the same number of lines, a range in there most likely didn't move.
+        let replaced = self.start != self.old_end && start < self.old_end;
+        if replaced
+            && start >= self.start
+            && end <= self.old_end
+            && (start, end) != (self.start, self.old_end)
+        {
+            let kept = self.old_end.0 == self.new_end.0 && start < self.new_end;
+            return kept.then(|| (start, end.min(self.new_end)));
+        }
+        let new_start = if start >= self.old_end {
+            after(start)
+        } else {
+            start.min(self.start)
+        };
+        let new_end = if end <= self.start {
+            end
+        } else if end >= self.old_end {
+            after(end)
+        } else {
+            self.new_end
+        };
+        if start != end && new_start >= new_end {
+            return None;
+        }
+        Some((new_start, new_end.max(new_start)))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Location {
     pub uri: String,
@@ -172,7 +240,7 @@ impl WorkspaceEdit {
 // A single replacement also covers disjoint edits. Prefix/suffix boundaries
 // are Unicode scalar boundaries, never half a surrogate. Treat CRLF as one
 // line ending so the range never points between its two bytes.
-fn incremental_change(old: &str, new: &str) -> Value {
+fn text_change<'a>(old: &str, new: &'a str) -> (TextChange, &'a str) {
     let mut start = old
         .chars()
         .zip(new.chars())
@@ -203,29 +271,31 @@ fn incremental_change(old: &str, new: &str) -> Value {
         old_end += 1;
         new_end += 1;
     }
-    fn position(text: &str, offset: usize) -> Value {
-        let prefix = &text[..offset];
-        let (mut line, mut column) = (0, 0);
-        let mut chars = prefix.chars().peekable();
+    // The position after `text` when `from` is the one before it.
+    fn advance(from: (u32, u32), text: &str) -> (u32, u32) {
+        let (mut line, mut column) = from;
+        let mut chars = text.chars().peekable();
         while let Some(ch) = chars.next() {
             match ch {
-                '\r' => {
-                    if chars.peek() == Some(&'\n') {
+                '\r' | '\n' => {
+                    if ch == '\r' && chars.peek() == Some(&'\n') {
                         chars.next();
                     }
                     line += 1;
                     column = 0;
                 }
-                '\n' => {
-                    line += 1;
-                    column = 0;
-                }
-                _ => column += ch.len_utf16(),
+                _ => column += ch.len_utf16() as u32,
             }
         }
-        json!({ "line": line, "character": column })
+        (line, column)
     }
-    json!({ "range": { "start": position(old, start), "end": position(old, old_end) }, "text": &new[start..new_end] })
+    let at = advance((0, 0), &old[..start]);
+    let change = TextChange {
+        start: at,
+        old_end: advance(at, &old[start..old_end]),
+        new_end: advance(at, &new[start..new_end]),
+    };
+    (change, &new[start..new_end])
 }
 
 /// Char index of an LSP position (line, UTF-16 column) in `chars`; clamps
@@ -657,16 +727,31 @@ impl LspSession {
     /// Sync two canonical snapshots using the server's negotiated change mode.
     /// Incremental servers receive one UTF-16 range replacement; full-sync
     /// servers receive the new snapshot. A disabled sync mode sends nothing.
-    pub fn did_change_from(&self, uri: &str, version: i32, old: &str, text: &str) {
+    /// Returns what changed, to move ranges of the old text along.
+    pub fn did_change_from(
+        &self,
+        uri: &str,
+        version: i32,
+        old: &str,
+        text: &str,
+    ) -> Option<TextChange> {
         if old == text {
-            return;
+            return None;
         }
-        let change = match self.inner.borrow().sync_kind {
-            0 => return,
-            2 => incremental_change(old, text),
+        let (change, inserted) = text_change(old, text);
+        let content = match self.inner.borrow().sync_kind {
+            0 => return Some(change),
+            2 => json!({
+                "range": {
+                    "start": { "line": change.start.0, "character": change.start.1 },
+                    "end": { "line": change.old_end.0, "character": change.old_end.1 }
+                },
+                "text": inserted
+            }),
             _ => json!({ "text": text }),
         };
-        self.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": version }, "contentChanges": [change] }));
+        self.notify("textDocument/didChange", json!({ "textDocument": { "uri": uri, "version": version }, "contentChanges": [content] }));
+        Some(change)
     }
 
     pub fn did_change(&self, uri: &str, version: i32, text: &str) {
@@ -1476,23 +1561,98 @@ mod tests {
             ("first\n😀middle\nlast", "FIRST\n😀middle\nLAST"),
             ("same", "same"),
         ] {
-            let change = incremental_change(old, new);
-            let edit =
-                text_edit(&json!({ "range": change["range"], "newText": change["text"] })).unwrap();
-            assert_eq!(WorkspaceEdit::apply_to_text(old, &[edit]), new, "{change}");
+            let (change, text) = text_change(old, new);
+            let edit = text_edit(&json!({
+                "range": {
+                    "start": { "line": change.start.0, "character": change.start.1 },
+                    "end": { "line": change.old_end.0, "character": change.old_end.1 }
+                },
+                "newText": text
+            }))
+            .unwrap();
+            assert_eq!(
+                WorkspaceEdit::apply_to_text(old, &[edit]),
+                new,
+                "{change:?}"
+            );
         }
-        let change = incremental_change("a\rb", "a\rc");
-        assert_eq!(
-            change["range"],
-            json!({"start":{"line":1,"character":0},"end":{"line":1,"character":1}})
-        );
-        assert_eq!(change["text"], "c");
+        let (change, text) = text_change("a\rb", "a\rc");
+        assert_eq!((change.start, change.old_end), ((1, 0), (1, 1)));
+        assert_eq!(text, "c");
         let old = format!("{}😀tail", "x".repeat(3_000_000));
         let new = format!("{}😀TAIL", "x".repeat(3_000_000));
-        let change = incremental_change(&old, &new);
-        assert!(change.to_string().len() < 200);
-        assert_eq!(change["range"]["start"]["character"], 3_000_002);
-        assert_eq!(change["text"], "TAIL");
+        let (change, text) = text_change(&old, &new);
+        assert_eq!(change.start, (0, 3_000_002));
+        assert_eq!(text, "TAIL");
+    }
+
+    #[test]
+    fn diagnostics_move_with_the_text() {
+        // `[` and `]` mark the diagnostic before and after; None: it is gone.
+        fn split(marked: &str) -> (String, (u32, u32), (u32, u32)) {
+            let at = |byte: usize| {
+                let before = marked[..byte].replace(['[', ']'], "");
+                let line = before.matches('\n').count() as u32;
+                let tail = before.rsplit('\n').next().unwrap();
+                (line, tail.encode_utf16().count() as u32)
+            };
+            let (start, end) = (marked.find('[').unwrap(), marked.find(']').unwrap());
+            (marked.replace(['[', ']'], ""), at(start), at(end))
+        }
+        for (old, new) in [
+            ("a [bad]\n", "a [bad]\n// x"),            // typing below
+            ("a [bad]\n", "// x\na [bad]\n"),          // a line above
+            ("a [bad]\r\n", "😀 a [bad]\r\n"),         // UTF-16 columns
+            ("one\ntwo [bad]", "one two [bad]"),       // lines joined
+            ("a [bad] b", "a x[bad] b"),               // right before
+            ("a [bad] b", "a [bad]x b"),               // right after
+            ("a [bad] b", "a [baXd] b"),               // inside
+            ("a [bad] b", "a [good] b"),               // replaced
+            ("f; [bad]; f", "gg; [bad]; gg"),          // a rename around it, see below
+            ("a [bad\nmore] b", "a [bad\nx\nmore] b"), // a line inside
+        ] {
+            let ((old_text, start, end), (new_text, new_start, new_end)) = (split(old), split(new));
+            let raw = Some(json!({ "code": "E1", "range": {
+                "start": { "line": start.0, "character": start.1 },
+                "end": { "line": end.0, "character": end.1 } } }));
+            let diagnostic = Diagnostic {
+                line: start.0,
+                col: start.1,
+                end_line: end.0,
+                end_col: end.1,
+                severity: "error",
+                message: "bad".into(),
+                raw,
+            };
+            let moved = diagnostic
+                .moved(&text_change(&old_text, &new_text).0)
+                .unwrap_or_else(|| panic!("{old:?} -> {new:?}: gone"));
+            if old.starts_with("f;") {
+                // Kept in place, at most off by what changed before it on that line.
+                assert_eq!((moved.line, moved.col), start);
+                continue;
+            }
+            assert_eq!((moved.line, moved.col), new_start, "{old:?} -> {new:?}");
+            assert_eq!(
+                (moved.end_line, moved.end_col),
+                new_end,
+                "{old:?} -> {new:?}"
+            );
+            let raw = moved.raw.unwrap();
+            assert_eq!(raw["range"]["start"]["character"], new_start.1);
+            assert_eq!(raw["range"]["end"]["line"], new_end.0);
+            assert_eq!(raw["code"], "E1");
+        }
+        let gone = |old: &str, new: &str| {
+            let (text, start, end) = split(old);
+            text_change(&text, new).0.map(start, end).is_none()
+        };
+        assert!(gone("a [bad] b", "a  b"));
+        assert!(gone("a\n[bad]\nc", "a\nc"));
+        assert!(gone("x\n[bad]\ny", "completely different"));
+        // A point stays a point.
+        let (change, _) = text_change("ab", "aXb");
+        assert_eq!(change.map((0, 1), (0, 1)), Some(((0, 2), (0, 2))));
     }
 
     #[tokio::test]
