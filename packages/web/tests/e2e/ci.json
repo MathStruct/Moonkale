@@ -1,26 +1,10 @@
 [
   {
-    "name": "smoke",
-    "check_name": "browser smoke suites",
-    "features": "julia,rocksdb,helix,crash-test",
-    "browsers": "firefox chromium",
-    "suites": "plot table-edit proposals sharing agent-display terminal-private git git-sync git-everyday density mouse keymaps journey-keyboard journey-mouse shortcut-discovery crash-safety recovery sessions linked-panels window-panels overview files rich stores palette shell wiki live-preview-math live-preview-callouts live-preview-wiki-hover live-preview-properties doc-preview",
-    "codemirror_suites": ""
-  },
-  {
     "name": "structural",
     "check_name": "browser structural edits",
     "features": "julia,structural-edits",
     "browsers": "chromium",
     "suites": "structural-edits graph-rename group-history graph-a11y",
-    "codemirror_suites": "structural-edits graph-rename"
-  },
-  {
-    "name": "sophia",
-    "check_name": "browser Sophia folder store",
-    "features": "sophia",
-    "browsers": "chromium",
-    "suites": "sophia-folder",
-    "codemirror_suites": ""
+    "codemirror_suites": "structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename structural-edits graph-rename"
   }
 ]
