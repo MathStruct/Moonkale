@@ -3,7 +3,7 @@ title: "Milestone 13 — Implementation Log"
 description: What was built for "Packaging" — one release script for the Linux artefacts (tarball, .deb, Arch package), fixed from-source recipes (PKGBUILD, flake), a GitHub release workflow with Windows/macOS bundles, the Install page, and extension settings shown with the extension.
 tags: [milestone, log, packaging, release]
 ---
-Plan: [[Milestone 13 - Packaging]] (from [[Prompt21]]).
+Plan: [[Milestone 13 - Packaging]] (from `Prompt21`).
 
 > [!success] Steps 1–4 done (2026-09-21) — three Linux packages built and checked here; Nix, Windows and macOS left to the workflow
 > `packaging/build-release.sh` builds the desktop app and `moonkale-server` (release) and stages one tree, from which it makes **`moonkale-0.1.0-linux-x86_64.tar.gz`** (with an `install.sh`), **`moonkale_0.1.0_amd64.deb`** (assembled with `ar`+`tar`, no Debian tooling) and **`moonkale-bin-0.1.0-1-x86_64.pkg.tar.zst`** (`packaging/arch-bin`, via `makepkg`) plus `sha256sums.txt` — 115 MB compressed each, 291 MB unpacked. The tarball was unpacked under `/tmp` and the app started from there: assets found, a `.md` opened with highlighting (the proof the layout is right), `moonkale-server` next to the binary for remote mode. The from-source **`moonkale-git` PKGBUILD** and **`flake.nix`** were brought to dx's current layout. **`.github/workflows/release.yml`** builds Linux + Arch + Windows (`.msi`, NSIS) + macOS (`.dmg` ×2) + a Nix build on `v*` tags and attaches everything to a GitHub Release. **[[Install]]** is the page to send friends. **Extension settings** now render under the extension's row (`Extension::settings`).

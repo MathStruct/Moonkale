@@ -3,7 +3,7 @@ title: "Milestone 12 — Agents and a native terminal: the plan"
 description: Claude Code as one of Moonkale's agents (on the subscription, no API key); agent sessions that live on the server and survive every client; the first JavaScript-free editor — a Rust/Dioxus terminal next to the xterm.js one, with a chooser; an Extensions button in the activity bar. Record in Milestone 12 - Implementation Log.
 tags: [milestone, planning, agents, terminal, extensions]
 ---
-From [[Prompt20]] (2026-09-21), four requests:
+From `Prompt20` (2026-09-21), four requests:
 
 1. **Add Claude Code to the suggested agents.**
 2. **A server-run agent keeps running when no client is attached** — no web page, no desktop, no phone — and a client that connects later (the phone over the remote path) sees the current state.

@@ -3,7 +3,7 @@ title: "Android — extensions and bundling"
 description: What an Android build of Moonkale contains, what can be added to it after install (and from where), how small the app could get, and what Google Play and F-Droid would say about each of those.
 tags: [packaging, android, extensions]
 ---
-Answers to [[Prompt8|three questions]]: can an extension come from a GitHub repository and work on Android without being bundled; can the app be small and extended; what do the stores allow. Background: [[Android]] (building), [[Extension System]], [[Publishing and Platforms]]. Numbers below are from the Milestone 9 build on the Galaxy S10e (2026-09-19).
+Answers to three questions (`Prompt8`): can an extension come from a GitHub repository and work on Android without being bundled; can the app be small and extended; what do the stores allow. Background: [[Android]] (building), [[Extension System]], [[Publishing and Platforms]]. Numbers below are from the Milestone 9 build on the Galaxy S10e (2026-09-19).
 
 ## 1. What "bundled" means on Android
 

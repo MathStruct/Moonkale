@@ -3,7 +3,7 @@ title: "Milestone 14 — A Rust code editor: the plan"
 description: A second code editor extension on dioxus-code-editor (tree-sitter highlighting in Rust for every core language), switching between editors per document and by setting, the word under the cursor as a Workspace signal, and the Rust terminal's cut-off rows. Record in Milestone 14 - Implementation Log.
 tags: [milestone, planning, editors]
 ---
-From [[Prompt22]]. Design: [[Code Editor Implementations]]. Record: [[Milestone 14 - Implementation Log]].
+From `Prompt22`. Design: [[Code Editor Implementations]]. Record: [[Milestone 14 - Implementation Log]].
 
 ## Scope
 1. **`packages/editors/code-native`** — `NativeCodeExtension` (`dev.moonkale.editor-code-native`, opt-in): a panel per text document it claims, `dioxus-code-editor` inside, the same toolbar as CodeMirror's (path, dirty dot, language, Save, Reload) plus the *CodeMirror* switch; language from `Node::language_hint` → `Language::from_slug`; theme follows the app theme (`CodeTheme::system`); edits replace `Document.text`; Ctrl+S saves. Grammars: the core languages only (features `lang-*`), not `all-languages`.

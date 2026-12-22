@@ -3,7 +3,7 @@ title: "Markdown — Typst math, TikZ, Mermaid, tabs"
 description: What Daniel uses on top of plain markdown in Obsidian (Wypst for Typst formulas, TikZJax for TikZ diagrams, Mermaid, tabs) and how each comes to Moonkale — Rust where an engine exists (Typst is already compiled in), JavaScript as a desktop-only extension where it does not (TikZ, Mermaid).
 tags: [editors, markdown, design]
 ---
-From [[Prompt19]] (2026-09-20). Two Obsidian plugins and two conventions Daniel relies on, plus the rule he set: JavaScript for these is permitted **as an extension for the desktop editor** when there is no Rust engine — the one sanctioned exception beyond the three editor bundles ([[JavaScript Inventory]]). Formulas via KaTeX already work ([[013]]).
+From `Prompt19` (2026-09-20). Two Obsidian plugins and two conventions Daniel relies on, plus the rule he set: JavaScript for these is permitted **as an extension for the desktop editor** when there is no Rust engine — the one sanctioned exception beyond the three editor bundles ([[JavaScript Inventory]]). Formulas via KaTeX already work ([[013]]).
 
 | feature | in Obsidian | markdown syntax | how in Moonkale | engine |
 |---|---|---|---|---|
