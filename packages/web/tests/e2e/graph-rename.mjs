@@ -95,10 +95,25 @@ const sent = [];
 let holdRename = false, renameId, heldReply, onHeld;
 let injectAt = 0, injectId, injectTarget;
 const decode = payload => { const frame = JSON.parse(String(payload)); return typeof frame === 'string' ? JSON.parse(frame) : frame; };
+// The language server traffic, printed when the suite fails (P-220): whether an awaited
+// diagnostic never came or came and was not shown.
+const traffic = [], started = Date.now();
+const record = (direction, frame) => {
+  const { method, params = {} } = frame;
+  if (!method || (method === '$/progress' && params.value?.kind === 'report') || method === 'window/workDoneProgress/create') return;
+  const file = (params.uri ?? params.textDocument?.uri)?.split('/').pop() ?? '';
+  const version = params.version ?? params.textDocument?.version;
+  let detail = params.value ? `${params.value.kind} ${params.value.title ?? ''} ${params.token ?? ''}` : '';
+  if (params.diagnostics) detail = `[${params.diagnostics.map(d => `${d.source}:${d.severity}@${d.range.start.line}`).join(' ')}]`;
+  traffic.push(`${((Date.now() - started) / 1000).toFixed(2)}${direction}${method.split('/').pop()} ${file}${version === undefined ? '' : ` v${version}`} ${detail}`.trim());
+};
 await page.routeWebSocket(/\/api\/lsp/, socket => {
+  record('*', { method: 'connected' });
+  socket.onClose((code, reason) => { record('*', { method: `closed by the page ${code}` }); server.close({ code, reason }); });
   const server = socket.connectToServer();
+  server.onClose((code, reason) => { record('*', { method: `closed by the server ${code}` }); socket.close({ code, reason }); });
   socket.onMessage(message => {
-    const frame = decode(message);
+    const frame = decode(message); record('>', frame);
     if (frame.method === 'textDocument/rename') {
       sent.push(frame); if (holdRename) renameId = frame.id;
       if (sent.length === injectAt) injectId = frame.id;
@@ -106,7 +121,7 @@ await page.routeWebSocket(/\/api\/lsp/, socket => {
     server.send(message);
   });
   server.onMessage(message => {
-    const frame = decode(message);
+    const frame = decode(message); record('<', frame);
     if (injectId !== undefined && frame.id === injectId) {
       injectId = undefined;
       frame.result.documentChanges ??= [];
@@ -242,6 +257,8 @@ try {
   console.log(`GRAPH RENAME E2E: PASS (${engine})`);
 } catch (error) {
   console.error('FAIL:', error.stack || error);
+  // One line: run-all.sh shows only the end of the output.
+  console.error('LSP traffic:', traffic.slice(-80).join(' | '));
   await page.screenshot({ path: `${process.env.M1_SHOTS ?? '.'}/graph-rename-fail.png` }).catch(() => {});
   process.exitCode = 1;
 } finally { await browser.close(); }
