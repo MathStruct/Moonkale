@@ -1,0 +1,57 @@
+name: Linux build setup
+description: Disk space, Rust, system packages and the build cache for the jobs that compile Moonkale.
+
+inputs:
+  targets:
+    description: Rust targets
+    default: ""
+  components:
+    description: rustup components
+    default: ""
+  packages:
+    description: apt packages
+    default: ""
+  cache-key:
+    description: Name of the build cache. Jobs with the same name share it.
+    required: true
+  save-cache:
+    description: "'true' to store the cache at the end; every job restores it"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Free disk space if the runner is short of it
+      shell: bash
+      run: |
+        # A build plus a restored cache stays under 45 GB; the runners usually have far more.
+        free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+        echo "$free GB free"
+        if [ "$free" -lt 45 ]; then
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+        fi
+    - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      with:
+        targets: ${{ inputs.targets }}
+        components: ${{ inputs.components }}
+    - name: System packages
+      if: inputs.packages != ''
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends $PACKAGES
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      with:
+        shared-key: ${{ inputs.cache-key }}
+        save-if: ${{ inputs.save-cache }}
+        # A failing test doesn't spoil the compiled dependencies.
+        cache-on-failure: true
+    - name: Drop DuckDB source trees the cache restored incomplete
+      shell: bash
+      run: |
+        for d in target/duckdb-sources/*/ target/*/duckdb-sources/*/; do
+          if [ -d "$d" ] && [ ! -e "$d.complete" ]; then rm -rf "$d"; fi
+        done

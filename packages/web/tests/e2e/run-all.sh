@@ -4,7 +4,7 @@
 # ~/.cache/moonkale-e2e — outside /tmp, so it survives a reboot.
 #
 #   E=~/.cache/moonkale-e2e
-#   mkdir -p $E/e2e && (cd $E/e2e && npm i playwright && npx playwright install firefox)   # once
+#   mkdir -p $E/e2e && (cd $E/e2e && npm i playwright@1.65.2 && npx playwright install firefox)   # once
 #   packages/web/tests/e2e/fixture.sh $E/m2root                                            # once
 #   MOONKALE_CONFIG_DIR=$E/cfg packages/extensions/wordcount/build.sh                      # once, for wasm-ext
 #   (cd packages/web && MOONKALE_CONFIG_DIR=$E/cfg MOONKALE_LLM=mock MOONKALE_ROOT=$E/m2root dx serve --port 8090)
