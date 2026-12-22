@@ -150,6 +150,25 @@ class Classify(unittest.TestCase):
         self.check(["fuzz/corpus/math_delimiters/x.md"], "lint fuzz test")
 
 
+class Green(unittest.TestCase):
+    def test_jobs(self):
+        ok = [("scope", "success"), ("tests", "success"), ("js", "skipped")]
+        self.assertTrue(ci.jobs_green(ok))
+        for c in ("cancelled", "failure"):
+            self.assertTrue(ci.jobs_green([*ok, ("Portable macos-15 (advisory)", c)]))
+            self.assertFalse(ci.jobs_green([*ok, ("browser", c)]))
+        self.assertFalse(ci.jobs_green([]))
+        self.assertFalse(ci.jobs_green([("Fuzz x (advisory)", "success")]))
+
+    def test_advisory_jobs_are_named_so(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        jobs = re.split(r"\n(?=  [\w-]+:\n)", workflow[workflow.index("\njobs:"):])[1:]
+        self.assertGreater(len(jobs), 8)
+        for job in jobs:
+            name = re.search(r"^    name: (.*)$", job, re.M)[1]
+            self.assertEqual("(advisory)" in name, "\n    continue-on-error: true" in job, name)
+
+
 class Base(unittest.TestCase):
     """find_base in a small repository: M1 - M2 on master, B1 - B2 - B3 on a branch from M2."""
 
@@ -174,18 +193,27 @@ class Base(unittest.TestCase):
         self.run_git("commit", "-q", "-m", name)
         return ci.git("rev-parse", "HEAD")
 
+    def runs(self, *lines):
+        return [[self.c[name], conclusion, name] for name, conclusion in map(str.split, lines)]
+
+    def test_a_run_that_only_missed_an_advisory_job_counts(self):
+        jobs = {"B3": ["success tests", "cancelled browser"], "B2": ["success tests", "cancelled macOS (advisory)"]}
+        self.addCleanup(setattr, ci, "api", ci.api)
+        ci.api = lambda path, jq, **query: jobs[path.split("/")[1]]
+        self.assertEqual(ci.find_base("topic", "HEAD", self.runs("B3 failure", "B2 failure", "B1 success")), self.c["B2"])
+
     def test_first_push_of_a_branch(self):
         self.assertEqual(ci.find_base("topic", "HEAD", []), self.c["M2"])
 
     def test_failed_and_cancelled_pushes_are_tested_again(self):
-        base = ci.find_base("topic", "HEAD", [self.c["B1"]])  # B2 was cancelled
+        base = ci.find_base("topic", "HEAD", self.runs("B2 cancelled", "B1 success"))
         self.assertEqual(ci.changed_files(base, "HEAD"), ["B2é.rs", "B3é.rs"])
 
     def test_green_runs_from_elsewhere_do_not_count(self):
-        self.assertEqual(ci.find_base("topic", "HEAD", ["0" * 40, self.c["M1"]]), self.c["M2"])
+        self.assertEqual(ci.find_base("topic", "HEAD", [["0" * 40, "success", "1"], *self.runs("M1 success")]), self.c["M2"])
 
     def test_master(self):
-        self.assertEqual(ci.find_base("master", self.c["M2"], [self.c["M1"]]), self.c["M1"])
+        self.assertEqual(ci.find_base("master", self.c["M2"], self.runs("M1 success")), self.c["M1"])
         self.assertIsNone(ci.find_base("master", self.c["M2"], []))
         self.assertIsNone(ci.changed_files(None, "HEAD"))
 

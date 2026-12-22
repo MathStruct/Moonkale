@@ -6,8 +6,8 @@ $GITHUB_OUTPUT. Try it on any set of paths:
 
     tools/ci-changes.py --files packages/desktop/src/main.rs
 
-What a push is compared with (`find_base`): the branch's last *green* run, else the
-point where it left master. Not the previous push: that one may have failed or been
+What a push is compared with (`find_base`): the branch's last *green* run (advisory jobs
+don't count), else the point where it left master. Not the previous push: that one may have failed or been
 cancelled, and its files would then never be tested. When nothing can be compared,
 everything runs. An unknown path at the repository root also runs everything.
 
@@ -137,25 +137,45 @@ def is_ancestor(a: str, b: str) -> bool:
     return git("merge-base", "--is-ancestor", a, b) is not None
 
 
-def green_runs(branch: str) -> list[str]:
-    """Commits of this branch whose CI run succeeded, newest first."""
+def api(path: str, jq: str, **query: str) -> list[str]:
+    """Lines of a GitHub API answer; empty when there is none."""
+    args = [a for k, v in query.items() for a in ("-f", f"{k}={v}")]
     r = subprocess.run(
-        ["gh", "api", "-X", "GET", f"repos/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/workflows/ci.yml/runs",
-         "-f", f"branch={branch}", "-f", "event=push", "-f", "status=success", "-f", "per_page=30",
-         "--jq", ".workflow_runs[].head_sha"],
+        ["gh", "api", "-X", "GET", f"repos/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/{path}", *args, "--jq", jq],
         capture_output=True, text=True)
     if r.returncode != 0:
-        print(f"no run history: {r.stderr.strip()}", file=sys.stderr)
+        print(f"no answer for {path}: {r.stderr.strip()}", file=sys.stderr)
         return []
-    return r.stdout.split()
+    return r.stdout.splitlines()
 
 
-def find_base(branch: str, head: str, green: list[str]) -> str | None:
+def finished_runs(branch: str) -> list[list[str]]:
+    """[commit, conclusion, run id] of this branch's CI runs, newest first."""
+    lines = api("workflows/ci.yml/runs", '.workflow_runs[] | "\\(.head_sha) \\(.conclusion) \\(.id)"',
+                branch=branch, event="push", status="completed", per_page="50")
+    return [line.split() for line in lines]
+
+
+def jobs_green(jobs: list[tuple[str, str]]) -> bool:
+    """Whether every job that counts passed, or was skipped as not needed. A cancelled
+    advisory job (macOS, when GitHub has no runner) makes GitHub fail the whole run."""
+    counted = [c for name, c in jobs if "(advisory)" not in name]
+    return "success" in counted and all(c in ("success", "skipped") for c in counted)
+
+
+def is_green(conclusion: str, run: str) -> bool:
+    if conclusion != "failure":
+        return conclusion == "success"
+    lines = api(f"runs/{run}/jobs", '.jobs[] | "\\(.conclusion) \\(.name)"', per_page="100")
+    return jobs_green([(name, c) for c, _, name in (line.partition(" ") for line in lines)])
+
+
+def find_base(branch: str, head: str, runs: list[list[str]]) -> str | None:
     """The newest commit that `head` contains and whose result still holds."""
     fork = None if branch == "master" else git("merge-base", "origin/master", head)
-    for sha in green:
+    for sha, conclusion, run in runs:
         # A green run from before the fork point says less than the fork point does.
-        if is_ancestor(sha, head) and (fork is None or is_ancestor(fork, sha)):
+        if is_ancestor(sha, head) and (fork is None or is_ancestor(fork, sha)) and is_green(conclusion, run):
             return sha
     return fork
 
@@ -178,7 +198,7 @@ def main() -> int:
         files = changed_files(git("rev-parse", "HEAD^1"), "HEAD")
     else:
         branch = os.environ.get("GITHUB_REF_NAME", "")
-        base = find_base(branch, "HEAD", green_runs(branch))
+        base = find_base(branch, "HEAD", finished_runs(branch))
         print(f"compared with {base}")
         files = changed_files(base, "HEAD")
 
