@@ -7,9 +7,11 @@ tags: [status, moc]
 
 ## Next session
 
-*Overwritten at the end of every task (see [[Backlog]]).* **2026-11-22.** Local `master` was fast-forwarded to `90b4c90c`, integrating WP-40 live tables and plots over file-backed SQL sources (`6370cb58`), WP-08 RxInfer factor subsystems (`5f2e458e`), and WP-37 plates and typed spaces (`603155b0`) with moonkale-julia v0.8.0. At integration, GitHub's `master` was still at `d0e784c7`. See [[Backlog Done 2026-11]] for verification and [[ADR-0032 Plates and typed spaces]] for the proposed decision. WP-37 follow-ups include symbolic sizes and instance expansion (LT-09), nested plate codegen, and hull padding around captions.
+*Overwritten at the end of every task (see [[Backlog]]).* **2026-12-23.** WP-74 is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
 
-**Next task:** WP-38 live runs (LT-10, LT-12, LT-13). Read [[Lenticulum Frontend Requirements]], the WP-38 row in [[Work Packages]], [[ADR-0025 Sessions are the outermost state]], and WP-40's `data_epochs` follow loop. Write the design into the WP-38 row first, then start with run records. Julia integration and drawing and scrubbing follow. WP-55 benchmarks stay deferred. PDF/PNG plot export needs Daniel's decision on a new dependency.
+**Next task:** WP-75, saving keeps a file's mode and links (issue #48). Read its row in [[Work Packages]] and `save_text_checked` in `packages/sources/project-fs/src/source.rs`. After it, the audit's order is the `sophia-review-gemini-triage` branch (Daniel decides the open points), then WP-77.
+
+**After the audit:** WP-38 live runs (LT-10, LT-12, LT-13). Read [[Lenticulum Frontend Requirements]], the WP-38 row in [[Work Packages]], [[ADR-0025 Sessions are the outermost state]], and WP-40's `data_epochs` follow loop. Write the design into the WP-38 row first, then start with run records. Julia integration and drawing and scrubbing follow. WP-55 benchmarks stay deferred. PDF/PNG plot export needs Daniel's decision on a new dependency.
 
 **Sophia handoffs.** Start with the local `HANDOFF-from-sophia.md` at the root of the main Moonkale checkout. It collects 13 entries from 2026-11-17 to 2026-11-19, covering store-truth annotations and generated-file proposals, the SPEC-011 Git-sharing draft, and Julia and Rust content-ID findings. Check Sophia's release and API status when triaging these against Moonkale's pin. The sibling directories `Moonkale-Sophia-Review` and `Moonkale-Sophia-Review-2026-11-10` hold the earlier cross-repository reviews.
 

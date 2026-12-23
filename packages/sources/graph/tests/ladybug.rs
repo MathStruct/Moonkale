@@ -88,6 +88,10 @@ async fn schema_and_cypher() {
         "MATCH (n) DETACH DELETE n",
         "LOAD FROM '/etc/passwd' RETURN *",
         "MATCH (n) RETURN n; MATCH (m) DELETE m",
+        // A quote inside a comment hid these (#47).
+        "/* ' */ MATCH (n) DELETE n /* ' */",
+        "/* ' */ LOAD FROM '/etc/passwd' RETURN * /* ' */",
+        "// '\n LOAD FROM '/etc/passwd' RETURN *",
     ] {
         let refused = src
             .query(Query::Text {
