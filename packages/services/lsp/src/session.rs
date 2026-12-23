@@ -374,6 +374,8 @@ struct Inner {
     pending: HashMap<i64, oneshot::Sender<Result<Value, RequestError>>>,
     initialized: bool,
     sync_kind: u8,
+    /// How many text changes were sent, for any document.
+    edits: u64,
     closing: bool,
     closed: bool,
 }
@@ -418,6 +420,7 @@ impl LspSession {
                 pending: HashMap::new(),
                 initialized: false,
                 sync_kind: 1,
+                edits: 0,
                 closing: false,
                 closed: false,
             })),
@@ -611,21 +614,28 @@ impl LspSession {
         if self.inner.borrow().closing && method != "exit" {
             return;
         }
+        if method == "textDocument/didChange" {
+            self.inner.borrow_mut().edits += 1;
+        }
         self.send(json!({ "jsonrpc": "2.0", "method": method, "params": params }));
     }
 
     async fn request(&self, method: &str, params: Value) -> Result<Value, String> {
         // ContentModified is transient for fresh read-only queries. Opaque resolve
         // payloads and mutating requests must not be replayed automatically.
-        let retryable = matches!(
-            method,
+        // A rename only returns its edits. People don't repeat it as casually as a
+        // hover, so it gets about 3.5 s: servers refuse it while they index (issue 64).
+        let retries = match method {
             "textDocument/hover"
-                | "textDocument/definition"
-                | "textDocument/references"
-                | "textDocument/completion"
-                | "textDocument/codeAction"
-        );
-        for attempt in 0..=3 {
+            | "textDocument/definition"
+            | "textDocument/references"
+            | "textDocument/completion"
+            | "textDocument/codeAction" => 3,
+            "textDocument/rename" => 12,
+            _ => 0,
+        };
+        let edits = self.inner.borrow().edits;
+        for attempt in 0..=retries {
             let (tx, rx) = oneshot::channel();
             let id = {
                 let mut inner = self.inner.borrow_mut();
@@ -648,11 +658,18 @@ impl LspSession {
                 })
             };
             match result {
-                Err(error) if retryable && error.code == Some(-32801) && attempt < 3 => {
+                Err(error) if error.code == Some(-32801) && attempt < retries => {
                     futures_timer::Delay::new(std::time::Duration::from_millis(
-                        25 * (1 << attempt),
+                        25 * (1 << attempt.min(4)),
                     ))
                     .await;
+                    // After an edit the position may name another symbol.
+                    if method == "textDocument/rename" && self.inner.borrow().edits != edits {
+                        return Err(error.message);
+                    }
+                }
+                Err(error) if error.code == Some(-32801) && method == "textDocument/rename" => {
+                    return Err("the language server is still busy, try again".into());
                 }
                 result => return result.map_err(|error| error.message),
             }
@@ -1217,7 +1234,9 @@ mod tests {
                 ("textDocument/codeAction", -32801, 1, 2),
                 ("textDocument/hover", -32801, 10, 4),
                 ("textDocument/hover", -32800, 1, 1),
-                ("textDocument/rename", -32801, 1, 1),
+                ("textDocument/rename", -32801, 5, 6),
+                ("textDocument/rename", -32801, 20, 13),
+                ("textDocument/rename", -32800, 1, 1),
                 ("codeAction/resolve", -32801, 1, 1),
                 ("initialize", -32801, 1, 1),
             ] {
@@ -1249,12 +1268,43 @@ mod tests {
                 }
                 let result = request.await.unwrap();
                 if failures < expected { assert_eq!(result.unwrap(), json!({"ok":true})); }
+                else if expected == 13 { assert!(result.unwrap_err().contains("busy")); }
                 else { assert_eq!(result.unwrap_err(), "server state changed"); }
                 assert_eq!(sent.borrow().len(), expected);
                 assert!(session.inner.borrow().pending.is_empty());
                 pump.abort();
             }
         }).await;
+    }
+
+    #[tokio::test]
+    async fn rename_is_not_repeated_after_an_edit() {
+        tokio::task::LocalSet::new()
+            .run_until(async {
+                let sent = Rc::new(RefCell::new(Vec::new()));
+                let (sender, receiver) = mpsc::unbounded();
+                let (session, _) = LspSession::new(Box::new(Fake {
+                    sent: sent.clone(),
+                    incoming: Some(receiver),
+                }));
+                let pump = tokio::task::spawn_local(session.clone().pump());
+                let copy = session.clone();
+                let request = tokio::task::spawn_local(async move {
+                    copy.rename("file:///a.rs", 0, 0, "x").await
+                });
+                while sent.borrow().is_empty() {
+                    tokio::task::yield_now().await;
+                }
+                session.did_change_from("file:///a.rs", 2, "a", "ba");
+                let id = sent.borrow()[0]["id"].clone();
+                let refusal = json!({"id":id,"error":{"code":-32801,"message":"content modified"}});
+                sender.unbounded_send(refusal.to_string()).unwrap();
+                assert_eq!(request.await.unwrap().unwrap_err(), "content modified");
+                let renames = |m: &&Value| m["method"] == "textDocument/rename";
+                assert_eq!(sent.borrow().iter().filter(renames).count(), 1);
+                pump.abort();
+            })
+            .await;
     }
 
     struct ClosingTransport {
