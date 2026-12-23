@@ -17,6 +17,7 @@ await context.addInitScript(engine => localStorage.setItem('moonkale.settings', 
 const page = await context.newPage();
 const base = `http://127.0.0.1:${process.env.PORT ?? 8080}`;
 const test = id => page.getByTestId(`structural-${id}`);
+const errorMarker = engine === 'native' ? '.mk-native-diagnostic-error' : '.cm-lint-marker-error';
 const input = () => engine === 'native' ? page.locator('.mk-crust[data-editor="rust"]').filter({ visible: true }).locator('.mk-editor-core-input-sink') : page.locator('.cm-content').filter({ visible: true });
 const step = async (name, run) => { await run(); console.log(`ok: ${name}`); };
 const api = async (path, data) => {
@@ -95,10 +96,25 @@ const sent = [];
 let holdRename = false, renameId, heldReply, onHeld;
 let injectAt = 0, injectId, injectTarget;
 const decode = payload => { const frame = JSON.parse(String(payload)); return typeof frame === 'string' ? JSON.parse(frame) : frame; };
+// The language server traffic, printed when the suite fails (P-220): whether an awaited
+// diagnostic never came or came and was not shown.
+const traffic = [], started = Date.now();
+const record = (direction, frame) => {
+  const { method, params = {} } = frame;
+  if (!method || (method === '$/progress' && params.value?.kind === 'report') || method === 'window/workDoneProgress/create') return;
+  const file = (params.uri ?? params.textDocument?.uri)?.split('/').pop() ?? '';
+  const version = params.version ?? params.textDocument?.version;
+  let detail = params.value ? `${params.value.kind} ${params.value.title ?? ''} ${params.token ?? ''}` : '';
+  if (params.diagnostics) detail = `[${params.diagnostics.map(d => `${d.source}:${d.severity}@${d.range.start.line}`).join(' ')}]`;
+  traffic.push(`${((Date.now() - started) / 1000).toFixed(2)}${direction}${method.split('/').pop()} ${file}${version === undefined ? '' : ` v${version}`} ${detail}`.trim());
+};
 await page.routeWebSocket(/\/api\/lsp/, socket => {
+  record('*', { method: 'connected' });
+  socket.onClose((code, reason) => { record('*', { method: `closed by the page ${code}` }); server.close({ code, reason }); });
   const server = socket.connectToServer();
+  server.onClose((code, reason) => { record('*', { method: `closed by the server ${code}` }); socket.close({ code, reason }); });
   socket.onMessage(message => {
-    const frame = decode(message);
+    const frame = decode(message); record('>', frame);
     if (frame.method === 'textDocument/rename') {
       sent.push(frame); if (holdRename) renameId = frame.id;
       if (sent.length === injectAt) injectId = frame.id;
@@ -106,7 +122,7 @@ await page.routeWebSocket(/\/api\/lsp/, socket => {
     server.send(message);
   });
   server.onMessage(message => {
-    const frame = decode(message);
+    const frame = decode(message); record('<', frame);
     if (injectId !== undefined && frame.id === injectId) {
       injectId = undefined;
       frame.result.documentChanges ??= [];
@@ -131,7 +147,7 @@ try {
     await page.waitForFunction(() => document.querySelector('.wb-status-bar').textContent.includes('index:'));
     index = (await api('sources/list', {})).find(source => source.family === 'Index');
     await begin('𐐀'); await openSource();
-    await page.locator(engine === 'native' ? '.mk-native-diagnostic-error' : '.cm-lint-marker-error').first().waitFor({ timeout: 120000 });
+    await page.locator(errorMarker).first().waitFor({ timeout: 120000 });
   });
   await step('dismissal ignores a delayed semantic rename response', async () => {
     await begin('𐐀'); await control(test('function'), 'selectOption', '0');
@@ -148,6 +164,9 @@ try {
   await step('rename includes unsaved references and respects shadowing/comments', async () => {
     await openSource(); await input().focus(); await page.keyboard.press('Control+End');
     await page.keyboard.press('Enter'); await page.keyboard.type('fn unsaved_user() { 𐐀(); }');
+    // rust-analyzer doesn't repeat errors an edit left unchanged (issue 62).
+    await page.waitForTimeout(1000);
+    if (!await page.locator(errorMarker).first().isVisible()) throw Error('typing elsewhere removed the error marker');
     await begin('𐐀'); await semanticPreview('新名');
     if (await test('proposed').textContent() !== changed) throw Error('semantic preview differs from exact expected bytes');
     if (fs.readFileSync(file, 'utf8') !== original) throw Error('preview wrote source');
@@ -242,6 +261,8 @@ try {
   console.log(`GRAPH RENAME E2E: PASS (${engine})`);
 } catch (error) {
   console.error('FAIL:', error.stack || error);
+  // One line: run-all.sh shows only the end of the output.
+  console.error('LSP traffic:', traffic.slice(-80).join(' | '));
   await page.screenshot({ path: `${process.env.M1_SHOTS ?? '.'}/graph-rename-fail.png` }).catch(() => {});
   process.exitCode = 1;
 } finally { await browser.close(); }
