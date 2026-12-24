@@ -2,7 +2,7 @@
 title: moonkale-learning — crate notes
 tags: [crate-notes, learning]
 ---
-Notes for `moonkale-learning` (WP-80, [[ADR-0033 Published cards are rebuilt before they are shown]]): the rules of learning with the cards of the MathStruct sites. Pure: no I/O, no clock, no Moonkale types. The contract is Q-SPEC-003 of `MathStruct/Icosahedrite`.
+Notes for `moonkale-learning` (WP-81, [[ADR-0033 Published cards are rebuilt before they are shown]]): the rules of learning with the cards of the MathStruct sites. Pure: no I/O, no clock, no Moonkale types. The contract is Q-SPEC-003 of `MathStruct/Icosahedrite`.
 
 - `items`: the published files (`read_site`, `read_page`; 16 MiB, format 1 only, the site or page has to be the one asked for) and `Library`, what follows from them: collections, the cards of the chosen ones, moved pages, and what a page requires (§9; an explicit stack, since the lists come from outside).
 - `events`: the history and its file (`read`, `write`, `unite`). Fields it does not know are kept. A line that cannot be read is reported, not fatal.

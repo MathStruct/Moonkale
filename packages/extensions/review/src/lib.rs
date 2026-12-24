@@ -1,4 +1,4 @@
-//! Reviews (WP-80, ADR-0033): the flashcards and exercises the MathStruct sites publish, asked on
+//! Reviews (WP-81, ADR-0033): the flashcards and exercises the MathStruct sites publish, asked on
 //! the days that follow from the learner's history. Formats and dates are those of the learning
 //! app (`moonkale-learning`); the two exchange their history as a file.
 //!

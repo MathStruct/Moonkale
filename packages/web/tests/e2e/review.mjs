@@ -1,4 +1,4 @@
-// WP-80: flashcards and exercises of the MathStruct sites. The site is this file: every request to
+// WP-81: flashcards and exercises of the MathStruct sites. The site is this file: every request to
 // mathstruct.org is answered here. Published HTML is rebuilt before it is shown (ADR-0033), an
 // answer survives a reload, and the history goes out as a file and comes back.
 import * as playwright from "playwright";

@@ -826,7 +826,7 @@ and Export SVG write only through the folder source (`write_text_at`), whose jai
 refuses traversal, backslashes and outside links. SVG text is escaped. No
 dependency is added (serde/serde_json were already in the workspace).
 
-WP-80 reviews (2026-12-24, [[ADR-0033 Published cards are rebuilt before they are shown]]):
+WP-81 reviews (2026-12-24, [[ADR-0033 Published cards are rebuilt before they are shown]]):
 the opt-in Review extension shows HTML that a site published. It is content from
 another host, so it is never shown as it came: `moonkale_learning::html::rebuild` writes
 a new text from an allow-list of elements, attributes and forms of values, balanced

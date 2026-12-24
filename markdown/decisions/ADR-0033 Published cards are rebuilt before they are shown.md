@@ -4,7 +4,7 @@ tags: [adr, learning, security]
 status: accepted
 date: 2026-12-24
 ---
-**Status:** accepted 2026-12-24 (Daniel; proposed the same day by Claude, WP-80). Related: [[Security]], [[Internal State]], [[ADR-0014 One store for internal state]], [[Extension Catalogue]]. The formats and the dates are Q-SPEC-003 of `MathStruct/Icosahedrite`, shared with the learning app (learning.mathstruct.org).
+**Status:** accepted 2026-12-24 (Daniel; proposed the same day by Claude, WP-81). Related: [[Security]], [[Internal State]], [[ADR-0014 One store for internal state]], [[Extension Catalogue]]. The formats and the dates are Q-SPEC-003 of `MathStruct/Icosahedrite`, shared with the learning app (learning.mathstruct.org).
 
 ## Context
 

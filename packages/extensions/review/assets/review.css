@@ -1,4 +1,4 @@
-/* Reviews (WP-80): the side panel, and a card in the main area */
+/* Reviews (WP-81): the side panel, and a card in the main area */
 .mk-review-side { height: 100%; overflow: auto; padding: 8px; font-size: 12px; }
 .mk-review-side section { margin-bottom: 16px; }
 .mk-review-side h2 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }

@@ -1,6 +1,6 @@
 # Changelog — the library crates
 
-## Unreleased — reviews (WP-80, 2026-12-24)
+## Unreleased — reviews (WP-81, 2026-12-24)
 
 - `Workspace::client_state()` gives an extension the store of this device (`Persistence::state`), for a table of its own.
 - `moonkale_state::tables::LEARNING` is the table of `moonkale-ext-review`.
