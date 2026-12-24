@@ -7,7 +7,7 @@ tags: [status, moc]
 
 ## Next session
 
-*Overwritten at the end of every task (see [[Backlog]]).* **2026-12-24.** WP-80 is built on `claude/sharp-cannon-8yw2cq` and waits for review: an opt-in Review extension asks the flashcards and exercises the MathStruct sites publish ([[Backlog Done 2026-12]]). [[ADR-0033 Published cards are rebuilt before they are shown]] is proposed and needs Daniel's decision. It has not been tried on a desktop or a phone. WP-74 (2026-12-23) is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
+*Overwritten at the end of every task (see [[Backlog]]).* **2026-12-24.** WP-80 is done: an opt-in Review extension asks the flashcards and exercises the MathStruct sites publish ([[Backlog Done 2026-12]]). [[ADR-0033 Published cards are rebuilt before they are shown]] is accepted. It has not been tried on a desktop or a phone. WP-74 (2026-12-23) is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
 
 **Next task:** WP-75, saving keeps a file's mode and links (issue #48). Read its row in [[Work Packages]] and `save_text_checked` in `packages/sources/project-fs/src/source.rs`. After it, the audit's order is the `sophia-review-gemini-triage` branch (Daniel decides the open points), then WP-77.
 
