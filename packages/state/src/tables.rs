@@ -16,6 +16,7 @@
 //! | [`SNAPSHOTS`] | — | reserved: snapshots turned out to be events ([`EVENTS`]) | — |
 //! | [`RECOVERY`] | `str(session id) · str(source) · str(document) · str(base version)` | bounded unsaved buffer and base text | client-local store since WP-56 |
 //! | [`PROJECTS`] | `str(project id)` | a project ([[Projects and Sources]]) | — (not built) |
+//! | [`LEARNING`] | `str("event") · str(event id)`: one answer or undo; `str("setup")`; `str("site") · str(site)` and `str("page") · str(site/page)`: what a site published, kept to work offline (desktop and phone) | flashcards and exercises (`ext-review`, ADR-0033) | client-local store since WP-80 |
 //! | [`INDEX`] | `str(source id) · str(content hash) · str(model)` | derived data (symbols, chunks, embeddings) | memory only |
 //!
 //! Secrets are never stored here.
@@ -31,6 +32,7 @@ pub const EVENTS: &str = "events";
 pub const SNAPSHOTS: &str = "snapshots";
 pub const RECOVERY: &str = "recovery";
 pub const PROJECTS: &str = "projects";
+pub const LEARNING: &str = "learning";
 pub const INDEX: &str = "index";
 
 /// Every table, for tools that list or export the store.
@@ -45,5 +47,6 @@ pub const ALL: &[&str] = &[
     SNAPSHOTS,
     RECOVERY,
     PROJECTS,
+    LEARNING,
     INDEX,
 ];

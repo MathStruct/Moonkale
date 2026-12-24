@@ -7290,6 +7290,7 @@ dependencies = [
  "moonkale-ext-history",
  "moonkale-ext-lux",
  "moonkale-ext-plot",
+ "moonkale-ext-review",
  "moonkale-shell",
  "moonkale-sources-sophia",
  "moonkale-sources-unison",
@@ -7551,6 +7552,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonkale-ext-review"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "dioxus",
+ "futures-executor",
+ "moonkale-ext-api",
+ "moonkale-learning",
+ "moonkale-state",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
+]
+
+[[package]]
 name = "moonkale-ext-wordcount"
 version = "0.1.0"
 dependencies = [
@@ -7606,6 +7624,14 @@ dependencies = [
  "tokio",
  "toml 0.8.2",
  "tracing",
+]
+
+[[package]]
+name = "moonkale-learning"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

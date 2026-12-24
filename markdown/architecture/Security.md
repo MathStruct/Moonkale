@@ -825,3 +825,20 @@ a link in a cloned folder cannot point a spec at an outside database (review fin
 and Export SVG write only through the folder source (`write_text_at`), whose jail
 refuses traversal, backslashes and outside links. SVG text is escaped. No
 dependency is added (serde/serde_json were already in the workspace).
+
+WP-80 reviews (2026-12-24, [[ADR-0033 Published cards are rebuilt before they are shown]]):
+the opt-in Review extension shows HTML that a site published. It is content from
+another host, so it is never shown as it came: `moonkale_learning::html::rebuild` writes
+a new text from an allow-list of elements, attributes and forms of values, balanced
+and escaped, without scripts, styles, frames, forms, ids, handlers or images; links
+are `http(s)`, opened outside with `noopener noreferrer`. App class names (`mk-`,
+`wb-`, `cm-`) are taken out so content cannot dress as a control. Tests cover the
+known tricks and random mixtures; the fuzz target is `published_html`.
+Requests go to a constant list of `https://mathstruct.org` sites and nowhere else; ids
+from files only extend the path, segment by segment. Redirects stay on that host,
+answers are bounded (16 MiB, 60 s). None is made while the extension is off, before
+the learner opens the list, or without its `network` permission. A history file is
+bounded (64 MiB) and read as data. The history holds no secret, but says when someone
+learnt what; it stays in the client-local store and leaves only by Export. In a web
+build the browser asks the sites itself, so the server makes no request.
+Dependencies: no new crate in the lock file (`reqwest`, `chrono`, `sha2`, `uuid` were there).

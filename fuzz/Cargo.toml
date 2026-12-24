@@ -13,6 +13,7 @@ cargo-fuzz = true
 
 [dependencies]
 moonkale-state = { path = "../packages/state" }
+moonkale-learning = { path = "../packages/services/learning" }
 moonkale-core = { path = "../packages/core" }
 moonkale-graph-render = { path = "../packages/graph-render" }
 libfuzzer-sys = "=0.4.13"
@@ -83,6 +84,13 @@ bench = false
 [[bin]]
 name = "plot_spec"
 path = "fuzz_targets/plot_spec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "published_html"
+path = "fuzz_targets/published_html.rs"
 test = false
 doc = false
 bench = false

@@ -91,6 +91,7 @@ Implementation detail lives **next to the code**, one `<crate>.md` beside each `
 | `packages/ext-host` | [ext-host.md](https://github.com/MathStruct/Moonkale/blob/master/packages/ext-host/ext-host.md) |
 | `packages/extensions/git` | [git.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/git/git.md) |
 | `packages/extensions/history` | [history.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/history/history.md) |
+| `packages/extensions/review` | [review.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/review/review.md) |
 | `packages/extensions/wordcount` | [wordcount.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/wordcount/wordcount.md) |
 | `packages/graph-render` | [graph-render.md](https://github.com/MathStruct/Moonkale/blob/master/packages/graph-render/graph-render.md) |
 | `packages/js` | [README.md](https://github.com/MathStruct/Moonkale/blob/master/packages/js/README.md) |
@@ -98,6 +99,7 @@ Implementation detail lives **next to the code**, one `<crate>.md` beside each `
 | `packages/server-host` | [server-host.md](https://github.com/MathStruct/Moonkale/blob/master/packages/server-host/server-host.md) |
 | `packages/server` | [server.md](https://github.com/MathStruct/Moonkale/blob/master/packages/server/server.md) |
 | `packages/services/content-id` | [content-id.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/content-id/content-id.md) |
+| `packages/services/learning` | [learning.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/learning/learning.md) |
 | `packages/services/index` | [index.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/index/index.md) |
 | `packages/services/llm` | [llm.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/llm/llm.md) |
 | `packages/services/lsp-local` | [lsp-local.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/lsp-local/lsp-local.md) |

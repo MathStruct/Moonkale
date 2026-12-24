@@ -28,6 +28,7 @@ members = [
     "packages/sources/project-fs",
     "packages/services/index",
     "packages/services/content-id",
+    "packages/services/learning",
     # Services
     "packages/services/llm",
     "packages/services/llm-types",
@@ -52,6 +53,7 @@ members = [
     "packages/services/trace",
     "packages/extensions/git",
     "packages/extensions/history",
+    "packages/extensions/review",
     "packages/extensions/wordcount",
     "packages/graph-render",
     "packages/graph-assets",
@@ -86,6 +88,7 @@ moonkale-shell = { path = "packages/shell" }
 moonkale-distribution = { path = "packages/distribution" }
 moonkale-ext-plot = { path = "packages/extensions/plot" }
 moonkale-ext-history = { path = "packages/extensions/history" }
+moonkale-ext-review = { path = "packages/extensions/review" }
 moonkale-server = { path = "packages/server" }
 moonkale-server-host = { path = "packages/server-host" }
 moonkale-core = { path = "packages/core" }
@@ -103,6 +106,7 @@ moonkale-sources-kv = { path = "packages/sources/kv" }
 moonkale-project-fs = { path = "packages/sources/project-fs" }
 moonkale-index = { path = "packages/services/index" }
 moonkale-content-id = { path = "packages/services/content-id" }
+moonkale-learning = { path = "packages/services/learning" }
 moonkale-llm = { path = "packages/services/llm" }
 moonkale-llm-types = { path = "packages/services/llm-types" }
 moonkale-lsp = { path = "packages/services/lsp" }

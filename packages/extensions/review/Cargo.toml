@@ -1,0 +1,21 @@
+[package]
+name = "moonkale-ext-review"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Reviews of the flashcards and exercises the MathStruct sites publish (WP-80, ADR-0033): a day's cards, the open ones, and a history that is exchanged with the learning app."
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "wasmbind"] }
+dioxus = { workspace = true }
+moonkale-ext-api = { workspace = true }
+moonkale-learning = { workspace = true }
+moonkale-state = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4", "js"] }
+
+[dev-dependencies]
+futures-executor = "0.3"

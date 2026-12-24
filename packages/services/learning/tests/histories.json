@@ -1,0 +1,1385 @@
+{
+  "about": "Histories and the day each item is due after them (Q-SPEC-003 §7), for every program that computes dates. \"open\": an open item; null: no date. The days were computed with the Rust crate fsrs 7.0.0.",
+  "cases": [
+    {
+      "name": "the first grade",
+      "events": [
+        {
+          "id": "e001",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "again",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e002",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "hard",
+          "hash": "h1",
+          "answer": "hard",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e003",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "good",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e004",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "easy",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e005",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "unknown",
+          "hash": "h1",
+          "answer": "unknown",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "again": "2026-01-02",
+        "hard": "2026-01-02",
+        "good": "2026-01-03",
+        "easy": "2026-01-09",
+        "unknown": "2026-01-02"
+      }
+    },
+    {
+      "name": "on time, late, forgotten, early",
+      "events": [
+        {
+          "id": "e006",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e007",
+          "type": "answer",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e008",
+          "type": "answer",
+          "at": "2026-03-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e009",
+          "type": "answer",
+          "at": "2026-09-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e010",
+          "type": "answer",
+          "at": "2026-09-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "hard",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e011",
+          "type": "answer",
+          "at": "2026-09-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-09-13"
+      }
+    },
+    {
+      "name": "only the first grade of a day counts",
+      "events": [
+        {
+          "id": "e012",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e013",
+          "type": "answer",
+          "at": "2026-01-01T09:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e014",
+          "type": "answer",
+          "at": "2026-01-01T23:59:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-02"
+      }
+    },
+    {
+      "name": "the day begins at 4",
+      "events": [
+        {
+          "id": "e015",
+          "type": "answer",
+          "at": "2026-01-02T03:59:00.000+01:00",
+          "device": "d1",
+          "item": "night",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e016",
+          "type": "answer",
+          "at": "2026-01-02T04:00:00.000+01:00",
+          "device": "d1",
+          "item": "morning",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e017",
+          "type": "answer",
+          "at": "2026-01-01T23:30:00.000+01:00",
+          "device": "d1",
+          "item": "late",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e018",
+          "type": "answer",
+          "at": "2026-01-02T00:30:00.000+01:00",
+          "device": "d1",
+          "item": "late",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "late": "2026-01-02",
+        "night": "2026-01-03",
+        "morning": "2026-01-04"
+      }
+    },
+    {
+      "name": "an answer taken back",
+      "events": [
+        {
+          "id": "x",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e020",
+          "type": "answer",
+          "at": "2026-01-01T09:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e021",
+          "type": "undo",
+          "at": "2026-01-01T08:01:00.000+01:00",
+          "device": "d1",
+          "event": "x"
+        }
+      ],
+      "due": {
+        "a": "2026-01-03"
+      }
+    },
+    {
+      "name": "all answers taken back",
+      "events": [
+        {
+          "id": "y",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "gone",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e023",
+          "type": "undo",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "event": "y"
+        },
+        {
+          "id": "e024",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "kept",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "kept": "2026-01-03"
+      }
+    },
+    {
+      "name": "an undo is not undone; one may come before its answer, or name none",
+      "events": [
+        {
+          "id": "z",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e026",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "uz",
+          "type": "undo",
+          "at": "2026-01-01T07:00:00.000+01:00",
+          "device": "d1",
+          "event": "z"
+        },
+        {
+          "id": "e028",
+          "type": "undo",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "event": "uz"
+        },
+        {
+          "id": "e029",
+          "type": "undo",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "event": "nothing"
+        }
+      ],
+      "due": {
+        "a": "2026-01-03"
+      }
+    },
+    {
+      "name": "open: after 1, 2, 4, 8, 16 and then every 30 days",
+      "events": [
+        {
+          "id": "e030",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "1 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e031",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "2 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e032",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "2 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e033",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "3 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e034",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "3 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e035",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "3 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e036",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "4 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e037",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "4 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e038",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "4 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e039",
+          "type": "answer",
+          "at": "2026-01-08T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "4 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e040",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "5 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e041",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "5 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e042",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "5 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e043",
+          "type": "answer",
+          "at": "2026-01-08T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "5 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e044",
+          "type": "answer",
+          "at": "2026-01-16T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "5 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e045",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e046",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e047",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e048",
+          "type": "answer",
+          "at": "2026-01-08T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e049",
+          "type": "answer",
+          "at": "2026-01-16T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e050",
+          "type": "answer",
+          "at": "2026-02-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "6 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e051",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e052",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e053",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e054",
+          "type": "answer",
+          "at": "2026-01-08T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e055",
+          "type": "answer",
+          "at": "2026-01-16T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e056",
+          "type": "answer",
+          "at": "2026-02-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e057",
+          "type": "answer",
+          "at": "2026-03-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "7 times",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "1 times": "2026-01-02 open",
+        "2 times": "2026-01-04 open",
+        "3 times": "2026-01-08 open",
+        "4 times": "2026-01-16 open",
+        "5 times": "2026-02-01 open",
+        "6 times": "2026-03-03 open",
+        "7 times": "2026-04-02 open"
+      }
+    },
+    {
+      "name": "open, twice on a day, is once",
+      "events": [
+        {
+          "id": "e058",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e059",
+          "type": "answer",
+          "at": "2026-01-01T20:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-02 open"
+      }
+    },
+    {
+      "name": "open, then solved",
+      "events": [
+        {
+          "id": "e060",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e061",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e062",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-06"
+      }
+    },
+    {
+      "name": "known, open, then solved: the time is that since the last grade",
+      "events": [
+        {
+          "id": "e063",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e064",
+          "type": "answer",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e065",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e066",
+          "type": "answer",
+          "at": "2026-01-06T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "hard",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-18"
+      }
+    },
+    {
+      "name": "solved after open, open again: the pauses begin anew",
+      "events": [
+        {
+          "id": "e067",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e068",
+          "type": "answer",
+          "at": "2026-01-02T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e069",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e070",
+          "type": "answer",
+          "at": "2026-01-06T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-07 open"
+      }
+    },
+    {
+      "name": "open, then shown on the same day",
+      "events": [
+        {
+          "id": "e071",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e072",
+          "type": "answer",
+          "at": "2026-01-01T09:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-02"
+      }
+    },
+    {
+      "name": "graded, then open on the same day",
+      "events": [
+        {
+          "id": "e073",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e074",
+          "type": "answer",
+          "at": "2026-01-01T09:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-02 open"
+      }
+    },
+    {
+      "name": "graded, open and graded on one day: the first grade stands",
+      "events": [
+        {
+          "id": "e075",
+          "type": "answer",
+          "at": "2026-01-01T08:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e076",
+          "type": "answer",
+          "at": "2026-01-01T09:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "unknown-hidden",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e077",
+          "type": "answer",
+          "at": "2026-01-01T10:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-03"
+      }
+    },
+    {
+      "name": "not now changes nothing",
+      "events": [
+        {
+          "id": "e078",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "never answered",
+          "hash": "h1",
+          "answer": "not-now",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e079",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e080",
+          "type": "answer",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "not-now",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "never answered": null,
+        "a": "2026-01-03"
+      }
+    },
+    {
+      "name": "to the west, a day comes twice and counts once",
+      "events": [
+        {
+          "id": "e081",
+          "type": "answer",
+          "at": "2026-01-02T09:00:00.000+09:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e082",
+          "type": "answer",
+          "at": "2026-01-01T20:00:00.000-08:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2026-01-04"
+      }
+    },
+    {
+      "name": "each on the day of its own clock",
+      "events": [
+        {
+          "id": "e083",
+          "type": "answer",
+          "at": "2026-01-02T03:30:00.000+09:00",
+          "device": "d1",
+          "item": "tokyo",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e084",
+          "type": "answer",
+          "at": "2026-01-01T18:30:00.000+00:00",
+          "device": "d1",
+          "item": "london",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e085",
+          "type": "answer",
+          "at": "2026-01-02T05:00:00.000+09:00",
+          "device": "d1",
+          "item": "tokyo, later",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "tokyo": "2026-01-03",
+        "london": "2026-01-03",
+        "tokyo, later": "2026-01-04"
+      }
+    },
+    {
+      "name": "the order is that of the moment, then of the id",
+      "events": [
+        {
+          "id": "e086",
+          "type": "answer",
+          "at": "2026-01-04T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e087",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "t2",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "tie",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "t1",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "tie",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "m1",
+          "type": "answer",
+          "at": "2026-01-01T13:00:00.000+03:00",
+          "device": "d1",
+          "item": "by moment",
+          "hash": "h1",
+          "answer": "again",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "m2",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "by moment",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "by moment": "2026-01-02",
+        "a": "2026-01-05",
+        "tie": "2026-01-02"
+      }
+    },
+    {
+      "name": "what is not known counts for nothing",
+      "events": [
+        {
+          "id": "e092",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "good",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e093",
+          "type": "answer",
+          "at": "2026-01-03T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "splendid",
+          "revealed": false,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "later",
+          "type": "later",
+          "at": "2026-01-03T12:00:00Z",
+          "device": "d2",
+          "item": "a",
+          "more": [1]
+        }
+      ],
+      "due": {
+        "a": "2026-01-03"
+      }
+    },
+    {
+      "name": "never more than 3650 days",
+      "events": [
+        {
+          "id": "e094",
+          "type": "answer",
+          "at": "2026-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e095",
+          "type": "answer",
+          "at": "2027-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e096",
+          "type": "answer",
+          "at": "2028-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e097",
+          "type": "answer",
+          "at": "2029-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e098",
+          "type": "answer",
+          "at": "2030-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e099",
+          "type": "answer",
+          "at": "2031-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e100",
+          "type": "answer",
+          "at": "2032-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        },
+        {
+          "id": "e101",
+          "type": "answer",
+          "at": "2033-01-01T12:00:00.000+01:00",
+          "device": "d1",
+          "item": "a",
+          "hash": "h1",
+          "answer": "easy",
+          "revealed": true,
+          "hints": 0,
+          "ms": 1000
+        }
+      ],
+      "due": {
+        "a": "2042-12-30"
+      }
+    }
+  ]
+}

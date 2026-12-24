@@ -4,7 +4,7 @@
     "check_name": "browser smoke suites",
     "features": "julia,rocksdb,helix,crash-test",
     "browsers": "firefox chromium",
-    "suites": "plot table-edit proposals sharing agent-display terminal-private git git-sync git-everyday density mouse keymaps journey-keyboard journey-mouse shortcut-discovery crash-safety recovery sessions linked-panels window-panels overview files rich stores palette shell wiki live-preview-math live-preview-callouts live-preview-wiki-hover live-preview-properties doc-preview",
+    "suites": "plot table-edit proposals sharing agent-display terminal-private git git-sync git-everyday density mouse keymaps journey-keyboard journey-mouse shortcut-discovery crash-safety recovery sessions linked-panels window-panels overview files rich stores palette shell wiki live-preview-math live-preview-callouts live-preview-wiki-hover live-preview-properties doc-preview review",
     "codemirror_suites": ""
   },
   {
