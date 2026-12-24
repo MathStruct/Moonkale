@@ -137,3 +137,60 @@ async fn links_leading_outside_are_not_followed() {
         "hunter2\n"
     );
 }
+
+// #48: a save goes through a link to its target, and never outside.
+#[cfg(unix)]
+#[tokio::test]
+async fn saving_through_a_link_edits_its_target() {
+    use moonkale_core::TextPatch;
+    let outside = tempfile::tempdir().unwrap();
+    let secret = outside.path().join("secret.txt");
+    fs::write(&secret, "hunter2\n").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir(dir.path().join("notes")).unwrap();
+    fs::write(dir.path().join("notes/real.md"), "one\n").unwrap();
+    let link = dir.path().join("link.md");
+    symlink("notes/real.md", &link).unwrap();
+    let src = FolderSource::open(dir.path()).unwrap();
+    let id = by_path(&src, "link.md").await.unwrap();
+    let save = |v, text: &str, old: &str| {
+        src.apply(Transaction::write_text(
+            id,
+            v,
+            TextPatch::whole(text, old.chars().count()),
+        ))
+    };
+
+    let (text, v) = src.fetch_text(id).await.unwrap();
+    let r = save(v, "two\n", &text).await.unwrap();
+    assert!(
+        matches!(r.results[0], OpResult::Ok { .. }),
+        "{:?}",
+        r.results[0]
+    );
+    assert_eq!(
+        fs::read_link(&link).unwrap().to_str(),
+        Some("notes/real.md")
+    );
+    assert_eq!(
+        fs::read_to_string(dir.path().join("notes/real.md")).unwrap(),
+        "two\n"
+    );
+    // The version returned is the one the next save starts from.
+    let (text, v) = src.fetch_text(id).await.unwrap();
+    assert_eq!(text, "two\n");
+
+    // The link now leads outside: refused, both files as they were.
+    fs::remove_file(&link).unwrap();
+    symlink(&secret, &link).unwrap();
+    let r = save(v, "three\n", &text).await;
+    assert!(
+        !matches!(&r, Ok(a) if matches!(a.results[0], OpResult::Ok { .. })),
+        "{r:?}"
+    );
+    assert_eq!(fs::read_to_string(&secret).unwrap(), "hunter2\n");
+    assert_eq!(
+        fs::read_to_string(dir.path().join("notes/real.md")).unwrap(),
+        "two\n"
+    );
+}
