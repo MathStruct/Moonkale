@@ -41,6 +41,7 @@ ignore = [
     { id = "RUSTSEC-2026-0459", reason = "2026-11-11: libsqlite3-sys 0.38.2 (bundled SQLite 3.53.2) via rusqlite 0.40: a crafted database with a -wal of another page size can return uninitialized page-cache memory; fix is rusqlite 0.41 / libsqlite3-sys 0.39; upgrade deferred to Daniel." },
     { id = "RUSTSEC-2026-0543", reason = "2026-11-18: chrono 0.4.45 flagged unmaintained, no patched release and no drop-in successor; pulled in widely (direct and transitive); replacement deferred to Daniel." },
     { id = "RUSTSEC-2026-0542", reason = "2026-11-18: humantime 2.4.0 flagged unmaintained, no patched release; transitive only; replacement deferred to Daniel." },
+    { id = "RUSTSEC-2026-0717", reason = "2026-12-24: tao 0.34.8 via dioxus-desktop 0.7: null pointer dereference on Linux when no X11 display can be opened (the process crashes); fix needs tao 0.37.2, held back by dioxus; ignored until dioxus releases it (Daniel)." },
 ]
 
 [licenses]
