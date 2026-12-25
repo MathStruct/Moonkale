@@ -118,6 +118,9 @@ impl moonkale_ext_api::Extension for GuardedExtension {
             .run(|| self.inner.preview(id, ws, size))
             .flatten()
     }
+    fn background(&self, ws: moonkale_ext_api::Workspace) -> Option<dioxus::prelude::Element> {
+        self.guard.run(|| self.inner.background(ws)).flatten()
+    }
     fn on_panel_closed(&self, id: &str, ws: moonkale_ext_api::Workspace) {
         self.guard.run(|| self.inner.on_panel_closed(id, ws));
     }

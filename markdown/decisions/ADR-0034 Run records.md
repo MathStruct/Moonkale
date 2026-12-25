@@ -4,7 +4,7 @@ tags: [adr, runs, state, lenticulum]
 status: accepted
 date: 2026-12-25
 ---
-**Status:** accepted 2026-12-25 (Daniel; proposed the same day by Claude). It fills in what [[ADR-0025 Sessions are the outermost state]] and [[ADR-0026 Memory and the store]] left open for run records. Related: [[Lenticulum Frontend Requirements]] (LT-10 to LT-15), [[Workflow Automation (n8n, Windmill)]] (WF-02, WF-03), [[Internal State]].
+**Status:** accepted 2026-12-25 (Daniel; proposed the same day by Claude). It fills in what [[ADR-0025 Sessions are the outermost state]] and [[ADR-0026 Memory and the store]] left open for run records. [[ADR-0037 Runs are recorded by an extension]] (proposed) says who writes the records and changes how a lost run is found (6). Related: [[Lenticulum Frontend Requirements]] (LT-10 to LT-15), [[Workflow Automation (n8n, Windmill)]] (WF-02, WF-03), [[Internal State]].
 
 ## Context
 

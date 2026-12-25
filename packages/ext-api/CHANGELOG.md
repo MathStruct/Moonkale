@@ -1,5 +1,12 @@
 # Changelog — the library crates
 
+## Unreleased — records of runs (WP-38, 2026-12-25)
+
+- `Extension::background` (default: none) is an unseen element, mounted once per window while the extension is on.
+- `Workspace::host_state()` gives an extension the store of the folder's host (`Persistence::host`).
+- `moonkale_state::runs`: `Run::seen_ms` and `Run::is_silent` replace `Runs::mark_lost`; `run_key`, `heads`, `steps`, `series`, `end` and `surplus` are the rules without a store, for an asynchronous one. Full `Run { … }` literals add `seen_ms: None`.
+- `Icon` knows `"runs"`.
+
 ## Unreleased — reviews (WP-81, 2026-12-24)
 
 - `Workspace::client_state()` gives an extension the store of this device (`Persistence::state`), for a table of its own.

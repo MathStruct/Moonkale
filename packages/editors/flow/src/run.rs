@@ -91,32 +91,16 @@ fn values_at<R>(live: &Live, at: Option<u64>, read: impl FnOnce(&Values) -> R) -
     }
 }
 
-/// A number in few characters: about four digits that say something.
-fn short(number: Number) -> String {
-    let n = number.0;
-    if n.is_nan() {
-        return "NaN".into();
-    }
-    if n == 0.0 {
-        return "0".into();
-    }
-    let digits = n.abs().log10().floor();
-    if !(-4.0..6.0).contains(&digits) {
-        return format!("{n:.2e}");
-    }
-    format!("{n:.*}", (3.0 - digits).clamp(0.0, 6.0) as usize)
-}
-
 /// A block's values in one line: a belief as its mean and its standard
 /// deviation, else the first two numbers by their names.
 fn describe(fields: &BTreeMap<String, Number>) -> String {
     if let (Some(mean), Some(var)) = (fields.get("mean"), fields.get("var")) {
-        return format!("{} ± {}", short(*mean), short(Number(var.0.sqrt())));
+        return format!("{} ± {}", mean.short(), Number(var.0.sqrt()).short());
     }
     let mut out: Vec<String> = fields
         .iter()
         .take(2)
-        .map(|(name, value)| format!("{name} {}", short(*value)))
+        .map(|(name, value)| format!("{name} {}", value.short()))
         .collect();
     if fields.len() > 2 {
         out.push("…".into());
@@ -158,7 +142,7 @@ pub(crate) fn RunBar(
             let scalars = values_at(live, at, |values| {
                 let first = values.scalars.iter().take(SCALARS);
                 first
-                    .map(|(name, value)| format!("{name} {}", short(*value)))
+                    .map(|(name, value)| format!("{name} {}", value.short()))
                     .collect::<Vec<_>>()
             });
             Some((live.first_step()?, live.last_step()?, step, scalars))
@@ -325,7 +309,7 @@ mod tests {
             (1.5e-9, "1.50e-9"),
             (f64::NAN, "NaN"),
         ] {
-            assert_eq!(short(Number(n)), text);
+            assert_eq!(Number(n).short(), text);
         }
         let fields = |f: &[(&str, f64)]| {
             let numbers = f.iter().map(|(name, n)| (name.to_string(), Number(*n)));

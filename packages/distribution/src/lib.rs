@@ -57,6 +57,8 @@ pub fn default_extensions() -> Vec<Box<dyn Extension>> {
     v.push(Box::new(moonkale_ext_history::HistoryExtension::new()));
     #[cfg(feature = "review")]
     v.push(Box::new(moonkale_ext_review::ReviewExtension::new()));
+    #[cfg(feature = "runs")]
+    v.push(Box::new(moonkale_ext_runs::RunsExtension::new()));
     v
 }
 

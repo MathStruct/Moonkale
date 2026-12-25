@@ -1,12 +1,16 @@
 //! A run's record while it runs: written at most once a second (ADR-0026).
 
 use crate::{Change, Number, Start};
-use moonkale_state::runs::{Output, Run, RunId, RunStatus, Runs, Series, Step};
-use moonkale_state::StateError;
+use moonkale_state::runs::{run_key, Output, Run, RunId, RunStatus, Series, Step, SEEN_EVERY_MS};
+use moonkale_state::{put_in, Batch, Op};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The least time between two writes, in milliseconds.
 pub const EVERY_MS: u64 = 1000;
+/// The most that is written on average, in bytes a millisecond (256 KB/s): a
+/// record with many long series is written less often, for a store behind a
+/// server.
+const BYTES_PER_MS: u64 = 256;
 /// The most series a record keeps. The run's own numbers have half of them
 /// to themselves; the numbers of nodes come as long as there is room.
 pub const SERIES: usize = 64;
@@ -20,16 +24,17 @@ pub struct Recorder {
     changed: BTreeSet<String>,
     head_changed: bool,
     log_changed: bool,
-    written_ms: Option<u64>,
+    /// When the last write was, and when the next may be.
+    written_ms: u64,
+    next_ms: u64,
     /// Numbers of nodes among the series.
     nodes: usize,
     left_out: BTreeSet<String>,
 }
 
 impl Recorder {
-    /// A record for a run that has started. `process` is what
-    /// [`Runs::mark_lost`] looks for after a crash; `from` the source and
-    /// document it was started from.
+    /// A record for a run that has started. `process` names the window that
+    /// writes it; `from` the source and document it was started from.
     pub fn new(
         id: RunId,
         start: &Start,
@@ -55,7 +60,8 @@ impl Recorder {
             changed: BTreeSet::new(),
             head_changed: true,
             log_changed: false,
-            written_ms: None,
+            written_ms: 0,
+            next_ms: 0,
             nodes: 0,
             left_out: BTreeSet::new(),
         }
@@ -74,9 +80,18 @@ impl Recorder {
         self.left_out.len()
     }
 
-    pub fn take(&mut self, change: &Change) {
+    /// Takes what the run did; nothing after its end.
+    pub fn take(&mut self, change: &Change, now_ms: u64) {
+        if self.is_over() {
+            return;
+        }
         match change {
-            Change::Started | Change::Ended(_) => {}
+            Change::Started => {}
+            Change::Ended(end) if end.ok => self.close(RunStatus::Done, now_ms),
+            Change::Ended(end) => {
+                let message = end.message.clone();
+                self.close(RunStatus::Failed { message }, now_ms);
+            }
             Change::Log(text) => {
                 self.log.say(text);
                 self.log.say("\n");
@@ -124,61 +139,65 @@ impl Recorder {
         self.changed.insert(name);
     }
 
-    /// Writes what changed when the last write is a second ago. Whether it wrote.
-    pub fn write(&mut self, runs: &Runs, now_ms: u64) -> Result<bool, StateError> {
-        let due = self
-            .written_ms
-            .is_none_or(|last| now_ms.saturating_sub(last) >= EVERY_MS);
-        if !due || !(self.head_changed || self.log_changed || !self.changed.is_empty()) {
-            return Ok(false);
+    /// How the run ended, if it did not say so itself: cancelled by the user,
+    /// or lost, when it stopped without a word. The first word counts.
+    pub fn close(&mut self, status: RunStatus, now_ms: u64) {
+        if self.is_over() {
+            return;
         }
-        self.flush(runs)?;
-        self.written_ms = Some(now_ms);
-        Ok(true)
-    }
-
-    fn flush(&mut self, runs: &Runs) -> Result<(), StateError> {
-        if self.head_changed {
-            runs.put(&self.run)?;
-            self.head_changed = false;
-        }
-        if self.log_changed {
-            runs.put_step(self.run.id, 0, &self.log)?;
-            self.log_changed = false;
-        }
-        while let Some(name) = self.changed.first().cloned() {
-            runs.put_series(self.run.id, &name, &self.series[&name])?;
-            self.changed.remove(&name);
-        }
-        Ok(())
-    }
-
-    /// Writes the rest and how it ended: as it said itself, else `otherwise`
-    /// (cancelled by the user; lost, when it stopped without a word).
-    pub fn finish(
-        &mut self,
-        end: Option<&crate::Ending>,
-        otherwise: RunStatus,
-        runs: &Runs,
-        now_ms: u64,
-    ) -> Result<(), StateError> {
-        let status = match end {
-            Some(end) if end.ok => RunStatus::Done,
-            Some(end) => RunStatus::Failed {
-                message: end.message.clone(),
-            },
-            None => otherwise,
-        };
         if !self.log.log.is_empty() {
             self.log.status = status.clone();
             self.log.ended_ms = Some(now_ms);
             self.log_changed = true;
         }
-        self.flush(runs)?;
-        if runs.finish(self.run.id, status.clone(), now_ms)? {
-            self.run.status = status;
-            self.run.ended_ms = Some(now_ms);
+        self.run.status = status;
+        self.run.ended_ms = Some(now_ms);
+        self.head_changed = true;
+        // The end does not wait for its turn.
+        self.next_ms = 0;
+    }
+
+    pub fn is_over(&self) -> bool {
+        self.run.status != RunStatus::Running
+    }
+
+    /// Whether [`Recorder::write`] has given out everything.
+    pub fn is_written(&self) -> bool {
+        !self.head_changed && !self.log_changed && self.changed.is_empty()
+    }
+
+    /// What to write now, if it is time and there is something: what changed,
+    /// or every half a minute that the run is still there.
+    pub fn write(&mut self, session: &str, now_ms: u64) -> Option<Batch> {
+        let silent = !self.is_over() && now_ms.saturating_sub(self.written_ms) >= SEEN_EVERY_MS;
+        if now_ms < self.next_ms || self.is_written() && !silent {
+            return None;
         }
-        Ok(())
+        self.run.seen_ms = Some(now_ms);
+        let key = run_key(session, self.run.id);
+        let mut batch = put_in(Batch::new(), &key, &self.run);
+        if self.log_changed {
+            batch = put_in(batch, &key.clone().u64(0), &self.log);
+        }
+        for name in &self.changed {
+            batch = put_in(batch, &key.clone().str(name), &self.series[name]);
+        }
+        let bytes = batch.ops.iter().map(|op| match op {
+            Op::Put { value, .. } => value.len() as u64,
+            Op::Delete { .. } => 0,
+        });
+        self.written_ms = now_ms;
+        self.next_ms = now_ms + EVERY_MS.max(bytes.sum::<u64>() / BYTES_PER_MS);
+        (self.head_changed, self.log_changed) = (false, false);
+        self.changed.clear();
+        Some(batch)
+    }
+
+    /// The last batch did not arrive: everything is written again.
+    pub fn write_again(&mut self, now_ms: u64) {
+        self.head_changed = true;
+        self.log_changed = !self.log.log.is_empty();
+        self.changed = self.series.keys().cloned().collect();
+        self.next_ms = now_ms + 5 * EVERY_MS;
     }
 }

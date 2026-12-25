@@ -122,7 +122,7 @@ Moonkale renders and parses what it opens: Markdown (HTML inside it, KaTeX, Typs
 
 ## Data at rest
 
-- **What is stored:** the state store (`state.sqlite`: settings, sessions (ADR-0025), layouts, the entity log, agent transcripts), caches (`.moonkale/cache/`, downloaded market data), and the index.
+- **What is stored:** the state store (`state.sqlite`: settings, sessions (ADR-0025), layouts, the entity log, agent transcripts, and records of runs with their parameters as the program sent them, when the Runs extension is on ([[ADR-0037 Runs are recorded by an extension]])), caches (`.moonkale/cache/`, downloaded market data), and the index.
 - **To decide:**
   - encryption at rest for transcripts and history (they may hold pasted secrets: redaction first);
   - file permissions on every platform;

@@ -1,6 +1,6 @@
 use moonkale_live::*;
 use moonkale_state::runs::{RunId, RunStatus, Runs};
-use moonkale_state::MemoryStore;
+use moonkale_state::{MemoryStore, StateStore};
 
 const START: &str = r#"{"moonkale":"start","v":1,"kind":"rxinfer","title":"chain","params":{"rate":0.1},"environment":{"julia":"1.13"},"seed":7}
 "#;
@@ -140,9 +140,9 @@ fn names_and_their_number_are_limited() {
     assert_eq!(live.now().scalars["a"], Number(7.0));
 }
 
-fn feed(live: &mut Live, recorder: &mut Recorder, line: &str) {
+fn feed(live: &mut Live, recorder: &mut Recorder, line: &str, now_ms: u64) {
     for change in live.feed(format!("{line}\n").as_bytes()) {
-        recorder.take(&change);
+        recorder.take(&change, now_ms);
     }
 }
 
@@ -162,27 +162,32 @@ fn the_record_is_written_once_a_second_and_ends_as_the_run_did() {
         } else {
             n.to_string()
         };
-        feed(&mut live, &mut rec, &format!("{{\"moonkale\":\"step\",\"n\":{n},\"scalars\":{{\"loss\":{value}}},\"nodes\":{{\"x\":{{\"mean\":{n}}}}}}}"));
-        writes += rec.write(&runs, 1000 + n * 10).unwrap() as u32;
+        let now = 1000 + n * 10;
+        feed(&mut live, &mut rec, &format!("{{\"moonkale\":\"step\",\"n\":{n},\"scalars\":{{\"loss\":{value}}},\"nodes\":{{\"x\":{{\"mean\":{n}}}}}}}"), now);
+        if let Some(batch) = rec.write("default", now) {
+            store.write(batch).unwrap();
+            writes += 1;
+        }
     }
     assert_eq!(writes, 5);
     let stored = runs.get(id).unwrap().unwrap();
     assert_eq!((&stored.status, &stored.from), (&RunStatus::Running, &from));
     assert_eq!((stored.seed, stored.title.as_str()), (Some(7), "chain"));
 
-    feed(&mut live, &mut rec, "WARNING: slow");
-    feed(
-        &mut live,
-        &mut rec,
-        r#"{"moonkale":"output","name":"p","kind":"table","path":"p.csv"}"#,
-    );
-    feed(&mut live, &mut rec, r#"{"moonkale":"end","ok":true}"#);
-    rec.finish(live.end(), RunStatus::Lost, &runs, 6000)
-        .unwrap();
+    feed(&mut live, &mut rec, "WARNING: slow", 5990);
+    let output = r#"{"moonkale":"output","name":"p","kind":"table","path":"p.csv"}"#;
+    feed(&mut live, &mut rec, output, 5990);
+    feed(&mut live, &mut rec, r#"{"moonkale":"end","ok":true}"#, 5995);
+    // what the terminal says afterwards does not change how it ended
+    rec.close(RunStatus::Lost, 6000);
+    assert!(rec.is_over() && !rec.is_written());
+    store.write(rec.write("default", 6000).unwrap()).unwrap();
+    assert!(rec.is_written());
+    assert_eq!(rec.write("default", 99_999_999), None);
     let stored = runs.get(id).unwrap().unwrap();
     assert_eq!(
         (&stored.status, stored.ended_ms),
-        (&RunStatus::Done, Some(6000))
+        (&RunStatus::Done, Some(5995))
     );
     assert_eq!(stored.outputs.len(), 1);
     assert_eq!(&stored, rec.run());
@@ -196,14 +201,72 @@ fn the_record_is_written_once_a_second_and_ends_as_the_run_did() {
 }
 
 #[test]
-fn a_run_that_stops_without_a_word_is_lost() {
-    let store = MemoryStore::default();
-    let runs = Runs::new(&store, "default");
+fn a_run_without_news_says_that_it_is_there() {
     let live = started();
-    let id = RunId::new(1, 1);
-    let mut rec = Recorder::new(id, live.start().unwrap(), "p1", None, 1);
-    rec.finish(live.end(), RunStatus::Lost, &runs, 2).unwrap();
-    assert_eq!(runs.get(id).unwrap().unwrap().status, RunStatus::Lost);
+    let mut rec = Recorder::new(RunId::new(1, 1), live.start().unwrap(), "p1", None, 1);
+    assert!(rec.write("s", 1).is_some());
+    assert_eq!(rec.write("s", 20_000), None);
+    assert_eq!(rec.write("s", 30_001).unwrap().ops.len(), 1);
+    assert_eq!(rec.run().seen_ms, Some(30_001));
+}
+
+#[test]
+fn what_did_not_arrive_is_written_again_and_much_is_written_seldom() {
+    let mut live = started();
+    let mut rec = Recorder::new(RunId::new(1, 1), live.start().unwrap(), "p1", None, 1);
+    let step = |n: u64| {
+        let values: Vec<_> = (0..60).map(|i| format!("\"v{i}\":{n}.5")).collect();
+        let values = values.join(",");
+        format!("{{\"moonkale\":\"step\",\"n\":{n},\"scalars\":{{{values}}}}}")
+    };
+    for n in 0..1000 {
+        feed(&mut live, &mut rec, &step(n), 1);
+    }
+    let first = rec.write("s", 1).unwrap();
+    assert_eq!(first.ops.len(), 61);
+    // several megabytes: not a second later
+    feed(&mut live, &mut rec, &step(1000), 2);
+    assert_eq!(rec.write("s", 5000), None);
+    assert!(rec.write("s", 60_000).is_some());
+    rec.write_again(60_000);
+    assert_eq!(rec.write("s", 61_000), None);
+    assert_eq!(rec.write("s", 65_000).unwrap().ops.len(), 61);
+}
+
+#[test]
+fn whoever_keeps_records_hears_what_every_run_did() {
+    let runs = LiveRuns::default();
+    let start = |name: &str| format!("{{\"moonkale\":\"start\",\"v\":1,\"kind\":\"{name}\"}}\n");
+    let step = b"{\"moonkale\":\"step\",\"n\":1,\"scalars\":{\"a\":1}}\n";
+    // nobody asked: nothing is kept
+    let mut early = runs.tap();
+    early.feed(start("early").as_bytes());
+    assert!(runs.news().is_empty());
+    runs.keep_news(true);
+    let mut tap = runs.tap();
+    tap.feed(start("a").as_bytes());
+    tap.feed(step);
+    tap.feed(start("b").as_bytes());
+    let kinds = |news: Vec<(u64, News)>| -> Vec<String> {
+        let name = |(id, news): (u64, News)| match news {
+            News::Started(start) => format!("{id} {}", start.kind),
+            News::Did(change) => format!("{id} {}", matches!(change, Change::Step(_))),
+            News::Lost => format!("{id} lost"),
+        };
+        news.into_iter().map(name).collect()
+    };
+    assert_eq!(kinds(runs.news()), ["2 a", "2 true", "2 lost", "3 b"]);
+    // more than are kept: one that is over goes, then the oldest
+    let mut more: Vec<_> = (0..4).map(|_| runs.tap()).collect();
+    for tap in &mut more[..3] {
+        tap.feed(start("c").as_bytes());
+    }
+    assert_eq!(kinds(runs.news()), ["4 c", "5 c", "1 lost", "6 c"]);
+    drop(tap);
+    assert_eq!(kinds(runs.news()), ["3 lost"]);
+    runs.keep_news(false);
+    more[3].feed(start("d").as_bytes());
+    assert!(runs.news().is_empty());
 }
 
 #[test]
@@ -220,12 +283,14 @@ fn many_nodes_leave_room_for_the_runs_own_numbers() {
             "{{\"moonkale\":\"step\",\"n\":1,\"nodes\":{{{}}}}}",
             nodes.join(",")
         ),
+        1,
     );
     assert_eq!((rec.series().len(), rec.left_out()), (SERIES / 2, 1000));
     feed(
         &mut live,
         &mut rec,
         r#"{"moonkale":"step","n":1,"scalars":{"loss":1}}"#,
+        1,
     );
     assert!(rec.series().contains_key("loss"));
 }
