@@ -24,7 +24,7 @@ batch contract. Layout/recovery keys gain a session prefix; entity events stay
 per source. `session_bundle` bounds explicit versioned JSON imports to 4 MiB
 and serde's default nesting limit; it is covered by the standalone fuzz target.
 
-WP-38 adds `runs`: the records of runs (ADR-0034, proposed) in three tables, `runs`,
+WP-38 adds `runs`: the records of runs (ADR-0034) in three tables, `runs`,
 `run_steps` and `run_series`. `Runs` reads and writes those of one session; `Series`
 keeps a measured number in at most 1024 buckets with their smallest, largest and last
 value; `differences` says what two runs were not started with alike. Nothing in the app
