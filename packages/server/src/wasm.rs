@@ -10,8 +10,8 @@ use serde_json::Value;
 mod native {
     use super::*;
     use moonkale_core::{Source, SourceDescriptor, SourceId};
-    use moonkale_ext_host::{discover, Host, Runtime};
-    use std::sync::{Arc, Mutex, OnceLock};
+    use moonkale_ext_host::{discover, Host, SharedRuntime};
+    use std::sync::{Arc, OnceLock};
 
     struct RegistryHost;
     impl Host for RegistryHost {
@@ -23,9 +23,9 @@ mod native {
         }
     }
 
-    pub fn runtime() -> &'static Mutex<Runtime> {
-        static RT: OnceLock<Mutex<Runtime>> = OnceLock::new();
-        RT.get_or_init(|| Mutex::new(Runtime::new().expect("wasmtime engine")))
+    pub fn runtime() -> &'static SharedRuntime {
+        static RT: OnceLock<SharedRuntime> = OnceLock::new();
+        RT.get_or_init(|| SharedRuntime::new().expect("wasmtime engine"))
     }
 
     /// Load (or reload) every discovered module; returns the manifests.
@@ -35,13 +35,7 @@ mod native {
             .and_then(|p| crate::state::jail_dir(Some(&p)).ok())
             .map(std::path::PathBuf::from);
         let paths = discover(config.as_deref(), folder.as_deref());
-        let mut rt = runtime().lock().unwrap();
-        for p in &paths {
-            if let Err(e) = rt.load(p) {
-                eprintln!("moonkale: extension {}: {e}", p.display());
-            }
-        }
-        rt.extensions.iter().map(|e| e.manifest.clone()).collect()
+        runtime().load_all(&paths)
     }
 
     pub async fn run(
@@ -52,8 +46,7 @@ mod native {
     ) -> Result<String, String> {
         let handle = tokio::runtime::Handle::current();
         tokio::task::spawn_blocking(move || {
-            let rt = runtime().lock().unwrap();
-            rt.run(
+            runtime().snapshot().run(
                 &ext,
                 &command,
                 args,
@@ -76,8 +69,9 @@ pub async fn module_bytes(
 ) -> axum::response::Response {
     use axum::response::IntoResponse;
     let path = {
-        let rt = native::runtime().lock().unwrap();
-        rt.extensions
+        native::runtime()
+            .snapshot()
+            .extensions
             .iter()
             .find(|e| e.manifest.id == id)
             .map(|e| e.path.clone())

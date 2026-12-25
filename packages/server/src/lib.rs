@@ -70,8 +70,14 @@ pub(crate) mod reopen {
 
     #[derive(Default)]
     pub struct OpenTable {
-        by_path: Mutex<HashMap<PathBuf, OpenedPath>>,
+        /// A lock per path, so that a slow open holds up only another open
+        /// of the same path (#51). Entries stay: there is one per folder or
+        /// database opened below the root, and the registry keeps the same
+        /// sources anyway, because no client says when it is done with one.
+        by_path: std::sync::Mutex<HashMap<PathBuf, Slot>>,
     }
+
+    type Slot = Arc<Mutex<Option<OpenedPath>>>;
 
     pub fn canonical_in_root(allowed_root: &Path, path: &str) -> std::io::Result<PathBuf> {
         let allowed = std::fs::canonicalize(allowed_root)?;
@@ -123,8 +129,15 @@ pub(crate) mod reopen {
             Fut: Future<Output = Result<Vec<Arc<dyn Source>>, String>>,
         {
             let canonical = canonical_in_root(allowed_root, path).map_err(|e| e.to_string())?;
-            let mut guard = self.by_path.lock().await;
-            let existing_folder = guard.get(&canonical).and_then(|entry| {
+            let slot = self
+                .by_path
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .entry(canonical.clone())
+                .or_default()
+                .clone();
+            let mut opened = slot.lock().await;
+            let existing_folder = opened.as_ref().and_then(|entry| {
                 let is_folder = entry
                     .sources
                     .first()
@@ -133,9 +146,9 @@ pub(crate) mod reopen {
                     .then(|| entry.sources.first().cloned())
                     .flatten()
             });
-            let sources = build(canonical.clone(), existing_folder, embed.clone()).await?;
+            let sources = build(canonical, existing_folder, embed.clone()).await?;
             let descriptors = sources.iter().map(|s| s.descriptor()).collect();
-            guard.insert(canonical, OpenedPath { sources, embed });
+            *opened = Some(OpenedPath { sources, embed });
             Ok(descriptors)
         }
     }
@@ -514,6 +527,74 @@ mod reopen_tests {
         async fn apply(&self, _tx: Transaction) -> Result<Applied, SourceError> {
             Err(SourceError::Unsupported("test".into()))
         }
+    }
+
+    /// #51: an open that takes its time, or fails, is nobody else's problem.
+    #[test]
+    fn a_slow_open_holds_up_only_its_own_path() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            let dir = tempfile::tempdir().unwrap();
+            for name in ["slow", "fast"] {
+                std::fs::create_dir(dir.path().join(name)).unwrap();
+            }
+            let table = OpenTable::new();
+            let (go, wait) = tokio::sync::oneshot::channel::<()>();
+            let folder = |n: &'static str| {
+                vec![FakeSource::arc(
+                    &format!("folder:{n}"),
+                    SourceFamily::Folder,
+                    n,
+                )]
+            };
+            let order = std::sync::Mutex::new(Vec::new());
+            let slow = async {
+                let r = table
+                    .open_or_reuse(dir.path(), "slow", None, |_, _, _| async {
+                        wait.await.unwrap();
+                        Ok(folder("slow"))
+                    })
+                    .await;
+                order.lock().unwrap().push("slow");
+                r
+            };
+            let same = async {
+                let r = table
+                    .open_or_reuse(dir.path(), "slow", None, |_, _, _| async {
+                        Ok(folder("again"))
+                    })
+                    .await;
+                order.lock().unwrap().push("same");
+                r
+            };
+            let other = async {
+                let failed = table
+                    .open_or_reuse(dir.path(), "fast", None, |_, _, _| async {
+                        Err("no".to_string())
+                    })
+                    .await;
+                assert!(failed.is_err());
+                let r = tokio::time::timeout(
+                    std::time::Duration::from_secs(10),
+                    table.open_or_reuse(dir.path(), "fast", None, |_, _, _| async {
+                        Ok(folder("fast"))
+                    }),
+                )
+                .await
+                .expect("waited for the slow one");
+                order.lock().unwrap().push("other");
+                go.send(()).unwrap();
+                r
+            };
+            let (slow, same, other) = tokio::join!(slow, same, other);
+            assert_eq!(slow.unwrap()[0].display_name, "slow");
+            assert_eq!(same.unwrap()[0].display_name, "again");
+            assert_eq!(other.unwrap()[0].display_name, "fast");
+            assert_eq!(*order.lock().unwrap(), ["other", "slow", "same"]);
+        });
     }
 
     #[test]

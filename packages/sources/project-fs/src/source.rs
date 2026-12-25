@@ -693,6 +693,23 @@ impl FolderSource {
         Ok((self.node_id(to), version))
     }
 
+    /// `.moonkale/trash`, which must be a directory of the folder itself
+    /// (#51): through a link, deleting would move files elsewhere, and
+    /// pruning remove what is there.
+    async fn trash(&self) -> Result<PathBuf, SourceError> {
+        let mut dir = self.root.clone();
+        for name in [".moonkale", "trash"] {
+            dir.push(name);
+            let meta = tokio::fs::symlink_metadata(&dir).await;
+            if meta.is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(SourceError::Invalid(
+                    "nothing was deleted: the folder's trash (.moonkale/trash) is a link".into(),
+                ));
+            }
+        }
+        Ok(dir)
+    }
+
     /// Delete = move into `.moonkale/trash/<unix-ms>/<path>` so a slip can be
     /// undone by hand; the trash is git-ignored like the rest of `.moonkale`.
     async fn delete(&self, node: NodeId) -> Result<(), SourceError> {
@@ -703,7 +720,7 @@ impl FolderSource {
         let src = self.entry_path(&rel).await?;
         self.not_in_git_dir(&rel, &src).await?;
         tokio::fs::symlink_metadata(&src).await?;
-        let trash = self.root.join(".moonkale").join("trash");
+        let trash = self.trash().await?;
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis())

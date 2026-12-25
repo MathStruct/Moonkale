@@ -3,7 +3,7 @@
 #![cfg(feature = "wasmtime")]
 
 use moonkale_core::{Source, SourceDescriptor, SourceId};
-use moonkale_ext_host::{Host, Runtime};
+use moonkale_ext_host::{Host, Runtime, SharedRuntime};
 use std::sync::Arc;
 
 struct NoSources;
@@ -244,4 +244,105 @@ fn concurrent_calls_cannot_exceed_the_crash_retry_budget() {
             .count(),
         12
     );
+}
+
+/// Two extensions that ask the host for its sources.
+fn askers(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let call = r#"{"op":"list_sources"}"#;
+    let reply = r#"{"ok":true,"result":"asked"}"#;
+    let packed = ((2048 + call.len()) << 32) | reply.len();
+    let run = format!(
+        "(drop (call $call (i32.const 2048) (i32.const {}))) (i64.const {packed})",
+        call.len()
+    );
+    let data = format!("{call}{reply}");
+    ["one", "two"]
+        .map(|name| {
+            let json = manifest(&format!("org.example.{name}"), &["read-sources"]);
+            module(dir, name, &json, None, &data, &run)
+        })
+        .into()
+}
+
+fn ask(
+    shared: &SharedRuntime,
+    name: &str,
+    host: Arc<dyn Host>,
+    handle: tokio::runtime::Handle,
+) -> Result<String, String> {
+    shared.snapshot().run(
+        &format!("org.example.{name}"),
+        "t.go",
+        serde_json::Value::Null,
+        vec!["read-sources".into()],
+        host,
+        handle,
+    )
+}
+
+/// #51: one lock held for a whole command let commands run one at a time.
+#[test]
+fn commands_of_different_extensions_run_side_by_side() {
+    /// Answers only once both commands have asked.
+    struct Meeting(std::sync::Mutex<usize>, std::sync::Condvar);
+    impl Host for Meeting {
+        fn list_sources(&self) -> Vec<SourceDescriptor> {
+            let mut here = self.0.lock().unwrap();
+            *here += 1;
+            self.1.notify_all();
+            let wait = std::time::Duration::from_secs(20);
+            let (here, _) = self.1.wait_timeout_while(here, wait, |n| *n < 2).unwrap();
+            assert_eq!(*here, 2, "the other command never came");
+            Vec::new()
+        }
+        fn source(&self, _: &SourceId) -> Option<Arc<dyn Source>> {
+            None
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let paths = askers(dir.path());
+    let shared = SharedRuntime::new().unwrap();
+    assert_eq!(shared.load_all(&paths).len(), 2);
+    let tokio = tokio::runtime::Runtime::new().unwrap();
+    let host = Arc::new(Meeting(Default::default(), Default::default()));
+    std::thread::scope(|s| {
+        for name in ["one", "two"] {
+            let (shared, host, handle) = (&shared, host.clone(), tokio.handle().clone());
+            s.spawn(move || ask(shared, name, host, handle).unwrap());
+        }
+    });
+}
+
+/// #51: a panic poisoned the lock, and every extension was gone until the
+/// next start. It counts as one crash of the extension that ran.
+#[test]
+fn a_panic_disables_neither_the_others_nor_the_extension() {
+    struct Panics;
+    impl Host for Panics {
+        fn list_sources(&self) -> Vec<SourceDescriptor> {
+            panic!("a bug in the host")
+        }
+        fn source(&self, _: &SourceId) -> Option<Arc<dyn Source>> {
+            None
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let paths = askers(dir.path());
+    let shared = SharedRuntime::new().unwrap();
+    shared.load_all(&paths);
+    let tokio = tokio::runtime::Runtime::new().unwrap();
+    for round in 0..5 {
+        let panicked = std::thread::scope(|s| {
+            let (shared, handle) = (&shared, tokio.handle().clone());
+            s.spawn(move || ask(shared, "one", Arc::new(Panics), handle))
+                .join()
+        });
+        // The fifth is refused: four crashes, as with any other.
+        assert_eq!(panicked.is_ok(), round == 4, "{round}");
+        ask(&shared, "two", Arc::new(NoSources), tokio.handle().clone()).unwrap();
+        if round == 0 {
+            ask(&shared, "one", Arc::new(NoSources), tokio.handle().clone()).unwrap();
+        }
+        assert_eq!(shared.load_all(&paths).len(), 2);
+    }
 }

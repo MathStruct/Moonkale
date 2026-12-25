@@ -41,6 +41,7 @@ pub trait Host: Send + Sync {
 
 /// A loaded module with its manifest; instantiated per call (cheap for
 /// small modules, and every run starts from a clean state).
+#[derive(Clone)]
 pub struct LoadedExtension {
     pub path: PathBuf,
     pub manifest: WasmManifest,
@@ -50,9 +51,53 @@ pub struct LoadedExtension {
     run_lock: Arc<Mutex<()>>,
 }
 
+///
+/// A copy is cheap and shares the modules, their crash counts and their
+/// locks: see [`SharedRuntime`].
+#[derive(Clone)]
 pub struct Runtime {
     engine: Engine,
     pub extensions: Vec<LoadedExtension>,
+}
+
+/// The extensions of a process. Its lock is held to look at the list, never
+/// while a command runs or a module compiles (#51): commands of different
+/// extensions run side by side, and a panic in one disables nothing else.
+pub struct SharedRuntime {
+    current: Mutex<Runtime>,
+    loading: Mutex<()>,
+}
+
+impl SharedRuntime {
+    pub fn new() -> Result<Self, String> {
+        Ok(Self {
+            current: Mutex::new(Runtime::new()?),
+            loading: Mutex::new(()),
+        })
+    }
+
+    /// The extensions as they are now.
+    pub fn snapshot(&self) -> Runtime {
+        self.current
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    /// Load (or reload) `paths`; the manifests of everything loaded. What
+    /// does not load is reported and left out.
+    pub fn load_all(&self, paths: &[PathBuf]) -> Vec<WasmManifest> {
+        let _loading = self.loading.lock().unwrap_or_else(|e| e.into_inner());
+        let mut next = self.snapshot();
+        for path in paths {
+            if let Err(e) = next.load(path) {
+                eprintln!("moonkale: extension {}: {e}", path.display());
+            }
+        }
+        let manifests = next.extensions.iter().map(|e| e.manifest.clone()).collect();
+        *self.current.lock().unwrap_or_else(|e| e.into_inner()) = next;
+        manifests
+    }
 }
 
 struct State {
@@ -181,10 +226,12 @@ impl Runtime {
             .find(|e| e.manifest.id == ext_id)
             .ok_or_else(|| format!("unknown extension {ext_id}"))?;
         // Serialize per module so concurrent callers cannot bypass the retry budget.
-        let _invocation = ext
-            .run_lock
-            .lock()
-            .map_err(|_| "extension unavailable".to_string())?;
+        // A run that panicked left nothing behind but its crash (#51).
+        let _invocation = ext.run_lock.lock().unwrap_or_else(|poisoned| {
+            ext.run_lock.clear_poison();
+            ext.crashes.fetch_add(1, Ordering::Relaxed);
+            poisoned.into_inner()
+        });
         // Initial failure plus at most three fresh-instance attempts. Never
         // replay a command automatically: it may have performed host calls.
         if ext.crashes.load(Ordering::Relaxed) >= 4 {

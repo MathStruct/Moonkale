@@ -13,8 +13,9 @@
 //!   client address (10 and 60 attempts / minute), or delayed on consecutive
 //!   failures when the peer address is unknown.
 //!
-//! The MCP endpoint keeps its own `MOONKALE_MCP_TOKEN` bearer check for
-//! external agents; when that is set, `/mcp` is left to it.
+//! With `MOONKALE_MCP_TOKEN` set, external agents reach `/mcp` with that
+//! token alone; its handler accepts no other. A wrong one is a failed request
+//! like any other.
 
 #[cfg(feature = "server")]
 use axum::extract::{ConnectInfo, Request};
@@ -304,6 +305,16 @@ fn client_ip(req: &Request) -> String {
     peer.map(|p| p.to_string()).unwrap_or_else(|| "?".into())
 }
 
+/// Whether a request to `/mcp` presents the endpoint's own token, if it has
+/// one.
+#[cfg_attr(not(feature = "server"), allow(dead_code))]
+fn mcp_accepts(presented: Option<&str>, own: Option<&str>) -> bool {
+    match (presented, own) {
+        (Some(presented), Some(own)) => constant_time_eq(presented, own),
+        _ => false,
+    }
+}
+
 /// The gate: see the module docs.
 #[cfg(feature = "server")]
 pub async fn middleware(req: Request, next: Next) -> Response {
@@ -332,7 +343,6 @@ pub async fn middleware(req: Request, next: Next) -> Response {
         || path.starts_with("/wasm/")
         || path.starts_with("/_dioxus")
         || path == "/favicon.ico";
-    let mcp_own_token = path == "/mcp" && mcp_token().is_some();
     let ip = client_ip(&req);
     let method = req.method().clone();
     let auth = match token() {
@@ -351,14 +361,22 @@ pub async fn middleware(req: Request, next: Next) -> Response {
             "dev"
         }
         Some(expected) => {
-            let ok = presented(&req).is_some_and(|t| constant_time_eq(&t, &expected));
+            let presented = presented(&req);
+            let ok = presented
+                .as_deref()
+                .is_some_and(|t| constant_time_eq(t, &expected));
+            // `/mcp` with a token of its own: checked here as well as by its
+            // handler, so that guessing it counts as a failure (#51).
+            let mcp = path == "/mcp" && mcp_accepts(presented.as_deref(), mcp_token().as_deref());
             if ok {
                 if relay && ip == "?" {
                     reset_unknown_failures(&UNKNOWN_API_FAILURES);
                 }
                 "token"
-            } else if public || mcp_own_token {
+            } else if public {
                 "public"
+            } else if mcp {
+                "mcp"
             } else if relay {
                 // Guessing the token over /api or /mcp is rate-limited like
                 // /login (#7).
@@ -637,6 +655,16 @@ mod tests {
         assert!(!same_origin("http://127.0.0.1:8090", ""));
         assert!(same_origin("http://localhost:8095", "127.0.0.1:8095"));
         assert!(!same_origin("http://localhost:3000", "127.0.0.1:8095"));
+    }
+
+    #[test]
+    fn mcp_takes_its_own_token_and_nothing_without_one() {
+        assert!(mcp_accepts(Some("agent"), Some("agent")));
+        assert!(!mcp_accepts(Some("guess"), Some("agent")));
+        assert!(!mcp_accepts(Some(""), Some("agent")));
+        assert!(!mcp_accepts(None, Some("agent")));
+        assert!(!mcp_accepts(Some("agent"), None));
+        assert!(!mcp_accepts(None, None));
     }
 
     #[test]

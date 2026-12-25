@@ -305,3 +305,36 @@ async fn saving_through_a_link_edits_its_target() {
         "two\n"
     );
 }
+
+// #51: deleting through a linked trash moved files out of the folder.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_linked_trash_is_refused() {
+    for link in [".moonkale", ".moonkale/trash"] {
+        let outside = tempfile::tempdir().unwrap();
+        // What pruning would take for trash older than 30 days.
+        fs::create_dir_all(outside.path().join("1000")).unwrap();
+        fs::create_dir_all(outside.path().join("trash/1000")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a.md"), "a\n").unwrap();
+        if link.contains('/') {
+            fs::create_dir(dir.path().join(".moonkale")).unwrap();
+        }
+        symlink(outside.path(), dir.path().join(link)).unwrap();
+        let src = match FolderSource::open(dir.path()) {
+            Ok(src) => src,
+            // Such a folder is not even opened (its settings are in there).
+            Err(_) if link == ".moonkale" => continue,
+            Err(e) => panic!("{e}"),
+        };
+        let id = by_path(&src, "a.md").await.unwrap();
+        let r = src.apply(Transaction::delete(id)).await;
+        assert!(
+            !matches!(&r, Ok(a) if matches!(a.results[0], OpResult::Ok { .. })),
+            "{link}: {r:?}"
+        );
+        assert_eq!(fs::read_to_string(dir.path().join("a.md")).unwrap(), "a\n");
+        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 2, "{link}");
+        assert!(outside.path().join("trash/1000").exists());
+    }
+}
