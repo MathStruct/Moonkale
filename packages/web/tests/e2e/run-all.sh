@@ -60,7 +60,8 @@ for s in ${@:-$ALL}; do
     out=$(timeout "$suite_timeout" node "$s.mjs" 2>&1); rc=$?
   fi
   echo "== $s: rc=$rc $(echo "$out" | grep -E 'PASS|FAIL' | tail -1)"
-  if [ $rc -ne 0 ]; then echo "$out" | tail -15; fail=1; fi
+  # Both ends: the error comes first, what the suite says about it last (WP-82).
+  if [ $rc -ne 0 ]; then echo "$out" | awk '{l[NR]=$0} END {for(i=1;i<=NR;i++) if(i<=30||i>NR-15) print l[i]; else if(i==31) print "[…]"}'; fail=1; fi
 done
 reset
 exit $fail

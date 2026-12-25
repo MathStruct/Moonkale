@@ -166,6 +166,7 @@ The frontend for oxilite and tiramemsu, using their crates as they are ([[Knowle
 |---|---|---|---|---|---|
 | 72 | **Share cursor, pointer and keyboard** (AU-10 to AU-14): two buttons, off by default, a visible indicator and one Stop sharing command; follow mode; the keyboard grant after accounts | presence (server hub), shell, editors, graph view | 71; accounts (SW-02) for the keyboard grant | M | position-sharing slice done and validated 2026-10-30 (codex), with all gates, the CI/default-graph browser matrix and an inspected two-window desktop check: opt-in carets/selections, 2D graph pointers, follow, indicator, Stop and requested announcement; AU-12 keyboard grant remains after accounts |
 | 73 | **herdr adapter** (AU-30 to AU-32), optional and off by default: herdr panes in the terminal panel, working/blocked/idle states on tabs and in the overview, "Run agent here" | a new extension, the terminal panel | 71 | M | with herdr installed, a pane attaches, shows its state and survives closing Moonkale; without herdr the extension only says so |
+| 82 | **`sophia-folder` hangs now and then**: failed once in 22 finished CI runs (2026-12-25, `717dcba`, Chromium). A click waited 30 s in the last section, right after the test changed `warnings.sophia` behind the app. The log cut off which click; `run-all.sh` now prints the start of an error too. Find out whether the app or the suite is wrong | `packages/web/tests/e2e/sophia-folder.mjs` | the next failure's log | S | the cause is named and fixed |
 
 ## A first wave
 
