@@ -9,7 +9,7 @@ tags: [status, moc]
 
 *Overwritten at the end of every task (see [[Backlog]]).* **2026-12-24.** WP-81 is done: an opt-in Review extension asks the flashcards and exercises the MathStruct sites publish ([[Backlog Done 2026-12]]). [[ADR-0033 Published cards are rebuilt before they are shown]] is accepted. It has not been tried on a desktop or a phone. WP-74 (2026-12-23) is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
 
-**2026-12-25.** WP-75 (saving keeps a file's mode, owner and links, issue #48), WP-77 (a folder's git settings start no programs, issue #50) and WP-78 (the hardening batch, issue #51) are done, and WP-79 (hygiene, issue #55) but for seven actions of `release.yml`. **Daniel decides:** should `MOONKALE_TERMINAL=0` also switch off language servers? rust-analyzer runs a project's build scripts ([[Security]], *Programs a repository names*).
+**2026-12-25.** WP-75 (saving keeps a file's mode, owner and links, issue #48), WP-77 (a folder's git settings start no programs, issue #50) and WP-78 (the hardening batch, issue #51) are done, and WP-79 (hygiene, issue #55). **Daniel decides:** should `MOONKALE_TERMINAL=0` also switch off language servers? rust-analyzer runs a project's build scripts ([[Security]], *Programs a repository names*).
 
 **Next task:** WP-80, Firefox 162 and the property editor. The audit's order puts the `sophia-review-gemini-triage` branch before it, where Daniel decides the open points.
 
