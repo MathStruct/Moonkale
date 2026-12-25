@@ -1,10 +1,10 @@
 ---
 title: "ADR-0035 — A running model sends one JSON line per change"
 tags: [adr, runs, julia, lenticulum]
-status: proposed
+status: accepted
 date: 2026-12-25
 ---
-**Status:** proposed 2026-12-25 (Claude). It settles the form of what [[Julia and Lenticulum]] called "JSON lines over a local socket, later binary". Related: [[ADR-0034 Run records]], [[ADR-0026 Memory and the store]], [[Lenticulum Frontend Requirements]] (LT-10, LT-12, LT-13, LT-19).
+**Status:** accepted 2026-12-25 (Daniel; proposed the same day by Claude). It settles the form of what [[Julia and Lenticulum]] called "JSON lines over a local socket, later binary". Related: [[ADR-0034 Run records]], [[ADR-0026 Memory and the store]], [[Lenticulum Frontend Requirements]] (LT-10, LT-12, LT-13, LT-19).
 
 ## Context
 
@@ -20,7 +20,7 @@ date: 2026-12-25
 
 What a step carries: the whole state (simple, but a model of 10,000 variables sends them all each time), or **what changed**.
 
-## Decision (proposed)
+## Decision
 
 Built this way in `packages/services/live` and in `Moonkale.jl`; nothing in the app uses it yet.
 
