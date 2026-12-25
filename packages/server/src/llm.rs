@@ -96,6 +96,9 @@ pub fn server_side(
     let mut s = settings.clone();
     if s.provider == "claude-code" {
         s.base_url.clear();
+        if moonkale_server_host::terminal_off() {
+            no_programs(&mut s)?;
+        }
     }
     let has_key = moonkale_llm::secrets::available(&s.secret);
     let secret = s.secret.trim();
@@ -141,6 +144,29 @@ pub fn server_side(
         ));
     }
     Ok(s)
+}
+
+/// With `MOONKALE_TERMINAL=0` the token is not a shell, so Claude Code does
+/// not become one (#50): the client may ask for the modes in which it runs
+/// nothing unasked, pre-approves no tool, and the folder, whose files the
+/// client writes, has no say either.
+#[cfg(feature = "server")]
+fn no_programs(s: &mut moonkale_llm::LlmSettings) -> Result<(), String> {
+    let get = |key: &str| s.options.get(key).map_or("", |v| v.trim());
+    let mode = get("permission_mode");
+    if !matches!(mode, "" | "plan" | "default") {
+        return Err(format!(
+            "this server starts no programs for its clients (MOONKALE_TERMINAL=0): Claude Code runs in plan or default mode here, not {mode:?}"
+        ));
+    }
+    if !get("allowed_tools").is_empty() {
+        return Err(
+            "this server starts no programs for its clients (MOONKALE_TERMINAL=0): no tool of Claude Code can be allowed in advance here".into(),
+        );
+    }
+    s.options
+        .insert(moonkale_llm::config::IGNORE_FOLDER.into(), "1".into());
+    Ok(())
 }
 
 /// A parsed `http(s)` URL: what [`server_side`] compares.
@@ -519,7 +545,7 @@ impl Provider for RemoteProvider {
 
 #[cfg(all(test, feature = "server"))]
 mod server_decides {
-    use super::server_side;
+    use super::{no_programs, server_side};
     use moonkale_llm::LlmSettings;
 
     /// The tests below set the same environment variables.
@@ -603,5 +629,26 @@ mod server_decides {
         assert!(server_side(&openai("https://api.example.com/v1", "anthropic")).is_err());
         std::env::remove_var("MOONKALE_LLM_ENDPOINTS");
         std::env::remove_var("MOONKALE_SECRET_ANTHROPIC");
+    }
+
+    /// #50: what `MOONKALE_TERMINAL=0` makes of a client's settings.
+    #[test]
+    fn without_a_terminal_claude_code_is_not_widened() {
+        let with = |options: &[(&str, &str)]| {
+            let mut s = openai("", "");
+            s.provider = "claude-code".into();
+            for (k, v) in options {
+                s.options.insert(k.to_string(), v.to_string());
+            }
+            no_programs(&mut s).map(|()| s)
+        };
+        for mode in ["", "plan", "default"] {
+            let s = with(&[("permission_mode", mode), ("allowed_tools", " ")]).unwrap();
+            assert!(s.options.contains_key(moonkale_llm::config::IGNORE_FOLDER));
+        }
+        for mode in ["bypassPermissions", "acceptEdits", "dontAsk", "auto", "?"] {
+            assert!(with(&[("permission_mode", mode)]).is_err(), "{mode}");
+        }
+        assert!(with(&[("allowed_tools", "Bash")]).is_err());
     }
 }

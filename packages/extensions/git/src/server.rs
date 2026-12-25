@@ -47,7 +47,12 @@ pub async fn git_run(
             "Repository root or Git metadata is outside MOONKALE_ROOT".into(),
         ));
     }
-    Ok(crate::cli::run(std::path::Path::new(&dir), req).await)
+    let trust = if moonkale_server_host::terminal_off() {
+        crate::programs::Trust::NoPrograms
+    } else {
+        crate::programs::Trust::User
+    };
+    Ok(crate::cli::run_trusting(std::path::Path::new(&dir), req, trust).await)
 }
 
 /// A [`crate::GitRunner`] over [`git_run`]: git where the folder is on a

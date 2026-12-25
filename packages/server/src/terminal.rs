@@ -27,7 +27,7 @@ pub async fn terminal_socket(
         };
         // `MOONKALE_TERMINAL=0`: a server meant for editing hands out no
         // shell (Milestone 11 — the token is not a shell then).
-        if std::env::var("MOONKALE_TERMINAL").map(|v| v == "0").unwrap_or(false) {
+        if moonkale_server_host::terminal_off() {
             tracing::warn!(target: "moonkale::audit", "terminal refused: MOONKALE_TERMINAL=0");
             let _ = socket.send(TerminalMessage::Exit { code: None, message: Some("the terminal is switched off on this server (MOONKALE_TERMINAL=0)".into()) }).await;
             return;

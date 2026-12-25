@@ -17,6 +17,12 @@ pub fn allowed_root() -> PathBuf {
         .unwrap_or_else(|| std::env::current_dir().unwrap_or_else(|_| PathBuf::from("/")))
 }
 
+/// `MOONKALE_TERMINAL=0`: a server meant for editing. Whoever holds the token
+/// may change files, but not run programs of their own (Milestone 11, #50).
+pub fn terminal_off() -> bool {
+    std::env::var("MOONKALE_TERMINAL").is_ok_and(|v| v == "0")
+}
+
 /// A directory inside the allowed root (blank = the root), canonical.
 pub fn jail_dir(path: Option<&str>) -> std::io::Result<String> {
     let allowed = std::fs::canonicalize(allowed_root())?;

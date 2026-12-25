@@ -112,6 +112,19 @@ pub fn check_rel(rel: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether a path is a repository's `.git` or inside one (#50). Git runs
+/// what the settings and hooks in there name, so writing them is running
+/// programs. Also the spellings that reach it on Windows (`.GIT`, `.git.`,
+/// `.git::$INDEX_ALLOCATION`), refused everywhere: git refuses them too.
+pub fn in_git_dir(path: &Path) -> bool {
+    path.components().any(|c| {
+        let name = c.as_os_str().to_string_lossy();
+        let name = name.split(':').next().unwrap_or_default();
+        let name = name.trim_end_matches([' ', '.']);
+        name.eq_ignore_ascii_case(".git") || name.eq_ignore_ascii_case("git~1")
+    })
+}
+
 /// [`absolute`] for a path that must stay inside `root` (#5), which is
 /// canonical. The path itself, or for one that does not exist yet its
 /// nearest existing parent, must resolve inside `root` — a symlink to

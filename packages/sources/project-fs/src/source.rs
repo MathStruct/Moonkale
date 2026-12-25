@@ -111,6 +111,26 @@ impl FolderSource {
             .map_err(|e| SourceError::Invalid(e.to_string()))
     }
 
+    /// Refuse a change at `path` if it is in a repository's `.git` (#50): by
+    /// its name, by where links on the way lead, or because the folder
+    /// opened is in one itself.
+    async fn not_in_git_dir(&self, rel: &str, path: &Path) -> Result<(), SourceError> {
+        // The entry itself need not exist, nor its parents.
+        let mut probe = path.parent();
+        let mut real = self.root.clone();
+        while let Some(dir) = probe {
+            if let Ok(found) = tokio::fs::canonicalize(dir).await {
+                real = found;
+                break;
+            }
+            probe = dir.parent();
+        }
+        if tree::in_git_dir(Path::new(rel)) || tree::in_git_dir(&real) {
+            return Err(git_dir_refused());
+        }
+        Ok(())
+    }
+
     fn rel_of(&self, id: NodeId) -> Result<String, SourceError> {
         self.known
             .read()
@@ -575,6 +595,7 @@ impl FolderSource {
             format!("{parent_rel}/{name}")
         };
         let path = self.path(&rel).await?;
+        self.not_in_git_dir(&rel, &path).await?;
         if tokio::fs::symlink_metadata(&path).await.is_ok() {
             return Err(SourceError::Invalid(format!("{rel} already exists")));
         }
@@ -614,6 +635,7 @@ impl FolderSource {
     ) -> Result<(NodeId, Version), SourceError> {
         let rel = self.child_rel(parent, name)?;
         let path = self.path(&rel).await?;
+        self.not_in_git_dir(&rel, &path).await?;
         if let Some(dir) = path.parent() {
             tokio::fs::create_dir_all(dir).await?;
         }
@@ -642,6 +664,8 @@ impl FolderSource {
         }
         let src = self.entry_path(&from).await?;
         let dst = self.path(to).await?;
+        self.not_in_git_dir(&from, &src).await?;
+        self.not_in_git_dir(to, &dst).await?;
         if to.starts_with(&format!("{from}/")) {
             return Err(SourceError::Invalid(format!(
                 "cannot move {from} into itself"
@@ -677,6 +701,7 @@ impl FolderSource {
             return Err(SourceError::Invalid("cannot delete the root".into()));
         }
         let src = self.entry_path(&rel).await?;
+        self.not_in_git_dir(&rel, &src).await?;
         tokio::fs::symlink_metadata(&src).await?;
         let trash = self.root.join(".moonkale").join("trash");
         let stamp = std::time::SystemTime::now()
@@ -738,6 +763,10 @@ impl FolderSource {
 
 /// Trash folders older than this are removed on the next delete.
 const TRASH_DAYS: u128 = 30;
+
+fn git_dir_refused() -> SourceError {
+    SourceError::Invalid("the files in .git are changed by Git only".into())
+}
 
 fn exists_as_invalid(e: std::io::Error, rel: &str) -> SourceError {
     if e.kind() == std::io::ErrorKind::AlreadyExists {
@@ -980,6 +1009,9 @@ fn save_target(root: &Path, path: &Path) -> Result<PathBuf, SourceError> {
         return Err(SourceError::Invalid(
             "the file leads outside the folder".into(),
         ));
+    }
+    if tree::in_git_dir(&target) {
+        return Err(git_dir_refused());
     }
     Ok(target)
 }

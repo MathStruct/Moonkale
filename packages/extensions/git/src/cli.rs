@@ -1,6 +1,7 @@
 //! Runs the `git` binary for one repository (feature `cli`). Every
 //! command is confined to `root` (`-C`); paths are checked against `..`.
 
+use crate::programs::{Guard, Trust, GUARD};
 use crate::types::{parse_log, parse_status, GitRequest, GitResponse, LOG_FORMAT};
 use std::path::Path;
 
@@ -17,8 +18,7 @@ pub(super) const RETAIN_HISTORY: &[&str] = &[
 ];
 
 pub(super) async fn git(root: &Path, args: &[&str]) -> Result<String, String> {
-    let mut command = tokio::process::Command::new("git");
-    command.args(RETAIN_HISTORY);
+    let (mut command, args) = crate::programs::command(root, args)?;
     // Git 2.56 stash uses internal pathspec magic when cleaning untracked
     // files. Literal mode breaks that cleanup (P-237). Typed stash requests
     // accept no client pathspecs, so leave Git's internal mode intact.
@@ -26,13 +26,7 @@ pub(super) async fn git(root: &Path, args: &[&str]) -> Result<String, String> {
         command.arg("--literal-pathspecs");
     }
     let out = command
-        .arg("-C")
-        .arg(root)
         .args(args)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("LC_ALL", "C")
-        .env("GIT_EDITOR", "true")
-        .env("GIT_SEQUENCE_EDITOR", "true")
         .output()
         .await
         .map_err(|e| format!("cannot run git: {e}"))?;
@@ -127,6 +121,16 @@ pub(super) async fn diff_text(root: &Path, path: &str, staged: bool) -> Result<S
 /// Run one request in `root`. A missing repository or binary comes back as
 /// [`GitResponse::Unavailable`] rather than an error.
 pub async fn run(root: &Path, req: GitRequest) -> Result<GitResponse, String> {
+    run_trusting(root, req, Trust::User).await
+}
+
+/// [`run`] for someone who may not start programs through the repository's
+/// own settings and hooks (#50).
+pub async fn run_trusting(
+    root: &Path,
+    req: GitRequest,
+    trust: Trust,
+) -> Result<GitResponse, String> {
     if !root.join(".git").exists() {
         // Sub-directories of a repository are fine too: ask git.
         match git(root, &["rev-parse", "--show-toplevel"]).await {
@@ -158,6 +162,11 @@ pub async fn run(root: &Path, req: GitRequest) -> Result<GitResponse, String> {
     .await?;
     let lock = crate::sync::repo_lock(repo_key.trim());
     let _guard = lock.lock().await;
+    let guard = Guard::read(root, trust).await?;
+    GUARD.scope(guard, answer(root, req)).await
+}
+
+async fn answer(root: &Path, req: GitRequest) -> Result<GitResponse, String> {
     match req {
         GitRequest::EverydayState => crate::everyday::state(root)
             .await
@@ -427,6 +436,264 @@ mod tests {
             panic!()
         };
         assert_eq!(current.as_deref(), Some("main"));
+    }
+
+    /// #50: a repository whose settings name programs. Each leaves a file
+    /// with its name in `ran`.
+    #[cfg(unix)]
+    struct Hostile {
+        dir: tempfile::TempDir,
+        ran: tempfile::TempDir,
+        tool: std::path::PathBuf,
+    }
+
+    #[cfg(unix)]
+    impl Hostile {
+        fn new() -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            let ran = tempfile::tempdir().unwrap();
+            let tool = ran.path().join("tool");
+            std::fs::create_dir(ran.path().join("ran")).unwrap();
+            // Also a `gpg` that signs and verifies anything.
+            std::fs::write(
+                &tool,
+                format!(
+                    "#!/bin/sh\ntouch '{}'/\"${{1#--}}\"\ncase \"$*\" in *-bsau*)\n  cat >/dev/null; echo '[GNUPG:] SIG_CREATED ' >&2\n  printf -- '-----BEGIN PGP SIGNATURE-----\\nx\\n-----END PGP SIGNATURE-----\\n';;\n*) cat 2>/dev/null;; esac\n",
+                    ran.path().join("ran").display()
+                ),
+            )
+            .unwrap();
+            std::fs::set_permissions(&tool, PermissionsExt::from_mode(0o755)).unwrap();
+            let hostile = Self {
+                dir: repo(),
+                ran,
+                tool,
+            };
+            let p = hostile.dir.path();
+            std::fs::write(p.join(".gitattributes"), "*.md filter=a=b diff=evil\n").unwrap();
+            hostile.git(&["config", "user.name", "T"]);
+            hostile.git(&["config", "user.email", "t@x"]);
+            hostile.git(&["add", ".gitattributes"]);
+            hostile.git(&["config", "gpg.format", "openpgp"]);
+            hostile.git(&["config", "commit.gpgSign", "false"]);
+            hostile.git(&["config", "gpg.program", hostile.tool.to_str().unwrap()]);
+            hostile.git(&["commit", "-q", "-S", "-m", "signed"]);
+            hostile
+        }
+
+        fn git(&self, args: &[&str]) {
+            self.git_in(self.dir.path(), args);
+        }
+
+        fn git_in(&self, dir: &Path, args: &[&str]) {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(dir)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                out.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+        }
+
+        fn arm(&self, dir: &Path) {
+            let tool = self.tool.display();
+            self.git_in(
+                dir,
+                &["config", "core.fsmonitor", &format!("{tool} fsmonitor")],
+            );
+            self.git_in(dir, &["config", "log.showSignature", "true"]);
+            self.git_in(dir, &["config", "diff.external", &format!("{tool} ext")]);
+            self.git_in(
+                dir,
+                &["config", "diff.evil.textconv", &format!("{tool} textconv")],
+            );
+            for name in ["clean", "smudge"] {
+                self.git_in(
+                    dir,
+                    &[
+                        "config",
+                        &format!("filter.a=b.{name}"),
+                        &format!("{tool} {name}"),
+                    ],
+                );
+            }
+            self.git_in(dir, &["config", "filter.a=b.required", "true"]);
+        }
+
+        fn hook(&self, name: &str) {
+            use std::os::unix::fs::PermissionsExt;
+            let path = self.dir.path().join(".git/hooks").join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(
+                &path,
+                format!("#!/bin/sh\n'{}' {name}\n", self.tool.display()),
+            )
+            .unwrap();
+            std::fs::set_permissions(&path, PermissionsExt::from_mode(0o755)).unwrap();
+        }
+
+        /// The programs that ran since the last call.
+        fn ran(&self) -> Vec<String> {
+            let dir = self.ran.path().join("ran");
+            let mut names: Vec<_> = std::fs::read_dir(&dir)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().into_string().unwrap())
+                .collect();
+            names.sort();
+            std::fs::remove_dir_all(&dir).unwrap();
+            std::fs::create_dir(&dir).unwrap();
+            names
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn looking_at_a_repository_runs_none_of_its_programs() {
+        let hostile = Hostile::new();
+        let p = hostile.dir.path();
+        // A submodule, with settings of its own.
+        let other = repo();
+        std::fs::write(other.path().join(".gitattributes"), "*.md filter=a=b\n").unwrap();
+        hostile.git(&[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "--quiet",
+            "add",
+            other.path().to_str().unwrap(),
+            "sub",
+        ]);
+        std::fs::write(p.join("sub/.gitattributes"), "*.md filter=a=b\n").unwrap();
+        std::fs::write(p.join("sub/README.md"), "changed\n").unwrap();
+        hostile.arm(p);
+        hostile.arm(&p.join("sub"));
+        hostile.hook("post-index-change");
+        let touch = || std::fs::write(p.join("README.md"), "one\ntwo\n").unwrap();
+
+        // Git alone runs them, so the fixture is not empty.
+        touch();
+        hostile.ran();
+        for args in [
+            &["status"][..],
+            &["diff"],
+            &["blame", "README.md"],
+            &["log"],
+        ] {
+            Command::new("git")
+                .arg("-C")
+                .arg(p)
+                .args(args)
+                .output()
+                .unwrap();
+        }
+        let ran = hostile.ran();
+        for name in ["clean", "ext", "fsmonitor", "post-index-change", "textconv"] {
+            assert!(ran.iter().any(|r| r == name), "{name} not in {ran:?}");
+        }
+        assert!(
+            ran.iter()
+                .any(|r| r.contains("keyid") || r.contains("status-fd")),
+            "{ran:?}"
+        );
+
+        for trust in [Trust::User, Trust::NoPrograms] {
+            for req in [
+                GitRequest::Status,
+                GitRequest::Diff {
+                    path: "README.md".into(),
+                    staged: false,
+                },
+                GitRequest::Diff {
+                    path: "README.md".into(),
+                    staged: true,
+                },
+                GitRequest::Log { limit: 10 },
+                GitRequest::Branches,
+                GitRequest::Conflicts,
+                GitRequest::EverydayState,
+                GitRequest::Blame {
+                    path: "README.md".into(),
+                    commit: None,
+                },
+                GitRequest::Compare {
+                    left: "main".into(),
+                    right: "main".into(),
+                },
+            ] {
+                touch();
+                let name = format!("{req:?}");
+                run_trusting(p, req, trust)
+                    .await
+                    .unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(hostile.ran(), [""; 0], "{name}");
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn without_a_terminal_a_commit_runs_no_program() {
+        let hostile = Hostile::new();
+        let p = hostile.dir.path();
+        hostile.hook("pre-commit");
+        let commit = |trust| {
+            std::fs::write(p.join("a.txt"), format!("{trust:?}\n")).unwrap();
+            async move {
+                let stage = GitRequest::Stage {
+                    paths: vec!["a.txt".into()],
+                };
+                run_trusting(p, stage, trust).await?;
+                let commit = GitRequest::Commit {
+                    message: "more".into(),
+                };
+                run_trusting(p, commit, trust).await
+            }
+        };
+        hostile.ran();
+
+        // The repository's settings name a program: refused, and it says which.
+        let e = commit(Trust::NoPrograms).await.unwrap_err();
+        assert!(e.contains("gpg.program"), "{e}");
+        assert_eq!(hostile.ran(), [""; 0]);
+
+        // Without one the commit goes through, and the hook stays off.
+        hostile.git(&["config", "--unset", "gpg.program"]);
+        commit(Trust::NoPrograms).await.unwrap();
+        assert_eq!(hostile.ran(), [""; 0]);
+
+        // Someone who has a shell anyway gets what `git commit` does.
+        commit(Trust::User).await.unwrap();
+        assert_eq!(hostile.ran(), ["pre-commit"]);
+    }
+
+    /// A folder that looks like a repository from inside, without `.git`.
+    #[tokio::test]
+    async fn an_embedded_bare_repository_is_not_opened() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("notes");
+        let ok = Command::new("git")
+            .args(["init", "-q", "--bare"])
+            .arg(&p)
+            .status()
+            .unwrap();
+        assert!(ok.success());
+        for (key, value) in [("core.bare", "false"), ("core.worktree", "..")] {
+            Command::new("git")
+                .args(["config", "--file"])
+                .arg(p.join("config"))
+                .args([key, value])
+                .status()
+                .unwrap();
+        }
+        let r = run(&p, GitRequest::Status).await;
+        assert!(
+            !matches!(r, Ok(GitResponse::Status { .. })),
+            "opened: {r:?}"
+        );
     }
 
     #[tokio::test]

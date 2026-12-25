@@ -44,6 +44,117 @@ fn only_plain_relative_paths() {
     }
 }
 
+// #50: Git runs what `.git/config` and the hooks name.
+#[tokio::test]
+async fn the_git_directory_is_read_only() {
+    use moonkale_core::{OpResult, Query, Source, TextPatch, Transaction};
+    let dir = tempfile::tempdir().unwrap();
+    let git = dir.path().join(".git");
+    std::fs::create_dir(&git).unwrap();
+    std::fs::write(git.join("config"), "[core]\n").unwrap();
+    std::fs::write(dir.path().join("a.md"), "a\n").unwrap();
+    std::fs::write(dir.path().join(".gitignore"), "x\n").unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(".git", dir.path().join("alias")).unwrap();
+        std::os::unix::fs::symlink(".git/config", dir.path().join("cfg")).unwrap();
+    }
+    let open = |p: &std::path::Path| moonkale_project_fs::FolderSource::open(p).unwrap();
+    let src = open(dir.path());
+    let path = |text: &str| {
+        src.query(Query::Text {
+            dialect: "path".into(),
+            text: text.into(),
+        })
+    };
+    let refused = |r: Result<moonkale_core::Applied, moonkale_core::SourceError>, what: &str| {
+        assert!(
+            !matches!(&r, Ok(a) if matches!(a.results[0], OpResult::Ok { .. })),
+            "{what}: {r:?}"
+        );
+    };
+    let root = src.root_id();
+
+    let mut names = vec![
+        ".git/hooks/pre-commit",
+        ".GIT/hooks/pre-commit",
+        "sub/.git",
+        "sub/.git/config",
+        ".git./x",
+    ];
+    if cfg!(unix) {
+        names.push("alias/hooks/pre-commit");
+    }
+    for name in names {
+        refused(
+            src.apply(Transaction::create_text(root, name, "x")).await,
+            name,
+        );
+        refused(src.apply(Transaction::create_dir(root, name)).await, name);
+    }
+    let a = path("a.md").await.unwrap().nodes[0].id;
+    refused(
+        src.apply(Transaction::rename(a, ".git/info/exclude")).await,
+        "move in",
+    );
+    let mut linked = vec![".git/config"];
+    if cfg!(unix) {
+        linked.push("cfg");
+    }
+    for name in linked {
+        // Reading it is fine.
+        let node = path(name).await.unwrap().nodes[0].id;
+        let (text, v) = src.fetch_text(node).await.unwrap();
+        assert_eq!(text, "[core]\n");
+        let patch = TextPatch::whole("bad\n", text.chars().count());
+        refused(
+            src.apply(Transaction::write_text(node, v, patch)).await,
+            name,
+        );
+    }
+    let config = path(".git/config").await.unwrap().nodes[0].id;
+    refused(
+        src.apply(Transaction::rename(config, "out")).await,
+        "move out",
+    );
+    refused(src.apply(Transaction::delete(config)).await, "delete");
+    let whole = path(".git").await.unwrap().nodes[0].id;
+    refused(src.apply(Transaction::delete(whole)).await, "delete .git");
+
+    // Opened as the folder itself.
+    let inside = open(&git);
+    refused(
+        inside
+            .apply(Transaction::create_text(inside.root_id(), "x", "x"))
+            .await,
+        "inside",
+    );
+
+    assert_eq!(
+        std::fs::read_to_string(git.join("config")).unwrap(),
+        "[core]\n"
+    );
+    assert_eq!(std::fs::read_dir(&git).unwrap().count(), 1);
+
+    // Names that only look alike stay writable.
+    let r = src
+        .apply(Transaction::create_text(root, ".github/ci.yml", "x"))
+        .await
+        .unwrap();
+    assert!(matches!(r.results[0], OpResult::Ok { .. }), "{r:?}");
+    let ignore = path(".gitignore").await.unwrap().nodes[0].id;
+    let (_, v) = src.fetch_text(ignore).await.unwrap();
+    let r = src
+        .apply(Transaction::write_text(
+            ignore,
+            v,
+            TextPatch::whole("y\n", 2),
+        ))
+        .await
+        .unwrap();
+    assert!(matches!(r.results[0], OpResult::Ok { .. }), "{r:?}");
+}
+
 // Unix symlink fixtures require privileges or Developer Mode on Windows.
 #[cfg(unix)]
 #[tokio::test]

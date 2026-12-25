@@ -16,7 +16,7 @@ The pieces are described where they were built ([[Remote and Server Modes]], [[L
 
 | boundary | what is trusted | enforced by | where in the code |
 |---|---|---|---|
-| **Server ↔ browser/desktop client** | whoever holds `MOONKALE_TOKEN` gets every file under `MOONKALE_ROOT` and, unless `MOONKALE_TERMINAL=0`, a shell as the server's user | cookie (HttpOnly, SameSite=Strict) or `Authorization: Bearer`; `/login` and failed `/api`·`/mcp` requests rate-limited per client IP (10/min and 60/min, or delayed 1–10 s on consecutive failures when peer address is unknown); non-loopback bind refused without a token (`guard_bind`); TLS built in (`MOONKALE_TLS_CERT`/`_KEY`), plain HTTP off loopback refused unless `MOONKALE_INSECURE_HTTP=1`; Origin check on websocket upgrades; COOP/COEP | `server/src/auth.rs`, `web/src/main.rs` |
+| **Server ↔ browser/desktop client** | whoever holds `MOONKALE_TOKEN` gets every file under `MOONKALE_ROOT` and, unless `MOONKALE_TERMINAL=0`, a shell as the server's user (what is left with it: *Programs a repository names*) | cookie (HttpOnly, SameSite=Strict) or `Authorization: Bearer`; `/login` and failed `/api`·`/mcp` requests rate-limited per client IP (10/min and 60/min, or delayed 1–10 s on consecutive failures when peer address is unknown); non-loopback bind refused without a token (`guard_bind`); TLS built in (`MOONKALE_TLS_CERT`/`_KEY`), plain HTTP off loopback refused unless `MOONKALE_INSECURE_HTTP=1`; Origin check on websocket upgrades; COOP/COEP | `server/src/auth.rs`, `web/src/main.rs` |
 | **External agents (MCP)** | a separate bearer, `MOONKALE_MCP_TOKEN` | `server/src/mcp.rs` | — |
 | **Paths** | everything below `MOONKALE_ROOT` (server) or the opened folder (desktop) | canonicalisation in `moonkale_server::open_any`, relative keys in `project-fs` | symlinks and Windows paths escape it (#5) |
 | **Secrets** | names in settings, values never | resolved from `MOONKALE_SECRET_<NAME>`, the provider's usual variable, or `<config>/moonkale/secrets.json` (mode 600); web clients never see a value | `llm/src/secrets.rs`; an OS keychain (`keyring`) is planned, not built |
@@ -624,6 +624,28 @@ allowed root. Linked worktrees whose common directory is outside that root are
 refused; an operator must choose an allowed root containing both directories.
 The browser regression uses a disposable outside repository and an inside
 pointer to check refusal without writing any outside refs.
+
+## Programs a repository names (WP-77, issue #50, 2026-12-25)
+
+A repository's own `.git/config` and hooks name programs that Git runs. `packages/extensions/git/src/programs.rs` decides which of them Moonkale lets it start:
+
+| | on the desktop, or a server with a terminal | with `MOONKALE_TERMINAL=0` |
+|---|---|---|
+| **looking**: status, diff, log, blame, branches, conflicts, stashes, the reflog | none: no `core.fsmonitor`, hooks, filters, external diff, textconv or signature program; what a partial clone lacks is not fetched if the repository names a transport program | the same |
+| **what the user asks for**: stage, commit, switch, stash, merge, fetch, pull, push | as `git` in a terminal: hooks, filters (Git LFS), `core.sshCommand`, credential helpers, signing. The click is the consent | hooks stay off; refused, naming the settings, if the repository's own settings name a program |
+
+The user's own global and system settings always apply. A bare repository lying inside a folder is not opened (`safe.bareRepository=explicit`).
+
+Side effects, accepted: with a filter set in the repository itself (`git lfs install --local`), files touched but not changed can show as changed; a submodule shows as changed when its commit differs, not when only its files do.
+
+**`.git` is read-only through a source** (`project-fs`, `tree::in_git_dir`): create, save, rename and delete refuse it by name, through links, and when it is the folder opened.
+
+**Claude Code** with `MOONKALE_TERMINAL=0` (`server/src/llm.rs`, `no_programs`): plan or default mode, no tool allowed in advance, and neither settings nor MCP servers of the folder (`--setting-sources user --strict-mcp-config`), because the client can write those files. On every server a message starting with `-` is passed as text, never as an option.
+
+**What remains with `MOONKALE_TERMINAL=0`:**
+- **Language servers still start, and some run the project's code**: rust-analyzer runs build scripts and procedural macros, which a client can write. The token is therefore not strictly less than a shell on a server where such a language server is installed. Open: switch language servers off as well, or start them with those features off.
+- Git metadata kept outside a directory named `.git` (`--separate-git-dir` inside the folder) is not recognised by the write check.
+- Claude Code's own rules decide what its default mode runs unasked (reading commands).
 
 ## Sophia rendered edit bases (P-238, SR-150)
 
