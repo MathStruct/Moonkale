@@ -57,3 +57,26 @@ pub fn plot_spec(source: &str) {
         }
     }
 }
+
+/// Published HTML is rebuilt balanced, without anything that runs, and a second pass changes nothing.
+pub fn published_html(source: &str) {
+    use moonkale_learning::html::{rebuild, Asked};
+    let out = rebuild(source, Asked::default());
+    assert_eq!(rebuild(&out, Asked::default()), out);
+    let mut open = Vec::new();
+    for tag in out.split('<').skip(1) {
+        let (tag, _) = tag.split_once('>').expect("every < starts a tag");
+        let name = tag.split(' ').next().unwrap_or_default();
+        assert!(!["script", "style", "iframe", "object", "img", "input"].contains(&name));
+        // values are quoted and have no quotes inside: every other part is outside them
+        for outside in tag.split('"').step_by(2) {
+            assert!(!outside.trim_start().starts_with("on"));
+        }
+        match name.strip_prefix('/') {
+            Some(name) => assert_eq!(open.pop(), Some(name)),
+            None if name == "br" || name == "hr" => {}
+            None => open.push(name),
+        }
+    }
+    assert!(open.is_empty());
+}

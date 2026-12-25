@@ -39,6 +39,9 @@ pub struct ClaudeCode {
     model: String,
     permission_mode: String,
     allowed_tools: String,
+    /// Leave out what the folder says about Claude Code: its settings,
+    /// whose hooks and permissions run programs, and its MCP servers (#50).
+    ignore_folder: bool,
     /// cwd → (session id, user turns the session has seen).
     sessions: Mutex<HashMap<String, (String, usize)>>,
 }
@@ -63,8 +66,14 @@ impl ClaudeCode {
                 permission_mode
             },
             allowed_tools,
+            ignore_folder: false,
             sessions: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn ignoring_folder(mut self, ignore: bool) -> Self {
+        self.ignore_folder = ignore;
+        self
     }
 
     /// The prompt for this turn and whether to resume: the last user text,
@@ -339,7 +348,11 @@ impl Provider for ClaudeCode {
                     .map(|p| p.to_string_lossy().into_owned())
             })
             .unwrap_or_else(|| ".".into());
-        let (session, prompt, resume) = self.plan_turn(&cwd, &request.messages);
+        let (session, mut prompt, resume) = self.plan_turn(&cwd, &request.messages);
+        // Text, never an option: `--settings=…` could name programs (#50).
+        if prompt.starts_with('-') {
+            prompt.insert(0, '\n');
+        }
         let mut args: Vec<String> = vec![
             "-p".into(),
             prompt,
@@ -356,6 +369,9 @@ impl Provider for ClaudeCode {
         }
         if !self.allowed_tools.trim().is_empty() {
             args.extend(["--allowedTools".into(), self.allowed_tools.clone()]);
+        }
+        if self.ignore_folder {
+            args.extend(["--setting-sources", "user", "--strict-mcp-config"].map(String::from));
         }
         if let Some(m) = request.model.clone().filter(|m| !m.is_empty()) {
             args.extend(["--model".into(), m]);

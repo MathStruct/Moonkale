@@ -1,0 +1,10 @@
+[package]
+name = "moonkale-learning"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Flashcards and exercises of the MathStruct sites (Q-SPEC-003 of MathStruct/Icosahedrite): the published items, the history as events, the dates that follow, what to ask today, and the published HTML rebuilt from an allow-list. No Moonkale types, no I/O, no clock."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

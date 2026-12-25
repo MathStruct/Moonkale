@@ -36,19 +36,6 @@ impl<'de> Deserialize<'de> for Version {
     }
 }
 
-#[cfg(test)]
-mod version_tests {
-    use super::Version;
-
-    #[test]
-    fn version_survives_json_as_a_string() {
-        let v = Version(u64::MAX - 12345);
-        let json = serde_json::to_string(&v).unwrap();
-        assert!(json.starts_with('"'), "must be a string, got {json}");
-        assert_eq!(serde_json::from_str::<Version>(&json).unwrap(), v);
-    }
-}
-
 /// An *open* enum: well-known kinds editors can match on, plus `Custom` so an
 /// extension can introduce "ModelingToolkit.jl component" without a core
 /// change. Milestone 1 uses `Directory` and `File`; the others are listed so
@@ -139,5 +126,18 @@ impl Node {
             "yml" | "yaml" => "yaml",
             _ => return None,
         })
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::Version;
+
+    #[test]
+    fn version_survives_json_as_a_string() {
+        let v = Version(u64::MAX - 12345);
+        let json = serde_json::to_string(&v).unwrap();
+        assert!(json.starts_with('"'), "must be a string, got {json}");
+        assert_eq!(serde_json::from_str::<Version>(&json).unwrap(), v);
     }
 }

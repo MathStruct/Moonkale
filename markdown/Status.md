@@ -7,15 +7,25 @@ tags: [status, moc]
 
 ## Next session
 
-*Overwritten at the end of every task (see [[Backlog]]).* **2026-12-23.** WP-74 is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
+*Overwritten at the end of every task (see [[Backlog]]).* **2026-12-24.** WP-81 is done: an opt-in Review extension asks the flashcards and exercises the MathStruct sites publish ([[Backlog Done 2026-12]]). [[ADR-0033 Published cards are rebuilt before they are shown]] is accepted. It has not been tried on a desktop or a phone. WP-74 (2026-12-23) is done: the read-only gate for SQL and Cypher skips comments, and Turso refuses writes in the engine too (issue #47, see [[Backlog Done 2026-12]]). WP-76 (dependency advisories) was done on 2026-12-22. Both come from [[Audit 2026-12-22]], whose suggested order is the current one.
 
-**Next task:** WP-75, saving keeps a file's mode and links (issue #48). Read its row in [[Work Packages]] and `save_text_checked` in `packages/sources/project-fs/src/source.rs`. After it, the audit's order is the `sophia-review-gemini-triage` branch (Daniel decides the open points), then WP-77.
+**2026-12-25.** WP-75 (saving keeps a file's mode, owner and links, issue #48), WP-77 (a folder's git settings start no programs, issue #50) and WP-78 (the hardening batch, issue #51) are done, and WP-79 (hygiene, issue #55) but for seven actions of `release.yml`. **Daniel decides:** should `MOONKALE_TERMINAL=0` also switch off language servers? rust-analyzer runs a project's build scripts ([[Security]], *Programs a repository names*).
+
+**Next task:** WP-80, Firefox 162 and the property editor. The audit's order puts the `sophia-review-gemini-triage` branch before it, where Daniel decides the open points.
 
 **After the audit:** WP-38 live runs (LT-10, LT-12, LT-13). Read [[Lenticulum Frontend Requirements]], the WP-38 row in [[Work Packages]], [[ADR-0025 Sessions are the outermost state]], and WP-40's `data_epochs` follow loop. Write the design into the WP-38 row first, then start with run records. Julia integration and drawing and scrubbing follow. WP-55 benchmarks stay deferred. PDF/PNG plot export needs Daniel's decision on a new dependency.
 
 **Sophia handoffs.** Start with the local `HANDOFF-from-sophia.md` at the root of the main Moonkale checkout. It collects 13 entries from 2026-11-17 to 2026-11-19, covering store-truth annotations and generated-file proposals, the SPEC-011 Git-sharing draft, and Julia and Rust content-ID findings. Check Sophia's release and API status when triaging these against Moonkale's pin. The sibling directories `Moonkale-Sophia-Review` and `Moonkale-Sophia-Review-2026-11-10` hold the earlier cross-repository reviews.
 
 Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 📝 designed only, no code · ⚠ built but broken
+
+## Reviews (WP-81, 2026-12-24)
+
+◐ Built, tried in the web build only. Opt-in. The cards come from the files the sites publish,
+the dates and the history's file are the learning app's (Q-SPEC-003 of
+`MathStruct/Icosahedrite`). Later: decks from an open vault, program cards, history
+kept in step between devices without a file. Crate notes: `packages/extensions/review/review.md`,
+`packages/services/learning/learning.md`.
 
 ## Plot quick look (WP-40, 2026-10-30; step 2 and live data 2026-11-18)
 

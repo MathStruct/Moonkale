@@ -62,6 +62,9 @@ Tested on Linux (desktop and browser) and on one Android phone:
 - **LLM agents**: Claude Code (on a subscription), Anthropic, OpenAI-compatible
   and Ollama. They read, search, query and edit behind an approval gate. There
   is also an MCP endpoint for external agents.
+- **Reviews** (off by default): the flashcards and exercises of the MathStruct
+  sites, asked when they are due, with a history shared with
+  learning.mathstruct.org as a file.
 - **Extensions**: WebAssembly extensions, and a node-based flow editor with a
   Lux.jl block library (off by default).
 - **Server mode**: `moonkale-server` serves the same app to a browser or to

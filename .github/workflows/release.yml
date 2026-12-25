@@ -45,9 +45,14 @@ jobs:
       pkgver: ${{ steps.n.outputs.pkgver }}
     steps:
       - id: n
+        # The tag's name reaches the shell as a value, not as part of the
+        # script: a tag may contain characters a shell acts on (#55).
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.ref_type }}" = tag ]; then
-            release="${{ github.ref_name }}"
+          if [ "$REF_TYPE" = tag ]; then
+            release="$REF_NAME"
           else
             # A manual run: named as if it were tagged now.
             release="$(date -u +%y%m%d)-proto"
@@ -63,8 +68,8 @@ jobs:
     needs: meta
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           targets: wasm32-unknown-unknown
       - name: System libraries (WebKitGTK 4.1 et al.)
@@ -74,7 +79,7 @@ jobs:
       - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
       - name: Dioxus CLI
         run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Drop DuckDB source trees the cache restored incomplete
         # libduckdb-sys treats a tree without .complete as unfinished and its
         # rename onto it fails with ENOTEMPTY.
@@ -87,7 +92,7 @@ jobs:
         run: MOONKALE_VERSION="${{ needs.meta.outputs.pkgver }}" packaging/build-release.sh --no-arch
       - name: AppImage (dx bundle)
         run: cd packages/desktop && dx bundle --platform desktop --release --features desktop --package-types appimage && cp ../../target/dx/moonkale/bundle/linux/appimage/*.AppImage ../../dist/ || echo "AppImage bundling failed (not fatal)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
           path: |
@@ -114,7 +119,7 @@ jobs:
           # runs to strip the browser client ("No such file or directory").
           pacman -Syu --noconfirm --needed base-devel git sudo rust rust-wasm clang llvm cargo pkgconf \
             webkit2gtk-4.1 gtk3 libayatana-appindicator xdotool openssl cmake python-pillow
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
       - name: Dioxus CLI (no AUR in the container)
@@ -134,7 +139,7 @@ jobs:
           sudo -u builder env PATH="$PATH" MOONKALE_RELEASE="$MOONKALE_RELEASE" MOONKALE_GIT_URL="file://$GITHUB_WORKSPACE#commit=$GITHUB_SHA" \
             bash -c 'cd packaging/arch && makepkg -f --noconfirm --nodeps --skipchecksums'
           mkdir -p dist && mv packaging/arch/moonkale-*.pkg.tar.zst dist/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: arch
           path: dist/*.pkg.tar.zst
@@ -143,12 +148,12 @@ jobs:
     name: Windows (msi, nsis) — unsigned
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
       - name: Dioxus CLI
         run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Drop DuckDB source trees the cache restored incomplete
         # libduckdb-sys treats a tree without .complete as unfinished and its
         # rename onto it fails with ENOTEMPTY.
@@ -159,7 +164,7 @@ jobs:
           done
       - name: Bundle
         run: cd packages/desktop && dx bundle --platform desktop --release --features desktop --package-types msi --package-types nsis
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           # Installers only: the bundle directory also holds the raw
@@ -180,15 +185,15 @@ jobs:
             arch: x86_64
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
       - uses: cargo-bins/cargo-binstall@c06f6a0003f7c6165a00c89d1697731c9e8a5c72 # v1.25.2 (pinned, audit #19)
       - name: Dioxus CLI
         # --targets: the runner's own architecture only, never a fallback to
         # x86_64 under Rosetta (see BINSTALL_MAXIMUM_RESOLUTION_TIMEOUT).
         run: |
           cargo binstall -y --targets "$(rustc -vV | sed -n 's/host: //p')" dioxus-cli@${{ env.DX_VERSION }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Drop DuckDB source trees the cache restored incomplete
         # libduckdb-sys treats a tree without .complete as unfinished and its
         # rename onto it fails with ENOTEMPTY.
@@ -202,7 +207,7 @@ jobs:
       # No renaming: dx already puts the architecture in the name
       # (`Moonkale_0.1.0_aarch64.dmg`), and appending ours made
       # `…_aarch64-arm64.dmg` in v0.1.0 (P-128).
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: macos-${{ matrix.arch }}
           path: target/dx/moonkale/bundle/**/*.dmg
@@ -211,8 +216,8 @@ jobs:
     name: Android (arm64 APK)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           targets: aarch64-linux-android
       - uses: actions/setup-java@v4
@@ -235,7 +240,7 @@ jobs:
         run: cargo binstall -y dioxus-cli@${{ env.DX_VERSION }}
       - name: Pillow (launcher icons)
         run: pip3 install --user pillow
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Drop DuckDB source trees the cache restored incomplete
         # libduckdb-sys treats a tree without .complete as unfinished and its
         # rename onto it fails with ENOTEMPTY.
@@ -291,7 +296,7 @@ jobs:
           OUT=target/dx/mobile/release/android/app/app/build/outputs/apk
           APK="$OUT/release/app-release.apk"; [ -f "$APK" ] || APK="$OUT/debug/app-debug.apk"
           mkdir -p dist && cp "$APK" dist/moonkale-$VERSION-android-arm64.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android
           path: dist/*.apk
@@ -300,7 +305,7 @@ jobs:
     name: Nix (flake build)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: cachix/install-nix-action@v30
         with:
           extra_nix_config: "experimental-features = nix-command flakes"

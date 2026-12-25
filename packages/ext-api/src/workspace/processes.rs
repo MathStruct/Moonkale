@@ -73,6 +73,13 @@ impl Workspace {
             .iter()
             .find_map(|s| (*s as &dyn std::any::Any).downcast_ref::<T>())
     }
+
+    /// The store of this device ([`crate::Persistence::state`]), for an
+    /// extension that keeps something of its own: use a table of your own
+    /// (`moonkale_state::tables`), and no secrets.
+    pub fn client_state(&self) -> Option<super::StateAccess> {
+        self.config.persistence.state
+    }
 }
 
 /// State shared with the terminal and LSP extensions. (Milestone 18 phase 3c: the workspace's state, grouped by area.)

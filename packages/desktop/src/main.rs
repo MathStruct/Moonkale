@@ -524,8 +524,8 @@ mod presence;
 mod wasm_ext {
     use super::registry;
     use moonkale_core::{Source, SourceDescriptor, SourceId};
-    use moonkale_ext_host::{discover, Host, Runtime, WasmManifest};
-    use std::sync::{Arc, Mutex, OnceLock};
+    use moonkale_ext_host::{discover, Host, SharedRuntime, WasmManifest};
+    use std::sync::{Arc, OnceLock};
 
     struct RegistryHost;
     impl Host for RegistryHost {
@@ -537,9 +537,9 @@ mod wasm_ext {
         }
     }
 
-    fn runtime() -> &'static Mutex<Runtime> {
-        static RT: OnceLock<Mutex<Runtime>> = OnceLock::new();
-        RT.get_or_init(|| Mutex::new(Runtime::new().expect("wasmtime engine")))
+    fn runtime() -> &'static SharedRuntime {
+        static RT: OnceLock<SharedRuntime> = OnceLock::new();
+        RT.get_or_init(|| SharedRuntime::new().expect("wasmtime engine"))
     }
 
     /// Server-side modules when connected (Milestone 11), local ones otherwise.
@@ -567,13 +567,7 @@ mod wasm_ext {
             let config = moonkale_llm::secrets::config_dir();
             let folder = folder.map(std::path::PathBuf::from);
             let paths = discover(config.as_deref(), folder.as_deref());
-            let mut rt = runtime().lock().unwrap();
-            for p in &paths {
-                if let Err(e) = rt.load(p) {
-                    eprintln!("moonkale: extension {}: {e}", p.display());
-                }
-            }
-            Ok(rt.extensions.iter().map(|e| e.manifest.clone()).collect())
+            Ok(runtime().load_all(&paths))
         })
     }
 
@@ -586,8 +580,7 @@ mod wasm_ext {
         Box::pin(async move {
             let handle = tokio::runtime::Handle::current();
             tokio::task::spawn_blocking(move || {
-                let rt = runtime().lock().unwrap();
-                rt.run(
+                runtime().snapshot().run(
                     &ext,
                     &command,
                     args,

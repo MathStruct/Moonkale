@@ -205,14 +205,10 @@ async fn network(root: &Path, args: &[String]) -> Result<String, String> {
             argv.insert(2, "--no-prune-tags".into());
         }
     }
-    let mut child = tokio::process::Command::new("git")
-        .args(crate::cli::RETAIN_HISTORY)
-        .arg("-C")
-        .arg(root)
-        .args(&argv)
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_EDITOR", "true")
-        .env("LC_ALL", "C")
+    let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
+    let (mut command, argv) = crate::programs::command(root, &argv)?;
+    let mut child = command
+        .args(argv)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true)

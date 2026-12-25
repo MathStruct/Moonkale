@@ -31,4 +31,4 @@ pub mod runtime;
 
 pub use abi::{HostCall, HostReply, RunReply, RunRequest, WasmCommand, WasmManifest, ABI_VERSION};
 #[cfg(all(feature = "wasmtime", not(target_arch = "wasm32")))]
-pub use runtime::{discover, Host, LoadedExtension, Runtime};
+pub use runtime::{discover, Host, LoadedExtension, Runtime, SharedRuntime};

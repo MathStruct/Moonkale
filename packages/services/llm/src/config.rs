@@ -13,6 +13,10 @@
 
 use serde::{Deserialize, Serialize};
 
+/// The option with which a server keeps the folder's own Claude Code
+/// settings out (#50). It only narrows, so a client may set it as well.
+pub const IGNORE_FOLDER: &str = "ignore_folder";
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProviderKind {
     Anthropic {
@@ -31,6 +35,7 @@ pub enum ProviderKind {
         path: String,
         permission_mode: String,
         allowed_tools: String,
+        ignore_folder: bool,
     },
     Mock,
 }
@@ -152,6 +157,7 @@ impl Config {
                         .cloned()
                         .unwrap_or_else(|| "plan".into()),
                     allowed_tools: options.get("allowed_tools").cloned().unwrap_or_default(),
+                    ignore_folder: options.contains_key(IGNORE_FOLDER),
                 },
                 "",
             ),
@@ -223,12 +229,16 @@ pub fn build(config: &Config) -> Box<dyn crate::Provider> {
             path,
             permission_mode,
             allowed_tools,
-        } => Box::new(crate::claude_code::ClaudeCode::new(
-            path.clone(),
-            config.model.clone(),
-            permission_mode.clone(),
-            allowed_tools.clone(),
-        )),
+            ignore_folder,
+        } => Box::new(
+            crate::claude_code::ClaudeCode::new(
+                path.clone(),
+                config.model.clone(),
+                permission_mode.clone(),
+                allowed_tools.clone(),
+            )
+            .ignoring_folder(*ignore_folder),
+        ),
         #[cfg(not(feature = "claude-code"))]
         ProviderKind::ClaudeCode { .. } => Box::new(crate::MockProvider::scripted()),
         ProviderKind::Mock => Box::new(crate::MockProvider::scripted()),

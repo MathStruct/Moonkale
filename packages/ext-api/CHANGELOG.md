@@ -1,5 +1,11 @@
 # Changelog — the library crates
 
+## Unreleased — reviews (WP-81, 2026-12-24)
+
+- `Workspace::client_state()` gives an extension the store of this device (`Persistence::state`), for a table of its own.
+- `moonkale_state::tables::LEARNING` is the table of `moonkale-ext-review`.
+- `Icon` knows `"cards"`.
+
 ## ext-api-2026-11-19 — plates and typed spaces (ADR-0032, WP-37)
 
 - `flow::Plate` and `Flow::plates`, `Subflow::plates`, `Block::plate` (all defaulted and omitted from JSON when empty: older files read and write unchanged). Full `Block { … }` literals add `plate: None`, full `Subflow { … }` literals `plates: vec![]`. `Scope` gains `plates`; `Flow::with_scope_plates` mutates a scope's blocks, wires and plates together.

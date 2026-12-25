@@ -218,7 +218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [math_delimiters, flow_format, plot_spec]
+        target: [math_delimiters, flow_format, plot_spec, published_html]
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target/fuzz
     steps:

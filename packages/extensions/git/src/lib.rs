@@ -21,6 +21,8 @@ mod everyday_panel;
 pub mod everyday_types;
 pub mod history;
 mod panel;
+#[cfg(all(feature = "cli", not(target_arch = "wasm32")))]
+pub mod programs;
 pub mod server;
 #[cfg(all(feature = "cli", not(target_arch = "wasm32")))]
 mod sync;

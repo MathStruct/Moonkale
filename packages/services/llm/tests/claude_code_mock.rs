@@ -113,3 +113,42 @@ async fn cli_status_reads_version_and_login() {
         "{st:?}"
     );
 }
+
+/// #50: what a server without a terminal passes, and a message that looks
+/// like an option.
+#[cfg(unix)]
+#[tokio::test]
+async fn the_folder_is_left_out_and_text_is_never_an_option() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("moonkale-cc-args-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (tool, seen) = (dir.join("claude"), dir.join("args"));
+    std::fs::write(
+        &tool,
+        format!("#!/bin/sh\nprintf '%s\\0' \"$@\" >'{}'\n", seen.display()),
+    )
+    .unwrap();
+    std::fs::set_permissions(&tool, PermissionsExt::from_mode(0o755)).unwrap();
+    for ignore in [true, false] {
+        let p = moonkale_llm::claude_code::ClaudeCode::new(
+            tool.to_string_lossy().into_owned(),
+            String::new(),
+            String::new(),
+            String::new(),
+        )
+        .ignoring_folder(ignore);
+        collect(p.complete(Request {
+            messages: vec![Message::user("--settings={}")],
+            ..Default::default()
+        }))
+        .await;
+        let args = std::fs::read_to_string(&seen).unwrap();
+        let args: Vec<_> = args.split('\0').collect();
+        assert_eq!(args[1], "\n--settings={}");
+        let sources = args
+            .windows(3)
+            .any(|w| w == ["--setting-sources", "user", "--strict-mcp-config"]);
+        assert_eq!(sources, ignore, "{args:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

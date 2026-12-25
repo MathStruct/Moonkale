@@ -423,6 +423,7 @@ dependencies = [
  "libfuzzer-sys",
  "moonkale-core",
  "moonkale-graph-render",
+ "moonkale-learning",
  "moonkale-state",
  "pulldown-cmark",
  "serde",
@@ -442,6 +443,14 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "wgpu",
+]
+
+[[package]]
+name = "moonkale-learning"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

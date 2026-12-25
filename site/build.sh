@@ -11,7 +11,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTENT="$HERE/../markdown"
-ICOSAHEDRITE_REF="${ICOSAHEDRITE_REF:-main}"
+# A commit, not `main`: the deploy job may write to this repository, so what it runs changes with
+# a commit here (#55). To take a newer engine, put a newer commit of its `main`.
+ICOSAHEDRITE_REF="${ICOSAHEDRITE_REF:-f227152fa12cc6a8227c82eefb0fad624e116f73}"
 
 cleanup_link() {
   if [[ -L "$CONTENT/sophia" ]]; then

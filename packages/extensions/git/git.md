@@ -163,3 +163,7 @@ waits; external Git processes still have the documented race boundary.
 ### Proposals and review (2026-10-30)
 
 P-239 retires staged tabs after their final index change disappears; Git actions outlive originating diff-tab unmounts. File/mode attributes let everyday tests await exact content rather than racing the Changes list. The three-way editor/model now live in ext-api; Git reexports the previous API.
+
+## Programs (WP-77, issue #50)
+
+`programs.rs` builds every `git` command. `cli::run` reads the program-naming settings of the repository once per request (`git config --list --show-scope`) into a task-local `Guard`; `looks_only` tells reading commands from changing ones. A new subcommand is a changing one until it is listed there. `run_trusting(…, Trust::NoPrograms)` is what a server without a terminal uses. The rules: [[Security]], *Programs a repository names*.

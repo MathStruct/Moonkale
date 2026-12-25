@@ -111,6 +111,26 @@ impl FolderSource {
             .map_err(|e| SourceError::Invalid(e.to_string()))
     }
 
+    /// Refuse a change at `path` if it is in a repository's `.git` (#50): by
+    /// its name, by where links on the way lead, or because the folder
+    /// opened is in one itself.
+    async fn not_in_git_dir(&self, rel: &str, path: &Path) -> Result<(), SourceError> {
+        // The entry itself need not exist, nor its parents.
+        let mut probe = path.parent();
+        let mut real = self.root.clone();
+        while let Some(dir) = probe {
+            if let Ok(found) = tokio::fs::canonicalize(dir).await {
+                real = found;
+                break;
+            }
+            probe = dir.parent();
+        }
+        if tree::in_git_dir(Path::new(rel)) || tree::in_git_dir(&real) {
+            return Err(git_dir_refused());
+        }
+        Ok(())
+    }
+
     fn rel_of(&self, id: NodeId) -> Result<String, SourceError> {
         self.known
             .read()
@@ -575,6 +595,7 @@ impl FolderSource {
             format!("{parent_rel}/{name}")
         };
         let path = self.path(&rel).await?;
+        self.not_in_git_dir(&rel, &path).await?;
         if tokio::fs::symlink_metadata(&path).await.is_ok() {
             return Err(SourceError::Invalid(format!("{rel} already exists")));
         }
@@ -614,6 +635,7 @@ impl FolderSource {
     ) -> Result<(NodeId, Version), SourceError> {
         let rel = self.child_rel(parent, name)?;
         let path = self.path(&rel).await?;
+        self.not_in_git_dir(&rel, &path).await?;
         if let Some(dir) = path.parent() {
             tokio::fs::create_dir_all(dir).await?;
         }
@@ -642,6 +664,8 @@ impl FolderSource {
         }
         let src = self.entry_path(&from).await?;
         let dst = self.path(to).await?;
+        self.not_in_git_dir(&from, &src).await?;
+        self.not_in_git_dir(to, &dst).await?;
         if to.starts_with(&format!("{from}/")) {
             return Err(SourceError::Invalid(format!(
                 "cannot move {from} into itself"
@@ -669,6 +693,23 @@ impl FolderSource {
         Ok((self.node_id(to), version))
     }
 
+    /// `.moonkale/trash`, which must be a directory of the folder itself
+    /// (#51): through a link, deleting would move files elsewhere, and
+    /// pruning remove what is there.
+    async fn trash(&self) -> Result<PathBuf, SourceError> {
+        let mut dir = self.root.clone();
+        for name in [".moonkale", "trash"] {
+            dir.push(name);
+            let meta = tokio::fs::symlink_metadata(&dir).await;
+            if meta.is_ok_and(|m| m.file_type().is_symlink()) {
+                return Err(SourceError::Invalid(
+                    "nothing was deleted: the folder's trash (.moonkale/trash) is a link".into(),
+                ));
+            }
+        }
+        Ok(dir)
+    }
+
     /// Delete = move into `.moonkale/trash/<unix-ms>/<path>` so a slip can be
     /// undone by hand; the trash is git-ignored like the rest of `.moonkale`.
     async fn delete(&self, node: NodeId) -> Result<(), SourceError> {
@@ -677,8 +718,9 @@ impl FolderSource {
             return Err(SourceError::Invalid("cannot delete the root".into()));
         }
         let src = self.entry_path(&rel).await?;
+        self.not_in_git_dir(&rel, &src).await?;
         tokio::fs::symlink_metadata(&src).await?;
-        let trash = self.root.join(".moonkale").join("trash");
+        let trash = self.trash().await?;
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis())
@@ -726,14 +768,22 @@ impl FolderSource {
         let rel = self.rel_of(node)?;
         let path = self.path(&rel).await?;
         let patch = patch.clone();
-        tokio::task::spawn_blocking(move || save_text(&path, expected, &patch))
-            .await
-            .map_err(|e| SourceError::Io(e.to_string()))?
+        let root = self.root.clone();
+        tokio::task::spawn_blocking(move || {
+            let target = save_target(&root, &path)?;
+            save_text(&target, expected, &patch)
+        })
+        .await
+        .map_err(|e| SourceError::Io(e.to_string()))?
     }
 }
 
 /// Trash folders older than this are removed on the next delete.
 const TRASH_DAYS: u128 = 30;
+
+fn git_dir_refused() -> SourceError {
+    SourceError::Invalid("the files in .git are changed by Git only".into())
+}
 
 fn exists_as_invalid(e: std::io::Error, rel: &str) -> SourceError {
     if e.kind() == std::io::ErrorKind::AlreadyExists {
@@ -967,6 +1017,137 @@ async fn read_snapshot(path: PathBuf) -> Result<(Vec<u8>, Version), SourceError>
     .map_err(|e| SourceError::Io(e.to_string()))?
 }
 
+/// The file a save of `path` replaces: a link's target, so that the link
+/// stays one (#48). Resolved here and used as resolved, so a link changed
+/// since the jail check cannot lead the save outside `root`.
+fn save_target(root: &Path, path: &Path) -> Result<PathBuf, SourceError> {
+    let target = std::fs::canonicalize(path)?;
+    if !target.starts_with(root) {
+        return Err(SourceError::Invalid(
+            "the file leads outside the folder".into(),
+        ));
+    }
+    if tree::in_git_dir(&target) {
+        return Err(git_dir_refused());
+    }
+    Ok(target)
+}
+
+/// A new file only this user can read, whatever the original allows:
+/// [`keep_access`] opens it up once its owner is right.
+fn create_private(tmp: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(tmp)
+}
+
+/// Give `staged` the owner, mode and (Linux) attributes of `original` (#48),
+/// as far as the system lets this user. What cannot be kept only ever
+/// narrows who may read the file.
+#[cfg(unix)]
+fn keep_access(original: &std::fs::File, staged: &std::fs::File) -> std::io::Result<()> {
+    use std::os::unix::fs::{fchown, MetadataExt, PermissionsExt};
+    let (from, to) = (original.metadata()?, staged.metadata()?);
+    // Without setuid and setgid: writing into a file clears them as well.
+    let mode = from.mode() & 0o777;
+    if from.uid() != to.uid() {
+        let _ = fchown(staged, Some(from.uid()), None);
+    }
+    let same_group = from.gid() == to.gid() || fchown(staged, None, Some(from.gid())).is_ok();
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    {
+        attributes::copy(original, staged);
+        if let Some(list) = attributes::access_list(original) {
+            // The group's bits are then the list's upper bound, not the
+            // group's own rights: closed, unless the list itself is kept.
+            staged.set_permissions(PermissionsExt::from_mode(mode & 0o707))?;
+            if same_group {
+                attributes::set_access_list(staged, &list);
+            }
+            return Ok(());
+        }
+    }
+    staged.set_permissions(PermissionsExt::from_mode(if same_group {
+        mode
+    } else {
+        without_group(mode)
+    }))
+}
+
+/// `mode` for a file whose group could not be kept: the bits meant for that
+/// group must not go to another one, which gets no more than everybody has.
+#[cfg(unix)]
+fn without_group(mode: u32) -> u32 {
+    mode & (0o707 | ((mode & 0o007) << 3))
+}
+
+/// Extended attributes, through the open files.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod attributes {
+    use rustix::fs::{fgetxattr, flistxattr, fsetxattr, XattrFlags};
+    use std::fs::File;
+
+    const ACCESS_LIST: &str = "system.posix_acl_access";
+    /// The kernel's limit for one value and for the list of names.
+    const MAX: usize = 64 << 10;
+
+    fn get(file: &File, name: &str) -> Option<Vec<u8>> {
+        let mut value = vec![0; MAX];
+        let len = fgetxattr(file, name, &mut value[..]).ok()?;
+        value.truncate(len);
+        Some(value)
+    }
+
+    pub fn access_list(file: &File) -> Option<Vec<u8>> {
+        get(file, ACCESS_LIST)
+    }
+
+    pub fn set_access_list(file: &File, list: &[u8]) {
+        let _ = fsetxattr(file, ACCESS_LIST, list, XattrFlags::empty());
+    }
+
+    /// The attributes that belong to the file whatever it contains: the
+    /// user's own and the SELinux label. Not capabilities or integrity
+    /// hashes, which are about the old content. Best effort.
+    pub fn copy(from: &File, to: &File) {
+        let mut names = vec![0; MAX];
+        let Ok(len) = flistxattr(from, &mut names[..]) else {
+            return;
+        };
+        for name in names[..len].split(|b| *b == 0) {
+            let Ok(name) = std::str::from_utf8(name) else {
+                continue;
+            };
+            if name.starts_with("user.") || name == "security.selinux" {
+                if let Some(value) = get(from, name) {
+                    let _ = fsetxattr(to, name, &value, XattrFlags::empty());
+                }
+            }
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn keep_access(_: &std::fs::File, _: &std::fs::File) -> std::io::Result<()> {
+    Ok(())
+}
+
+/// Make the rename itself last. Best effort: the content is synced already,
+/// and not every file system can sync a directory.
+fn sync_parent(path: &Path) {
+    #[cfg(unix)]
+    if let Some(dir) = path.parent().and_then(|p| std::fs::File::open(p).ok()) {
+        let _ = dir.sync_all();
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+}
+
 fn save_text(
     path: &Path,
     expected: Version,
@@ -1001,13 +1182,12 @@ fn save_text_checked(
     let tmp = unique_tmp(path);
     let mut created = false;
     let result = (|| {
-        let mut staged = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
+        let mut staged = create_private(&tmp)?;
         created = true;
         staged.write_all(next.as_bytes())?;
-        staged.flush()?;
+        keep_access(&file, &staged)?;
+        // Before the rename: a crash must not leave an empty file in its place.
+        staged.sync_all()?;
         staged_hook();
         let (_, actual) = snapshot(&mut file)?;
         if actual != expected {
@@ -1021,6 +1201,7 @@ fn save_text_checked(
             ));
         }
         std::fs::rename(&tmp, path)?;
+        sync_parent(path);
         Ok(bytes_version(next.as_bytes()))
     })();
     if result.is_err() && created {
@@ -1118,6 +1299,106 @@ mod race_tests {
             assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
             assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_save_keeps_the_mode_and_is_private_while_it_is_written() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o7777;
+        for (before, after) in [
+            (0o755, 0o755),
+            (0o600, 0o600),
+            (0o664, 0o664),
+            // As when a program writes into the file.
+            (0o4755, 0o755),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("a.sh");
+            std::fs::write(&path, "old").unwrap();
+            std::fs::set_permissions(&path, PermissionsExt::from_mode(before)).unwrap();
+            save_text_checked(
+                &path,
+                bytes_version(b"old"),
+                &moonkale_core::TextPatch::whole("new", 3),
+                || {
+                    for entry in std::fs::read_dir(dir.path()).unwrap() {
+                        let staged = entry.unwrap().path();
+                        assert_eq!(mode(&staged) & !before, 0, "wider than the original");
+                    }
+                },
+            )
+            .unwrap();
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+            assert_eq!(mode(&path), after, "{before:o}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_new_temp_file_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = create_private(&dir.path().join("tmp")).unwrap();
+        assert_eq!(file.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn another_group_gets_no_more_than_everybody() {
+        assert_eq!(without_group(0o660), 0o600);
+        assert_eq!(without_group(0o664), 0o644);
+        assert_eq!(without_group(0o755), 0o755);
+        assert_eq!(without_group(0o705), 0o705);
+        assert_eq!(without_group(0o640), 0o600);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[test]
+    fn a_save_keeps_attributes_and_the_access_list() {
+        use rustix::fs::{fgetxattr, fsetxattr, XattrFlags};
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "old").unwrap();
+        std::fs::set_permissions(&path, PermissionsExt::from_mode(0o600)).unwrap();
+        // user::rw-, user:12345:rw-, group::---, mask::rw-, other::---
+        let mut list = 2u32.to_le_bytes().to_vec();
+        for (tag, perm, id) in [
+            (0x01u16, 6u16, u32::MAX),
+            (0x02, 6, 12345),
+            (0x04, 0, u32::MAX),
+            (0x10, 6, u32::MAX),
+            (0x20, 0, u32::MAX),
+        ] {
+            list.extend(tag.to_le_bytes());
+            list.extend(perm.to_le_bytes());
+            list.extend(id.to_le_bytes());
+        }
+        let file = std::fs::File::open(&path).unwrap();
+        let flags = XattrFlags::empty();
+        if fsetxattr(&file, "user.note", b"mine", flags).is_err()
+            || fsetxattr(&file, "system.posix_acl_access", &list, flags).is_err()
+        {
+            eprintln!("skipped: the file system has no attributes or access lists");
+            return;
+        }
+        save_text(
+            &path,
+            bytes_version(b"old"),
+            &moonkale_core::TextPatch::whole("new", 3),
+        )
+        .unwrap();
+        let saved = std::fs::File::open(&path).unwrap();
+        let mut value = [0; 256];
+        let len = fgetxattr(&saved, "user.note", &mut value[..]).unwrap();
+        assert_eq!(&value[..len], b"mine");
+        let len = fgetxattr(&saved, "system.posix_acl_access", &mut value[..]).unwrap();
+        assert_eq!(&value[..len], &list[..]);
+        assert_eq!(
+            saved.metadata().unwrap().permissions().mode() & 0o777,
+            0o660
+        );
     }
 
     #[test]

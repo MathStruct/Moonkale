@@ -237,6 +237,39 @@ impl UniformLayout {
     }
 }
 
+/// Retained measured run geometry. Populated only by the opt-in layout feature.
+#[derive(Clone, PartialEq)]
+#[allow(dead_code)]
+pub(crate) struct CachedRunHeight {
+    pub revision: DocumentRevision,
+    pub row: usize,
+    pub start: usize,
+    pub viewport_width: f64,
+    pub font_epoch: u64,
+    pub height: f64,
+    /// Source interval revealed by caret/selection.
+    pub presentation: PresentationState,
+    #[cfg(feature = "markdown-preview")]
+    pub documentation: Option<(usize, std::rc::Rc<crate::native_doc_comments::Document>)>,
+}
+
+#[cfg(feature = "markdown-preview")]
+impl CachedRunHeight {
+    pub fn documentation_matches(
+        &self,
+        values: &[crate::native_presentation::Replacement],
+        presentation: PresentationState,
+    ) -> bool {
+        self.documentation.as_ref().is_some_and(|(end, body)| {
+            values.get(values.partition_point(|value| value.start < self.start)).is_some_and(|value| {
+                value.start == self.start && value.end == *end
+                    && presentation.provider == 3 && presentation.previews(value.start, value.end)
+                    && matches!(&value.style, Some(crate::native_decorations::InlineStyle::Documentation(current)) if std::rc::Rc::ptr_eq(body, current))
+            })
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -330,38 +363,5 @@ mod tests {
         assert_eq!(UniformLayout::reveal_start(10, 4, 9), 9);
         assert_eq!(UniformLayout::reveal_start(10, 4, 13), 10);
         assert_eq!(UniformLayout::reveal_start(10, 4, 14), 11);
-    }
-}
-
-/// Retained measured run geometry. Populated only by the opt-in layout feature.
-#[derive(Clone, PartialEq)]
-#[allow(dead_code)]
-pub(crate) struct CachedRunHeight {
-    pub revision: DocumentRevision,
-    pub row: usize,
-    pub start: usize,
-    pub viewport_width: f64,
-    pub font_epoch: u64,
-    pub height: f64,
-    /// Source interval revealed by caret/selection.
-    pub presentation: PresentationState,
-    #[cfg(feature = "markdown-preview")]
-    pub documentation: Option<(usize, std::rc::Rc<crate::native_doc_comments::Document>)>,
-}
-
-#[cfg(feature = "markdown-preview")]
-impl CachedRunHeight {
-    pub fn documentation_matches(
-        &self,
-        values: &[crate::native_presentation::Replacement],
-        presentation: PresentationState,
-    ) -> bool {
-        self.documentation.as_ref().is_some_and(|(end, body)| {
-            values.get(values.partition_point(|value| value.start < self.start)).is_some_and(|value| {
-                value.start == self.start && value.end == *end
-                    && presentation.provider == 3 && presentation.previews(value.start, value.end)
-                    && matches!(&value.style, Some(crate::native_decorations::InlineStyle::Documentation(current)) if std::rc::Rc::ptr_eq(body, current))
-            })
-        })
     }
 }
