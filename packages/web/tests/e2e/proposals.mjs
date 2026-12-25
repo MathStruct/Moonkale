@@ -83,7 +83,8 @@ try{
  await proposal.locator('.mk-proposal-approve').click();
  await until(()=>fs.readFileSync(`${root}/Alpha.md`,'utf8')==='Alpha second\n');
  assert.equal(fs.readFileSync(`${root}/README.md`,'utf8'),'README proposed\n');
- assert.equal(await proposal.locator('.mk-proposal-file').count(),1);
+ // The file is written before the panel is drawn again.
+ await until(()=>proposal.locator('.mk-proposal-file').count().then(n=>n===1));
  await proposal.locator('.mk-proposal-file input').check();
  await proposal.locator('.mk-proposal-reject').click();
  await until(()=>proposal.locator('.mk-proposal-file').count().then(n=>n===0));

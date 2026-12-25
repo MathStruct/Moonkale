@@ -119,25 +119,23 @@ async fn cli_status_reads_version_and_login() {
 #[cfg(unix)]
 #[tokio::test]
 async fn the_folder_is_left_out_and_text_is_never_an_option() {
-    use std::os::unix::fs::PermissionsExt;
+    // A script from the repository, not one written here: starting a file that was
+    // just written fails ("text file busy") while another test starts a process.
+    let tool = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/args-claude.sh");
     let dir = std::env::temp_dir().join(format!("moonkale-cc-args-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (tool, seen) = (dir.join("claude"), dir.join("args"));
-    std::fs::write(
-        &tool,
-        format!("#!/bin/sh\nprintf '%s\\0' \"$@\" >'{}'\n", seen.display()),
-    )
-    .unwrap();
-    std::fs::set_permissions(&tool, PermissionsExt::from_mode(0o755)).unwrap();
+    let seen = dir.join("args");
     for ignore in [true, false] {
         let p = moonkale_llm::claude_code::ClaudeCode::new(
-            tool.to_string_lossy().into_owned(),
+            tool.into(),
             String::new(),
             String::new(),
             String::new(),
         )
         .ignoring_folder(ignore);
+        let _ = std::fs::remove_file(&seen);
         collect(p.complete(Request {
+            cwd: Some(dir.to_string_lossy().into_owned()),
             messages: vec![Message::user("--settings={}")],
             ..Default::default()
         }))
