@@ -3,7 +3,7 @@
 
 use moonkale_live::{Change, Live, Recorder};
 use moonkale_state::runs::{RunId, RunStatus, Runs};
-use moonkale_state::MemoryStore;
+use moonkale_state::{MemoryStore, StateStore};
 use std::io::Read;
 use std::time::Instant;
 
@@ -28,11 +28,14 @@ fn main() {
                 recorder = Some(Recorder::new(id, start, "watch", None, now()));
             }
             if let Some(recorder) = &mut recorder {
-                recorder.take(change);
+                recorder.take(change, now());
             }
         }
         if let Some(recorder) = &mut recorder {
-            writes += recorder.write(&runs, now()).expect("the store") as u32;
+            if let Some(batch) = recorder.write("watch", now()) {
+                store.write(batch).expect("the store");
+                writes += 1;
+            }
         }
         if read == 0 {
             break;
@@ -42,9 +45,10 @@ fn main() {
         println!("no run in this; refused: {:?}", live.refused());
         std::process::exit(1);
     };
-    recorder
-        .finish(live.end(), RunStatus::Lost, &runs, now())
-        .expect("the store");
+    recorder.close(RunStatus::Lost, now());
+    if let Some(batch) = recorder.write("watch", now()) {
+        store.write(batch).expect("the store");
+    }
     println!("{:#?}", runs.get(id).unwrap().unwrap());
     for (name, series) in runs.series(id).unwrap() {
         println!(

@@ -12,7 +12,7 @@ unison = ["dep:moonkale-sources-unison"]
 sophia = ["dep:moonkale-sources-sophia"]
 # Experimental Rust structural edit previews; off by default.
 structural-edits = ["moonkale-editor-graph/structural-edits"]
-default = ["code-native", "table", "plot", "image", "terminal", "terminal-native", "agent", "flow", "git", "history", "review"]
+default = ["code-native", "table", "plot", "image", "terminal", "terminal-native", "agent", "flow", "git", "history", "review", "runs"]
 code-native = ["dep:moonkale-editor-code-native"]
 plot = ["dep:moonkale-ext-plot"]
 table = ["dep:moonkale-editor-table"]
@@ -26,6 +26,7 @@ julia = ["dep:moonkale-ext-lux"]
 git = ["dep:moonkale-ext-git"]
 history = ["dep:moonkale-ext-history"]
 review = ["dep:moonkale-ext-review"]
+runs = ["dep:moonkale-ext-runs"]
 # The server halves of the extensions that have one (Milestone 18 phase 4.3).
 server = ["moonkale-ext-git?/server", "moonkale-editor-markdown/server"]
 
@@ -52,3 +53,4 @@ moonkale-ext-lux = { workspace = true, optional = true }
 moonkale-ext-git = { workspace = true, optional = true }
 moonkale-ext-history = { workspace = true, optional = true }
 moonkale-ext-review = { workspace = true, optional = true }
+moonkale-ext-runs = { workspace = true, optional = true }

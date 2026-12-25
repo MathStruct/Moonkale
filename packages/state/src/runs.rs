@@ -11,7 +11,7 @@
 //!
 //! Nothing here keeps time or makes random numbers: the caller gives both.
 
-use crate::{put_in, tables, Batch, Key, Record, StateError, StateStore, Typed};
+use crate::{put_in, tables, Batch, Entries, Key, Record, StateError, StateStore, Typed};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,8 +80,12 @@ pub struct Run {
     pub status: RunStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ended_ms: Option<u64>,
-    /// The process that runs it, to find the runs a crash left ([`Runs::mark_lost`]).
+    /// The window or process that writes the record.
     pub process: String,
+    /// When it last wrote. A run that is open and silent for [`SILENT_MS`] is
+    /// lost ([`Run::is_silent`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen_ms: Option<u64>,
     /// The source and the document it was started from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<(String, String)>,
@@ -123,6 +127,7 @@ impl Run {
             status: RunStatus::Running,
             ended_ms: None,
             process: process.into(),
+            seen_ms: None,
             from: None,
             model: None,
             params: BTreeMap::new(),
@@ -136,7 +141,21 @@ impl Run {
             pinned: false,
         }
     }
+
+    /// It is open, and whoever wrote it has been silent too long. A writer
+    /// that comes back (a laptop that slept) opens it again by writing.
+    pub fn is_silent(&self, now_ms: u64) -> bool {
+        let seen = self.seen_ms.unwrap_or(self.id.started_ms());
+        self.status == RunStatus::Running && now_ms.saturating_sub(seen) > SILENT_MS
+    }
 }
+
+/// How often the writer of an open run says that it is there, even without
+/// anything new.
+pub const SEEN_EVERY_MS: u64 = 30_000;
+/// After this long without a word an open run is lost. A browser lets a page
+/// in the background work about once a minute.
+pub const SILENT_MS: u64 = 5 * 60_000;
 
 impl Record for Run {
     const TABLE: &'static str = tables::RUNS;
@@ -360,6 +379,88 @@ pub fn differences(left: &Run, right: &Run) -> Vec<Difference> {
         .collect()
 }
 
+/// The key of a session's heads; in front of each key of its runs.
+pub fn session_key(session: &str) -> Key {
+    Key::new().str(session)
+}
+
+/// The key of a run's head; in front of the keys of its steps and series.
+pub fn run_key(session: &str, id: RunId) -> Key {
+    session_key(session).u128(id.0)
+}
+
+/// The heads among scanned entries, newest first. One that cannot be read (a
+/// newer build's) is left out, not a reason to show none.
+pub fn heads(entries: &Entries) -> Vec<Run> {
+    let newest_first = entries.iter().rev();
+    newest_first
+        .filter_map(|(_, value)| crate::decode(value).ok())
+        .collect()
+}
+
+/// A run's steps among the entries scanned under its key, by their number.
+pub fn steps(run: &Key, entries: &Entries) -> Vec<(u64, Step)> {
+    let read = |(key, value): &(Vec<u8>, Vec<u8>)| {
+        let n = Key::reader(&key[run.as_bytes().len()..]).u64()?;
+        Some((n, crate::decode(value).ok()?))
+    };
+    entries.iter().filter_map(read).collect()
+}
+
+/// A run's series among the entries scanned under its key, by their name.
+pub fn series(run: &Key, entries: &Entries) -> BTreeMap<String, Series> {
+    let read = |(key, value): &(Vec<u8>, Vec<u8>)| {
+        let name = Key::reader(&key[run.as_bytes().len()..]).str()?;
+        Some((name, crate::decode(value).ok()?))
+    };
+    entries.iter().filter_map(read).collect()
+}
+
+/// Ends an open run and its open steps, and what that writes.
+pub fn end(
+    session: &str,
+    run: &mut Run,
+    steps: Vec<(u64, Step)>,
+    status: RunStatus,
+    ended_ms: u64,
+) -> Batch {
+    let mut batch = Batch::new();
+    let key = run_key(session, run.id);
+    for (n, mut step) in steps {
+        if step.status == RunStatus::Running {
+            step.status = match &status {
+                // the run is over and this step never said that it was
+                RunStatus::Done => RunStatus::Lost,
+                other => other.clone(),
+            };
+            step.ended_ms = Some(ended_ms);
+            batch = put_in(batch, &key.clone().u64(n), &step);
+        }
+    }
+    run.status = status;
+    run.ended_ms = Some(ended_ms);
+    put_in(batch, &key, run)
+}
+
+/// Which runs go when the newest `keep` stay, with those that are pinned or
+/// running and those that a run kept was derived from.
+pub fn surplus(runs: &[Run], keep: usize) -> Vec<RunId> {
+    let by_id: BTreeMap<_, _> = runs.iter().map(|run| (run.id, run)).collect();
+    let mut kept = BTreeSet::new();
+    for (n, run) in by_id.values().rev().enumerate() {
+        if n < keep || run.pinned || run.status == RunStatus::Running {
+            let mut next = Some(run.id);
+            while let Some(run) = next.and_then(|id| by_id.get(&id)) {
+                if !kept.insert(run.id) {
+                    break;
+                }
+                next = run.derived_from;
+            }
+        }
+    }
+    by_id.into_keys().filter(|id| !kept.contains(id)).collect()
+}
+
 /// The runs of one session (ADR-0025) in a store.
 #[derive(Clone, Copy)]
 pub struct Runs<'a> {
@@ -372,12 +473,12 @@ impl<'a> Runs<'a> {
         Self { store, session }
     }
 
-    fn all(&self) -> Key {
-        Key::new().str(self.session)
+    fn scan(&self, table: &str, under: &Key) -> Result<Entries, StateError> {
+        self.store.scan(table, under.as_bytes())
     }
 
     fn of(&self, id: RunId) -> Key {
-        self.all().u128(id.0)
+        run_key(self.session, id)
     }
 
     /// Writes a head, new or changed.
@@ -389,15 +490,9 @@ impl<'a> Runs<'a> {
         Typed::new(self.store).get(&self.of(id))
     }
 
-    /// The heads, newest first. One that cannot be read (a newer build's) is
-    /// left out, not a reason to show none.
+    /// The heads, newest first ([`heads`]).
     pub fn list(&self) -> Result<Vec<Run>, StateError> {
-        let stored = self.store.scan(tables::RUNS, self.all().as_bytes())?;
-        Ok(stored
-            .iter()
-            .rev()
-            .filter_map(|(_, value)| crate::decode(value).ok())
-            .collect())
+        Ok(heads(&self.scan(tables::RUNS, &session_key(self.session))?))
     }
 
     /// Ends a run that is still running, and with it its open steps; how a
@@ -409,34 +504,9 @@ impl<'a> Runs<'a> {
         if run.status != RunStatus::Running {
             return Ok(false);
         }
-        let mut batch = Batch::new();
-        for (n, mut step) in self.steps(id)? {
-            if step.status == RunStatus::Running {
-                step.status = match &status {
-                    // the run is over and this step never said that it was
-                    RunStatus::Done => RunStatus::Lost,
-                    other => other.clone(),
-                };
-                step.ended_ms = Some(now_ms);
-                batch = put_in(batch, &self.of(id).u64(n), &step);
-            }
-        }
-        run.status = status;
-        run.ended_ms = Some(now_ms);
-        self.store.write(put_in(batch, &self.of(id), &run))?;
+        let batch = end(self.session, &mut run, self.steps(id)?, status, now_ms);
+        self.store.write(batch)?;
         Ok(true)
-    }
-
-    /// Ends as [`RunStatus::Lost`] the runs whose process is not among those
-    /// `alive`: at the start, those a crash left. How many there were.
-    pub fn mark_lost(&self, alive: &[&str], now_ms: u64) -> Result<usize, StateError> {
-        let mut lost = 0;
-        for run in self.list()? {
-            if run.status == RunStatus::Running && !alive.contains(&run.process.as_str()) {
-                lost += self.finish(run.id, RunStatus::Lost, now_ms)? as usize;
-            }
-        }
-        Ok(lost)
     }
 
     pub fn put_step(&self, id: RunId, n: u64, step: &Step) -> Result<(), StateError> {
@@ -445,14 +515,8 @@ impl<'a> Runs<'a> {
 
     /// The steps by their number, in its order.
     pub fn steps(&self, id: RunId) -> Result<Vec<(u64, Step)>, StateError> {
-        let prefix = self.of(id);
-        let stored = Typed::new(self.store).scan::<Step>(&prefix)?;
-        Ok(stored
-            .into_iter()
-            .filter_map(|(key, step)| {
-                Some((Key::reader(&key[prefix.as_bytes().len()..]).u64()?, step))
-            })
-            .collect())
+        let key = self.of(id);
+        Ok(steps(&key, &self.scan(tables::RUN_STEPS, &key)?))
     }
 
     pub fn put_series(&self, id: RunId, name: &str, series: &Series) -> Result<(), StateError> {
@@ -460,61 +524,35 @@ impl<'a> Runs<'a> {
     }
 
     pub fn series(&self, id: RunId) -> Result<BTreeMap<String, Series>, StateError> {
-        let prefix = self.of(id);
-        let stored = Typed::new(self.store).scan::<Series>(&prefix)?;
-        Ok(stored
-            .into_iter()
-            .filter_map(|(key, series)| {
-                Some((Key::reader(&key[prefix.as_bytes().len()..]).str()?, series))
-            })
-            .collect())
-    }
-
-    fn deleted(&self, mut batch: Batch, id: RunId) -> Result<Batch, StateError> {
-        let run = self.of(id);
-        for table in [tables::RUN_STEPS, tables::RUN_SERIES] {
-            for (key, _) in self.store.scan(table, run.as_bytes())? {
-                batch = batch.delete(table, key);
-            }
-        }
-        Ok(batch.delete(tables::RUNS, run))
+        let key = self.of(id);
+        Ok(series(&key, &self.scan(tables::RUN_SERIES, &key)?))
     }
 
     /// Deletes a run with its steps and series. Its files stay: they are the
     /// user's.
     pub fn delete(&self, id: RunId) -> Result<(), StateError> {
-        self.store.write(self.deleted(Batch::new(), id)?)
-    }
-
-    /// Keeps the newest `keep` runs, those that are pinned or running, and
-    /// those that a run kept was derived from. The ids of the others, which
-    /// are deleted.
-    pub fn prune(&self, keep: usize) -> Result<Vec<RunId>, StateError> {
-        let runs = self.list()?;
-        let by_id: BTreeMap<_, _> = runs.iter().map(|run| (run.id, run)).collect();
-        let mut kept = BTreeSet::new();
-        for (n, run) in runs.iter().enumerate() {
-            if n < keep || run.pinned || run.status == RunStatus::Running {
-                let mut next = Some(run.id);
-                while let Some(run) = next.and_then(|id| by_id.get(&id)) {
-                    if !kept.insert(run.id) {
-                        break;
-                    }
-                    next = run.derived_from;
-                }
+        let run = self.of(id);
+        let mut batch = Batch::new().delete(tables::RUNS, run.as_bytes());
+        for table in PARTS {
+            for (key, _) in self.scan(table, &run)? {
+                batch = batch.delete(table, key);
             }
         }
-        let gone: Vec<_> = by_id.into_keys().filter(|id| !kept.contains(id)).collect();
-        let mut batch = Batch::new();
+        self.store.write(batch)
+    }
+
+    /// Deletes the [`surplus`]. The ids of the runs that went.
+    pub fn prune(&self, keep: usize) -> Result<Vec<RunId>, StateError> {
+        let gone = surplus(&self.list()?, keep);
         for id in &gone {
-            batch = self.deleted(batch, *id)?;
-        }
-        if !batch.is_empty() {
-            self.store.write(batch)?;
+            self.delete(*id)?;
         }
         Ok(gone)
     }
 }
+
+/// The tables with the parts of a run besides its head.
+pub const PARTS: [&str; 2] = [tables::RUN_STEPS, tables::RUN_SERIES];
 
 #[cfg(test)]
 mod tests {
@@ -591,17 +629,14 @@ mod tests {
     }
 
     #[test]
-    fn what_a_crash_left_is_lost_and_what_runs_elsewhere_is_not() {
-        let store = MemoryStore::default();
-        let runs = Runs::new(&store, "s");
-        let mut elsewhere = run(2);
-        elsewhere.process = "p2".into();
-        runs.put(&run(1)).unwrap();
-        runs.put(&elsewhere).unwrap();
-        assert_eq!(runs.mark_lost(&["p2"], 9).unwrap(), 1);
-        assert_eq!(runs.mark_lost(&["p2"], 9).unwrap(), 0);
-        let states: Vec<_> = runs.list().unwrap().into_iter().map(|r| r.status).collect();
-        assert_eq!(states, [RunStatus::Running, RunStatus::Lost]);
+    fn a_run_nobody_writes_any_more_is_silent() {
+        let mut run = run(1000);
+        assert!(!run.is_silent(1000 + SILENT_MS));
+        assert!(run.is_silent(1001 + SILENT_MS));
+        run.seen_ms = Some(5000);
+        assert!(!run.is_silent(1001 + SILENT_MS));
+        run.status = RunStatus::Done;
+        assert!(!run.is_silent(u64::MAX));
     }
 
     #[test]

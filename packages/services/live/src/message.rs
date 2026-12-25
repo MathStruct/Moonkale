@@ -12,6 +12,24 @@ pub const VERSION: u32 = 1;
 #[derive(Clone, Copy, Debug)]
 pub struct Number(pub f64);
 
+impl Number {
+    /// In few characters: about four digits that say something.
+    pub fn short(self) -> String {
+        let n = self.0;
+        if n.is_nan() {
+            return "NaN".into();
+        }
+        if n == 0.0 {
+            return "0".into();
+        }
+        let digits = n.abs().log10().floor();
+        if !(-4.0..6.0).contains(&digits) {
+            return format!("{n:.2e}");
+        }
+        format!("{n:.*}", (3.0 - digits).clamp(0.0, 6.0) as usize)
+    }
+}
+
 impl PartialEq for Number {
     fn eq(&self, other: &Self) -> bool {
         self.0 == other.0 || self.0.is_nan() && other.0.is_nan()

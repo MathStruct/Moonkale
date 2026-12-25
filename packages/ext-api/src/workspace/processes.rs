@@ -80,6 +80,12 @@ impl Workspace {
     pub fn client_state(&self) -> Option<super::StateAccess> {
         self.config.persistence.state
     }
+
+    /// The store of the machine the folder is on ([`crate::Persistence::host`]).
+    /// A server lets a client reach only the tables that it names.
+    pub fn host_state(&self) -> Option<super::StateAccess> {
+        self.config.persistence.host
+    }
 }
 
 /// State shared with the terminal and LSP extensions. (Milestone 18 phase 3c: the workspace's state, grouped by area.)

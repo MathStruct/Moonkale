@@ -16,4 +16,4 @@ mod runs;
 pub use live::{Change, Live, Values, KEYS, LINE_BYTES, NAME_BYTES, WINDOW_BYTES, WINDOW_STEPS};
 pub use message::{Ending, Message, Number, Start, Step, VERSION};
 pub use record::{Recorder, EVERY_MS, SERIES};
-pub use runs::{LiveRuns, Seen, State, Tap, RUNS};
+pub use runs::{LiveRuns, News, Seen, State, Tap, RUNS};

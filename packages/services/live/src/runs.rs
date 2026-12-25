@@ -2,7 +2,7 @@
 //! terminals ([`Tap`]), shown by whoever asks ([`LiveRuns`]).
 
 use crate::live::{LINE_BYTES, TAG};
-use crate::{Change, Live};
+use crate::{Change, Live, Start};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::task::{Poll, Waker};
@@ -17,6 +17,15 @@ pub enum State {
     Done,
     Failed(String),
     /// Its output stopped without a word, or another run began in its terminal.
+    Lost,
+}
+
+/// What a run did, for whoever keeps its record ([`LiveRuns::news`]).
+#[derive(Clone, Debug, PartialEq)]
+pub enum News {
+    Started(Start),
+    Did(Change),
+    /// It stopped without a word.
     Lost,
 }
 
@@ -51,13 +60,25 @@ struct Inner {
     last: u64,
     version: u64,
     waiting: Vec<Waker>,
+    /// What happened since [`LiveRuns::news`] was last asked, while somebody
+    /// keeps records.
+    news: Option<Vec<(u64, News)>>,
 }
 
 impl Inner {
+    fn tell(&mut self, id: u64, news: impl IntoIterator<Item = News>) {
+        if let Some(all) = &mut self.news {
+            all.extend(news.into_iter().map(|news| (id, news)));
+        }
+    }
+
     fn begin(&mut self) -> u64 {
         if self.runs.len() >= RUNS {
             let over = self.runs.iter().position(|r| r.state() != State::Running);
-            self.runs.remove(over.unwrap_or(0));
+            let gone = self.runs.remove(over.unwrap_or(0));
+            if gone.state() == State::Running {
+                self.tell(gone.id, [News::Lost]);
+            }
         }
         self.last += 1;
         self.runs.push(Held {
@@ -113,6 +134,19 @@ impl LiveRuns {
             .iter()
             .find(|run| run.id == id)
             .map(|run| read(&run.live))
+    }
+
+    /// From now on, or no longer, keeps what happens for [`LiveRuns::news`].
+    /// Whoever switches it on must ask for it.
+    pub fn keep_news(&self, keep: bool) {
+        self.0.borrow_mut().news = keep.then(Vec::new);
+    }
+
+    /// What happened since the last time, by the run's id. It has the changes
+    /// of a run that [`LiveRuns::list`] no longer holds too.
+    pub fn news(&self) -> Vec<(u64, News)> {
+        let mut inner = self.0.borrow_mut();
+        inner.news.as_mut().map(std::mem::take).unwrap_or_default()
     }
 
     /// Goes up with every change.
@@ -194,6 +228,7 @@ impl Tap {
             self.runs.change(|inner| {
                 lose(inner, before);
                 let id = inner.begin();
+                inner.tell(id, live.start().cloned().map(News::Started));
                 if let Some(run) = inner.runs.iter_mut().find(|run| run.id == id) {
                     run.live = live;
                 }
@@ -202,7 +237,8 @@ impl Tap {
         } else if let Some(id) = self.current {
             self.runs.change(|inner| {
                 if let Some(run) = inner.runs.iter_mut().find(|run| run.id == id) {
-                    run.live.feed(&line);
+                    let changes = run.live.feed(&line);
+                    inner.tell(id, changes.into_iter().map(News::Did));
                 }
             });
         }
@@ -210,9 +246,12 @@ impl Tap {
 }
 
 fn lose(inner: &mut Inner, id: Option<u64>) {
-    if let Some(run) = inner.runs.iter_mut().find(|run| Some(run.id) == id) {
+    let Some(id) = id else { return };
+    if let Some(run) = inner.runs.iter_mut().find(|run| run.id == id) {
         run.lost = true;
     }
+    // After an end this says nothing new; the recorder knows.
+    inner.tell(id, [News::Lost]);
 }
 
 /// The terminal is closed or its program is over.

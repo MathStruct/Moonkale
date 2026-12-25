@@ -1,0 +1,17 @@
+[package]
+name = "moonkale-ext-runs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Runs (WP-38, ADR-0037): keeps a record of every run that a Moonkale terminal shows, and a panel to look at them."
+
+[dependencies]
+dioxus = { workspace = true }
+futures-timer = { version = "3.0.4", features = ["wasm-bindgen"] }
+moonkale-ext-api = { workspace = true }
+moonkale-live = { workspace = true }
+moonkale-state = { workspace = true }
+uuid = { version = "1", features = ["v4", "js"] }
+
+[dev-dependencies]
+futures-executor = "0.3"

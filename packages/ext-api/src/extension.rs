@@ -35,6 +35,14 @@ pub trait Extension: 'static {
         None
     }
 
+    /// An element that is mounted once per window for as long as the extension
+    /// is on, whichever panels are open, and is not seen: a component whose
+    /// tasks work in the background. It goes when the extension is switched
+    /// off. Default: none.
+    fn background(&self, _ws: Workspace) -> Option<Element> {
+        None
+    }
+
     /// The shell tells the extension a closable panel was closed. Default:
     /// nothing.
     fn on_panel_closed(&self, _panel_id: &str, _ws: Workspace) {}

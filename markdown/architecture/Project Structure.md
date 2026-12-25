@@ -92,6 +92,7 @@ Implementation detail lives **next to the code**, one `<crate>.md` beside each `
 | `packages/extensions/git` | [git.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/git/git.md) |
 | `packages/extensions/history` | [history.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/history/history.md) |
 | `packages/extensions/review` | [review.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/review/review.md) |
+| `packages/extensions/runs` | [runs.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/runs/runs.md) |
 | `packages/extensions/wordcount` | [wordcount.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/wordcount/wordcount.md) |
 | `packages/graph-render` | [graph-render.md](https://github.com/MathStruct/Moonkale/blob/master/packages/graph-render/graph-render.md) |
 | `packages/js` | [README.md](https://github.com/MathStruct/Moonkale/blob/master/packages/js/README.md) |

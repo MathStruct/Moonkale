@@ -1,0 +1,26 @@
+/* Runs (WP-38): the records of runs, in the side panel */
+.mk-runs { height: 100%; overflow: auto; font-size: 12px; }
+.mk-runs > p { margin: 8px; }
+.mk-runs-list { list-style: none; margin: 0; padding: 0; }
+.mk-runs-run { border-bottom: 1px solid var(--wb-line); }
+.mk-runs-head { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; width: 100%; padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mk-runs-head:hover { background: var(--wb-hover); }
+.mk-runs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-runs-state { color: var(--wb-ink-soft); }
+.mk-runs-run[data-state="running"] .mk-runs-state { color: var(--wb-accent); }
+.mk-runs-run:is([data-state="failed"], [data-state="lost"]) .mk-runs-state { font-weight: 600; }
+.mk-runs-head > .mk-muted { grid-column: 1 / -1; }
+.mk-runs-details { padding: 0 8px; }
+.mk-runs-details dl { margin: 4px 0; }
+.mk-runs-details dl > div { display: flex; gap: 8px; }
+.mk-runs-details dt { min-width: 6em; color: var(--wb-ink-soft); }
+.mk-runs-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.mk-runs-details h3 { margin: 8px 0 2px; font-size: 12px; font-weight: 600; }
+.mk-runs-details ul { margin: 0; padding-left: 16px; }
+.mk-runs-series { width: 100%; margin: 6px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mk-runs-series :is(th, td) { padding: 2px 6px 2px 0; border-bottom: 1px solid var(--wb-line); text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.mk-runs-series th { color: var(--wb-ink-soft); }
+.mk-runs-bad { font-weight: 600; }
+.mk-runs-message { padding: 4px 8px; border-left: 3px solid var(--wb-accent); background: var(--wb-sunken); overflow-wrap: anywhere; }
+.mk-runs-log { max-height: 16em; margin: 6px 0; padding: 6px 8px; overflow: auto; background: var(--wb-sunken); white-space: pre-wrap; }
+.mk-runs-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px 8px; }

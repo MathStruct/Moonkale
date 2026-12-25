@@ -22,6 +22,7 @@ Daniel, 2026-09-28: the embedded stores of [[Milestone 17 - Embedded Stores]] �
 | per user, web | user settings — **stays as it is**: the item already is this browser's store, and it is the browser suites' handle | the browser's `localStorage["moonkale.settings"]` | JSON | `web/src/main.rs` |
 | per user, Android | user settings — **in the state store since 2026-10-02** | `<files dir>/state.sqlite` (`settings.json` imported once) | `UserSettingsRecord` | `Workspace::update_user_settings` |
 | per device | flashcard history, chosen collections, published cards (WP-81) | `state.sqlite` (desktop, phone), `localStorage` (web, without the published cards) | table `learning`: `event · id`, `setup`, `site · id`, `page · id` | `extensions/review` |
+| per session, on the folder's host | records of runs (WP-38, [[ADR-0037 Runs are recorded by an extension]]) | the host's `state.sqlite` (`Persistence::host`) | tables `runs`, `run_steps`, `run_series`, key `session · run id`; the newest 100 | `extensions/runs`, when it is on |
 | per user | wasm extensions | `<config dir>/moonkale/extensions/` | modules | the user |
 | per user | **secrets** | `<config dir>/moonkale/secrets.json` (mode 600) + environment | JSON | Settings → secret | 
 | derived | the index: graph, BM25, embeddings | memory only, rebuilt on every open | — | `moonkale-index` |

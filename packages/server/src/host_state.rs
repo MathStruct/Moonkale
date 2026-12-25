@@ -1,12 +1,13 @@
 //! The state store of the machine that hosts the folders (Milestone 18 phase
 //! 5.3, ADR-0014): the server's `state.sqlite` in its config directory, for
 //! the state that belongs with a folder rather than with a client — the
-//! entity log today. A web page, a desktop connected to a server and an SSH
+//! entity log, a client's agent sessions, and the records of runs. A web page, a desktop connected to a server and an SSH
 //! remote all reach it through these functions; a desktop's own folders use
 //! its own store (`client::host_state_routed`).
 //!
 //! Only the host's tables ([`HOST_TABLES`]) are reachable, and only under the
-//! id of a folder this server has open: a key's first part must be one.
+//! id of a folder this server has open: a key's first part must be one. Runs
+//! ([`RUN_TABLES`]) belong to a session of the client, not to a folder.
 //! Keys and values travel base64.
 
 use base64::Engine;
@@ -18,6 +19,14 @@ use dioxus::prelude::*;
 pub const HOST_TABLES: &[&str] = &[
     moonkale_state::tables::EVENTS,
     moonkale_state::tables::AGENT_SESSIONS,
+];
+
+/// The tables with the runs of the clients' sessions (ADR-0037): programs that
+/// ran in this server's terminals. A key's first part is the session's id.
+pub const RUN_TABLES: &[&str] = &[
+    moonkale_state::tables::RUNS,
+    moonkale_state::tables::RUN_STEPS,
+    moonkale_state::tables::RUN_SERIES,
 ];
 
 pub fn b64(bytes: &[u8]) -> String {
@@ -80,8 +89,16 @@ pub(crate) mod server {
             .map_err(Clone::clone)
     }
 
-    /// A host table, under a folder this server has open.
+    /// A host table, under a folder this server has open; a run's, under a
+    /// session.
     pub fn check(table: &str, key: &[u8]) -> Result<(), String> {
+        if super::RUN_TABLES.contains(&table) {
+            let session = moonkale_state::Key::reader(key).str();
+            return match session.as_deref() {
+                Some("") | None => Err("a run's key must start with a session id".into()),
+                Some(_) => Ok(()),
+            };
+        }
         if !super::HOST_TABLES.contains(&table) {
             return Err(format!("table {table:?} is not the host's"));
         }
@@ -156,5 +173,23 @@ mod tests {
             .put("events", vec![0, 1, 255], vec![7; 300])
             .delete("events", vec![9]);
         assert_eq!(from_wire(to_wire(batch.clone())).unwrap(), batch);
+    }
+
+    #[cfg(feature = "server")]
+    #[test]
+    fn a_client_reaches_runs_by_session_and_no_other_table() {
+        use moonkale_state::{tables, Key};
+        let session = Key::new().str("default");
+        for table in RUN_TABLES {
+            assert!(server::check(table, session.as_bytes()).is_ok());
+            assert!(
+                server::check(table, b"").is_err(),
+                "not all sessions at once"
+            );
+            assert!(server::check(table, Key::new().str("").as_bytes()).is_err());
+        }
+        for table in [tables::SETTINGS, tables::EVENTS, tables::SESSIONS] {
+            assert!(server::check(table, session.as_bytes()).is_err());
+        }
     }
 }

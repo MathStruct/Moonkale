@@ -55,6 +55,7 @@ members = [
     "packages/extensions/git",
     "packages/extensions/history",
     "packages/extensions/review",
+    "packages/extensions/runs",
     "packages/extensions/wordcount",
     "packages/graph-render",
     "packages/graph-assets",
@@ -90,6 +91,7 @@ moonkale-distribution = { path = "packages/distribution" }
 moonkale-ext-plot = { path = "packages/extensions/plot" }
 moonkale-ext-history = { path = "packages/extensions/history" }
 moonkale-ext-review = { path = "packages/extensions/review" }
+moonkale-ext-runs = { path = "packages/extensions/runs" }
 moonkale-server = { path = "packages/server" }
 moonkale-server-host = { path = "packages/server-host" }
 moonkale-core = { path = "packages/core" }

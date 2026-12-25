@@ -17,9 +17,9 @@
 //! | [`RECOVERY`] | `str(session id) · str(source) · str(document) · str(base version)` | bounded unsaved buffer and base text | client-local store since WP-56 |
 //! | [`PROJECTS`] | `str(project id)` | a project ([[Projects and Sources]]) | — (not built) |
 //! | [`LEARNING`] | `str("event") · str(event id)`: one answer or undo; `str("setup")`; `str("site") · str(site)` and `str("page") · str(site/page)`: what a site published, kept to work offline (desktop and phone) | flashcards and exercises (`ext-review`, ADR-0033) | client-local store since WP-81 |
-//! | [`RUNS`] | `str(session id) · u128(run id)` | the head of a run ([`crate::runs`], ADR-0034) | nothing writes it yet |
-//! | [`RUN_STEPS`] | … `· u64(n)` | a workflow's step | nothing writes it yet |
-//! | [`RUN_SERIES`] | … `· str(name)` | a measured series, at most 1024 buckets | nothing writes it yet |
+//! | [`RUNS`] | `str(session id) · u128(run id)` | the head of a run ([`crate::runs`], ADR-0034) | the store of the folder's host, written by `ext-runs` since WP-38 (ADR-0037) |
+//! | [`RUN_STEPS`] | … `· u64(n)` | a workflow's step; step 0 of a model is its log | as above |
+//! | [`RUN_SERIES`] | … `· str(name)` | a measured series, at most 1024 buckets | as above |
 //! | [`INDEX`] | `str(source id) · str(content hash) · str(model)` | derived data (symbols, chunks, embeddings) | memory only |
 //!
 //! Secrets are never stored here.

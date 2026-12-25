@@ -595,6 +595,13 @@ pub fn Shell() -> Element {
             ws.contrib.flow_libraries.set(libs);
         }
     }
+    let backgrounds: Vec<usize> = exts
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| ext_settings.is_enabled(&e.manifest()) && ws.crashes.allows(&e.manifest()))
+        .filter(|(_, e)| e.background(ws).is_some())
+        .map(|(i, _)| i)
+        .collect();
     // Panel ids present this render, for the phone bar.
     let mut present: Vec<String> = Vec::new();
     // Static panels the user closed (spec 011) contribute nothing.
@@ -951,13 +958,24 @@ pub fn Shell() -> Element {
     activities.sort_by(|a, b| a.1.order.cmp(&b.1.order).then_with(|| a.0.cmp(&b.0)));
     // Which activity is "current": the one whose panel is the front tab of
     // its tile (desktop), or the front panel (phone).
+    // The workbench brings a newly attached panel to the front of its tile and
+    // tells nobody, so the same is done to a copy: an entry taken for the front
+    // one would close its panel at the click that should show it (P-248).
+    let shown_layout = {
+        let mut shown = current_layout.clone();
+        let placed = panels
+            .iter()
+            .map(|p| PanelPlacement::new(p.id.clone(), p.home.clone()).with_zone(p.home_zone));
+        shown.reconcile(&placed.collect::<Vec<_>>());
+        shown
+    };
     let front_of = |id: &str| -> bool {
         if is_narrow {
             front.as_deref() == Some(id)
         } else {
-            let l = current_layout.clone();
-            l.tile_for_panel(&PanelId::from(id))
-                .and_then(|t| l.tile(&t).and_then(|tile| tile.active.clone()))
+            shown_layout
+                .tile_for_panel(&PanelId::from(id))
+                .and_then(|t| shown_layout.tile(&t).and_then(|tile| tile.active.clone()))
                 .is_some_and(|p| p.to_string() == id)
                 && !closed.contains(id)
         }
@@ -1054,6 +1072,9 @@ pub fn Shell() -> Element {
     rsx! {
         moonkale_ext_api::Stylesheet { href: SHELL_CSS }
         crate::linked_panels::LinkedPanels { ws, panels: link_panels }
+        for i in backgrounds {
+            ExtensionBackground { key: "{i}", ws, index: i }
+        }
         crate::palette::Palette { tabs: overview_tabs, on_switch: overview_switch, on_close: move |id: String| overview_close(PanelId::from(id.as_str())) }
         div { class: if is_narrow { "mk-shell mk-narrow" } else { "mk-shell" }, "data-theme": "{theme}", onmounted: start_narrow_watch,
             Workbench {
@@ -1254,6 +1275,19 @@ pub fn Shell() -> Element {
             }
         }
     }
+}
+
+/// What an extension does without a panel ([`moonkale_ext_api::Extension::background`]).
+#[component]
+fn ExtensionBackground(ws: Workspace, index: usize) -> Element {
+    let exts = use_context::<Extensions_>().0;
+    let ext = &exts[index];
+    let manifest = ext.manifest();
+    let guard =
+        use_context_provider(|| moonkale_ext_api::crash::ExtensionGuard::new(ws, manifest.id));
+    let content = guard.run(|| ext.background(ws)).flatten();
+    let content = content.unwrap_or_else(VNode::empty);
+    rsx! { div { hidden: true, {boundary(ws, manifest.name.to_string(), content)} } }
 }
 
 /// Mount beneath the owning extension's guard, so callbacks and tasks
