@@ -60,6 +60,20 @@ try {
   await control(panel().locator('.mk-properties-head'), 'click'); await control(yaml(), 'fill', 'title: Discarded');
   await page.keyboard.press('Escape'); await save();
   await holds('PropertiesPreview.md', changed, 'a discarded draft is not saved');
+  // An input method may end its composition before the last input event (Firefox 162): what it typed stays.
+  await control(panel().locator('.mk-properties-head'), 'click');
+  const composed = await yaml().evaluate(async box => {
+    const wanted = box.value.replace('edited', '編集');
+    box.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true})); await new Promise(requestAnimationFrame);
+    box.value = wanted;
+    box.dispatchEvent(new CompositionEvent('compositionend', {bubbles: true, data: '編集'}));
+    await new Promise(resolve => setTimeout(resolve, 200));
+    box.dispatchEvent(new InputEvent('input', {bubbles: true, data: '編集', inputType: 'insertCompositionText'}));
+    return [box.value, wanted];
+  });
+  assert.equal(composed[0], composed[1]);
+  await yaml().focus(); await page.keyboard.press('Escape'); await save();
+  await holds('PropertiesPreview.md', changed, 'a discarded composition is not saved');
   await clickNativeCommand(panel().locator('.mk-native-preview'));
   assert.equal(await panel().locator('.mk-native-properties').count(), 0);
   await input().focus(); await page.keyboard.press('Control+Home');

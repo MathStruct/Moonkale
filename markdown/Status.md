@@ -11,9 +11,9 @@ tags: [status, moc]
 
 **2026-12-25.** WP-75 (saving keeps a file's mode, owner and links, issue #48), WP-77 (a folder's git settings start no programs, issue #50) and WP-78 (the hardening batch, issue #51) are done, and WP-79 (hygiene, issue #55). **Daniel decides:** should `MOONKALE_TERMINAL=0` also switch off language servers? rust-analyzer runs a project's build scripts ([[Security]], *Programs a repository names*).
 
-**Next task:** WP-80, Firefox 162 and the property editor. The audit's order puts the `sophia-review-gemini-triage` branch before it, where Daniel decides the open points.
+WP-80 is done too: the property box lost text when a browser ended a composition before its last `input` event.
 
-**After the audit:** WP-38 live runs (LT-10, LT-12, LT-13). Read [[Lenticulum Frontend Requirements]], the WP-38 row in [[Work Packages]], [[ADR-0025 Sessions are the outermost state]], and WP-40's `data_epochs` follow loop. Write the design into the WP-38 row first, then start with run records. Julia integration and drawing and scrubbing follow. WP-55 benchmarks stay deferred. PDF/PNG plot export needs Daniel's decision on a new dependency.
+**Next task:** WP-38 live runs (LT-10, LT-12, LT-13). Its run records exist in `packages/state` ([[ADR-0034 Run records]], accepted) and nothing writes them yet; the Julia side needs RxInfer installed. The audit's open point is the `sophia-review-gemini-triage` branch, where Daniel decides. For WP-38, read [[Lenticulum Frontend Requirements]], the WP-38 row in [[Work Packages]], [[ADR-0025 Sessions are the outermost state]], and WP-40's `data_epochs` follow loop. Julia integration and drawing and scrubbing follow. WP-55 benchmarks stay deferred. PDF/PNG plot export needs Daniel's decision on a new dependency.
 
 **Sophia handoffs.** Start with the local `HANDOFF-from-sophia.md` at the root of the main Moonkale checkout. It collects 13 entries from 2026-11-17 to 2026-11-19, covering store-truth annotations and generated-file proposals, the SPEC-011 Git-sharing draft, and Julia and Rust content-ID findings. Check Sophia's release and API status when triaging these against Moonkale's pin. The sibling directories `Moonkale-Sophia-Review` and `Moonkale-Sophia-Review-2026-11-10` hold the earlier cross-repository reviews.
 
