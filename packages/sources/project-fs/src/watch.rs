@@ -26,7 +26,7 @@
 //!   silently.
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::FolderWatch;
+pub use native::{within, FolderWatch, START_LIMIT};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
@@ -54,6 +54,36 @@ mod native {
     /// After the first change arrives, wait this long for the rest of the
     /// burst (an editor's save is several events) before answering.
     const SETTLE: Duration = Duration::from_millis(120);
+
+    /// How long a watch may take to start. Where the OS watches the tree
+    /// it is one call; elsewhere every directory is walked first.
+    pub const START_LIMIT: Duration = Duration::from_secs(if NATIVE_RECURSIVE { 10 } else { 120 });
+
+    /// What `start` gives, or an error if it takes longer than `limit`.
+    ///
+    /// `notify` waits for the OS without a limit, and a watch on Windows
+    /// once never started (P-247). On a thread of its own, not in
+    /// `spawn_blocking`: a tokio runtime waits for those when it shuts
+    /// down. A result that comes too late is dropped, which ends its watch.
+    pub async fn within<T: Send + 'static>(
+        limit: Duration,
+        start: impl FnOnce() -> std::io::Result<T> + Send + 'static,
+    ) -> std::io::Result<T> {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        std::thread::Builder::new()
+            .name("moonkale-watch-start".into())
+            .spawn(move || {
+                let _ = tx.send(start());
+            })?;
+        match tokio::time::timeout(limit, rx).await {
+            Ok(Ok(started)) => started,
+            Ok(Err(_)) => Err(std::io::Error::other("the watch panicked while starting")),
+            Err(_) => Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                format!("the watch did not start within {limit:?}"),
+            )),
+        }
+    }
 
     pub struct FolderWatch {
         shared: Arc<Shared>,
