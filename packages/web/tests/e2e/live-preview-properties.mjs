@@ -25,6 +25,15 @@ const save = async () => {
   await input().focus(); await page.keyboard.press('Control+s');
   await page.waitForFunction(() => ![...document.querySelectorAll('.mk-crust')].filter(el => el.getBoundingClientRect().height > 0).some(el => el.querySelector('.mk-editor-dirty')));
 };
+// The file as it is now, not as it will be: a save is over when the dot is gone. A failure names
+// the step, whether the text came later, and where the focus was (WP-80).
+const holds = async (file, wanted, step) => {
+  const read = () => fs.readFileSync(`${root}/${file}`, 'utf8'); const found = read();
+  if (found === wanted) return;
+  const focus = await page.evaluate(() => `${document.activeElement?.tagName}.${document.activeElement?.className}`);
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  throw Error(`${step}: ${file} was ${JSON.stringify(found)}, 3 s later ${read() === wanted ? 'as wanted' : JSON.stringify(read())}; wanted ${JSON.stringify(wanted)}; focus ${focus}`);
+};
 try {
   await page.goto(`http://127.0.0.1:${process.env.PORT ?? 8094}/`, {waitUntil: 'networkidle'});
   await page.waitForSelector('.wb-workspace'); await control(page, 'click', '.mk-explorer-open button[type=submit]');
@@ -37,20 +46,20 @@ try {
   await control(panel().locator('.mk-properties-head'), 'click');
   const initialYaml = await yaml().inputValue();
   await control(yaml(), 'fill', initialYaml.replace('[demo]', '[demo, edited]'));
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), original);
+  await holds('PropertiesPreview.md', original, 'a draft is not written');
   await yaml().focus(); await page.keyboard.press('Control+s');
   await yaml().waitFor({state: 'hidden'});
   const changed = original.replace('[demo]', '[demo, edited]');
   await page.waitForFunction(() => ![...document.querySelectorAll('.mk-crust')].some(el => el.querySelector('.mk-editor-dirty')));
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), changed);
+  await holds('PropertiesPreview.md', changed, 'the draft is saved');
   await input().focus(); await page.keyboard.press('Control+z'); await save();
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), original);
+  await holds('PropertiesPreview.md', original, 'undo is saved');
   await page.keyboard.press('Control+Shift+z'); await save();
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), changed);
+  await holds('PropertiesPreview.md', changed, 'redo is saved');
 
   await control(panel().locator('.mk-properties-head'), 'click'); await control(yaml(), 'fill', 'title: Discarded');
   await page.keyboard.press('Escape'); await save();
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), changed);
+  await holds('PropertiesPreview.md', changed, 'a discarded draft is not saved');
   await clickNativeCommand(panel().locator('.mk-native-preview'));
   assert.equal(await panel().locator('.mk-native-properties').count(), 0);
   await input().focus(); await page.keyboard.press('Control+Home');
@@ -66,10 +75,10 @@ try {
   assert.equal(await panel().locator('.mk-properties-summary').textContent(), 'none');
   await control(panel().locator('.mk-properties-head'), 'click'); await control(yaml(), 'fill', 'title: Other\naliases: [one, two]');
   await control(panel().locator('.mk-properties-apply'), 'click'); await save();
-  assert.equal(fs.readFileSync(`${root}/PropertiesOther.md`, 'utf8'), '---\r\ntitle: Other\r\naliases: [one, two]\r\n---\r\n# Other\r\n');
+  await holds('PropertiesOther.md', '---\r\ntitle: Other\r\naliases: [one, two]\r\n---\r\n# Other\r\n', 'front matter is added');
   await control(panel().locator('.mk-properties-head'), 'click'); await control(yaml(), 'fill', '');
   await control(panel().locator('.mk-properties-apply'), 'click'); await save();
-  assert.equal(fs.readFileSync(`${root}/PropertiesOther.md`, 'utf8'), '# Other\r\n');
-  assert.equal(fs.readFileSync(`${root}/PropertiesPreview.md`, 'utf8'), changed);
+  await holds('PropertiesOther.md', '# Other\r\n', 'front matter is removed');
+  await holds('PropertiesPreview.md', changed, 'the other file is left alone');
   assert.deepEqual(errors, []); console.log('LIVE PREVIEW PROPERTIES E2E: PASS');
 } finally { await browser.close(); }
