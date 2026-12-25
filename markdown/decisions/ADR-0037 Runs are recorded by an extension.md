@@ -1,10 +1,10 @@
 ---
 title: "ADR-0037 — Runs are recorded by an extension that is off at first"
 tags: [adr, runs, state, extensions]
-status: proposed
+status: accepted
 date: 2026-12-25
 ---
-**Status:** proposed 2026-12-25 (Claude). Built this way. It fills in what [[ADR-0034 Run records]] left open. Related: [[ADR-0036 A run is found in a terminal]], [[Internal State]], [[Security]], [[Lenticulum Frontend Requirements]] (LT-13).
+**Status:** accepted 2026-12-25 (Daniel; proposed the same day by Claude). Built this way. It fills in what [[ADR-0034 Run records]] left open. Related: [[ADR-0036 A run is found in a terminal]], [[Internal State]], [[Security]], [[Lenticulum Frontend Requirements]] (LT-13).
 
 ## Context
 
