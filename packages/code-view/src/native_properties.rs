@@ -208,7 +208,9 @@ pub(crate) fn Properties(
                 div { class: "mk-properties-edit",
                     textarea { class: "mk-properties-yaml", aria_label: t!(ws, crate::L, "editor-properties-yaml"), rows: "6", spellcheck: "false",
                         onmounted: moonkale_ext_api::crash::event(move |event: dioxus::prelude::MountedEvent| { moonkale_ext_api::crash::spawn(async move { let _ = event.data().set_focus(true).await; }); }),
-                        value: draft.read().as_ref().map(|draft| draft.yaml.clone()).unwrap_or_default(),
+                        // Not `value`: a render between `compositionend` and the `input` event after it
+                        // would put the old text back, and the draft would lose what was typed (WP-80).
+                        initial_value: draft.read().as_ref().map(|draft| draft.initial.clone()).unwrap_or_default(),
                         oninput: moonkale_ext_api::crash::event(move |event: dioxus::prelude::FormEvent| { if let Some(draft) = draft.write().as_mut() { draft.yaml = event.value(); } }),
                         onkeydown: moonkale_ext_api::crash::event(move |event: dioxus::prelude::KeyboardEvent| {
                             event.stop_propagation();

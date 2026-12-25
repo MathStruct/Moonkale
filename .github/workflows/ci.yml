@@ -64,9 +64,9 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: 0
   DX_VERSION: 0.7.10
-  # Pinned: each Playwright release brings new browsers, and live-preview-properties
-  # fails with 1.66's Firefox 162 (WP-80).
-  PLAYWRIGHT_VERSION: 1.65.2
+  # Pinned: each Playwright release brings new browsers, which can fail a suite on
+  # unchanged code. Look for a bug in the app first (WP-80 was one).
+  PLAYWRIGHT_VERSION: 1.66.1
 
 jobs:
   changes:

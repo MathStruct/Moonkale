@@ -6,7 +6,7 @@ second file → drag tab to split. It is the acceptance test for Milestone 1.
 
 ```sh
 # one-time
-mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y && npm i playwright@1.65.2 && npx playwright install firefox
+mkdir -p /tmp/e2e && cd /tmp/e2e && npm init -y && npm i playwright@1.66.1 && npx playwright install firefox
 
 # a throwaway folder to edit
 mkdir -p /tmp/m1root/src && printf 'fn main() {\n    println!("hello");\n}\n' > /tmp/m1root/src/main.rs \
@@ -75,7 +75,7 @@ OS input, IME, accessibility, other platforms or CED-R22 frame timing.
 
 ```sh
 E=~/.cache/moonkale-e2e
-mkdir -p $E/e2e && (cd $E/e2e && npm i playwright@1.65.2 && npx playwright install firefox)   # once
+mkdir -p $E/e2e && (cd $E/e2e && npm i playwright@1.66.1 && npx playwright install firefox)   # once
 packages/web/tests/e2e/fixture.sh $E/m2root                                            # once (rerun to restore)
 MOONKALE_CONFIG_DIR=$E/cfg packages/extensions/wordcount/build.sh                      # once, for wasm-ext
 packages/web/tests/e2e/serve.sh start        # dx serve on :8090 with $E/cfg and $E/m2root, PID in $E/dx.pid

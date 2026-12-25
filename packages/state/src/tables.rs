@@ -17,6 +17,9 @@
 //! | [`RECOVERY`] | `str(session id) · str(source) · str(document) · str(base version)` | bounded unsaved buffer and base text | client-local store since WP-56 |
 //! | [`PROJECTS`] | `str(project id)` | a project ([[Projects and Sources]]) | — (not built) |
 //! | [`LEARNING`] | `str("event") · str(event id)`: one answer or undo; `str("setup")`; `str("site") · str(site)` and `str("page") · str(site/page)`: what a site published, kept to work offline (desktop and phone) | flashcards and exercises (`ext-review`, ADR-0033) | client-local store since WP-81 |
+//! | [`RUNS`] | `str(session id) · u128(run id)` | the head of a run ([`crate::runs`], ADR-0034) | nothing writes it yet |
+//! | [`RUN_STEPS`] | … `· u64(n)` | a workflow's step | nothing writes it yet |
+//! | [`RUN_SERIES`] | … `· str(name)` | a measured series, at most 1024 buckets | nothing writes it yet |
 //! | [`INDEX`] | `str(source id) · str(content hash) · str(model)` | derived data (symbols, chunks, embeddings) | memory only |
 //!
 //! Secrets are never stored here.
@@ -33,6 +36,9 @@ pub const SNAPSHOTS: &str = "snapshots";
 pub const RECOVERY: &str = "recovery";
 pub const PROJECTS: &str = "projects";
 pub const LEARNING: &str = "learning";
+pub const RUNS: &str = "runs";
+pub const RUN_STEPS: &str = "run_steps";
+pub const RUN_SERIES: &str = "run_series";
 pub const INDEX: &str = "index";
 
 /// Every table, for tools that list or export the store.
@@ -48,5 +54,8 @@ pub const ALL: &[&str] = &[
     RECOVERY,
     PROJECTS,
     LEARNING,
+    RUNS,
+    RUN_STEPS,
+    RUN_SERIES,
     INDEX,
 ];
