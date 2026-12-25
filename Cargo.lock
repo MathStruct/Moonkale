@@ -7635,6 +7635,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonkale-live"
+version = "0.1.0"
+dependencies = [
+ "moonkale-state",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "moonkale-llm"
 version = "0.1.0"
 dependencies = [

@@ -152,6 +152,9 @@ try {
   await authoredSource.waitFor();
   await authoredSource.locator('.mk-tree-row[title="ns:sample"]').click();
   await authoredSource.locator('.mk-tree-row[title="name:sample.user"]').click();
+  // Its own tab, not any editor: the one of owned.py is still in front until
+  // this one opens, and a click on it would wait for good (WP-82).
+  await page.locator('.wb-tab[aria-selected="true"]').filter({hasText:/user/}).waitFor();
   await page.locator('.cm-content:visible, .mk-native-surface:visible').first().waitFor();
   const warningSource = `sophia:${root}/warnings.sophia`;
   const query = await page.request.post(`http://127.0.0.1:${process.env.PORT}/api/sources/query`, {data:{source:warningSource,q:{Text:{dialect:"path",text:"name:sample.helper"}}}});
