@@ -17,6 +17,7 @@
 
 mod extension;
 mod panel;
+mod run;
 
 /// This crate's strings (spec 030): English, German, Chinese.
 pub(crate) static L: moonkale_ext_api::i18n::Locales = &[

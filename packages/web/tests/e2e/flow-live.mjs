@@ -1,0 +1,92 @@
+import { control } from './chrome-controls.mjs';
+// WP-38 (LT-10, LT-12): a program in a Moonkale terminal sends what it
+// computes; the flow with its blocks shows it, follows it and goes back.
+import { chromium } from "playwright";
+import fs from "node:fs";
+const S = process.env.M1_SHOTS ?? ".";
+const PORT = process.env.PORT ?? 8080, ROOT = process.env.M1_ROOT;
+const block = (id, x) => ({ id, kind: "lux/input", x, y: 160, params: {} });
+const before = JSON.stringify({ version: 1, blocks: [block("x", 120), block("y", 360)], wires: [] });
+fs.writeFileSync(`${ROOT}/chain.flow.json`, before);
+// Twelve steps, then it waits for a file: the test decides when it ends.
+const go = `${ROOT}/go.txt`;
+fs.rmSync(go, { force: true });
+const say = (m) => `echo '${JSON.stringify(m)}'`;
+const lines = [say({ moonkale: "start", v: 1, kind: "example", title: "A chain" }), "echo reading data"];
+for (let n = 1; n <= 12; n++) lines.push(say({ moonkale: "step", n, scalars: { free_energy: 100 / n }, nodes: { x: { mean: n, var: 4 } } }));
+lines.push(`while [ ! -f go.txt ]; do sleep 0.1; done`, say({ moonkale: "step", n: 13, nodes: { x: { mean: 13, var: 4 }, y: { value: 0.5 } } }), say({ moonkale: "end", ok: true }));
+fs.writeFileSync(`${ROOT}/run.sh`, lines.join("\n") + "\n");
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+const logs = [];
+page.on("console", (m) => { const t = m.text(); if (!t.includes("session[")) logs.push(`[${m.type()}] ${t.slice(0, 300)}`); });
+const step = async (n, f) => { process.stdout.write(`- ${n} … `); await f(); console.log("ok"); };
+const value = (id) => page.locator(`.mk-flow-run-value[data-block="${id}"]`);
+const shows = (id, text) => page.waitForFunction(({ id, text }) => document.querySelector(`.mk-flow-run-value[data-block="${id}"]`)?.textContent === text, { id, text }, { timeout: 15000 });
+const equal = (a, b, what) => { if (a !== b) throw new Error(`${what}: ${JSON.stringify(a)}, not ${JSON.stringify(b)}`); };
+const bar = () => page.$eval(".mk-flow-run", (e) => `${e.dataset.state} ${e.dataset.step}`);
+try {
+  await step("open the flow; without a run there is no bar", async () => {
+    await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+    await page.waitForSelector(".wb-workspace");
+    await control(page, 'click', ".mk-explorer-open button[type=submit]");
+    await page.waitForFunction(() => document.querySelector(".wb-status-bar").textContent.includes("index:"), null, { timeout: 30000 });
+    await control(page, 'click', "#mk-rail-extensions");
+    await page.waitForSelector(".mk-settings-ext");
+    await control(page, 'click', ".mk-settings-ext:has(.mk-settings-ext-name:text-is('Flow editor')) > label input");
+    await control(page, 'click', ".mk-settings-ext:has(.mk-settings-ext-name:text-is('Lux.jl library')) > label input");
+    await page.waitForTimeout(1000);
+    if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer");
+    await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
+    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "2", null, { timeout: 20000 });
+    equal(await page.locator(".mk-flow-run").count(), 0, "bars");
+  });
+  await step("a program in the terminal shows its values at its blocks", async () => {
+    await control(page, 'click', ".mk-menu-button:has-text('View')");
+    await control(page, 'click', ".mk-menu-item:has-text('New Terminal')");
+    await page.waitForFunction(() => document.querySelector(".xterm-rows")?.textContent.trim().length > 0, null, { timeout: 20000 });
+    await control(page, 'click', ".mk-term-session");
+    await page.keyboard.type("sh run.sh\n");
+    await shows("x", "12.00 ± 2.000");
+    equal(await bar(), "running 12", "the bar");
+    equal(await value("y").count(), 0, "a block without a value");
+    // The label stands above its block, wherever the camera is.
+    const at = await page.evaluate(() => {
+      const c = document.querySelector(".mk-flow-canvas").getBoundingClientRect();
+      const [x, y] = Object.values(window.moonkale.flowViews)[0].node_screen_position("x");
+      const l = document.querySelector('.mk-flow-run-value[data-block="x"]').getBoundingClientRect();
+      return { side: Math.abs(l.left + l.width / 2 - c.left - x), above: c.top + y - l.bottom };
+    });
+    if (at.side > 3 || at.above < 0 || at.above > 80) throw new Error(`the label is misplaced: ${JSON.stringify(at)}`);
+    await page.screenshot({ path: `${S}/flow-live.png` });
+  });
+  await step("the slider goes back; new steps do not move it; Follow returns", async () => {
+    await page.locator(".mk-flow-run-step").fill("5");
+    await shows("x", "5.000 ± 2.000");
+    if (!(await page.textContent(".mk-flow-run")).includes("free_energy 20.00")) throw new Error("the run's own number is not that of step 5");
+    fs.writeFileSync(go, "");
+    await page.waitForSelector('.mk-flow-run[data-state="done"]', { timeout: 15000 });
+    equal(await bar(), "done 5", "the bar");
+    await control(page, 'click', ".mk-flow-run-follow");
+    await shows("x", "13.00 ± 2.000");
+    await shows("y", "value 0.5000");
+    equal(await page.locator(".mk-flow-run-follow").count(), 0, "Follow buttons");
+  });
+  await step("'no run' hides the values; the document is untouched", async () => {
+    await page.selectOption(".mk-flow-run-list", "");
+    await page.waitForFunction(() => !document.querySelector(".mk-flow-run-value"), null, { timeout: 10000 });
+    equal(await bar(), "none undefined", "the bar");
+    equal(await page.locator(".mk-editor-dirty:visible").count(), 0, "unsaved marks");
+    equal(fs.readFileSync(`${ROOT}/chain.flow.json`, "utf8"), before, "the file");
+  });
+  const errors = logs.filter((l) => /panicked|\[error\]/i.test(l) && !/favicon|404/.test(l));
+  if (errors.length) throw new Error("console errors: " + errors.join("\n"));
+  console.log("FLOW LIVE E2E: PASS");
+} catch (e) {
+  console.log("FAIL:", e.message);
+  await page.screenshot({ path: `${S}/flow-live-fail.png` });
+  console.log(logs.slice(-15).join("\n"));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

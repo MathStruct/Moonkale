@@ -28,3 +28,5 @@ crate note for bounds and regression tests.
 
 
 WP-71: Accessible localized password marker, private overview, confirmed paste, per-session Pause sharing in the overflow and terminal.pauseSharing palette command. JS reports input only to its owner backend; trace extraction refuses private mode. Relay shared tails exclude private/paused output and clear across transitions.
+
+WP-38 (2026-12-25): what a session shows also goes to `moonkale_live::LiveRuns`, which finds running models in it ([[ADR-0036 A run is found in a terminal]]). Not while the terminal asks for a password.

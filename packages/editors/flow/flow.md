@@ -61,3 +61,9 @@ WP-59 synchronizes block selections with its group context graph. The graph exte
 
 WP-49 text-write audit (2026-10-30, P-240): codegen now surfaces per-operation
 source refusals, including stale versions, before reporting a generated file.
+
+## A running model (WP-38, 2026-12-25)
+
+`run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second. Values appear in the outer flow only. E2E: `flow-live.mjs`.
+
+The *Subsystem* button is inside the palette again; it stood as a column of its own beside the canvas.

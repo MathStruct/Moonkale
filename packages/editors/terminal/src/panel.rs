@@ -6,6 +6,7 @@ use dioxus::document::{self, Eval};
 use dioxus::prelude::*;
 use futures_util::StreamExt;
 use moonkale_ext_api::{t, Command, Workspace};
+use moonkale_live::LiveRuns;
 use moonkale_terminal::{links, Relay, Session, SessionId};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
@@ -69,13 +70,15 @@ impl Sessions {
         let text = relay.borrow().preview();
         Some(text)
     }
-    fn add(mut self, session: Session) {
+    /// `runs` finds running models in what the session shows (WP-38).
+    fn add(mut self, session: Session, runs: &LiveRuns) {
         let id = session.id;
         let session = Rc::new(RefCell::new(session));
         let relay = Rc::new(RefCell::new(Relay::new()));
         let output = session.borrow_mut().backend.take_output();
         if let Some(mut out) = output {
             let relay = relay.clone();
+            let mut tap = runs.tap();
             let weak = Rc::downgrade(&session);
             // Ends when the session is closed: dropping the backend closes the stream.
             moonkale_ext_api::crash::spawn_forever(async move {
@@ -84,6 +87,9 @@ impl Sessions {
                         break;
                     };
                     let private = session.borrow().backend.private_input();
+                    if !private {
+                        tap.feed(&chunk);
+                    }
                     let mut relay = relay.borrow_mut();
                     relay.set_private(private);
                     relay.push(&chunk);
@@ -213,12 +219,13 @@ async fn start_session(mut ws: Workspace, sessions: Sessions, cwd: Option<String
         Ok(backend) => {
             let id = SessionId::fresh();
             let title = backend.title();
-            sessions.add(Session {
+            let session = Session {
                 id,
                 title,
                 cwd,
                 backend,
-            });
+            };
+            sessions.add(session, &ws.shared_state(LiveRuns::default));
         }
         Err(e) => ws.set_status(t!(ws, L, "terminal-failed", error = e.to_string())),
     }
@@ -257,7 +264,7 @@ pub fn TerminalPanel(ws: Workspace, sessions: Sessions) -> Element {
         }
         ws.processes.adopt_terminals.with_mut(|v| v.clear());
         for session in pending {
-            sessions.add(session);
+            sessions.add(session, &ws.shared_state(LiveRuns::default));
         }
     });
     let list = sessions.list.read().clone();
