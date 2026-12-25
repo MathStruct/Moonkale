@@ -26,7 +26,8 @@ fn fixture() -> tempfile::TempDir {
 /// Poll until every path in `want` has been reported (or give up).
 async fn collect(src: &FolderSource, mut since: u64, want: &[&str]) -> (u64, BTreeSet<String>) {
     let mut got = BTreeSet::new();
-    for _ in 0..40 {
+    let begun = std::time::Instant::now();
+    while begun.elapsed() < Duration::from_secs(60) {
         let Changes { seq, paths, reset } = src.changes_since(since).await.unwrap().unwrap();
         assert!(!reset, "no reset expected");
         since = seq;
@@ -108,6 +109,23 @@ async fn an_unknown_position_asks_for_a_reset_and_an_idle_poll_returns_empty() {
         (idle.seq, idle.paths.len(), idle.reset),
         (start.seq, 0, false)
     );
+}
+
+/// P-247: a start that never comes back is given up, and the runtime can
+/// still shut down while it is stuck (this test would not end otherwise).
+#[test]
+fn a_watch_that_does_not_start_is_given_up() {
+    use moonkale_project_fs::watch::within;
+    let (_never, stuck) = std::sync::mpsc::channel::<()>();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let late = rt.block_on(within(Duration::from_millis(50), move || {
+        let _ = stuck.recv();
+        Ok(())
+    }));
+    assert_eq!(late.unwrap_err().kind(), std::io::ErrorKind::TimedOut);
+    let started = rt.block_on(within(Duration::from_secs(60), || Ok(7)));
+    assert_eq!(started.unwrap(), 7);
+    drop(rt);
 }
 
 /// A whole drive (`E:\`) was opened once: one watch per directory walked

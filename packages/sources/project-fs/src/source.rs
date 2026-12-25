@@ -471,16 +471,12 @@ impl Source for FolderSource {
             .watch
             .get_or_init(|| async {
                 let root = self.root.clone();
-                match tokio::task::spawn_blocking(move || crate::watch::FolderWatch::start(&root))
-                    .await
-                {
-                    Ok(Ok(w)) => Some(w),
-                    Ok(Err(e)) => {
-                        eprintln!("moonkale: cannot watch {}: {e}", self.root.display());
-                        None
-                    }
-                    Err(_) => None,
-                }
+                crate::watch::within(crate::watch::START_LIMIT, move || {
+                    crate::watch::FolderWatch::start(&root)
+                })
+                .await
+                .inspect_err(|e| eprintln!("moonkale: cannot watch {}: {e}", self.root.display()))
+                .ok()
             })
             .await;
         match watch {
