@@ -1,6 +1,7 @@
 //! A running model as Moonkale sees it (WP-38, LT-10, LT-12): the lines a
-//! run sends ([`Message`]), its recent steps in memory ([`Live`]) and its
-//! record in the state store ([`Recorder`]). Design: vault
+//! run sends ([`Message`]), its recent steps in memory ([`Live`]), its
+//! record in the state store ([`Recorder`]) and the runs found in the output of
+//! the terminals ([`LiveRuns`]). Design: vault
 //! `decisions/ADR-0035 What a running model sends.md`.
 //!
 //! What arrives was written by another program, so nothing here trusts it:
@@ -10,7 +11,9 @@
 mod live;
 mod message;
 mod record;
+mod runs;
 
 pub use live::{Change, Live, Values, KEYS, LINE_BYTES, NAME_BYTES, WINDOW_BYTES, WINDOW_STEPS};
 pub use message::{Ending, Message, Number, Start, Step, VERSION};
 pub use record::{Recorder, EVERY_MS, SERIES};
+pub use runs::{LiveRuns, Seen, State, Tap, RUNS};

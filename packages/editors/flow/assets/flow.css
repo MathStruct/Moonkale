@@ -21,3 +21,11 @@
 .mk-flow-status { color: var(--mk-muted); font-size: 12px; }
 .mk-flow-issues { color: var(--mk-error-ink); }
 .mk-flow-notice { color: var(--mk-error-ink); }
+/* A running model (WP-38): its bar under the toolbar, its values on the canvas. */
+.mk-flow-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 3px 8px; border-bottom: 1px solid var(--mk-line); font-size: 12px; color: var(--mk-ink-2); font-variant-numeric: tabular-nums; }
+.mk-flow-run-list { max-width: 200px; background: var(--mk-raised); color: inherit; border: 1px solid var(--mk-line-strong); border-radius: 3px; font: inherit; }
+.mk-flow-run[data-state="failed"] .mk-flow-run-state { color: var(--mk-error-ink); }
+.mk-flow-run-step { flex: 1; min-width: 90px; max-width: 420px; }
+.mk-flow-run-at, .mk-flow-run-scalar { white-space: nowrap; }
+.mk-flow-run-scalar { color: var(--mk-muted); }
+.mk-flow-run-value { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 11px; line-height: 1.4; padding: 0 5px; border-radius: 4px; background: var(--mk-surface); color: var(--mk-ink); border: 1px solid var(--mk-line-strong); font-variant-numeric: tabular-nums; }

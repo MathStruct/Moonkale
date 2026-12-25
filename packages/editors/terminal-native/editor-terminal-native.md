@@ -26,3 +26,5 @@ WP-63 (2026-10-28): panel actions use `icons::ToolbarActions` for the Simple/Det
 
 
 WP-71: Same Unix password detector and Relay preview as xterm; accessible lock and paste confirmation, native clipboard bridge, per-terminal overflow/palette Pause sharing. Mode polls continue without output. Raw mode cannot identify remote ssh prompts; Pause sharing is the explicit control.
+
+WP-38 (2026-12-25): what a session shows also goes to `moonkale_live::LiveRuns`, which finds running models in it ([[ADR-0036 A run is found in a terminal]]). Not while the terminal asks for a password.

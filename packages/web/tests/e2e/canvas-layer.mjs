@@ -63,7 +63,7 @@ try {
   // Undo/redo preserve the selected card and move it with the block.
   await page.waitForSelector('.mk-flow-props');
   // Zoom below screen-size threshold removes the component DOM.
-  await page.mouse.move(b.x+8,b.y+8); await page.mouse.wheel(0,1800);
+  await page.mouse.move(b.x+8,b.y+8); await page.mouse.wheel(0,1800); await page.mouse.wheel(0,1800);
   await page.waitForFunction(()=>!document.querySelector('.mk-flow-props'));
   assert.ok((await positions()).dense,'unmount removed engine node');
   // Fit brings the selected editor back without another selection event.

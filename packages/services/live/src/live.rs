@@ -6,7 +6,7 @@ use moonkale_state::runs::Output;
 use std::collections::{BTreeMap, VecDeque};
 
 /// How a message begins.
-const TAG: &[u8] = br#"{"moonkale":"#;
+pub(crate) const TAG: &[u8] = br#"{"moonkale":"#;
 /// The longest line that is read; a longer one is skipped.
 pub const LINE_BYTES: usize = 1 << 20;
 /// The most steps kept to go back to.

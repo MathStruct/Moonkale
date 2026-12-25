@@ -886,6 +886,10 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
         }
     });
 
+    // A running model's values on the blocks (WP-38).
+    let runs = crate::run::use_runs(ws);
+    let run_view = use_signal(crate::run::RunView::default);
+
     let mut fitted: Signal<Option<[f64; 4]>> = use_signal(|| None);
     let mut fitted_scope: Signal<Vec<String>> = use_signal(Vec::new);
     // LOD can remove a captured header before pointerup. Commit the last
@@ -1718,6 +1722,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
 
                     }
                 }
+                if broken().is_none() { crate::run::RunBar { ws, flow, version: runs, view: run_view } }
                 if let Some(e) = error() { div { class: "mk-editor-error", "{e}" } }
                 if let Some(why) = broken() {
                     div { class: "mk-editor-error mk-flow-broken", role: "alert", {t!(ws, L, "flow-broken", error = why)} }
@@ -1789,17 +1794,17 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                     }
                                 }
                             }
-                        }
-                        // The built-in palette entry: a subsystem,
-                        // whatever libraries are enabled (ADR-0021 B).
-                        button {
-                            class: "mk-flow-palette-block mk-flow-subsystem",
-                            title: t!(ws, L, "flow-subsystem-title"),
-                            onclick: moonkale_ext_api::crash::event({
-                                let mut create_subflow = create_subflow;
-                                move |_| create_subflow(())
-                            }),
-                            {t!(ws, L, "flow-subsystem")}
+                            // The built-in palette entry: a subsystem,
+                            // whatever libraries are enabled (ADR-0021 B).
+                            button {
+                                class: "mk-flow-palette-block mk-flow-subsystem",
+                                title: t!(ws, L, "flow-subsystem-title"),
+                                onclick: moonkale_ext_api::crash::event({
+                                    let mut create_subflow = create_subflow;
+                                    move |_| create_subflow(())
+                                }),
+                                {t!(ws, L, "flow-subsystem")}
+                            }
                         }
                         div {
                             class: "mk-flow-canvas",
@@ -1809,6 +1814,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                             // top) and takes the focus for the panel's keys.
                             canvas { id: "{id}-ov", class: "mk-flow-ov", tabindex: "0" }
                             CanvasLayer { camera: camera(),
+                            if scope.read().is_empty() { crate::run::RunValues { ws, flow, version: runs, view: run_view } }
                             if let (Some(b), Some(k)) = (sel_block.as_ref(), sel_kind.as_ref()) {
                                 CanvasItem { camera: camera(), bounds: parameter_card_bounds(b, k.params.len() + if b.plate.is_some() { 3 } else { 1 }),
                                 div {

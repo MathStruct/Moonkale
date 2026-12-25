@@ -8,6 +8,7 @@ use dioxus::html::geometry::WheelDelta;
 use dioxus::prelude::*;
 use moonkale_ext_api::prelude::*;
 use moonkale_ext_api::t;
+use moonkale_live::LiveRuns;
 use moonkale_terminal::{links, Session, SessionId, TerminalBackend};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -54,20 +55,25 @@ impl NativeSession {
     /// (#12: docking the panel elsewhere ended the output for good). The
     /// pump holds the session weakly, so closing it still drops the backend,
     /// which ends the stream.
-    pub fn start(self) -> Rc<RefCell<NativeSession>> {
+    /// `runs` finds running models in what the session shows (WP-38).
+    pub fn start(self, runs: &LiveRuns) -> Rc<RefCell<NativeSession>> {
         let session = Rc::new(RefCell::new(self));
         let output = session.borrow_mut().backend.take_output();
         if let Some(mut output) = output {
             let weak = Rc::downgrade(&session);
+            let mut tap = runs.tap();
             moonkale_ext_api::crash::spawn_forever(async move {
                 use futures_util::StreamExt;
-                let feed = |bytes: &[u8]| {
+                let mut feed = |bytes: &[u8]| {
                     let Some(s) = weak.upgrade() else {
                         return false;
                     };
                     let mut s = s.borrow_mut();
                     let private = s.backend.private_input();
                     s.relay.set_private(private);
+                    if !private {
+                        tap.feed(bytes);
+                    }
                     s.relay.push(bytes);
                     s.parser.process(bytes);
                     let mut f = s.frame;
@@ -236,7 +242,7 @@ async fn start_session(mut ws: Workspace, mut sessions: Sessions, cwd: Option<St
                 cwd,
                 backend,
             })
-            .start();
+            .start(&ws.shared_state(LiveRuns::default));
             sessions.list.with_mut(|l| l.push(session));
             sessions.active.set(Some(id));
         }
