@@ -29,6 +29,7 @@ members = [
     "packages/services/index",
     "packages/services/content-id",
     "packages/services/learning",
+    "packages/services/live",
     # Services
     "packages/services/llm",
     "packages/services/llm-types",
@@ -107,6 +108,7 @@ moonkale-project-fs = { path = "packages/sources/project-fs" }
 moonkale-index = { path = "packages/services/index" }
 moonkale-content-id = { path = "packages/services/content-id" }
 moonkale-learning = { path = "packages/services/learning" }
+moonkale-live = { path = "packages/services/live" }
 moonkale-llm = { path = "packages/services/llm" }
 moonkale-llm-types = { path = "packages/services/llm-types" }
 moonkale-lsp = { path = "packages/services/lsp" }
