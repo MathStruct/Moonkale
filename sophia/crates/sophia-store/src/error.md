@@ -18,4 +18,6 @@
 
 **`Deadline { after }`** (B-099): a read-only query ran past `QueryLimits::deadline` ([[query]]).
 
+**`LogMoved { expected, found }`** (2026-12-26): `apply_batch` when something was logged since the batch was planned ([[batch]]).
+
 **`AnnotationsNotExported { ids }`** (2026-11-17, B-002, SPEC-010 §7): `give_truth` while a stored annotation is not among the ids Moonkale exported to its jsonl; `ids` holds the first eight.

@@ -598,6 +598,47 @@ fn an_update_leaves_a_nominal_name<B: Backend>(s: Store<B>) {
     );
 }
 
+/// SPEC-010 §8: a batch is written whole or not at all, and only if the log
+/// is where it was planned from.
+fn a_batch_is_all_or_nothing<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let taken = s.resolve("sample.add").unwrap().unwrap();
+    let new = add_one_more(7);
+    let mut batch = Batch {
+        records: vec![new.clone()],
+        removes: vec!["sample.double".into()],
+        adds: vec![("p.seven".into(), new.id, Visibility::Public)],
+        ..Batch::default()
+    };
+    let at = s.last_seq().unwrap();
+    assert!(matches!(
+        s.apply_batch(at - 1, &batch),
+        Err(StoreError::LogMoved { .. })
+    ));
+    // The last step fails: nothing before it stays.
+    batch
+        .adds
+        .push(("sample.add".into(), records[0].id, Visibility::Public));
+    assert!(matches!(
+        s.apply_batch(at, &batch),
+        Err(StoreError::NameExists(_))
+    ));
+    assert_eq!(s.last_seq().unwrap(), at);
+    assert!(s.record(&new.id).unwrap().is_none());
+    assert!(s.resolve("p.seven").unwrap().is_none());
+    assert!(s.resolve("sample.double").unwrap().is_some());
+
+    batch.adds.pop();
+    batch.renames = vec![("sample.add".into(), "p.add".into())];
+    s.apply_batch(at, &batch).unwrap();
+    assert!(s.resolve("sample.double").unwrap().is_none());
+    assert_eq!(s.resolve("p.add").unwrap().unwrap().target, taken.target);
+    assert_eq!(
+        s.resolve("p.seven").unwrap().unwrap().target,
+        Target::Content(new.id)
+    );
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -616,7 +657,7 @@ macro_rules! suite {
                 failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
                 components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,
                 a_limit_of_zero_names_nothing, an_empty_checker_is_no_checker, a_kind_holds_no_nul,
-                refs_are_listed_as_a_set, a_fact_is_logged_once, an_update_leaves_a_nominal_name);
+                refs_are_listed_as_a_set, a_fact_is_logged_once, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name);
         }
     };
     (@tests $($t:ident),*) => {

@@ -351,32 +351,46 @@ impl<B: Backend> Store<B> {
             self.check_components(tx, records)?;
             let mut name_seqs = Vec::new();
             for (path, i, vis) in names {
-                if tx.name(path)?.is_some() {
-                    return Err(StoreError::NameExists(path.clone()));
-                }
-                let id = records[*i].id;
-                let seq = self.log(tx, LogOp::AddName, path.clone(), None, Some(id))?;
-                tx.put_name(&NameEntry {
-                    path: path.clone(),
-                    target: Target::Content(id),
-                    visibility: *vis,
-                    seq,
-                })?;
-                if tx.lineages_of(&id)?.is_empty() {
-                    tx.put_lineage(&LineageEntry {
-                        lineage: id,
-                        id,
-                        seq,
-                        supersedes: None,
-                    })?;
-                }
-                name_seqs.push(seq);
+                let target = Target::Content(records[*i].id);
+                name_seqs.push(self.name_new_in(tx, path, target, *vis)?);
             }
             Ok(AddReport {
                 new_records,
                 name_seqs,
             })
         })
+    }
+
+    /// Adds the name `path`, which must be free, for stored content or a
+    /// nominal entity. New content starts its lineage.
+    pub(crate) fn name_new_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        path: &str,
+        target: Target,
+        visibility: Visibility,
+    ) -> Result<u64> {
+        if tx.name(path)?.is_some() {
+            return Err(StoreError::NameExists(path.into()));
+        }
+        let seq = self.log(tx, LogOp::AddName, path.into(), None, Some(target.digest()))?;
+        tx.put_name(&NameEntry {
+            path: path.into(),
+            target,
+            visibility,
+            seq,
+        })?;
+        if let Target::Content(id) = target
+            && tx.lineages_of(&id)?.is_empty()
+        {
+            tx.put_lineage(&LineageEntry {
+                lineage: id,
+                id,
+                seq,
+                supersedes: None,
+            })?;
+        }
+        Ok(seq)
     }
 
     /// Points an existing name at `records[target]` (an edit), if the name is
@@ -392,69 +406,79 @@ impl<B: Backend> Store<B> {
             .get(target)
             .ok_or_else(|| StoreError::NotFound(format!("record index {target}")))?
             .id;
-        self.backend.write(|tx| {
-            let name = tx
-                .name(path)?
-                .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
-            if name.seq != expected {
-                return Err(StoreError::Conflict {
-                    path: path.into(),
-                    expected,
-                    found: name.seq,
-                });
-            }
-            if matches!(name.target, Target::Nominal(_)) {
-                return Err(StoreError::NominalName { path: path.into() });
-            }
-            if name.target == Target::Content(new) {
-                return Ok(UpdateReport {
-                    old: name.target,
-                    new,
-                    seq: name.seq,
-                    unchanged: true,
-                    dependants_of_old: Vec::new(),
-                });
-            }
-            self.put_new(tx, records)?;
-            self.check_components(tx, records)?;
-            let old = name.target;
-            let seq = self.log(
-                tx,
-                LogOp::MoveName,
-                path.into(),
-                Some(old.digest()),
-                Some(new),
-            )?;
-            tx.put_name(&NameEntry {
-                target: Target::Content(new),
-                seq,
-                ..name
-            })?;
-            let lineages = tx.lineages_of(&old.digest())?;
-            if lineages.is_empty() {
-                tx.put_lineage(&LineageEntry {
-                    lineage: new,
-                    id: new,
-                    seq,
-                    supersedes: None,
-                })?;
-            }
-            for l in lineages {
-                tx.put_lineage(&LineageEntry {
-                    lineage: l,
-                    id: new,
-                    seq,
-                    supersedes: Some(old.digest()),
-                })?;
-            }
-            let dependants_of_old = tx.dependants(&old.digest())?;
-            Ok(UpdateReport {
-                old,
+        self.backend
+            .write(|tx| self.update_in(tx, path, records, new, expected))
+    }
+
+    pub(crate) fn update_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        path: &str,
+        records: &[Record],
+        new: Digest,
+        expected: u64,
+    ) -> Result<UpdateReport> {
+        let name = tx
+            .name(path)?
+            .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
+        if name.seq != expected {
+            return Err(StoreError::Conflict {
+                path: path.into(),
+                expected,
+                found: name.seq,
+            });
+        }
+        if matches!(name.target, Target::Nominal(_)) {
+            return Err(StoreError::NominalName { path: path.into() });
+        }
+        if name.target == Target::Content(new) {
+            return Ok(UpdateReport {
+                old: name.target,
                 new,
+                seq: name.seq,
+                unchanged: true,
+                dependants_of_old: Vec::new(),
+            });
+        }
+        self.put_new(tx, records)?;
+        self.check_components(tx, records)?;
+        let old = name.target;
+        let seq = self.log(
+            tx,
+            LogOp::MoveName,
+            path.into(),
+            Some(old.digest()),
+            Some(new),
+        )?;
+        tx.put_name(&NameEntry {
+            target: Target::Content(new),
+            seq,
+            ..name
+        })?;
+        let lineages = tx.lineages_of(&old.digest())?;
+        if lineages.is_empty() {
+            tx.put_lineage(&LineageEntry {
+                lineage: new,
+                id: new,
                 seq,
-                unchanged: false,
-                dependants_of_old,
-            })
+                supersedes: None,
+            })?;
+        }
+        for l in lineages {
+            tx.put_lineage(&LineageEntry {
+                lineage: l,
+                id: new,
+                seq,
+                supersedes: Some(old.digest()),
+            })?;
+        }
+        let dependants_of_old = tx.dependants(&old.digest())?;
+        Ok(UpdateReport {
+            old,
+            new,
+            seq,
+            unchanged: false,
+            dependants_of_old,
         })
     }
 
@@ -486,68 +510,84 @@ impl<B: Backend> Store<B> {
     /// Moves a name. No id changes. Returns the new name's seq.
     pub fn rename(&self, from: &str, to: &str, expected: Option<u64>) -> Result<u64> {
         validate_path(to)?;
-        self.backend.write(|tx| {
-            let name = tx
-                .name(from)?
-                .ok_or_else(|| StoreError::NoSuchName(from.into()))?;
-            if let Some(e) = expected.filter(|e| *e != name.seq) {
-                return Err(StoreError::Conflict {
-                    path: from.into(),
-                    expected: e,
-                    found: name.seq,
-                });
-            }
-            if tx.name(to)?.is_some() {
-                return Err(StoreError::NameExists(to.into()));
-            }
-            let seq = self.log(
-                tx,
-                LogOp::RemoveName,
-                from.into(),
-                Some(name.target.digest()),
-                None,
-            )?;
-            tx.remove_name(from)?;
-            let seq2 = self.log(
-                tx,
-                LogOp::AddName,
-                to.into(),
-                None,
-                Some(name.target.digest()),
-            )?;
-            debug_assert!(seq2 > seq);
-            tx.put_name(&NameEntry {
-                path: to.into(),
-                seq: seq2,
-                ..name
-            })?;
-            Ok(seq2)
-        })
+        self.backend
+            .write(|tx| self.rename_in(tx, from, to, expected))
+    }
+
+    pub(crate) fn rename_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        from: &str,
+        to: &str,
+        expected: Option<u64>,
+    ) -> Result<u64> {
+        let name = tx
+            .name(from)?
+            .ok_or_else(|| StoreError::NoSuchName(from.into()))?;
+        if let Some(e) = expected.filter(|e| *e != name.seq) {
+            return Err(StoreError::Conflict {
+                path: from.into(),
+                expected: e,
+                found: name.seq,
+            });
+        }
+        if tx.name(to)?.is_some() {
+            return Err(StoreError::NameExists(to.into()));
+        }
+        let seq = self.log(
+            tx,
+            LogOp::RemoveName,
+            from.into(),
+            Some(name.target.digest()),
+            None,
+        )?;
+        tx.remove_name(from)?;
+        let seq2 = self.log(
+            tx,
+            LogOp::AddName,
+            to.into(),
+            None,
+            Some(name.target.digest()),
+        )?;
+        debug_assert!(seq2 > seq);
+        tx.put_name(&NameEntry {
+            path: to.into(),
+            seq: seq2,
+            ..name
+        })?;
+        Ok(seq2)
     }
 
     /// Removes a name. The definition stays.
     pub fn remove(&self, path: &str, expected: Option<u64>) -> Result<u64> {
-        self.backend.write(|tx| {
-            let name = tx
-                .name(path)?
-                .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
-            if let Some(e) = expected.filter(|e| *e != name.seq) {
-                return Err(StoreError::Conflict {
-                    path: path.into(),
-                    expected: e,
-                    found: name.seq,
-                });
-            }
-            let seq = self.log(
-                tx,
-                LogOp::RemoveName,
-                path.into(),
-                Some(name.target.digest()),
-                None,
-            )?;
-            tx.remove_name(path)?;
-            Ok(seq)
-        })
+        self.backend.write(|tx| self.remove_in(tx, path, expected))
+    }
+
+    pub(crate) fn remove_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        path: &str,
+        expected: Option<u64>,
+    ) -> Result<u64> {
+        let name = tx
+            .name(path)?
+            .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
+        if let Some(e) = expected.filter(|e| *e != name.seq) {
+            return Err(StoreError::Conflict {
+                path: path.into(),
+                expected: e,
+                found: name.seq,
+            });
+        }
+        let seq = self.log(
+            tx,
+            LogOp::RemoveName,
+            path.into(),
+            Some(name.target.digest()),
+            None,
+        )?;
+        tx.remove_name(path)?;
+        Ok(seq)
     }
 
     pub fn resolve(&self, path: &str) -> Result<Option<NameEntry>> {
@@ -590,29 +630,39 @@ impl<B: Backend> Store<B> {
     pub fn new_nominal(&self, lang: &str, kind: &str, path: &str) -> Result<NominalId> {
         validate_path(path)?;
         let id = sophia_hash::merkle::nominal_id(lang, kind, &fresh_nonce());
-        self.backend.write(|tx| {
-            if tx.name(path)?.is_some() {
-                return Err(StoreError::NameExists(path.into()));
-            }
-            let seq = self.log(tx, LogOp::NewNominal, path.into(), None, Some(id))?;
-            tx.put_nominal(&Nominal {
-                id,
-                lang: lang.into(),
-                kind: kind.into(),
-                label: path.into(),
-                created_seq: seq,
-                version: seq,
-            })?;
-            tx.set_meta(&format!("nominal-index/{}", id.to_hex()), b"")?;
-            let seq = self.log(tx, LogOp::AddName, path.into(), None, Some(id))?;
-            tx.put_name(&NameEntry {
-                path: path.into(),
-                target: Target::Nominal(id),
-                visibility: Visibility::Public,
-                seq,
-            })?;
-            Ok(id)
-        })
+        self.backend
+            .write(|tx| self.new_nominal_in(tx, id, lang, kind, path))
+    }
+
+    pub(crate) fn new_nominal_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        id: NominalId,
+        lang: &str,
+        kind: &str,
+        path: &str,
+    ) -> Result<NominalId> {
+        if tx.name(path)?.is_some() {
+            return Err(StoreError::NameExists(path.into()));
+        }
+        let seq = self.log(tx, LogOp::NewNominal, path.into(), None, Some(id))?;
+        tx.put_nominal(&Nominal {
+            id,
+            lang: lang.into(),
+            kind: kind.into(),
+            label: path.into(),
+            created_seq: seq,
+            version: seq,
+        })?;
+        tx.set_meta(&format!("nominal-index/{}", id.to_hex()), b"")?;
+        let seq = self.log(tx, LogOp::AddName, path.into(), None, Some(id))?;
+        tx.put_name(&NameEntry {
+            path: path.into(),
+            target: Target::Nominal(id),
+            visibility: Visibility::Public,
+            seq,
+        })?;
+        Ok(id)
     }
 
     /// Registers a nominal entity with a known id (a built-in). Idempotent.
@@ -641,27 +691,35 @@ impl<B: Backend> Store<B> {
     /// Adds a method (a stored definition) to a generic function's table.
     /// Changes no definition id; bumps the table's version.
     pub fn add_method(&self, generic: &NominalId, method: &Digest) -> Result<u64> {
-        self.backend.write(|tx| {
-            let mut n = tx
-                .nominal(generic)?
-                .ok_or_else(|| StoreError::NotFound(generic.to_hex()))?;
-            if !tx.has_record(method)? {
-                return Err(StoreError::NotFound(method.to_hex()));
-            }
-            if tx.relation(generic)?.iter().any(|e| e.member == *method) {
-                return Ok(n.version);
-            }
-            let seq = self.log(tx, LogOp::AddMethod, generic.to_hex(), None, Some(*method))?;
-            tx.put_relation(&RelationEntry {
-                nominal: *generic,
-                member: *method,
-                added_seq: seq,
-                removed_seq: None,
-            })?;
-            n.version = seq;
-            tx.put_nominal(&n)?;
-            Ok(seq)
-        })
+        self.backend
+            .write(|tx| self.add_method_in(tx, generic, method))
+    }
+
+    pub(crate) fn add_method_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        generic: &NominalId,
+        method: &Digest,
+    ) -> Result<u64> {
+        let mut n = tx
+            .nominal(generic)?
+            .ok_or_else(|| StoreError::NotFound(generic.to_hex()))?;
+        if !tx.has_record(method)? {
+            return Err(StoreError::NotFound(method.to_hex()));
+        }
+        if tx.relation(generic)?.iter().any(|e| e.member == *method) {
+            return Ok(n.version);
+        }
+        let seq = self.log(tx, LogOp::AddMethod, generic.to_hex(), None, Some(*method))?;
+        tx.put_relation(&RelationEntry {
+            nominal: *generic,
+            member: *method,
+            added_seq: seq,
+            removed_seq: None,
+        })?;
+        n.version = seq;
+        tx.put_nominal(&n)?;
+        Ok(seq)
     }
 
     /// Adds many members to a nominal entity's relation in one transaction
@@ -699,30 +757,38 @@ impl<B: Backend> Store<B> {
     }
 
     pub fn remove_method(&self, generic: &NominalId, method: &Digest) -> Result<u64> {
-        self.backend.write(|tx| {
-            let mut n = tx
-                .nominal(generic)?
-                .ok_or_else(|| StoreError::NotFound(generic.to_hex()))?;
-            let Some(mut e) = tx
-                .relation(generic)?
-                .into_iter()
-                .find(|e| e.member == *method)
-            else {
-                return Err(StoreError::NotFound(method.to_hex()));
-            };
-            let seq = self.log(
-                tx,
-                LogOp::RemoveMethod,
-                generic.to_hex(),
-                Some(*method),
-                None,
-            )?;
-            e.removed_seq = Some(seq);
-            tx.put_relation(&e)?;
-            n.version = seq;
-            tx.put_nominal(&n)?;
-            Ok(seq)
-        })
+        self.backend
+            .write(|tx| self.remove_method_in(tx, generic, method))
+    }
+
+    pub(crate) fn remove_method_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        generic: &NominalId,
+        method: &Digest,
+    ) -> Result<u64> {
+        let mut n = tx
+            .nominal(generic)?
+            .ok_or_else(|| StoreError::NotFound(generic.to_hex()))?;
+        let Some(mut e) = tx
+            .relation(generic)?
+            .into_iter()
+            .find(|e| e.member == *method)
+        else {
+            return Err(StoreError::NotFound(method.to_hex()));
+        };
+        let seq = self.log(
+            tx,
+            LogOp::RemoveMethod,
+            generic.to_hex(),
+            Some(*method),
+            None,
+        )?;
+        e.removed_seq = Some(seq);
+        tx.put_relation(&e)?;
+        n.version = seq;
+        tx.put_nominal(&n)?;
+        Ok(seq)
     }
 
     /// A generic function's current methods.
