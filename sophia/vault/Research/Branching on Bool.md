@@ -1,6 +1,6 @@
-#research #decision-pending
+#research #decision
 
-> How sophialang branches on `true` and `false` (B-125). Today it cannot: `Bool` is built in and has no constructors, so `match b :: Bool` refuses `true`, and not even `not` can be written.
+> How sophialang branches on `true` and `false` (B-125). **Decided 2026-12-26: way A** (the orchestrator, since no id changes; Daniel can still overrule), and built the same day. Before, `Bool` had no constructors, so `match b :: Bool` refused `true`, and not even `not` could be written.
 >
 > Sources: `sophialang-core` (`term.rs`, `encode.rs`) and `sophialang-syntax` (`elab.rs`, `print.rs`) as of 2026-12-26; [[SPEC-003 Sophialang Core v0]] §1 to §3; Julia's `Bool` (`primitive type Bool <: Integer 8 end`).
 
@@ -28,7 +28,7 @@
 
 **Julia:** `Bool` is a primitive type with its own identity. `if` takes only a `Bool`, and anything else is an error. A keeps both. (In Julia `Bool` is also a subtype of `Integer`, and `true + true == 2`. Neither way decides whether sophialang takes that over.)
 
-## Recommendation: A
+## Decision: A
 
 - No id changes, and the normaliser stays at version 1.
 - One value keeps one form: `true` is the literal `Lit(Bool)`. `Con(Bool, 1)` would be a second spelling with another id, so the elaborator never makes it. A later well-formedness check (SPEC-003 §7) should refuse it.

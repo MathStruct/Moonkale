@@ -48,7 +48,7 @@ fn the_committed_source_builds() {
 
     // Every definition's text reads back.
     let i = Interface::open(Sqlite::open(&file).unwrap(), "ci").unwrap();
-    for ns in ["sample", "std.list", "std.nat", "std.option"] {
+    for ns in ["sample", "std.bool", "std.list", "std.nat", "std.option"] {
         let e = i.export(ns).unwrap();
         assert_eq!(e.left_out, [], "{ns}");
         assert!(!e.spans.is_empty(), "{ns}");
