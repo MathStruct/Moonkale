@@ -460,6 +460,18 @@ fn comments_are_those_of_the_files() {
 }
 
 #[test]
+fn a_remark_in_a_file_is_reported() {
+    let mut t = all();
+    t.files.insert(
+        "parity.sph".into(),
+        PARITY.replace("function even", "#! mine\nfunction even"),
+    );
+    let plan = t.plan().unwrap();
+    assert_eq!(plan.remarks.len(), 1, "{:?}", plan.remarks);
+    assert_eq!(plan.remarks[0].file, "parity.sph");
+}
+
+#[test]
 fn folders_are_read_and_links_out_are_refused() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path().join("lang");

@@ -7,6 +7,7 @@ use sophia_hash::Digest;
 use sophia_store::logic::fresh_nonce;
 use sophia_store::{Backend, Batch, CommentSet, Comments, LogOp, StoreError, Target, Visibility};
 use sophialang_core::{Body, Definition, Term};
+use sophialang_syntax::comments::unkept;
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
 use crate::{Interface, Key, StoreEnv, last_segment, parent_ns, path_from_moonkale, profiles};
@@ -207,6 +208,7 @@ impl<B: Backend + Sync> Interface<B> {
     /// version it was read at; `group` the other names that may be updated
     /// (members of the printed recursive group), each with the version the
     /// text token covered: an update expects that version, not a fresh read.
+    #[allow(clippy::too_many_arguments)]
     fn apply(
         &self,
         at: u64,
@@ -510,6 +512,8 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 let (items, warnings) = self.parse(&ns, text)?;
                 let comments = crate::text_comments::of_text(text);
+                let mut warnings = warnings;
+                warnings.extend(unkept(text, &self.fetch_text(key)?.0));
                 let short = last_segment(&path);
                 if !items.iter().any(|i| i.name() == short) {
                     return Err(EditError::Diagnostics(vec![Diagnostic::error(
@@ -633,6 +637,8 @@ impl<B: Backend + Sync> Interface<B> {
             )]));
         }
         let comments = crate::text_comments::of_text(text);
+        let mut warnings = warnings;
+        warnings.extend(unkept(text, ""));
         let mut w = planned(|| {
             let at = self.store.last_seq()?;
             self.apply(

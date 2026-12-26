@@ -814,6 +814,21 @@ fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
     i.accept_text("sample", &e.text, e.token).unwrap();
     assert_eq!(store.last_seq().unwrap(), seq);
     assert_eq!(comment_sets(&i), 0);
+
+    // A `#!` line a person wrote is reported, not dropped without a word.
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let mine = text.replace("    x + x", "    #! mine\n    x + x");
+    let e = i.export("sample").unwrap();
+    let whole = e.text.replace("    x + x", "    #! mine\n    x + x");
+    let p = i.propose_text("sample", &whole, e.token).unwrap();
+    assert_eq!(p.diagnostics.len(), 1, "{:?}", p.diagnostics);
+    let w = i.write_text(&key, token, &mine).unwrap();
+    assert!(
+        w.warnings.iter().any(|d| d.message.contains("`#!`")),
+        "{w:?}"
+    );
+    assert_eq!(comment_sets(&i), 0);
 }
 
 macro_rules! both {

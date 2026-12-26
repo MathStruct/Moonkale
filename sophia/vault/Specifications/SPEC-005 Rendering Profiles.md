@@ -67,6 +67,7 @@ The cost is a distinct type for positions. Julia already has `CartesianIndex` an
 3. **Semantic, not textual.** Sugar is chosen per typed core node (§4), never by string replacement.
 4. **Lossy means read-only.** A setting that loses information (`type.show = hidden` on a definition whose type cannot be re-inferred) makes the affected part display-only and marked.
 5. **Stated profile.** Shared artefacts (diffs, copies, published pages) say which profile printed them.
+6. **`#!` is Sophia's** (2026-12-26, B-041): the text it writes marks its own remarks so (a definition shown as its core form, the listing of a relation). Such a line is not a comment, is not stored, and is reported when someone else wrote it. Every other comment is kept ([[comments]]).
 
 ## 6. The parser
 

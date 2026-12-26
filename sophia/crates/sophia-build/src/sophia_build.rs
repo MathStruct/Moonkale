@@ -18,7 +18,7 @@ use sophia_store::{
 use sophialang_core::{
     Body, Definition, LANG, NominalKind, Term, named_nominal, normalise_batch, samples::builtin,
 };
-use sophialang_syntax::comments::extract_file;
+use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
 
@@ -161,11 +161,14 @@ impl Tree {
         };
         let mut parsed = Vec::new();
         let mut errors = Vec::new();
+        let mut remarks = Vec::new();
         // Comments, by full name.
         let mut comments: HashMap<String, Comments> = HashMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
                 Ok(f) => {
+                    // A source file is the writer's: no line of it is Sophia's.
+                    remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
                     let found = extract_file(text, Limits::default()).unwrap_or_default();
                     for item in found.items {
                         let lines = item
@@ -220,7 +223,9 @@ impl Tree {
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
         }
-        hash(items, comments)
+        let mut plan = hash(items, comments)?;
+        plan.remarks = remarks;
+        Ok(plan)
     }
 }
 
@@ -252,6 +257,8 @@ pub struct Plan {
     pub build: SourceBuild,
     /// Names of definitions with holes, sorted.
     pub incomplete: Vec<String>,
+    /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
+    pub remarks: Vec<SourceError>,
     /// Per full name, the paths its definition was resolved with.
     uses: BTreeMap<String, Vec<Use>>,
 }
@@ -369,6 +376,7 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
             built_ins,
         },
         incomplete,
+        remarks: Vec::new(),
         uses,
     })
 }

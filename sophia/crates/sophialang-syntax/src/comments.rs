@@ -300,7 +300,7 @@ fn anchored(text: &str, items: &[SItem], after: usize) -> Result<Extracted, Diag
         let raw = &text[c.start..c.end];
         let marker = if raw.starts_with("//") { 2 } else { 1 };
         let line = raw[marker..].trim_end();
-        if line.starts_with('!') {
+        if raw.starts_with("#!") {
             continue;
         }
         let own_line = text[lines.0[lines.of(c.start)]..c.start].trim().is_empty();
@@ -411,6 +411,41 @@ impl Places {
             .last()
             .map_or_else(Anchor::definition, |&i| self.all[i].0.clone())
     }
+}
+
+/// The `#!` lines of `text` that `written`, the text Sophia itself wrote,
+/// does not have: someone else wrote them, and they are not kept. A warning
+/// each.
+pub fn unkept(text: &str, written: &str) -> Vec<Diagnostic> {
+    let remarks = |text: &str| -> Vec<(Span, String)> {
+        let comments = lex_with_comments(text).map(|x| x.1).unwrap_or_default();
+        comments
+            .into_iter()
+            .map(|c| (c, text[c.start..c.end].trim_end().to_string()))
+            .filter(|(_, line)| line.starts_with("#!"))
+            .collect()
+    };
+    let mut known: HashMap<String, usize> = HashMap::new();
+    for (_, line) in remarks(written) {
+        *known.entry(line).or_default() += 1;
+    }
+    remarks(text)
+        .into_iter()
+        .filter(|(_, line)| match known.get_mut(line) {
+            Some(n) if *n > 0 => {
+                *n -= 1;
+                false
+            }
+            _ => true,
+        })
+        .map(|(span, _)| {
+            Diagnostic::warning(
+                span,
+                "this line is not kept: `#!` is reserved for Sophia's remarks; \
+                 start a comment with `#`",
+            )
+        })
+        .collect()
 }
 
 /// One comment line of `line`, which is data: nothing in it can end the

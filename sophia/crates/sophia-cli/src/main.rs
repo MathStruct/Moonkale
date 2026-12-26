@@ -207,6 +207,9 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
             c.name, c.path, c.was, c.now
         );
     }
+    for e in &plan.remarks {
+        println!("warning: {}:{}:{}: {}", e.file, e.line, e.column, e.message);
+    }
     for p in &plan.incomplete {
         println!("incomplete: {p}");
     }

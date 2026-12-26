@@ -228,6 +228,8 @@ impl<B: Backend + Sync> Interface<B> {
             text_changed: text != file.text,
             ..FileProposal::default()
         };
+        out.diagnostics
+            .extend(sophialang_syntax::comments::unkept(text, &file.text));
         let comments = crate::text_comments::of_text(text);
         match self.diff_items(
             namespace, &items, &comments, &old, &aliases, &relation, &mut fp, &mut batch,

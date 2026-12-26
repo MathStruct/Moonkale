@@ -33,4 +33,4 @@
 
 **2026-12-26.** Approved. Built so far: the anchors, `extract` and `insert` ([[comments]]). Storing them in the store is the second part.
 
-**2026-12-26, the second part:** the annotations ([[comment_sets]]), the save and accept ([[text_comments]]), `sophia build`, and `#!` on the lines Sophia writes itself. Where the design said a store built from sources follows the same reading order: it applies the name's own set only.
+**2026-12-26, the second part:** the annotations ([[comment_sets]]), the save and accept ([[text_comments]]), `sophia build`, and `#!` on the lines Sophia writes itself. Where the design said a store built from sources follows the same reading order: it applies the name's own set only. `#!` is reserved (SPEC-005 §5); a person's `#!` line is reported. File comments are B-132.
