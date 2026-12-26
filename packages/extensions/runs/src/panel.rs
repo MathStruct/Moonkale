@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use moonkale_ext_api::crash::event;
 use moonkale_ext_api::workspace::now_ms;
 use moonkale_ext_api::{t, Workspace};
-use moonkale_live::Number;
+use moonkale_live::{LiveRuns, Number, Past, Slot};
 use moonkale_state::runs::{Run, RunId, RunStatus, Series};
 
 /// A stretch of time in its largest unit.
@@ -59,12 +59,56 @@ fn range(series: &Series) -> Option<(f64, f64)> {
     both.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
 }
 
+/// The place a record is in, where the flows show it.
+fn slot_of(runs: &LiveRuns, id: RunId) -> Option<Slot> {
+    [Slot::Shown, Slot::Compared]
+        .into_iter()
+        .find(|slot| runs.past(*slot).is_some_and(|(_, past)| past.run.id == id))
+}
+
+/// Reads a run's series and puts it where the flows show it.
+fn show_on_flow(
+    mut ws: Workspace,
+    runs: LiveRuns,
+    session: String,
+    run: Run,
+    slot: Slot,
+    mut put: Signal<u32>,
+) {
+    let when = stretch(ws, now_ms().saturating_sub(run.id.started_ms()));
+    let title = t!(
+        ws,
+        L,
+        "runs-on-flow-name",
+        name = run.title.clone(),
+        when = when
+    );
+    moonkale_ext_api::crash::spawn(async move {
+        let Some(store) = ws.host_state() else { return };
+        match keep::parts(store, &session, run.id).await {
+            Ok((_, series)) if series.is_empty() => {
+                ws.set_status(t!(ws, L, "runs-on-flow-empty"));
+            }
+            Ok((_, series)) => {
+                runs.put(slot, Some(Past { run, title, series }));
+                put += 1;
+                ws.set_status(t!(ws, L, "runs-on-flow-hint"));
+            }
+            Err(error) => ws.set_status(t!(ws, L, "runs-not-read", error = error)),
+        }
+    });
+}
+
 #[component]
 pub fn RunsPanel(ws: Workspace, state: RunsState) -> Element {
     let mut ws = ws;
     let mut tick = state.tick;
     let mut chosen = use_signal(|| None::<RunId>);
     let mut deleting = use_signal(|| None::<RunId>);
+    let live = use_hook(|| ws.shared_state(LiveRuns::default));
+    // Which records the flows show; a `LiveRuns` is no signal.
+    let mut put = use_signal(|| 0_u32);
+    let _ = put();
     let runs = moonkale_ext_api::crash::use_resource(move || async move {
         let _ = tick();
         let session = ws.saved_sessions.active.read().clone();
@@ -111,6 +155,20 @@ pub fn RunsPanel(ws: Workspace, state: RunsState) -> Element {
                         let is_chosen = chosen() == Some(id);
                         let (pinned, over) = (run.pinned, kind != "running");
                         let (for_pin, for_delete) = (session.clone(), session.clone());
+                        let on_flow = slot_of(&live, id);
+                        let forget = live.clone();
+                        // A button takes the record away again when it put it.
+                        let toggle = |slot: Slot| {
+                            let (live, session, run) = (live.clone(), session.clone(), run.clone());
+                            move |_| {
+                                if on_flow == Some(slot) {
+                                    live.put(slot, None);
+                                    put += 1;
+                                } else {
+                                    show_on_flow(ws, live.clone(), session.clone(), run.clone(), slot, put);
+                                }
+                            }
+                        };
                         rsx! {
                             li { key: "{id.0}", class: "mk-runs-run", "data-state": kind, "data-pinned": "{pinned}",
                                 button { class: "mk-runs-head", "aria-expanded": "{is_chosen}",
@@ -126,13 +184,25 @@ pub fn RunsPanel(ws: Workspace, state: RunsState) -> Element {
                                 if is_chosen {
                                     RunDetails { ws, session: session.clone(), run: run.clone() }
                                     div { class: "mk-runs-actions",
+                                        button { class: "mk-btn mk-btn-mini mk-runs-show", "aria-pressed": "{on_flow == Some(Slot::Shown)}", title: t!(ws, L, "runs-show-on-flow-title"),
+                                            onclick: event(toggle(Slot::Shown)), {t!(ws, L, "runs-show-on-flow")}
+                                        }
+                                        button { class: "mk-btn mk-btn-mini mk-runs-compare", "aria-pressed": "{on_flow == Some(Slot::Compared)}", title: t!(ws, L, "runs-compare-title"),
+                                            onclick: event(toggle(Slot::Compared)), {t!(ws, L, "runs-compare")}
+                                        }
                                         button { class: "mk-btn mk-btn-mini mk-runs-pin", disabled: !over, title: t!(ws, L, "runs-pin-title", keep = KEEP),
                                             onclick: event(move |_| change(for_pin.clone(), id, Some(!pinned))),
                                             if pinned { {t!(ws, L, "runs-unpin")} } else { {t!(ws, L, "runs-pin")} }
                                         }
                                         if deleting() == Some(id) {
                                             button { class: "mk-btn mk-btn-mini mk-btn-danger mk-runs-delete-yes",
-                                                onclick: event(move |_| change(for_delete.clone(), id, None)),
+                                                onclick: event({
+                                                    let forget = forget.clone();
+                                                    move |_| {
+                                                        forget.forget(id);
+                                                        change(for_delete.clone(), id, None);
+                                                    }
+                                                }),
                                                 {t!(ws, L, "runs-delete-yes")}
                                             }
                                             button { class: "mk-btn mk-btn-mini", onclick: event(move |_| deleting.set(None)), {t!(ws, L, "runs-delete-no")} }

@@ -2,6 +2,7 @@
 name = "moonkale-state"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The interface of the store for Moonkale's own state (ADR-0014): StateStore, order-preserving keys, versioned records, the table layout, an in-memory store, the conformance suite, copy(). No engines: those are in moonkale-state-stores."
 

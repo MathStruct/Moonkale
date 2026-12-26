@@ -2,6 +2,7 @@
 name = "moonkale-ext-abi"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The JSON shapes of the wasm extension ABI v1 (manifest, run, host calls). No dependencies beyond serde: shared by the host runtime, the extension contract and extensions written in Rust."
 

@@ -7360,6 +7360,7 @@ dependencies = [
  "moonkale-ext-api",
  "moonkale-graph-assets",
  "moonkale-live",
+ "moonkale-state",
  "serde",
  "serde_json",
  "tokio",

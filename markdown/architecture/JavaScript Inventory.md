@@ -25,7 +25,7 @@ From `Prompt12` (2026-09-19). The Tauri-era frontend was Deno + Vite; this proje
 
 **Not JavaScript**: Typst preview (the `typst` crate, SVG from Rust), the flow editor (`dioxus-flow`, Rust), the graph layout and renderer (Rust → wasm), LSP, terminal PTY, index, search, git, history, presence, the agent, DuckDB/SQLite/LadybugDB. Everything that *thinks* is Rust; JavaScript only *draws* text and terminals.
 
-**Development-only** (never shipped): esbuild + TypeScript to build the four bundles (`npm run build`, output committed so `dx` needs no Node); Playwright E2E (29 suites, ≈ 2 100 lines of `.mjs`); the Quartz site (Node, ≈ 60 npm packages — it is the documentation, not the product); the `cdp.mjs` helper for the Android WebView.
+**Development-only** (never shipped): esbuild + TypeScript to build the four bundles (`npm run build`, output committed so `dx` needs no Node); Playwright E2E (29 suites, ≈ 2 100 lines of `.mjs`); the site (Node, icosahedrite and its npm packages — it is the documentation, not the product); the `cdp.mjs` helper for the Android WebView.
 
 ## How far from zero
 Counted in *what the desktop would still need a JS engine for*:
@@ -48,12 +48,12 @@ Where the choice does matter, it is developer tooling only:
 |---|---|---|---|
 | building the four bundles | works (esbuild) | works (`deno run -A npm:esbuild`, or `deno task`), same output | works, same output; fastest installs |
 | Playwright E2E | required — Playwright's browser drivers target Node | mostly works via npm compat, not officially supported | mostly works, not officially supported |
-| Quartz (site) | required (uses Node APIs: `sharp`, workers, fs) | no | partial |
+| icosahedrite (site) | required (uses Node APIs: `sharp`, workers, fs) | no | partial |
 | install speed | slowest | fast | fastest |
 | supply-chain posture | `npm install` runs package scripts with full user rights | **permissions model** (`--allow-*`), scripts do not run by default, lockfile with integrity | scripts run by default, lockfile |
 | TypeScript without a build step | no (we use esbuild anyway) | yes | yes |
 
-Practical stance: **keep npm** because Playwright and Quartz need Node regardless, so a second runtime would be a second toolchain for the same four `npm run build` commands. If supply-chain safety of the *build* is the concern, the cheap improvement inside npm is `npm ci --ignore-scripts` for the bundle folders (none of our dependencies needs install scripts) — that is Deno's main advantage without the second runtime. Nothing here changes bundle size, startup, memory or security of Moonkale itself; those come from the table above, i.e. from how much JavaScript is still loaded into the webview, and Milkdown's 2.7 MB is the one number worth attacking.
+Practical stance: **keep npm** because Playwright and the site’s engine need Node regardless, so a second runtime would be a second toolchain for the same four `npm run build` commands. If supply-chain safety of the *build* is the concern, the cheap improvement inside npm is `npm ci --ignore-scripts` for the bundle folders (none of our dependencies needs install scripts) — that is Deno's main advantage without the second runtime. Nothing here changes bundle size, startup, memory or security of Moonkale itself; those come from the table above, i.e. from how much JavaScript is still loaded into the webview, and Milkdown's 2.7 MB is the one number worth attacking.
 
 ## Milestone 14 (2026-09-21): the code editor has a Rust twin
 `editors/code-native` keeps source, edits, selection, history, highlighting and presentation ownership in Rust (`packages/code-view` and editor-core). Small DOM adapters still supply browser-only geometry, focus, scrolling, font notifications and input/composition transport; no CodeMirror bundle is needed. The proportional-run resize adapter shares one `ResizeObserver`, skips redundant initial notifications and sends only actual dimension changes asynchronously. A removal observer releases detached/replaced nodes and disconnects both observers when the final watcher leaves. Rust validates finite dimensions and rejects stale measurements; JavaScript owns no document or editor state. Atomic preview ranges send one representative grapheme to the geometry adapter instead of redundant segment records. See [[Rust Code Editor Implementation]] and [[JS Interop Boundary]].

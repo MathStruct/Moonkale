@@ -2,6 +2,7 @@
 name = "moonkale-editor-terminal-native"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Terminal panel without JavaScript (Milestone 12): a vt100 screen rendered by Dioxus, keys encoded in Rust, the same backends as the xterm.js panel."
 

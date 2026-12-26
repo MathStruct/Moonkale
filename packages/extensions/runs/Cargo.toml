@@ -2,6 +2,7 @@
 name = "moonkale-ext-runs"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Runs (WP-38, ADR-0037): keeps a record of every run that a Moonkale terminal shows, and a panel to look at them."
 

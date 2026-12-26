@@ -2,6 +2,7 @@
 name = "moonkale-code-view"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The code editing component (CodeMirror 6 behind a swappable backend trait) and the LSP session manager, shared by the Code and Markdown editors. A component crate, not an extension (Milestone 18 phase 4.1)."
 
