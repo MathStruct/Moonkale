@@ -11,9 +11,11 @@
 use crate::run::RunView;
 use crate::L;
 use dioxus::prelude::*;
+use moonkale_core::{Node, NodeId};
 use moonkale_ext_api::prelude::{Extension, SourceId};
 use moonkale_ext_api::{t, Workspace};
 use moonkale_live::LiveRuns;
+use std::collections::HashMap;
 
 /// The terminal that takes over a session started here.
 const TERMINAL: &str = "dev.moonkale.editor-terminal";
@@ -27,6 +29,47 @@ pub(crate) struct Ready {
     pub dir: String,
     pub file: String,
     pub command: String,
+    /// The generated file, to be read before it is run.
+    pub node: Node,
+}
+
+/// What was asked and started from one flow.
+#[derive(Clone, Default)]
+pub(crate) struct Launch {
+    pub ready: Option<Ready>,
+    /// The terminal the last start opened.
+    pub terminal: Option<u64>,
+}
+
+/// The window's launches by the flow's node: every view of a flow asks and
+/// follows the same, also one that is opened again.
+#[derive(Clone, Copy)]
+pub(crate) struct Launches(Signal<HashMap<NodeId, Launch>>);
+
+impl Launches {
+    pub fn of(ws: Workspace) -> Self {
+        ws.shared_state(|| Launches(Signal::new_in_scope(HashMap::new(), ScopeId::ROOT)))
+    }
+
+    /// The terminal the flow's last start opened.
+    pub fn terminal(self, flow: NodeId) -> Option<u64> {
+        self.0.read().get(&flow)?.terminal
+    }
+
+    fn ready(self, flow: NodeId) -> Option<Ready> {
+        self.0.read().get(&flow)?.ready.clone()
+    }
+
+    /// Asks, or with `None` no longer asks.
+    pub fn ask(mut self, flow: NodeId, ready: Option<Ready>) {
+        self.0
+            .with_mut(|all| all.entry(flow).or_default().ready = ready);
+    }
+
+    fn started(mut self, flow: NodeId, terminal: u64) {
+        self.0
+            .with_mut(|all| all.entry(flow).or_default().terminal = Some(terminal));
+    }
 }
 
 /// A library says how its file is run. Only words that mean the same in every
@@ -80,7 +123,7 @@ pub(crate) fn may_run(ws: Workspace, source: &SourceId) -> bool {
 
 /// Opens a terminal in the folder, types the command and hands the terminal to
 /// its panel.
-async fn start(mut ws: Workspace, ready: Ready, view: Signal<RunView>) {
+async fn start(mut ws: Workspace, flow: NodeId, ready: Ready, view: Signal<RunView>) {
     let Some(spawn) = ws.spawn_terminal() else {
         return;
     };
@@ -88,7 +131,8 @@ async fn start(mut ws: Workspace, ready: Ready, view: Signal<RunView>) {
     match spawn(Some(ready.dir.clone()), 100, 30).await {
         Ok(backend) => {
             let id = moonkale_terminal::SessionId::fresh();
-            crate::run::started(view, &runs, id.0);
+            crate::run::follow(view, &runs);
+            Launches::of(ws).started(flow, id.0);
             backend.write(format!("{}\r", ready.command).as_bytes());
             ws.adopt_terminal(moonkale_terminal::Session {
                 id,
@@ -101,30 +145,37 @@ async fn start(mut ws: Workspace, ready: Ready, view: Signal<RunView>) {
     }
 }
 
-/// The question before a start: the command, and the two answers.
+/// The question before a start: the command, the file and the two answers.
 #[component]
-pub(crate) fn StartBar(
-    ws: Workspace,
-    ready: Signal<Option<Ready>>,
-    view: Signal<RunView>,
-) -> Element {
-    let mut ready = ready;
-    let Some(asked) = ready() else {
+pub(crate) fn StartBar(ws: Workspace, flow: NodeId, view: Signal<RunView>) -> Element {
+    let launches = Launches::of(ws);
+    let Some(asked) = launches.ready(flow) else {
         return rsx! {};
     };
+    let file = asked.node.clone();
+    let name = asked.file.clone();
     rsx! {
         div { class: "mk-flow-start", role: "group", "aria-label": t!(ws, L, "flow-start-title"),
             span { {t!(ws, L, "flow-start-ask")} }
             code { class: "mk-flow-start-command", title: "{asked.dir}", "{asked.command}" }
             button { class: "mk-btn mk-btn-primary mk-flow-start-yes",
                 onclick: moonkale_ext_api::crash::event(move |_| {
-                    let Some(now) = ready.take() else { return };
-                    moonkale_ext_api::crash::spawn(start(ws, now, view));
+                    launches.ask(flow, None);
+                    moonkale_ext_api::crash::spawn(start(ws, flow, asked.clone(), view));
                 }),
                 {t!(ws, L, "flow-start-yes")}
             }
+            button { class: "mk-btn mk-flow-start-view",
+                onclick: moonkale_ext_api::crash::event(move |_| {
+                    let file = file.clone();
+                    moonkale_ext_api::crash::spawn(async move {
+                        let _ = ws.open_node(file).await;
+                    });
+                }),
+                {t!(ws, L, "flow-run-open", name = name.clone())}
+            }
             button { class: "mk-btn mk-flow-start-no",
-                onclick: moonkale_ext_api::crash::event(move |_| ready.set(None)),
+                onclick: moonkale_ext_api::crash::event(move |_| launches.ask(flow, None)),
                 {t!(ws, L, "flow-start-no")}
             }
         }

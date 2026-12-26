@@ -15,11 +15,14 @@ const say = (m) => `echo '${JSON.stringify(m)}'`;
 const julia = ["#!/bin/sh", '[ "$1" = model.jl ] && [ -f model.jl ] || { echo "stand-in: no model.jl here: $*"; exit 1; }',
   "sleep 2", say({ moonkale: "start", v: 1, kind: "example", title: "Stand-in" }),
   say({ moonkale: "step", n: 1, nodes: { x: { mean: 3, var: 1 } } }), "printf 'a,1\\n' > result.csv",
-  say({ moonkale: "output", name: "result.csv", path: "result.csv", hash: "" }),
-  say({ moonkale: "output", name: "outside", path: "../outside.txt", hash: "" }),
+  say({ moonkale: "output", name: "result.csv", kind: "table", path: "result.csv" }),
+  say({ moonkale: "output", name: "outside", kind: "table", path: "../outside.txt" }),
   say({ moonkale: "end", ok: true })];
 fs.writeFileSync(path.join(bin, "julia"), julia.join("\n") + "\n", { mode: 0o755 });
-const before = JSON.stringify({ version: 1, blocks: [{ id: "x", kind: "lux/input", x: 120, y: 160, params: {} }], wires: [] });
+// A chain Lux can generate: input, one layer, the loss.
+const block = (id, kind, x) => ({ id, kind: `lux/${kind}`, x, y: 160, params: kind === "input" ? { shape: "4" } : {} });
+const wire = (from_block, to_block, to_port) => ({ id: `${from_block}-${to_block}`, from_block, from_port: "out", to_block, to_port });
+const before = JSON.stringify({ version: 1, blocks: [block("x", "input", 120), block("d", "dense", 360), block("l", "loss", 600)], wires: [wire("x", "d", "in"), wire("d", "l", "prediction")] });
 fs.writeFileSync(`${ROOT}/chain.flow.json`, before);
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
@@ -37,9 +40,9 @@ try {
     await page.waitForSelector(".mk-settings-ext");
     await control(page, 'click', ".mk-settings-ext:has(.mk-settings-ext-name:text-is('Flow editor')) > label input");
     await control(page, 'click', ".mk-settings-ext:has(.mk-settings-ext-name:text-is('Lux.jl library')) > label input");
-    await control(page, 'click', "#mk-rail-explorer");
+    if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer");
     await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
-    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "1", null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "3", null, { timeout: 20000 });
     await control(page, 'click', ".mk-flow-start-ask");
     await page.waitForSelector(".mk-flow-start-command", { timeout: 20000 });
     equal(await page.textContent(".mk-flow-start-command"), "julia model.jl", "the command");
@@ -49,10 +52,11 @@ try {
     equal(await page.locator(".mk-term-session").count(), 0, "terminals after Cancel");
   });
   await step("the second click runs it, and the run is shown", async () => {
-    // Generate opened model.jl; the flow's tab comes to the front again.
-    await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
     await control(page, 'click', ".mk-flow-start-ask");
     await page.waitForSelector(".mk-flow-start-yes", { timeout: 20000 });
+    // Reading the generated file and coming back keeps the question.
+    await control(page, 'click', ".mk-flow-start-view");
+    await page.waitForSelector(".mk-flow-start", { state: "hidden", timeout: 10000 });
     await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
     await control(page, 'click', ".mk-flow-start-yes");
     await page.waitForSelector(".mk-flow-run-waiting", { timeout: 15000 });

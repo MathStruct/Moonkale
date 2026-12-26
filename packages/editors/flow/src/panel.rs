@@ -1183,8 +1183,6 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
         })
         .cloned()
         .collect();
-    // A generated file that waits to be started (WP-10).
-    let mut ready: Signal<Option<crate::start::Ready>> = use_signal(|| None);
     let generate = move |lib: FlowLibrary, then_run: bool| {
         let flow = flow.peek().clone();
         moonkale_ext_api::crash::spawn(async move {
@@ -1249,7 +1247,10 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                     match result {
                         Ok(n) => {
                             let _ = ws.reload(n.id).await;
-                            let _ = ws.open_node(n).await;
+                            // A run asks on the flow, which stays in front.
+                            if !then_run {
+                                let _ = ws.open_node(n.clone()).await;
+                            }
                             ws.set_status(t!(
                                 ws,
                                 L,
@@ -1274,11 +1275,15 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                             && crate::start::is_plain(&out.run_hint)
                                             && crate::start::is_plain(&out.file_name) =>
                                     {
-                                        ready.set(Some(crate::start::Ready {
-                                            dir: cwd,
-                                            file: out.file_name.clone(),
-                                            command: out.run_hint.clone(),
-                                        }))
+                                        crate::start::Launches::of(ws).ask(
+                                            node,
+                                            Some(crate::start::Ready {
+                                                dir: cwd,
+                                                file: out.file_name.clone(),
+                                                command: out.run_hint.clone(),
+                                                node: n,
+                                            }),
+                                        )
                                     }
                                     _ => error.set(Some(t!(ws, L, "flow-start-unsafe"))),
                                 }
@@ -1755,7 +1760,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                     }
                 }
                 if broken().is_none() {
-                    crate::start::StartBar { ws, ready, view: run_view }
+                    crate::start::StartBar { ws, flow: node, view: run_view }
                     crate::run::RunBar { ws, flow, version: runs, view: run_view, node }
                 }
                 if let Some(e) = error() { div { class: "mk-editor-error", "{e}" } }
@@ -1849,7 +1854,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                             // top) and takes the focus for the panel's keys.
                             canvas { id: "{id}-ov", class: "mk-flow-ov", tabindex: "0" }
                             CanvasLayer { camera: camera(),
-                            if scope.read().is_empty() { crate::run::RunValues { ws, flow, version: runs, view: run_view } }
+                            if scope.read().is_empty() { crate::run::RunValues { ws, flow, version: runs, view: run_view, node } }
                             if let (Some(b), Some(k)) = (sel_block.as_ref(), sel_kind.as_ref()) {
                                 CanvasItem { camera: camera(), bounds: parameter_card_bounds(b, k.params.len() + if b.plate.is_some() { 3 } else { 1 }),
                                 div {

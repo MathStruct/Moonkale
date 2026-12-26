@@ -64,8 +64,9 @@ source refusals, including stale versions, before reporting a generated file.
 
 ## Run (WP-10, 2026-12-26)
 
-`start.rs`. Next to *Generate* a library's **Run** writes its file as Generate does, opens it, and asks with the command (`julia model.jl`). *Run* there opens a Moonkale terminal in the flow's folder and types the command. It is a shortcut for the reader, not another way to start programs ([[Security]], *Starting a flow*).
+`start.rs`. Next to *Generate* a library's **Run** writes its file as Generate does and asks on the flow with the command and a button that opens the file (`julia model.jl`). *Run* there opens a Moonkale terminal in the flow's folder and types the command. It is a shortcut for the reader, not another way to start programs ([[Security]], *Starting a flow*).
 
+- The question and the started terminal are kept per flow for the window (`Launches`): every view of a flow has them.
 - The button is there when the flow is in a folder, the Terminal extension is on and the flow editor still has `run-commands`. The native terminal alone does not take the session over, so it does not count.
 - The first run found in the terminal that this click opened is shown on this flow, whether or not it has a value for a block; until then the bar says that nothing was sent.
 - The bar offers the files a run says it wrote (at most six), if their paths stay inside the flow's folder.

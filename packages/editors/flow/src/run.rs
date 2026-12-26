@@ -4,6 +4,7 @@
 //! found in the terminals, and the recorded ones the Runs panel puts there.
 //! Nothing here changes the document.
 
+use crate::start::Launches;
 use crate::L;
 use dioxus::prelude::*;
 use moonkale_core::NodeId;
@@ -162,6 +163,14 @@ fn recorded_state(status: &RunStatus) -> State {
     }
 }
 
+/// The view with the terminal this flow's last start opened.
+fn viewed(ws: Workspace, flow: NodeId, view: RunView) -> RunView {
+    RunView {
+        own: Launches::of(ws).terminal(flow),
+        ..view
+    }
+}
+
 /// The runs, and a signal that moves when one of them did, ten times a second
 /// at most.
 pub(crate) fn use_runs(ws: Workspace) -> Signal<u64> {
@@ -263,9 +272,8 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
 
 /// A program was started from the panel: its run is shown as soon as it says
 /// something.
-pub(crate) fn started(view: Signal<RunView>, runs: &LiveRuns, terminal: u64) {
+pub(crate) fn follow(view: Signal<RunView>, runs: &LiveRuns) {
     keep(view, runs, |v| {
-        v.own = Some(terminal);
         v.choice = Choice::Newest;
         v.at = None;
     });
@@ -369,7 +377,7 @@ pub(crate) fn RunBar(
         main,
         against,
         waiting,
-    } = choose(&runs, &flow, view());
+    } = choose(&runs, &flow, viewed(ws, node, view()));
     if all.is_empty() && !waiting {
         return rsx! {};
     }
@@ -596,11 +604,12 @@ pub(crate) fn RunValues(
     flow: Signal<Flow>,
     version: Signal<u64>,
     view: Signal<RunView>,
+    node: NodeId,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
     let flow = flow.read();
-    let chosen = choose(&runs, &flow, view());
+    let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
     rsx! {
         for label in labels(&runs, &flow, &libs, &chosen, view().at) {

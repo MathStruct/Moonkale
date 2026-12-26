@@ -287,7 +287,7 @@ No dependency, code execution or new authority is added. See
 
 *Run* on a flow types a library's command into a new Moonkale terminal in the flow's folder. No endpoint, spawner or permission of the terminal is new: on a server the terminal socket decides, so `MOONKALE_TERMINAL=0` and the root jail hold as for any terminal.
 
-- The generated code holds the flow's parameters, some of them as Julia expressions, so **a flow someone else wrote is code**. The generated file is opened and the command shown; nothing starts without a second click.
+- The generated code holds the flow's parameters, some of them as Julia expressions, so **a flow someone else wrote is code**. The command is shown with a button that opens the generated file; nothing starts without a second click.
 - The command comes from a library that is compiled in, and is typed only if it and the file's name are letters, digits, spaces and `_.-/`. No name from a document or a folder is part of it. The folder is given as the terminal's working directory and no shell reads it, so only control characters are refused.
 - Nothing is started if the folder holds a file named like the command's program (`julia`, `julia.exe`, `.bat`, `.cmd`, `.com`): Windows' `cmd` would run that one.
 - Paths a run says it wrote are data: they open only if they stay inside the flow's folder, through the folder's source.
