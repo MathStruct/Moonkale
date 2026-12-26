@@ -29,6 +29,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophia-store` | `examples/folder_garbage.rs` | [[folder_garbage]] | how much of a folder store no current file reaches (before garbage collection) |
 | | `backend.rs` | [[backend]] | the backend traits |
 | | `logic.rs` | [[logic]] | the store's rules |
+| | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |

@@ -29,6 +29,9 @@ pub enum StoreError {
     /// `update`: the name is a nominal entity's, which no edit moves.
     #[error("{path:?} names a nominal entity, not a definition")]
     NominalName { path: String },
+    /// `apply_batch`: something was written since the batch was planned.
+    #[error("the store changed while the edit was planned (log {expected}, now {found})")]
+    LogMoved { expected: u64, found: u64 },
     /// A stored component's members would disagree on their language or
     /// normaliser, which are part of its digest.
     #[error("component {component} would hold members of different languages or normalisers")]
