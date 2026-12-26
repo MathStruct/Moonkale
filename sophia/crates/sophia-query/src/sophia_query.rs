@@ -7,7 +7,8 @@
 //! `sophia-query`, has a content id like any definition, and its results are
 //! identified by (query id, snapshot, parameters). See `sophia_query.md`.
 
-#[cfg(unix)]
+// Built wherever there are processes; a bound can only be set on Linux.
+#[cfg(not(target_arch = "wasm32"))]
 pub mod bounded;
 pub mod canon;
 pub mod check;
@@ -28,6 +29,37 @@ pub use check::Checked;
 pub use eval::{Limits, Stats, Tuning};
 pub use ir::{Names, Query, Sort, Val};
 pub use syntax::Profile;
+
+/// Text that starts, after blank lines and `#` comments, with `query` or
+/// `select`: whether it names itself (`query`), and the text with the white
+/// space after that keyword written as spaces (same length, so positions
+/// still hold), for readers that look for `query ` or `select `.
+pub fn query_text(text: &str) -> Option<(bool, String)> {
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let rest = line.trim_start();
+        if rest.is_empty() || rest.starts_with('#') {
+            at += line.len();
+            continue;
+        }
+        at += line.len() - rest.len();
+        break;
+    }
+    let (keyword, named) = [("query", true), ("select", false)]
+        .into_iter()
+        .find(|(k, _)| text[at..].starts_with(k))?;
+    let after = at + keyword.len();
+    let space = text[after..]
+        .bytes()
+        .take_while(u8::is_ascii_whitespace)
+        .count();
+    if space == 0 {
+        return None;
+    }
+    let mut spaced = text.to_string();
+    spaced.replace_range(after..after + space, &" ".repeat(space));
+    Some((named, spaced))
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

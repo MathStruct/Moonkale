@@ -13,4 +13,9 @@
 - **`closure`**: walks the transitive dependencies of a definition.
 - **`median_time`**: the median duration over several runs.
 
+- **`arg`, `at_least`, `refuse`**: the programs' flags. A flag without its value, a number below its minimum or a missing argument ends the program with exit 2.
+- **`directory_of`**: where to start `metamath.exe` for a file; `.` for a bare name.
+
+`tests/review_gemini.rs` (issue 41) runs the four programs with bad arguments, and the two Metamath ones on a bare file name with a stand-in for `metamath.exe`.
+
 Synthetic results say how the **store** scales, not how large **real** code is. B-07 on real code needs a frontend (M2) or ingested code (M7).

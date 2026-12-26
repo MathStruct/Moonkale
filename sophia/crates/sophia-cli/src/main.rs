@@ -23,7 +23,7 @@
 //!   ingest-code LANG PKG DIR  load a package's sources (julia, rust, python)
 //! ```
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use sophia_hash::Digest;
@@ -43,12 +43,16 @@ fn main() -> ExitCode {
     let mut backend = "sqlite".to_string();
     while let Some(a) = args.first().cloned() {
         match a.as_str() {
-            "--store" if args.len() > 1 => {
-                store_path = Some(args[1].clone().into());
-                args.drain(..2);
-            }
-            "--backend" if args.len() > 1 => {
-                backend = args[1].clone();
+            "--store" | "--backend" => {
+                let Some(value) = args.get(1).cloned() else {
+                    eprintln!("sophia: {a} needs a value\n{}", usage());
+                    return ExitCode::from(2);
+                };
+                if a == "--store" {
+                    store_path = Some(value.into());
+                } else {
+                    backend = value;
+                }
                 args.drain(..2);
             }
             "-h" | "--help" => {
@@ -64,43 +68,99 @@ fn main() -> ExitCode {
     };
     let path =
         store_path.unwrap_or_else(|| PathBuf::from(".sophia").join(format!("store.{backend}")));
-    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let result = match backend.as_str() {
-        "sqlite" => sophia_store::sqlite::Sqlite::open(&path)
-            .and_then(|b| Interface::open(b, actor()))
-            .map_err(Into::into)
-            .and_then(|i| run(&i, &cmd, &args[1..], sql)),
-        "redb" => sophia_store::redb_store::Redb::open(&path)
-            .and_then(|b| Interface::open(b, actor()))
-            .map_err(Into::into)
-            .and_then(|i| {
-                run(&i, &cmd, &args[1..], |_, _| {
-                    Err("sql needs the sqlite or duckdb backend".into())
-                })
-            }),
-        "lmdb" => sophia_store::lmdb_store::Lmdb::open(&path)
-            .and_then(|b| Interface::open(b, actor()))
-            .map_err(Into::into)
-            .and_then(|i| {
-                run(&i, &cmd, &args[1..], |_, _| {
-                    Err("sql needs the sqlite or duckdb backend".into())
-                })
-            }),
-        "duckdb" => sophia_store::duckdb_store::DuckDb::open(&path)
-            .and_then(|b| Interface::open(b, actor()))
-            .map_err(Into::into)
-            .and_then(|i| run(&i, &cmd, &args[1..], sql)),
-        other => Err(format!("unknown backend {other:?}").into()),
-    };
-    match result {
+    match open_and_run(&backend, &path, &cmd, &args[1..]) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("sophia: {e}");
             ExitCode::FAILURE
         }
     }
+}
+
+/// What a command does to the store.
+#[derive(Clone, Copy, PartialEq)]
+enum Access {
+    /// Opened read-only: nothing is created, written or locked for writing.
+    Read,
+    /// Writes to a store that must be there.
+    Change,
+    /// Writes, and makes the store if there is none.
+    Create,
+}
+
+fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
+    Ok(match cmd {
+        "init" | "sample" | "gen" | "add" | "ingest-code" | "ingest-mm" => Access::Create,
+        "query" if args.iter().any(|a| a == "--save") => Access::Create,
+        "edit" => Access::Change,
+        "profile" if !args.is_empty() => Access::Change,
+        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "stats" | "sql"
+        | "query" | "reconstruct" => Access::Read,
+        other => return Err(format!("unknown command {other:?}\n{}", usage()).into()),
+    })
+}
+
+fn open_and_run(backend: &str, path: &Path, cmd: &str, args: &[String]) -> AnyResult<()> {
+    use sophia_store::duckdb_store::DuckDb;
+    use sophia_store::lmdb_store::Lmdb;
+    use sophia_store::redb_store::Redb;
+    use sophia_store::sqlite::Sqlite;
+
+    let access = access(cmd, args)?;
+    if !matches!(backend, "sqlite" | "redb" | "lmdb" | "duckdb") {
+        return Err(format!("unknown backend {backend:?}").into());
+    }
+    // LMDB's store is a directory.
+    let exists = if backend == "lmdb" {
+        path.join("data.mdb").is_file()
+    } else {
+        path.is_file()
+    };
+    if access != Access::Create && !exists {
+        return Err(format!("no store at {} (`sophia init` makes one)", path.display()).into());
+    }
+    if access == Access::Create
+        && let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(dir)?;
+    }
+    let read = access == Access::Read;
+    let no_sql = |what: &str| -> AnyResult<()> {
+        Err(format!("{what} needs the sqlite or duckdb backend").into())
+    };
+    match backend {
+        "sqlite" if read => run_on(Sqlite::open_read_only(path)?, read, cmd, args, sql),
+        "sqlite" => run_on(Sqlite::open(path)?, read, cmd, args, sql),
+        "redb" if read => run_on(Redb::open_read_only(path)?, read, cmd, args, |_, _| {
+            no_sql("sql")
+        }),
+        "redb" => run_on(Redb::open(path)?, read, cmd, args, |_, _| no_sql("sql")),
+        "lmdb" if read => run_on(
+            Lmdb::open_read_only(path, Lmdb::DEFAULT_MAP_SIZE)?,
+            read,
+            cmd,
+            args,
+            |_, _| no_sql("sql"),
+        ),
+        "lmdb" => run_on(Lmdb::open(path)?, read, cmd, args, |_, _| no_sql("sql")),
+        _ if read => run_on(DuckDb::open_read_only(path)?, read, cmd, args, sql),
+        _ => run_on(DuckDb::open(path)?, read, cmd, args, sql),
+    }
+}
+
+fn run_on<B: Backend + Sync>(
+    b: B,
+    read_only: bool,
+    cmd: &str,
+    args: &[String],
+    sql: impl Fn(&Store<B>, &str) -> AnyResult<()>,
+) -> AnyResult<()> {
+    let i = if read_only {
+        Interface::open_read_only(b, actor())
+    } else {
+        Interface::open(b, actor())?
+    };
+    run(&i, cmd, args, sql)
 }
 
 fn actor() -> String {
@@ -149,9 +209,12 @@ fn query<B: Backend + Sync>(store: &Store<B>, args: &[String]) -> AnyResult<()> 
         Some(_) => return Err("--save NAME".into()),
         None => None,
     };
+    if save.is_some() && (explain || show_sql || plain) {
+        return Err("--save only stores the query: drop --explain, --sql and --plain".into());
+    }
     let p = if let Some(file) = q.strip_prefix('@') {
         sophia_query::prepare_text(&std::fs::read_to_string(file)?)?
-    } else if q.trim_start().starts_with("query ") || q.trim_start().starts_with("select ") {
+    } else if sophia_query::query_text(q).is_some() {
         sophia_query::prepare_text(q)?
     } else {
         sophia_query::load(store, q)?
@@ -263,21 +326,32 @@ fn lookup<B: Backend>(store: &Store<B>, what: &str) -> AnyResult<Target> {
         return Ok(n.target);
     }
     if let Ok(d) = what.parse::<Digest>() {
-        return Ok(Target::Content(d));
+        return Ok(match store.nominal(&d)? {
+            Some(_) => Target::Nominal(d),
+            None => Target::Content(d),
+        });
     }
     // A short hex prefix: search names' targets and recent definitions.
-    let hits: Vec<Digest> = store.read(|tx| {
-        Ok(tx
-            .records_of_kind(None, usize::MAX)?
-            .into_iter()
-            .filter(|d| d.to_hex().starts_with(what))
-            .collect())
-    })?;
+    let (records, nominals) =
+        store.read(|tx| Ok((tx.records_of_kind(None, usize::MAX)?, tx.nominal_ids()?)))?;
+    let hits: Vec<Target> = records
+        .into_iter()
+        .map(Target::Content)
+        .chain(nominals.into_iter().map(Target::Nominal))
+        .filter(|t| t.digest().to_hex().starts_with(what))
+        .collect();
     match hits.as_slice() {
-        [d] => Ok(Target::Content(*d)),
+        [t] => Ok(*t),
         [] => Err(format!("no name or id {what:?}").into()),
         _ => Err(format!("{what:?} is ambiguous ({} matches)", hits.len()).into()),
     }
+}
+
+/// The name `add` gives a definition that does not name itself: the file's.
+fn name_of(file: &str) -> String {
+    let stem = Path::new(file).file_stem().and_then(|s| s.to_str());
+    stem.unwrap_or("x")
+        .replace(|c: char| !c.is_alphanumeric(), "_")
 }
 
 fn edit_error(e: EditError, text: &str) -> Box<dyn std::error::Error> {
@@ -337,16 +411,20 @@ fn run<B: Backend + Sync>(
                 args.get(1).ok_or("add NAMESPACE FILE")?,
             );
             let text = std::fs::read_to_string(file)?;
-            let first = text
-                .split_whitespace()
-                .nth(1)
-                .unwrap_or("x")
-                .split(['(', ':'])
-                .next()
-                .unwrap_or("x")
-                .to_string();
+            // Code names its own definitions; a stored query is saved under
+            // the name given here: its own, after `query`, else the file's.
+            let (name, text) = match sophia_query::query_text(&text) {
+                Some((named, spaced)) => {
+                    let own = named
+                        .then(|| sophia_query::prepare_text(&spaced).ok())
+                        .flatten()
+                        .map(|p| p.names.query);
+                    (own.unwrap_or_else(|| name_of(file)), spaced)
+                }
+                None => (name_of(file), text),
+            };
             let (_, w) = i
-                .create_text(&Key::ns(ns), &first, &text)
+                .create_text(&Key::ns(ns), &name, &text)
                 .map_err(|e| edit_error(e, &text))?;
             for (p, id) in &w.targets {
                 println!("{p} -> {}", id.short(12));

@@ -11325,6 +11325,7 @@ dependencies = [
  "sophia-query",
  "sophia-store",
  "sophialang-core",
+ "tempfile",
 ]
 
 [[package]]
