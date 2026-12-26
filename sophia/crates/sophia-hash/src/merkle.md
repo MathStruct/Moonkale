@@ -14,5 +14,6 @@ nominal_id       = BLAKE3(field("sophia","nominal-v0") ‖ lang ‖ kind ‖ fie
 
 - **`Record`** carries the id, the language and its normaliser, the kind, the component and index, the canonical bytes, the display data (not hashed), the status, and the outgoing references (content and nominal).
 - **`Record::verify`** recomputes the ids of a component's members from their stored bytes. The store is not trusted: `sophia verify` rehashes everything.
+- **`Record::form_component`** (2026-12-26, issue #26): the members of a component must share language, normaliser and component id, claim the slice's length as `component_size`, and have the indices `0..size` in order. `verify` checks it before any hash, so a forged size, a repeated member or a mixed normaliser is refused. Ids are unchanged.
 
 **What it does not do:** check that `refs` agrees with the references inside `bytes`. Only the language can decode the bytes, so that check belongs to the language's tests.

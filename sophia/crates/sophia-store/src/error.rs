@@ -22,6 +22,17 @@ pub enum StoreError {
     InvalidPath { path: String, segment: String },
     #[error("query refused: {0}")]
     QueryRefused(String),
+    /// A record's kind holds a NUL, which ends a kind in the key-value
+    /// backends' index.
+    #[error("kind {kind:?} holds a NUL")]
+    InvalidKind { kind: String },
+    /// `update`: the name is a nominal entity's, which no edit moves.
+    #[error("{path:?} names a nominal entity, not a definition")]
+    NominalName { path: String },
+    /// A stored component's members would disagree on their language or
+    /// normaliser, which are part of its digest.
+    #[error("component {component} would hold members of different languages or normalisers")]
+    MixedComponent { component: String },
     /// A record arrived with an id already stored under another kind. A
     /// kind must follow from content (SP-012), so this is a frontend bug.
     #[error("record {id} is stored with kind {stored:?}, not {new:?}")]

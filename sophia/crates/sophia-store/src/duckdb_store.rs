@@ -166,17 +166,14 @@ impl DuckDb {
     /// See `duckdb_store.md`.
     pub fn query_readonly(&self, sql: &str, limits: QueryLimits) -> Result<Table> {
         let body = sql.trim().trim_end_matches(';');
-        if body.contains(';') {
-            return Err(StoreError::QueryRefused("one statement only".into()));
-        }
         let mut conn = self.conn.lock().unwrap();
         only_views(&conn, body)?;
         // The time budget: a timer that wakes when the query ends, so a fast
         // query does not wait for it.
-        // The timer is stopped and joined when `_timer` drops, on every
+        // The timer is stopped and joined when `timer` drops, on every
         // return path, so it cannot interrupt a later query on this
         // connection (Mistral's review of v0.1.9, finding 1).
-        let _timer = Timer::start(
+        let timer = Timer::start(
             conn.interrupt_handle(),
             std::time::Duration::from_millis(limits.max_steps_k as u64),
         );
@@ -255,6 +252,9 @@ impl DuckDb {
                 truncated,
             })
         })();
+        // Stopped before the rollback and the reset, which it must not
+        // interrupt: a completed query would fail and its limit stay set.
+        drop(timer);
         let _ = tx.rollback();
         let reset = conn.execute_batch("RESET memory_limit;").map_err(be);
         let result = result?;
@@ -409,6 +409,9 @@ fn only_views(conn: &Connection, body: &str) -> Result<()> {
     // whole tree, not per scope, so a CTE may shadow none of them: a CTE in
     // one branch would otherwise admit the catalog table of that name in
     // another (G-BUG-09, Gemini review of 2026-12-04).
+    if tree["statements"].as_array().map(Vec::len) != Some(1) {
+        return refuse("one statement only".into());
+    }
     let mut stmt = conn
         .prepare(
             "SELECT lower(table_name) FROM duckdb_tables() \
@@ -505,8 +508,8 @@ impl DuckTx<'_> {
                     kind: r.1,
                     subjects: blob_digests(&r.2)?,
                     payload: r.3,
-                    checker: r.4,
-                    checker_version: r.5,
+                    checker: r.4.filter(|s| !s.is_empty()),
+                    checker_version: r.5.filter(|s| !s.is_empty()),
                     status: r.6,
                     inputs: blob_digests(&r.7)?,
                 })
@@ -733,7 +736,11 @@ impl ReadTx for DuckTx<'_> {
             .map_err(be)?;
         let rows: Vec<_> = st
             .query_map(
-                params![seq as i64, limit.min(i64::MAX as usize) as i64],
+                // A seq past SQL's integers is past every entry.
+                params![
+                    seq.min(i64::MAX as u64) as i64,
+                    limit.min(i64::MAX as usize) as i64
+                ],
                 |r| {
                     Ok((
                         u(r, 0)?,

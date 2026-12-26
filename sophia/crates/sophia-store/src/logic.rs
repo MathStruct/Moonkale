@@ -85,6 +85,17 @@ pub fn relation_epoch(tx: &dyn ReadTx, relation: &str) -> Result<u64> {
     }
 }
 
+/// An empty checker is no checker: the key-value backends cannot tell the
+/// two apart, so no backend does.
+fn checked_by_someone(a: &Annotation) -> Annotation {
+    let some = |s: &Option<String>| s.clone().filter(|s| !s.is_empty());
+    Annotation {
+        checker: some(&a.checker),
+        checker_version: some(&a.checker_version),
+        ..a.clone()
+    }
+}
+
 fn check_settings(rows: &[(String, Option<String>)]) -> Result<()> {
     match rows
         .iter()
@@ -245,6 +256,11 @@ impl<B: Backend> Store<B> {
     pub(crate) fn put_new(&self, tx: &mut dyn WriteTx, records: &[Record]) -> Result<usize> {
         let mut new = 0;
         for r in records {
+            if r.kind.contains('\0') {
+                return Err(StoreError::InvalidKind {
+                    kind: r.kind.clone(),
+                });
+            }
             if !tx.has_record(&r.id)? {
                 tx.put_record(r)?;
                 self.log(tx, LogOp::AddDefinition, r.kind.clone(), None, Some(r.id))?;
@@ -265,9 +281,10 @@ impl<B: Backend> Store<B> {
     }
 
     /// Refuses, at the end of a write, a component of `records` whose
-    /// stored members are not exactly indices 0 to `component_size` − 1.
-    /// Every size a record claims is checked, so two records of one
-    /// component that disagree on its size are refused too.
+    /// stored members are not exactly indices 0 to `component_size` − 1, or
+    /// differ in size, language or normaliser. Every size a record claims is
+    /// checked, so two records of one component that disagree on its size
+    /// are refused too.
     pub(crate) fn check_components<'r>(
         &self,
         tx: &mut dyn WriteTx,
@@ -280,13 +297,26 @@ impl<B: Backend> Store<B> {
             }
             let members = tx.component(&r.component)?;
             let indices: BTreeSet<u32> = members.iter().map(|m| m.index).collect();
-            if members.len() as u32 != r.component_size
+            if members
+                .iter()
+                .any(|m| m.lang != r.lang || m.normaliser != r.normaliser)
+            {
+                return Err(StoreError::MixedComponent {
+                    component: r.component.to_hex(),
+                });
+            }
+            let other_size = members
+                .iter()
+                .map(|m| m.component_size)
+                .find(|s| *s != r.component_size);
+            if other_size.is_some()
+                || members.len() as u32 != r.component_size
                 || indices.len() != members.len()
                 || indices.last().is_some_and(|i| *i >= r.component_size)
             {
                 return Err(StoreError::IncompleteComponent {
                     component: r.component.to_hex(),
-                    size: r.component_size,
+                    size: other_size.unwrap_or(r.component_size),
                     stored: members.len(),
                 });
             }
@@ -372,6 +402,9 @@ impl<B: Backend> Store<B> {
                     expected,
                     found: name.seq,
                 });
+            }
+            if matches!(name.target, Target::Nominal(_)) {
+                return Err(StoreError::NominalName { path: path.into() });
             }
             if name.target == Target::Content(new) {
                 return Ok(UpdateReport {
@@ -525,17 +558,19 @@ impl<B: Backend> Store<B> {
         self.backend.read(|tx| tx.record(id))
     }
 
-    /// Re-verifies a stored definition: its component must have exactly
-    /// `component_size` members, and rehashing them must give its id. Ids
+    /// Re-verifies a stored definition: its component's members must agree
+    /// ([`Record::form_component`]), and rehashing them must give its id. Ids
     /// from another tool's normal form (`moonkale-*`, SPEC-009 §1) can only
-    /// be recomputed by that tool, so for them only the size is checked.
+    /// be recomputed by that tool, so for them only the members' agreement is
+    /// checked.
     pub fn verify(&self, id: &Digest) -> Result<Verification> {
         self.backend.read(|tx| {
             let r = tx
                 .record(id)?
                 .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
             let members = tx.component(&r.component)?;
-            if members.len() as u32 != r.component_size {
+            let refs: Vec<&Record> = members.iter().collect();
+            if !Record::form_component(&refs) || !members.iter().any(|m| m.id == r.id) {
                 return Ok(Verification::Invalid);
             }
             if is_foreign_normaliser(&r.normaliser) {
@@ -543,7 +578,6 @@ impl<B: Backend> Store<B> {
                     normaliser: r.normaliser,
                 });
             }
-            let refs: Vec<&Record> = members.iter().collect();
             Ok(if Record::verify(&refs) {
                 Verification::Valid
             } else {
@@ -703,6 +737,7 @@ impl<B: Backend> Store<B> {
     }
 
     pub fn annotate(&self, a: &Annotation) -> Result<u64> {
+        let a = &checked_by_someone(a);
         self.backend.write(|tx| {
             let seq = self.log(tx, LogOp::Annotate, a.kind.clone(), None, Some(a.id))?;
             tx.put_annotation(a)?;
@@ -728,6 +763,7 @@ impl<B: Backend> Store<B> {
     ) -> Result<u64> {
         let mut seq = tx.last_seq()?;
         for a in annotations {
+            let a = &checked_by_someone(a);
             if tx.annotation(&a.id)?.as_ref() == Some(a) {
                 continue;
             }
@@ -738,11 +774,7 @@ impl<B: Backend> Store<B> {
     }
 
     pub fn record_fact(&self, f: &Fact) -> Result<u64> {
-        self.backend.write(|tx| {
-            let seq = self.log(tx, LogOp::Fact, f.kind.clone(), None, Some(f.id))?;
-            tx.put_fact(f)?;
-            Ok(seq)
-        })
+        self.record_facts(std::slice::from_ref(f))
     }
 
     /// Records several facts in one transaction; a fact already stored is

@@ -348,16 +348,7 @@ impl<B: Backend> Store<B> {
 
     /// A file's current manifest.
     pub fn file_manifest(&self, path: &str) -> Result<Option<FileManifest>> {
-        self.read(|tx| {
-            let Some(id) = tx.meta(&file_key(path))? else {
-                return Ok(None);
-            };
-            let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
-            let r = tx
-                .record(&id)?
-                .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
-            FileManifest::decode(&r.bytes).map(Some)
-        })
+        self.read(|tx| manifest_in(tx, path))
     }
 
     /// The paths of all files in the store.
@@ -375,47 +366,7 @@ impl<B: Backend> Store<B> {
     /// name, and among that file's spans, the one whose text has the name's
     /// last segment as a whole word; otherwise the first span.
     pub fn text_source(&self, id: &Digest, name: Option<&str>) -> Result<Option<TextSource>> {
-        let paths: Vec<String> = self
-            .meta_prefix(&defined_prefix(id))?
-            .into_iter()
-            .map(|(k, _)| k[defined_prefix(id).len()..].to_string())
-            .collect();
-        let mut found = Vec::new();
-        for p in paths {
-            let Some(m) = self.file_manifest(&p)? else {
-                continue;
-            };
-            let Some(source) = m.source else { continue };
-            for (rid, a, b) in &m.spans {
-                if rid == id {
-                    found.push(TextSource {
-                        path: p.clone(),
-                        source,
-                        start: *a,
-                        end: *b,
-                    });
-                }
-            }
-        }
-        if let Some(n) = name {
-            if let Some(owner) = self.backend().read(|tx| laid_out_in(tx, n))?
-                && found.iter().any(|t| t.path == owner)
-            {
-                found.retain(|t| t.path == owner);
-            }
-            let word = name_word(n);
-            for (i, t) in found.iter().enumerate() {
-                let text = self.record(&t.source)?.and_then(|r| {
-                    r.bytes
-                        .get(t.start as usize..t.end as usize)
-                        .map(|b| b.to_vec())
-                });
-                if text.is_some_and(|b| has_word(&String::from_utf8_lossy(&b), word)) {
-                    return Ok(Some(found.swap_remove(i)));
-                }
-            }
-        }
-        Ok(found.into_iter().next())
+        self.read(|tx| text_source_in(tx, id, name))
     }
 
     /// Replaces everything the given files contributed, in one transaction
@@ -492,7 +443,7 @@ impl<B: Backend> Store<B> {
                 // A name no file owns: a generic function's, or not from a
                 // file. A generic function's name can become a definition's
                 // only when no file outside the batch still contributes.
-                let Target::Nominal(g) = e.target else {
+                let Some(g) = generic_function(tx, e.target)? else {
                     return Err(StoreError::NameClaimed {
                         name: n.clone(),
                         owner: String::new(),
@@ -526,7 +477,9 @@ impl<B: Backend> Store<B> {
                 let moving = old
                     .get(owner.as_str())
                     .is_some_and(|m| m.names.iter().any(|(x, _)| x == n));
-                if !(batch_paths.contains(owner.as_str()) && moving && !new_names.contains_key(*n))
+                // A batch that still binds the name as a definition too keeps
+                // it one: the definition shadows the methods (P-231).
+                if !(batch_paths.contains(owner.as_str()) && (moving || new_names.contains_key(*n)))
                 {
                     return Err(StoreError::NameClaimed {
                         name: n.to_string(),
@@ -534,7 +487,7 @@ impl<B: Backend> Store<B> {
                     });
                 }
             } else if let Some(e) = tx.name(n)?
-                && !matches!(e.target, Target::Nominal(_))
+                && generic_function(tx, e.target)?.is_none()
             {
                 return Err(StoreError::NameClaimed {
                     name: n.to_string(),
@@ -1057,7 +1010,7 @@ impl<B: Backend> Store<B> {
             // What the files hold: content names with their file and target,
             // and the generic functions they contribute to.
             let mut content: HashMap<String, (String, Digest)> = HashMap::new();
-            let mut generics: BTreeSet<String> = BTreeSet::new();
+            let mut generics: BTreeMap<String, BTreeSet<Digest>> = BTreeMap::new();
             for (k, id) in &current {
                 let path = &k["file/".len()..];
                 let id =
@@ -1072,7 +1025,9 @@ impl<B: Backend> Store<B> {
                     });
                 }
                 content.extend(m.names.into_iter().map(|(n, d)| (n, (path.to_string(), d))));
-                generics.extend(m.generics.into_iter().map(|(g, _, _)| g));
+                for (g, _, members) in m.generics {
+                    generics.entry(g).or_default().extend(members);
+                }
             }
             if let Some(p) = given
                 .keys()
@@ -1090,7 +1045,10 @@ impl<B: Backend> Store<B> {
                     (Target::Content(_), Some((path, _))) => {
                         return Err(StoreError::ExportMismatch { path: path.clone() });
                     }
-                    (Target::Nominal(_), None) if generics.contains(&n.path) => {}
+                    // Its methods are the files' too: none added or
+                    // removed by a store call.
+                    (Target::Nominal(g), None)
+                        if generics.get(&n.path) == Some(&methods_in(tx, &g)?) => {}
                     _ => return Err(StoreError::NotInFiles { name: n.path }),
                 }
             }
@@ -1379,6 +1337,79 @@ pub fn laid_out_in<T: ReadTx + ?Sized>(tx: &T, name: &str) -> Result<Option<Stri
         }
     }
     Ok(None)
+}
+
+/// The generic function `target` is, if it is one: another nominal entity (a
+/// type, a relation, a collection) is not the files' to take.
+fn generic_function<T: ReadTx + ?Sized>(tx: &T, target: Target) -> Result<Option<NominalId>> {
+    let Target::Nominal(g) = target else {
+        return Ok(None);
+    };
+    Ok(tx
+        .nominal(&g)?
+        .is_some_and(|n| n.kind == "generic")
+        .then_some(g))
+}
+
+/// The members of a nominal entity's relation.
+fn methods_in<T: ReadTx + ?Sized>(tx: &T, g: &NominalId) -> Result<BTreeSet<Digest>> {
+    Ok(tx.relation(g)?.into_iter().map(|e| e.member).collect())
+}
+
+fn manifest_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<Option<FileManifest>> {
+    let Some(id) = tx.meta(&file_key(path))? else {
+        return Ok(None);
+    };
+    let id = Digest::from_slice(&id).ok_or_else(|| StoreError::Codec("file key".into()))?;
+    let r = tx
+        .record(&id)?
+        .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
+    FileManifest::decode(&r.bytes).map(Some)
+}
+
+fn text_source_in<T: ReadTx + ?Sized>(
+    tx: &T,
+    id: &Digest,
+    name: Option<&str>,
+) -> Result<Option<TextSource>> {
+    let prefix = defined_prefix(id);
+    let mut found = Vec::new();
+    for (key, _) in tx.meta_prefix(&prefix)? {
+        let path = &key[prefix.len()..];
+        let Some(m) = manifest_in(tx, path)? else {
+            continue;
+        };
+        let Some(source) = m.source else { continue };
+        for (rid, a, b) in &m.spans {
+            if rid == id {
+                found.push(TextSource {
+                    path: path.to_string(),
+                    source,
+                    start: *a,
+                    end: *b,
+                });
+            }
+        }
+    }
+    if let Some(n) = name {
+        if let Some(owner) = laid_out_in(tx, n)?
+            && found.iter().any(|t| t.path == owner)
+        {
+            found.retain(|t| t.path == owner);
+        }
+        let word = name_word(n);
+        for (i, t) in found.iter().enumerate() {
+            let text = tx.record(&t.source)?.and_then(|r| {
+                r.bytes
+                    .get(t.start as usize..t.end as usize)
+                    .map(|b| b.to_vec())
+            });
+            if text.is_some_and(|b| has_word(&String::from_utf8_lossy(&b), word)) {
+                return Ok(Some(found.swap_remove(i)));
+            }
+        }
+    }
+    Ok(found.into_iter().next())
 }
 
 /// Whether `name` is a generic function that files contribute methods to.
