@@ -47,6 +47,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
+| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs` | [[sophialang_eval]] | the interpreter: closed core terms and `test`s, bounded, any depth |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |

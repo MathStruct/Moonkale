@@ -12,8 +12,10 @@
 
 **Captured names.** A new definition in an inner namespace can take over a name that an older definition meant. The files' diff shows nothing at the older one. For each path a definition uses, the build compares what it means among the last build's names with what it means now. If they differ, and the stored definition did refer to the old meaning, the build reports it. The other direction counts too: an inner definition goes, and the outer one is meant again. Operators written infix always mean the built-ins, so they cannot be captured.
 
+**`Plan::run_tests`** runs the tree's `test` definitions with [[sophialang_eval]], without a store, and says why one did not pass.
+
 **Not here:** a `struct` or a generic function's methods (no text for them yet, B-123), freezing (B-122), writing files back (B-041).
 
 Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.
 
-**The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.
+**The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, runs its tests, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.

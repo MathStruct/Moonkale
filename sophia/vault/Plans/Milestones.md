@@ -19,8 +19,9 @@
 | `sophia-query` | Sophia's own query language: IR, Julia-flavoured syntax, canonical ids, native executor, magic sets, SQL translation ([[SPEC-007 Sophia Query Language]]) | M3a |
 | `sophia-ingest` | frontends for real code: Metamath, and Julia, Rust and Python through Moonkale's normaliser | M2 onwards |
 | `sophia-mcp` | the tool server for agents ([[LLMs and Mixed-Language Code]]) | M3b |
-| `sophialang-eval`, `-check` | interpreter, simple checker, dispatch resolution, test runner with caching | M4 |
-| `sophia-build` | lowering to LLVM, minimal binaries | M5 |
+| `sophialang-eval`, `-check` | interpreter (first slice built, [[sophialang_eval]]), simple checker, dispatch resolution, test runner with caching | M4 |
+| `sophia-build` | a store from `.sph` files ([[sophia_build]]) | before M4 |
+| `sophialang-compile` (name open) | lowering to LLVM, minimal binaries | M5 |
 
 The old comment-only crates (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) leave the workspace. Their notes stay in the vault as ideas.
 

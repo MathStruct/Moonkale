@@ -38,6 +38,12 @@ fn the_committed_source_builds() {
     }
     assert_eq!(same, names.len() - 5);
 
+    // The tests written in sophialang run.
+    let tests = plan.run_tests(Default::default());
+    assert!(tests.iter().any(|t| t.name == "std.bool.not_true"));
+    let bad: Vec<_> = tests.iter().filter(|t| t.problem.is_some()).collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+
     let d = tempfile::tempdir().unwrap();
     let file = d.path().join("s");
     let store = Store::new(Sqlite::open(&file).unwrap());
