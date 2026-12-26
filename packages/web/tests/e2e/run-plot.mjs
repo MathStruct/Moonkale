@@ -68,6 +68,8 @@ try {
     await page.mouse.move(tb.x + 40, tb.y + 40, { steps: 5 });
     await page.mouse.move(tl.x + tl.width - 20, tl.y + tl.height / 2, { steps: 15 });
     await page.mouse.up();
+    // The flow's tab again, in the tile the plot left.
+    await page.locator(".wb-tab", { hasText: "chain.flow" }).first().click();
     await page.waitForFunction(() => {
       const seen = (s) => document.querySelector(s)?.getBoundingClientRect().width > 0;
       return seen(".mk-run-plot-canvas") && seen(".mk-flow-run-step");
