@@ -9,7 +9,7 @@ tags: [status, moc]
 
 *Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** The branch `sophia-review-gemini-triage` is merged: the fixes for G-BUG-01, 09, 13, 15, 18 to 20, 25, 26 and 28 of [[Review 2026-12-04 Gemini Carbon (external)]]. Content ids change with it (`sophialang-core@1`, content-id normaliser 9). Daniel decided on 2026-12-26 that no store needs keeping, so there is no migration ([[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
 
-**What to work on** is the queue at the top of [[Work Packages]]. A session takes the task the orchestrator gives it.
+**What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
 **Known, still open:** P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
 

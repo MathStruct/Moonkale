@@ -8,7 +8,7 @@ You are working on **Moonkale**, a graph-native code and knowledge editor in Rus
 
 1. `markdown/Home.md`: the map of the vault.
 2. `markdown/Status.md`: what is built. Compare behaviour with accepted requirements before deciding whether to fix the code or the page.
-3. `markdown/problems/Work Packages.md`: the queue at its top, the open packages, the hot spots and the reserved ADR and P- numbers. Your task comes from the orchestrator (below).
+3. `markdown/Backlog/Backlog.md`: the queue, and the open packages in its section notes. `markdown/problems/Work Packages.md` has the hot spots and the reserved ADR and P- numbers. Your task comes from the orchestrator (below).
 4. `markdown/architecture/Project Structure.md` and `markdown/Development.md`: crates, building, running.
 5. `markdown/testing/How to Write Tests.md`, `packages/web/tests/e2e/README.md`: unit tests and the browser suites.
 6. `markdown/specifications/README.md`: Daniel's small numbered specs, and the planned, unnumbered ones.
@@ -33,7 +33,7 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 
 **Pull requests from outside.** Those of `DanielBoigk` are welcome (now and then his icosahedrite agent sends one): the orchestrator checks them, asks for corrections where needed, and merges them. All others are closed or left alone for now.
 
-**What not to start.** Tasks that need a person at a desktop, a phone or a Windows machine, and tasks no project of the MathStruct organization needs (more database backends, for example). They are under *Deferred* in Work Packages.
+**What not to start.** Tasks that need a person at a desktop, a phone or a Windows machine, and tasks no project of the MathStruct organization needs (more database backends, for example). GPU and graph-rendering work also waits: someone else does it later. They are in `markdown/Backlog/Backlog Deferred.md`.
 
 - **Clean up.** Never build in `/tmp`. Disk is limited; `cargo clean` before it runs out.
 - **Numbers.** Problems go into `markdown/problems/Problem Log.md` with `markdown/templates/Problem Template.md`; decisions use `markdown/templates/ADR Template.md`.

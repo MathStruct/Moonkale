@@ -6,7 +6,7 @@
 
 **Rows.** `| id | task | status | needs | size | source | done when |`. Status: *planned* (specified or asked for), *proposed* (an idea with a reason, not yet accepted by Daniel), *partial*, *done*. Size: **S** about one session, **M** two to four, **L** many (split before starting). Ids are `B-nnn`, never reused. Priorities are proposals until Daniel sets them.
 
-**Picking a task.** Take the task the orchestrator gives you (the queue is at the top of [[Work Packages]]); otherwise the first *planned* row, in the order of the section notes below, whose needs are done. A specification, requirement (SR-nn), problem (SP-nnn) or review that asks for work gets a row in the section note it belongs to.
+**Picking a task.** Take the task the orchestrator gives you (the queue is in [[Backlog]]); otherwise the first *planned* row, in the order of the section notes below, whose needs are done. A specification, requirement (SR-nn), problem (SP-nnn) or review that asks for work gets a row in the section note it belongs to.
 
 **Closing a task.** Its gates pass, and its pull request to `dev` moves the row to `Sophia Backlog Done <yyyy-mm>.md` in this folder (one note per month) with the date, the commit and what was verified and how.
 

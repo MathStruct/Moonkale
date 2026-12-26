@@ -4,7 +4,7 @@ description: A plan for several Claude sessions (plus codex) working on Moonkale
 tags: [planning, agents, operations]
 ---
 > [!note] History since 2026-12-26
-> The sessions run in the cloud now, one container each, and all are Claude. `AGENTS.md`, *How the sessions work together*, holds; the queue is in [[Work Packages]]. This page describes the setup on Daniel's machine in October 2026. Its section on decisions still holds.
+> The sessions run in the cloud now, one container each, and all are Claude. `AGENTS.md`, *How the sessions work together*, holds; the queue is in [[Backlog]]. This page describes the setup on Daniel's machine in October 2026. Its section on decisions still holds.
 
 **Question (Daniel, 2026-10-14):** with several agents, which agent works on what, with which prompt? And where could problems arise with several Claude sessions working on this machine? The work itself is cut in [[Work Packages]]; this page is how to run it.
 
