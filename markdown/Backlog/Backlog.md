@@ -51,6 +51,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | [[Backlog Code Editor]] | the code editor and math |
 | [[Backlog Collaboration]] | people, agents, comments, version control |
 | [[Backlog Platform]] | security, projects, publishing, plots, CI and upkeep |
+| [[Backlog Website and Reviews]] | What depends on icosahedrite, the engine of the sites: flashcards in Moonkale, notes on the old engine | 2 |
 | [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, not needed by the organization |
 | [[Sophia Backlog]] | Sophia and sophialang, Moonkale's backend, with section notes of its own |
 
