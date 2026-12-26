@@ -34,7 +34,8 @@ end
 2. **Where a file is means nothing.** Moving, splitting or joining files, or reordering definitions, changes no id. Several files may share a namespace. The same full name defined twice is an error that lists both places.
 3. **No ids in a file.** `#…` references and `@member` are errors here. They remain valid in an editor's text.
 4. The syntax is one: the `julia` profile's (SPEC-005 §7), with `@…` markers where the syntax has no better form. A reader's own profile changes what they see in Moonkale, never what is committed.
-5. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
+5. **`#!` is reserved for Sophia's remarks** (2026-12-26, B-041): a line starting so is not a comment of anyone's, and `sophia build`, a save and an accept report one they did not write. Comments above `namespace` or after the last definition belong to the file, and the store does not hold them yet (B-132).
+6. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
 
 ## 3. The configuration
 

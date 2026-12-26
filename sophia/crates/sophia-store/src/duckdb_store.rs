@@ -1197,6 +1197,20 @@ impl WriteTx for DuckTx<'_> {
         Ok(())
     }
 
+    fn remove_annotation(&mut self, id: &Digest) -> Result<()> {
+        for q in [
+            "DELETE FROM t_annotation_subject WHERE id = $1",
+            "DELETE FROM t_annotation WHERE id = $1",
+        ] {
+            self.tx
+                .prepare_cached(q)
+                .map_err(be)?
+                .execute(params![id.as_bytes().as_slice()])
+                .map_err(be)?;
+        }
+        Ok(())
+    }
+
     fn put_annotation(&mut self, a: &Annotation) -> Result<()> {
         self.tx
             .prepare_cached(

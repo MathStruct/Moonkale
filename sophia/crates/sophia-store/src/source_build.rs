@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sophia_hash::{Digest, NominalId, Record};
 
+use crate::comment_sets::CommentSet;
 use crate::folder::{MODE_DERIVED, MODE_KEY};
 use crate::logic::validate_path;
 use crate::{
@@ -36,6 +37,8 @@ pub struct SourceBuild {
     /// (full name, index into `records`).
     pub names: Vec<(String, usize)>,
     pub relations: Vec<SourceRelation>,
+    /// The comments of the definitions that have any.
+    pub comments: Vec<CommentSet>,
     /// The language's own entities: (id, language, kind, label).
     pub built_ins: Vec<(NominalId, String, String, String)>,
 }
@@ -226,6 +229,7 @@ impl<B: Backend> Store<B> {
                     tx.put_nominal(&Nominal { version, ..n })?;
                 }
             }
+            self.replace_comments(tx, &build.comments)?;
             report.records_removed = self.collect(tx, seeds)?;
             Ok(report)
         })

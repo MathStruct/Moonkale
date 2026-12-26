@@ -3,6 +3,7 @@
 
 use sophia_hash::{Digest, NominalId, Record};
 
+use crate::CommentSet;
 use crate::backend::{Backend, Result};
 use crate::error::StoreError;
 use crate::logic::{Store, UpdateReport, validate_path};
@@ -29,6 +30,9 @@ pub struct Batch {
     pub leave: Vec<(NominalId, Digest)>,
     /// Memberships to add. One that is a member already is skipped.
     pub join: Vec<(NominalId, Digest)>,
+    /// The comments each name's definition has from now on. A set the
+    /// store already reads is not written again.
+    pub comments: Vec<CommentSet>,
 }
 
 /// What [`Store::apply_batch`] did to the moved names.
@@ -94,6 +98,9 @@ impl<B: Backend> Store<B> {
             }
             for (nominal, member) in &batch.join {
                 self.add_method_in(tx, nominal, member)?;
+            }
+            for set in &batch.comments {
+                self.set_comments_in(tx, set)?;
             }
             Ok(report)
         })

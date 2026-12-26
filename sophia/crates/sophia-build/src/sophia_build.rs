@@ -12,13 +12,15 @@ use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{
-    Backend, ReadTx, SourceBuild, SourceRelation, SourceReport, Store, StoreError, Target,
+    Backend, CommentSet, Comments, ReadTx, SourceBuild, SourceRelation, SourceReport, Store,
+    StoreError, Target,
 };
 use sophialang_core::{
     Body, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
     samples::builtin,
 };
 use sophialang_eval::{Outcome, Records, run_test};
+use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
 
@@ -161,9 +163,25 @@ impl Tree {
         };
         let mut parsed = Vec::new();
         let mut errors = Vec::new();
+        let mut remarks = Vec::new();
+        // Comments, by full name.
+        let mut comments: HashMap<String, Comments> = HashMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
-                Ok(f) => parsed.push(f),
+                Ok(f) => {
+                    // A source file is the writer's: no line of it is Sophia's.
+                    remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
+                    let found = extract_file(text, Limits::default()).unwrap_or_default();
+                    for item in found.items {
+                        let lines = item
+                            .comments
+                            .into_iter()
+                            .map(|c| (c.anchor.to_string(), c.lines))
+                            .collect();
+                        comments.insert(format!("{}.{}", f.namespace, item.item), lines);
+                    }
+                    parsed.push(f);
+                }
                 Err(d) => errors.push(locate(k, &d)),
             }
         }
@@ -207,7 +225,9 @@ impl Tree {
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
         }
-        hash(items)
+        let mut plan = hash(items, comments)?;
+        plan.remarks = remarks;
+        Ok(plan)
     }
 }
 
@@ -239,13 +259,15 @@ pub struct Plan {
     pub build: SourceBuild,
     /// Names of definitions with holes, sorted.
     pub incomplete: Vec<String>,
+    /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
+    pub remarks: Vec<SourceError>,
     /// Per full name, the paths its definition was resolved with.
     uses: BTreeMap<String, Vec<Use>>,
 }
 
 /// Hashes the tree's items. A relation is nominal: its id comes from its full
 /// name, and its signature and rules are its members (S-ADR-0009).
-fn hash(items: Vec<TreeItem>) -> Result<Plan> {
+fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result<Plan> {
     let relation = NominalKind::Relation.as_str();
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
@@ -310,6 +332,18 @@ fn hash(items: Vec<TreeItem>) -> Result<Plan> {
         })
         .collect();
     entities.sort_by(|a, b| a.path.cmp(&b.path));
+    let sets = definitions
+        .iter()
+        .chain(&relations)
+        .zip(&records)
+        .filter_map(|(it, r)| {
+            Some(CommentSet {
+                name: it.path.clone(),
+                target: r.id,
+                comments: comments.remove(&it.path)?,
+            })
+        })
+        .collect();
     let mut incomplete: Vec<String> = items
         .iter()
         .filter(|it| it.item.definition().is_incomplete())
@@ -340,9 +374,11 @@ fn hash(items: Vec<TreeItem>) -> Result<Plan> {
             records,
             names,
             relations: entities,
+            comments: sets,
             built_ins,
         },
         incomplete,
+        remarks: Vec::new(),
         uses,
     })
 }
