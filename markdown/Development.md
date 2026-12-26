@@ -69,6 +69,13 @@ until curl -sf http://127.0.0.1:8080/ >/dev/null; do sleep 1; done
 firefox --headless --profile /tmp/ffp --window-size=1400,900 --screenshot /tmp/shot.png http://127.0.0.1:8080/
 ```
 
+**Behind a proxy that re-signs TLS** (the cloud sessions), `dx` rejects the proxy's certificate when it downloads esbuild (`invalid peer certificate: UnknownIssuer`). Fetch it with `curl`, which trusts the proxy, and put it where `dx` looks (the version is in the error):
+
+```sh
+d=$(mktemp -d) && curl -sS https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.27.3.tgz | tar -xz -C "$d"
+mkdir -p ~/.local/share/.dx/tools/esbuild-0.27.3 && cp "$d/package/bin/esbuild" ~/.local/share/.dx/tools/esbuild-0.27.3/
+```
+
 ## Test
 
 ```sh
