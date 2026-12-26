@@ -1,0 +1,56 @@
+//! `sophia/lang/`, the committed sophialang source, builds (SPEC-012
+//! acceptance 7). CI runs this for every change there.
+
+use std::path::Path;
+
+use sophia_build::Tree;
+use sophia_interface::Interface;
+use sophia_store::Store;
+use sophia_store::sqlite::Sqlite;
+use sophialang_core::{normalise_batch, samples};
+
+#[test]
+fn the_committed_source_builds() {
+    let lang = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lang");
+    let plan = Tree::read(&lang)
+        .and_then(|t| t.plan())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let ids = plan.ids();
+
+    // The sample is the Rust one. Relations get their ids from their full
+    // names here, so `parent` and `ancestor`, and what mentions them, differ.
+    let (names, defs): (Vec<_>, Vec<_>) = samples::program().into_iter().unzip();
+    let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+    let mut same = 0;
+    for (name, r) in names.iter().zip(&records) {
+        match *name {
+            "sample.parent_sig" | "sample.ancestor_sig" | "sample.norm" => {
+                assert!(!ids.contains_key(*name), "{name}: update the comment");
+            }
+            "sample.ancestor_base" | "sample.ancestor_step" => {
+                assert!(ids.contains_key(*name), "{name} is missing");
+            }
+            _ => {
+                assert_eq!(ids.get(*name), Some(&r.id), "{name}");
+                same += 1;
+            }
+        }
+    }
+    assert_eq!(same, names.len() - 5);
+
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("s");
+    let store = Store::new(Sqlite::open(&file).unwrap());
+    let report = plan.write(&store).unwrap();
+    assert_eq!(report.store.added.len(), ids.len());
+
+    drop(store);
+
+    // Every definition's text reads back.
+    let i = Interface::open(Sqlite::open(&file).unwrap(), "ci").unwrap();
+    for ns in ["sample", "std.list", "std.nat", "std.option"] {
+        let e = i.export(ns).unwrap();
+        assert_eq!(e.left_out, [], "{ns}");
+        assert!(!e.spans.is_empty(), "{ns}");
+    }
+}

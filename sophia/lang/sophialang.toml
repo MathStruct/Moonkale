@@ -1,0 +1,32 @@
+# The language that the files of this folder are written in (SPEC-012 §3).
+# `sophia build sophia/lang` compares it with what the program implements and
+# refuses any difference, by name.
+
+format = 1
+stage = "growing" # ids may still change; frozen from B-122 on
+
+[identity] # a change here can change ids
+normaliser = "sophialang-core@1"
+types = ["Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64"]
+functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map"]
+
+# Each primitive that the files may use, with its type.
+[identity.prims]
+load_int64 = "Ptr --> Int64"
+
+[syntax] # a change here changes no id
+function = "function"
+blocks = "end"
+annotation = "::"
+
+[syntax.operators] # infix operator = precedence group
+"==" = "comparison"
+"!=" = "comparison"
+"<" = "comparison"
+"<=" = "comparison"
+">" = "comparison"
+">=" = "comparison"
+"+" = "sum"
+"-" = "sum"
+"*" = "product"
+"/" = "product"
