@@ -2,10 +2,7 @@
 //! `query.md`.
 
 use std::time::Duration;
-#[cfg(all(
-    any(feature = "sqlite", feature = "duckdb"),
-    not(target_arch = "wasm32")
-))]
+#[cfg(any(feature = "sqlite", feature = "duckdb"))]
 use std::time::Instant;
 
 /// One cell of a query result.
