@@ -6,4 +6,5 @@
 
 | id | task | closed | commit | verified |
 |---|---|---|---|---|
+| B-109 | One minimum Rust version for the workspace (1.95, `workspace.package`), [[Code Map]] repaired, no ambiguous wikilink left (issue #45); the contributor guide and README links fixed with it | 2026-12-26 | the pull request "stocktaking" of WP-27 | `cargo +1.95.0 check --workspace --all-targets --locked`; a link and name scan of both vaults |
 | B-102 | The first normaliser change (`sophialang-core@0` to `@1`): write the migration of SPEC-006 §6, or record that no store needs keeping (issue #53) | 2026-12-26 | the merge of `sophia-review-gemini-triage` | Daniel decided: no migration, no store needs keeping. Recorded in [[SPEC-006 Worlds, Artifacts and Evidence]], §6's status |

@@ -32,3 +32,19 @@ They were done earlier and still stood among the open packages. Each is the row 
 | 52 | **Git everyday — done 2026-10-29 (codex)** (VC-03, 05, 09, 10, 11): text hunks/lines both ways, reviewed branches/stash/reset/reflog recovery, shared Rust/CodeMirror blame gutter; P-237 stash cleanup regression | `extensions/git` | — | M | 24 Git tests, git/git-sync/git-everyday, both gutters, all AGENTS gates and the reconciled 59-case browser feature matrix pass |
 | 69 | **The Rust editor's toolbar** ([[ADR-0027 Simple by default]]): at most 4 visible controls (Save, Reload, Wrap, the gear), the rest in a keyboard- and touch-reachable ⋯ menu, the cursor word off its own row; plus the preview typing cost it exposed (P-211) | `code-view` (native panel, surface, presentation) | — | M | done 2026-10-17 (codex): toolbar-icons and the native suites assert the limit and the menu; live-preview-long passes in a dev build |
 | 76 | **Dependency advisories — done 2026-12-22** (issue #49, [[Audit 2026-12-22]] finding 3, high): serde_json ≥ 1.0.157, wasmtime ≥ 48.0.12, the yanked serde crates; stale exceptions removed | `Cargo.lock`, `deny.toml` | — | S | `tools/check-security.py rust` passes without new exceptions |
+
+## Rows closed by the stocktaking of 2026-12-26 (WP-27)
+
+These were finished earlier and still stood among the open packages. "Verified" names the tests found in the tree on 2026-12-26.
+
+| WP | Done | Commits | What | Verified |
+|---|---|---|---|---|
+| 21 | 2026-10-24 | 46c58cbc, 751ab916 | **The index persisted in a Sophia store** per folder ([[ADR-0029 Sophia stores the code graph]]); the default for folders that keep files as truth since 2026-10-27. Left: row 21, custom module trees | `services/index/tests/folder_store.rs`: reopening is a no-op, a one-file change rewrites only that file's records, a deleted cache is rebuilt with the same names and ids |
+| 22 | 2026-10-28 | b79699a, 43e3d415 | **Calls and references**, within a file and through explicit folder imports; unresolved stays unresolved ([[Indexing]]). Compiler-backed dispatch is not part of it | `services/index/tests/cross_file.rs`: resolution, ambiguous, glob, external and shadowed cases, the cache equal to a fresh store |
+| 47 | 2026-10-17 | c1bee0d8 | **Security checks in CI**: Rust and npm audits with dated exceptions, vendored hashes, nightly fuzzing. The math normaliser's fuzz target belongs to row 36 | the `security` and `fuzz` jobs of `ci.yml`, `tools/test-security.py` |
+| 59 | 2026-10-29 | 0be07a2, 0e79950 | **Linked panels**, steps 1 to 5 and across windows ([[Linked Panels]]). Step 6 (other kinds of follower) has no row | `linked-panels.mjs`, in CI's smoke suites |
+| 65 | 2026-10-15 | c56e6fa, b79699a | **Code graph schema, steps 1 and 2** ([[Code Graph Schema]]) | `services/index/tests/index_source.rs`: definition ids stay over body edits |
+| 66 | 2026-10-16 | c564f15c | **Content ids** for Rust, Julia and Python, default-off ([[Code Graph Schema]] §4) | `services/index/tests/content_ids.rs`: rename, move, comment, body change, recursion, golden ids |
+| 68 | 2026-10-20 | 46a06b65 | **The Sophia source** (`sources/sophia`). Annotation edits and typings wait for Sophia's milestones | `sources/sophia/tests/acceptance.rs` (SPEC-004 §9) |
+| 26 (part) | 2026-12-23 | — | **Named browser suites in CI**, with three green runs on `master` in a row (2026-12-22/23), which also covers the three passes asked of `structural-edits` after its selection race of 2026-10-17. Left: the two flakes in row 26 | CI runs on `master` |
+| 27, B-109 | 2026-12-26 | this pull request | **[[Status]] checked against the code and shortened.** One minimum Rust version, 1.95, for every workspace crate; Sophia's [[Code Map]], benchmark table and contributor links repaired; no ambiguous wikilink is left (issue 45) | `cargo +1.95.0 check --workspace --all-targets --locked`; a link and name scan of both vaults |

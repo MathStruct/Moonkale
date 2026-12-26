@@ -42,10 +42,10 @@ tags: [planning, agents, moc]
 | Note | Section | Open rows |
 |---|---|---|
 | [[Backlog Flow and Julia]] | The flow editor, live runs and Lenticulum: the near-term driver | 5 |
-| [[Backlog Code Graph]] | The code graph and Sophia as its store ([[North Star]]) | 10 |
+| [[Backlog Code Graph]] | The code graph and Sophia as its store ([[North Star]]) | 6 |
 | [[Backlog Code Editor]] | The code editor and math | 2 |
-| [[Backlog Collaboration]] | People, agents, comments and version control | 6 |
-| [[Backlog Platform]] | Security, projects, publishing, CI and upkeep | 7 |
+| [[Backlog Collaboration]] | People, agents, comments and version control | 5 |
+| [[Backlog Platform]] | Security, projects, publishing, CI and upkeep | 5 |
 | [[Backlog Deferred]] | Nobody starts these: GPU work, a person at a device, not needed by the organization | 21 |
 | [[Sophia Backlog]] | Sophia and sophialang, with its own section notes | see there |
 
