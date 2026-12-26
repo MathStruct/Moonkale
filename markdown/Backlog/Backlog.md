@@ -29,16 +29,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-10 | Run a model from the editor: a *Run* button for a flow, the process and its progress, the result in the panel. What a run sends and records is there since WP-38. Julia's package server is not reachable from the cloud sessions, so libraries that need packages are tested with a stand-in script | `editors/flow`, the terminal service, `MathStruct/moonkale-julia` | M | helper 1 |
-| 2 | B-110, then B-120 | The printer checks its own output (built in `sophialang-syntax`; its call in `export` and `fetch_text` is left). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
+| 1 | WP-09, the plan | Split the Lenticulum library into packages of one pull request each: edge directions, its code generation, a live graph source. First a design note, no code | `markdown/` | S | helper 1 |
+| 2 | B-120, then the rest of B-110 | The printer checks its own output (built in `sophialang-syntax`; its call in `export` and `fetch_text` is left). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 | 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 1: WP-09 (the Lenticulum library; split it first);
-- after 2: B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
+- after 1: the first package of WP-09;
+- after 2: B-051 (Sophia Status fits on one screen; haiku 1); B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
@@ -61,7 +61,6 @@ The open rows that need another open row. A dotted line means "goes better after
 ```mermaid
 graph LR
   WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
-  WP10[WP-10 run a model<br/>from the editor] -.-> WP09[WP-09 Lenticulum<br/>library]
   WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
   WP19[WP-19 annotations<br/>layer] -.-> WP20
   WP19 --> WP30[WP-30 rendering<br/>settings]
