@@ -11,6 +11,13 @@
 - **`let` and `match`** print as indented blocks in the profile's block style (2026-10-21): `let x = v` … `end` with `blocks = end`; `let x = v {` … `}` and `match s {` … `}` with braces; `let x = v:` and `match s:` with indentation (display only). Before, they always ended in `end`, so a Rust-profile text mixed both styles (found by Moonkale's desktop check). Negative literals are parenthesised, so a block body never starts with `-`.
 - **Profile settings honoured:** `kw.function`, `blocks` (`end`, braces, indent), `type.annotation`, `operators`.
 
+**Everything hashed is printed (2026-12-26, B-097, B-101).** Defects of the Gemini review (G-BUG-02 to 06), and three more of the same kind found on the way:
+- **Usage and implicitness** print on every binder, pattern variables and rule variables included (those two were dropped): `@erased x`, `@linear x`, `{x}` (implicit and erased, as before), `{@linear x}`, `{@many x}` (implicit and unrestricted, which used to read back as erased). A function with such parameters keeps its `function f(…)` form.
+- **A match's motive** prints as `@motive(M)` after the data type.
+- **Names:** a keyword used as a name is written in backquotes (`` sample.`let` ``, `` Bool.`true` ``). A field, constructor or primitive name that is no segment is written as a string; a constructor used to be renamed `c`. Of constructors with the same name, only the first is written by name, the others as `@con(T, j)` and `@ctor(j)`.
+- **Unresolved names** are never captured: no binder of the item takes a name that is unresolved somewhere in it (`x_1 -> x`). What a path cannot express is `@unresolved("a", "b")`. A name that resolves by now prints as it is, so saving resolves it ([[SPEC-005 Rendering Profiles]] §5).
+- `Uses` keys a binder by the kind of node and its address: a case and the term in it can share an address.
+
 **Not yet:** `type.show`, `implicit.show`, `generic.call`, `index.base` (no arrays yet), and comments inside bodies (SP-001).
 
 **Any depth (2026-10-24, SP-015).** `term_level` and `occurs` go through `deep::grow`. Three costs that grew faster than depth, found at 4 000 levels and fixed: (Superseded the same day: every pass now uses explicit stacks and `deep::grow` is gone; see below.)

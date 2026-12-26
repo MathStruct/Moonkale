@@ -25,7 +25,8 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 2. works on its own branch, commits early and pushes often: the container goes away;
 3. runs the gates below. CI does not run on branches, so what you did not run, nobody ran. The pull request lists what passed and what was skipped, and why;
 4. merges the newest `dev` into its branch and opens **one pull request to `dev`**, never to `master`. Its description names the task (`WP-NN`, `B-NNN`, the issue), what is left open, and any question;
-5. updates the pages of its feature. It leaves `Status.md` ("Next session"), the queue, the hot-spot table and the number reservations to the orchestrator, and asks it for ADR and P- numbers.
+5. watches its pull request until it is merged or closed (`subscribe_pr_activity`, right after opening it; no polling): it answers comments, fixes what the orchestrator or a check asks for, and resolves conflicts with `dev`. The merge is the signal for the next task;
+6. updates the pages of its feature. It leaves `Status.md` ("Next session"), the queue, the hot-spot table and the number reservations to the orchestrator, and asks it for ADR and P- numbers.
 
 **The orchestrator** gives out tasks whose files don't overlap, reads and merges the pull requests into `dev`, closes the backlog rows, reserves numbers, merges `dev` into `master` when `dev` is in a good state, and repairs `master` first when its CI is red. Merges are **merge commits**, never squashed: CI skips what was already green, which it can only see when the tested commits are contained. It decides everything that isn't fundamental (naming, defaults, order, how a requirement is read, proposed ADRs that refine an accepted direction), records the reason, and tells Daniel in a line. Daniel decides the project's direction and scope, licensing, security posture, reversing an accepted ADR, and anything that costs money or makes a public commitment.
 
