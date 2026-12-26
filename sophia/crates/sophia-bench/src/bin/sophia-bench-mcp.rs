@@ -16,19 +16,12 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use sophia_bench::{Rng, Shape, generate, ingest};
+use sophia_bench::{Rng, Shape, arg, at_least, generate, ingest};
 use sophia_interface::{Interface, Key};
 use sophia_mcp::{AnyBackend, Config, Kind, SophiaServer};
 use sophia_query::bounded::{Bound, StoreFile, run_bounded};
 use sophia_query::{Limits, Prepared, Strategy, Val, prepare_text};
 use sophia_store::{Backend, Store};
-
-fn arg(name: &str) -> Option<String> {
-    let args: Vec<String> = std::env::args().collect();
-    args.iter()
-        .position(|a| a == name)
-        .and_then(|i| args.get(i + 1).cloned())
-}
 
 /// The B-17 workloads (`sophia-bench-report`), stored under `bench.<slug>`.
 /// The first three take a definition's id (one call per probe).
@@ -432,8 +425,8 @@ fn measure(
 }
 
 fn main() {
-    let n: usize = arg("--size").map(|s| s.parse().unwrap()).unwrap_or(10_000);
-    let runs: usize = arg("--runs").map(|s| s.parse().unwrap()).unwrap_or(5);
+    let n: usize = arg("--size").map_or(10_000, |s| at_least("--size", &s, 1));
+    let runs: usize = arg("--runs").map_or(5, |s| at_least("--runs", &s, 1));
     let backends: Vec<Kind> = arg("--backends")
         .unwrap_or_else(|| "sqlite,redb,lmdb,duckdb".into())
         .split(',')

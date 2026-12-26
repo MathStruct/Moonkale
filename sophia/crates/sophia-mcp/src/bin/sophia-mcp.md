@@ -18,6 +18,6 @@ sophia-mcp --store <path> [--backend sqlite|redb|lmdb|duckdb] [--worker <path>] 
 
 Without the two flags the server is read-only ([[sophia_mcp]], "Permission classes").
 
-It exits 2 on bad arguments, 1 when the store cannot be opened or the session fails, 0 when the client closes stdin. Logs go to stderr; stdout carries only MCP messages.
+`-h`/`--help` prints the usage on stdout and exits 0. It exits 2 on bad arguments, 1 when the store cannot be opened or the session fails, 0 when the client closes stdin. Logs go to stderr; stdout carries only MCP messages.
 
 To use it from Claude Code: `claude mcp add sophia -- <path>/sophia-mcp --store <file.sqlite>` (add `--backend …` for another backend).
