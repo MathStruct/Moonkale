@@ -56,7 +56,7 @@ for path in sys.argv[1:]:
         line += "; length differs from the first"
     else:
         d = [i for i in range(len(c)) if c[i] != ref[i]]
-        kinds = Counter((c[i - 1], ref[i], c[i]) for i in d)
+        kinds = Counter((c[i - 1] if i else None, ref[i], c[i]) for i in d)
         line += f"; vs first: {len(d)} bytes differ" + ("".join(
-            f", {k} x (after byte 0x{t:02x}: {x} -> {y})" for (t, x, y), k in kinds.items()) if d else "")
+            f", {k} x ({'first byte' if t is None else f'after byte 0x{t:02x}'}: {x} -> {y})" for (t, x, y), k in kinds.items()) if d else "")
     print(line)

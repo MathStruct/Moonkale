@@ -4,4 +4,4 @@
 >
 > Sources: [[Benchmark Plan]] B-15; Moonkale `packages/sources/sophia/examples/edit_loop.rs` (Moonkale `26752448`); `crates/sophia-interface/examples/edit_timing.rs` ([[edit_timing]]), the same steps without Moonkale.
 
-For each store, the edited definition is the most-referenced one whose text has an integer literal (bumped by one) or a hole `?(Int64)` (filled with `1`), so the id changes. Each run alternates the original and the edited text; 200 runs. The store is copied first; a copy on btrfs starts with a cold page cache, so pre-read it (`cat file > /dev/null`) for numbers that are not about the disk.
+For each store, the edited definition is the most-referenced one whose text has an integer literal (bumped by one) or a hole `?(Int64)` (filled with `1`), so the id changes. Each run alternates the original and the edited text; 200 runs. The store is copied first; a copy on btrfs starts with a cold page cache, so `run.sh` pre-reads it (`cat file > /dev/null`) for numbers that are not about the disk. It did not before 2026-12-26 (issue #44): the published runs' pre-read is not recorded in the script. `SOPHIA` overrides the path of the `sophia` binary.
