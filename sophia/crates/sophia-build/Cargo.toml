@@ -13,6 +13,7 @@ path = "src/sophia_build.rs"
 [dependencies]
 sophia-hash.workspace = true
 sophialang-core.workspace = true
+sophialang-eval.workspace = true
 sophialang-syntax.workspace = true
 sophia-store.workspace = true
 serde = { version = "1", features = ["derive"] }

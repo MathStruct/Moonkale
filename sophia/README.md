@@ -38,6 +38,7 @@ crates/
   sophialang-core/  sophialang's core calculus and normaliser
   sophia-store/     the store, with SQLite, redb, LMDB and DuckDB backends and a conformance suite
   sophialang-syntax/ rendering profiles: printer and parser (Julia- and Rust-flavoured)
+  sophialang-eval/  the interpreter of core terms; runs `test` definitions
   sophia-interface/ what Moonkale wraps: nodes, edges, text, edits, profiles, the `query` dialect
   sophia-query/     Sophia's own query language: Datalog IR, Julia-flavoured syntax, content ids, executors
   sophia-ingest/    real code into Sophia: Metamath, and Julia, Rust and Python through Moonkale's normaliser

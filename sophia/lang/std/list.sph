@@ -39,3 +39,9 @@ function first({A::Type}, xs::List(A))::option.Option(A)
         cons(_, x, rest) => option.Option.some(A, x)
     end
 end
+
+test append_keeps_the_order = append(Int64, List.cons(Int64, 1, List.nil(Int64)), List.cons(Int64, 2, List.nil(Int64))) == List.cons(Int64, 1, List.cons(Int64, 2, List.nil(Int64)))
+test reverse_turns_it_round = reverse(Int64, List.cons(Int64, 1, List.cons(Int64, 2, List.nil(Int64)))) == List.cons(Int64, 2, List.cons(Int64, 1, List.nil(Int64)))
+test count_of_two = count(Int64, List.cons(Int64, 7, List.cons(Int64, 7, List.nil(Int64)))) == nat.two
+test first_of_none = first(Int64, List.nil(Int64)) == option.Option.none(Int64)
+test first_of_one = first(Int64, List.cons(Int64, 3, List.nil(Int64))) == option.Option.some(Int64, 3)
