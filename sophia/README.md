@@ -14,9 +14,9 @@ Every declaration, expression, MLIR operation, LLVM instruction, test, doc comme
 
 ## Documentation
 
-**Read it online: <https://mathstruct.org/Sophia/>**
+**Read it online: <https://mathstruct.org/Moonkale/>** (Sophia's notes are part of the Moonkale site)
 
-This repository is also an Obsidian vault (the vault root is the repository root, so every `.md` file in it is a note and `[[wikilinks]]` resolve across code and prose alike). The website is built from the vault with [Quartz](https://quartz.jzhao.xyz); see [Website](#website) below.
+This repository is also an Obsidian vault (the vault root is the repository root, so every `.md` file in it is a note and `[[wikilinks]]` resolve across code and prose alike). The website is built from the repository with [icosahedrite](https://github.com/MathStruct/Icosahedrite), MathStruct's site engine; see [Website](#website) below.
 
 - **[vault/Start Here.md](vault/Start%20Here.md)** — how the vault is organised and its conventions; **[vault/Map of Content.md](vault/Map%20of%20Content.md)** — every note in reading order
 - **[vault/The Original Idea.md](vault/The%20Original%20Idea.md)** — the original statement of the idea
@@ -45,7 +45,7 @@ crates/
 attic/              comment-only crates from the first design, kept as ideas
 vault/              the vault: requirements, specifications, decisions, research, plans
 meta/               working material and agent scratchpads (not published)
-index.md, site/     the website (Quartz)
+site/               the website's build script and config (icosahedrite; see Website)
 ```
 
 Every `.rs` file has a `.md` sibling of the same name explaining it. The index is `vault/Design/Code Map.md`.
@@ -96,28 +96,21 @@ the Languages note.
 
 ## Website
 
-The vault is published at <https://mathstruct.org/Sophia/>, built with
-[MathStruct's Quartz](https://github.com/MathStruct/quartz): Quartz 4 plus the plugins all
-MathStruct sites share, which match the vault's Obsidian plugins:
+The vault is published as part of the Moonkale site, <https://mathstruct.org/Moonkale/>. `site/build.sh` builds it with [icosahedrite](https://github.com/MathStruct/Icosahedrite), the engine all MathStruct sites share, with the plugins, theme and layout they have in common. The build links `markdown/sophia` to `../sophia` only while it runs, so Sophia's notes are read in the site next to Moonkale's.
 
-- ` ```tikz ` fences in the **Inline TikZ** format (`\usepackage` lines, then a full `\begin{document} … \end{document}`) are compiled to SVG with `node-tikzjax`, with a dark-mode variant, and cached by content hash in `site/.tikz-cache` (committed, so CI does not recompile every diagram). TikZJax ships a small TeX distribution: a macro it lacks (`\llbracket` from `stmaryrd`, say) has to be defined in the preamble.
-- Math: every formula is offered to Typst first (**Wypst** syntax), and anything Typst rejects falls through to KaTeX, so a stray LaTeX formula still renders. Pin a page with `math: typst` or `math: latex` frontmatter to forbid the other syntax. The build prints a `Mixed math in …` line for every note that used both.
-- **Markdown Tabs** blocks.
-- The `# Note Name` heading each note opens with is dropped, since Quartz renders the note name as the title.
+`site/` holds only what is particular to Moonkale: `site.config.ts` (its options: the base URL, the math setting, the comment thread and the patterns it does not publish), `static/` (the icon and social preview), `build.sh` (fetches the engine into `site/.quartz/`, pinned to a commit, and builds) and `.tikz-cache/` (committed, so CI does not recompile every TikZ diagram). A change to the engine or the shared theme goes to MathStruct/Icosahedrite and reaches all sites.
 
-`site/` holds only what is particular to this site: `quartz.config.ts` and `quartz.layout.ts` (calls to the shared preset), `build.sh` (fetches the shared Quartz into `site/.quartz/` and builds) and `.tikz-cache/`. A change to the plugins or the theme goes to MathStruct/quartz and reaches all sites.
-
-The content directory is the repository root, so `crates/**/*.md` and `attic/**/*.md` are published next to `vault/` and the `[[wikilinks]]` in `Code Map.md` resolve. `site/quartz.config.ts` lists what is *not* published: `site/`, `.obsidian/`, `meta/`, this README (the site has its own `index.md`), and the `.rs`/`.jl`/`.toml` sources themselves.
+What is *not* published from this folder is listed in `ignorePatterns` in `site/site.config.ts`: the `.rs`, `.jl`, `.py`, `.sh`, `.toml`, `.lock` and `.mm` sources, `sophia/meta`, `sophia/target`, and this README and the agent files (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`). Only `sophia/Sophia.md`, `sophia/vault/**` and the per-file `.md` sibling notes are published.
 
 Local preview:
 
 ```bash
-site/build.sh --serve           # needs git and Node 22+
+site/build.sh --serve           # needs git and Node 22.18+
 ```
 
 Then open <http://localhost:8080>; it rebuilds as you edit.
 
-Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages (the workflow enables Pages with source "GitHub Actions" on first run). A pull request is built too, and the rendered site is attached to the run as the `site` artifact. The site is served as a project page of the organisation, under its custom domain: `baseUrl` in `site/quartz.config.ts` is `mathstruct.org/Sophia`.
+Pushing to `master` runs `.github/workflows/deploy.yml`, which builds `markdown/` and force-pushes the result as one commit to the `gh-pages` branch that GitHub Pages serves. A pull request to `dev` that touches the vault or the site is built too, and the rendered site is attached to the run as the `site` artifact.
 
 ## Milestones in brief
 
