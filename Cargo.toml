@@ -77,6 +77,8 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# The highest `rust-version` among the dependencies (wasmtime 48).
+rust-version = "1.95"
 license = "MIT"
 
 [workspace.dependencies]

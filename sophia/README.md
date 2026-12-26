@@ -6,7 +6,7 @@ Regardless of that if you have any feed back w.r.t. such an undertaking send us 
 
 Please don't train any AI on any of this.
 
-**Under development.** The store's first milestones (M0 identity, M1 storage) run, with tests and benchmarks; everything else is design. See `vault/Status.md` and `vault/Plans/Milestones.md`.
+**Under development.** The store's first milestones (M0 identity, M1 storage) run, with tests and benchmarks; everything else is design. See `vault/Sophia Status.md` and `vault/Plans/Milestones.md`.
 
 **Sophia** is a content-addressed store for code in any language: definitions keyed by the hash of their normalised structure, names as movable labels, proofs and test results as annotations and derived facts. **sophialang** is the store's own language: Julia-flavoured, multiple dispatch, dependent types as an exchangeable checker, and a principle of *autoresolve → unsafe → safe*. Its first job is to be the code store that the graph editor [Moonkale](https://github.com/MathStruct/Moonkale) edits.
 
@@ -14,9 +14,9 @@ Every declaration, expression, MLIR operation, LLVM instruction, test, doc comme
 
 ## Documentation
 
-**Read it online: <https://mathstruct.org/Sophia/>**
+**Read it online:** Sophia's vault is published with Moonkale's on <https://mathstruct.org/Moonkale/>, under `sophia/`.
 
-This repository is also an Obsidian vault (the vault root is the repository root, so every `.md` file in it is a note and `[[wikilinks]]` resolve across code and prose alike). The website is built from the vault with [Quartz](https://quartz.jzhao.xyz); see [Website](#website) below.
+Every `.md` file here is an Obsidian note (the vault root is Moonkale's repository root), so `[[wikilinks]]` resolve across code and prose alike.
 
 - **[vault/Start Here.md](vault/Start%20Here.md)** — how the vault is organised and its conventions; **[vault/Map of Content.md](vault/Map%20of%20Content.md)** — every note in reading order
 - **[vault/The Original Idea.md](vault/The%20Original%20Idea.md)** — the original statement of the idea
@@ -30,8 +30,9 @@ Formulas are Typst (`wypst`), diagrams are TikZ (`inline-tikz`).
 
 ## Layout
 
+Sophia's crates are members of Moonkale's Cargo workspace, whose `Cargo.toml` is at the repository root.
+
 ```
-Cargo.toml          Rust workspace (Rust only: vault/Decisions/S-ADR-0004)
 crates/
   sophia-hash/      identity: canonical framing, BLAKE3 digests, recursive groups
   sophialang-core/  sophialang's core calculus and normaliser
@@ -42,15 +43,17 @@ crates/
   sophia-ingest/    real code into Sophia: Metamath, and Julia, Rust and Python through Moonkale's normaliser
   sophia-bench/     the benchmark suite (criterion + a report binary)
   sophia-cli/       the `sophia` command
+  sophia-mcp/       the MCP server for agents over the query API
 attic/              comment-only crates from the first design, kept as ideas
 vault/              the vault: requirements, specifications, decisions, research, plans
-meta/               working material and agent scratchpads (not published)
-index.md, site/     the website (Quartz)
+experiments/        standalone measurement scripts
+meta/               working material and agent scratchpads
+Sophia.md           the landing page
 ```
 
 Every `.rs` file has a `.md` sibling of the same name explaining it. The index is `vault/Design/Code Map.md`.
 
-**Tools** come from `flake.nix`:
+**Tools** come from `flake.nix` (from the repository root, `nix develop ./sophia`):
 - `nix develop` gives Rust, sqlite3, zstd, metamath, Julia 1.13 (`julia`) and 1.12 (`julia112`);
 - `nix develop .#lean` adds elan;
 - `nix develop .#wasm` adds what CI's wasm job uses: `wasm-bindgen-test-runner` at Cargo.lock's wasm-bindgen version, Node 22 and clang, with the cargo runner set;
@@ -96,28 +99,14 @@ the Languages note.
 
 ## Website
 
-The vault is published at <https://mathstruct.org/Sophia/>, built with
-[MathStruct's Quartz](https://github.com/MathStruct/quartz): Quartz 4 plus the plugins all
-MathStruct sites share, which match the vault's Obsidian plugins:
+The repository's `site/build.sh` builds one site from Moonkale's vault (`markdown/`) and this folder, with [icosahedrite](https://github.com/MathStruct/Icosahedrite), the engine all MathStruct sites share.
 
-- ` ```tikz ` fences in the **Inline TikZ** format (`\usepackage` lines, then a full `\begin{document} … \end{document}`) are compiled to SVG with `node-tikzjax`, with a dark-mode variant, and cached by content hash in `site/.tikz-cache` (committed, so CI does not recompile every diagram). TikZJax ships a small TeX distribution: a macro it lacks (`\llbracket` from `stmaryrd`, say) has to be defined in the preamble.
-- Math: every formula is offered to Typst first (**Wypst** syntax), and anything Typst rejects falls through to KaTeX, so a stray LaTeX formula still renders. Pin a page with `math: typst` or `math: latex` frontmatter to forbid the other syntax. The build prints a `Mixed math in …` line for every note that used both.
-- **Markdown Tabs** blocks.
-- The `# Note Name` heading each note opens with is dropped, since Quartz renders the note name as the title.
-
-`site/` holds only what is particular to this site: `quartz.config.ts` and `quartz.layout.ts` (calls to the shared preset), `build.sh` (fetches the shared Quartz into `site/.quartz/` and builds) and `.tikz-cache/`. A change to the plugins or the theme goes to MathStruct/quartz and reaches all sites.
-
-The content directory is the repository root, so `crates/**/*.md` and `attic/**/*.md` are published next to `vault/` and the `[[wikilinks]]` in `Code Map.md` resolve. `site/quartz.config.ts` lists what is *not* published: `site/`, `.obsidian/`, `meta/`, this README (the site has its own `index.md`), and the `.rs`/`.jl`/`.toml` sources themselves.
-
-Local preview:
+- Math: formulas are written in Typst (Wypst syntax), and anything Typst rejects falls through to KaTeX.
+- Diagrams are ` ```tikz ` fences in the Inline TikZ format.
 
 ```bash
-site/build.sh --serve           # needs git and Node 22+
+site/build.sh --serve           # from the repository root; needs git and Node 22.18+
 ```
-
-Then open <http://localhost:8080>; it rebuilds as you edit.
-
-Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site and publishes it to GitHub Pages (the workflow enables Pages with source "GitHub Actions" on first run). A pull request is built too, and the rendered site is attached to the run as the `site` artifact. The site is served as a project page of the organisation, under its custom domain: `baseUrl` in `site/quartz.config.ts` is `mathstruct.org/Sophia`.
 
 ## Milestones in brief
 
@@ -127,7 +116,7 @@ Pushing to `master` runs `.github/workflows/deploy.yml`, which builds the site a
 | M1 | the store: SQLite and redb backends, names, lineages, method tables, facts, CLI, benchmarks | done (DuckDB and LMDB move to M2) |
 | M2 | **the Moonkale interface**: rendering profiles in the database, the Julia-flavoured printer and parser, `sophia-interface`; four backends compared | done |
 | M3a | **Sophia's own query language** (stratified Datalog, Julia-flavoured syntax, content ids, all four backends, magic sets, SQL translation, the `query` dialect for Moonkale) | done, first form |
-| M3b | tools: an MCP server for agents over the query API | |
+| M3b | tools: an MCP server for agents over the query API | partly: the server is built (B-062 to B-064); B-018 is open |
 | M4 | running code: interpreter, dispatch facts, cached test results | |
 | M5 | compiling: LLVM, minimal binaries | |
 | M6 | self-hosting starts | |

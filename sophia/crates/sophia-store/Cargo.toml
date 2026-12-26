@@ -5,7 +5,7 @@ name = "sophia-store"
 version = "0.1.12"
 edition = "2024"
 license.workspace = true
-rust-version = "1.88"
+rust-version.workspace = true
 
 [lib]
 path = "src/sophia_store.rs"

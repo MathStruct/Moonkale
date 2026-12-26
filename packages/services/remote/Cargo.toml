@@ -2,6 +2,7 @@
 name = "moonkale-remote"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Desktop only: opens a folder on another machine the way Zed does — the system ssh starts Moonkale's own server there, forwards its port, and the desktop becomes that server's client (Milestone 11)."
 

@@ -4,25 +4,25 @@
 
 Every source file in the repository has a markdown sibling of the same name describing what it is for. Because the vault root is the repository root, those siblings are ordinary vault notes and link into the rest of the design. This note is the index of them.
 
-**All code files are comments only.** Nothing is implemented, nothing is meant to run. See [[Repository Layout]] for the tree and the Rust/Julia split, and [[Sophia Roadmap]] for the order in which these would actually be written.
+The crates under `crates/` and the scripts under `experiments/` are implemented code; only `attic/` is comments only. See [[Sophia Roadmap]] for what comes next.
 
 ## Rust — `crates/` (implemented, 2026-10-20)
 
 | Crate | File | Note | Role |
 | --- | --- | --- | --- |
 | `sophia-hash` | `sophia_hash.rs` | [[sophia_hash]] | identity: framing, digests, components; language-agnostic |
-| `sophialang-core` | `debug.rs` | [[debug]] | `Debug` in derive's layout without recursion (SP-015) |
-| `sophialang-syntax` | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
 | | `canonical.rs` | [[canonical]] | the tag-length-value framing shared with Moonkale |
 | | `component.rs` | [[component]] | SCCs and the canonical order of recursive groups |
 | | `merkle.rs` | [[merkle]] | component, member and nominal digests; `Record` |
 | | `digest.rs` | [[digest]] | the 256-bit digest type |
 | `sophialang-core` | `sophialang_core.rs` | [[sophialang_core]] | sophialang's core calculus and normaliser |
+| | `debug.rs` | [[debug]] | `Debug` in derive's layout without recursion (SP-015) |
 | | `term.rs` | [[term]] | core terms |
 | | `definition.rs` | [[definition]] | definition kinds and bodies |
 | | `encode.rs` | [[encode]] | canonical encoding, decoding, display data |
 | | `normalise.rs` | [[normalise]] | batches of drafts → records |
 | | `samples.rs` | [[samples]] | the 16-definition sample program |
+| | `tests/identity.rs` | [[sophialang_core]] | identity properties of the normaliser |
 | `sophia-store` | `sophia_store.rs` | [[sophia_store]] | the store over interchangeable backends |
 | `sophia-store` | `folder.rs` | [[folder]] | folder stores (SPEC-009): `replace_files`, file manifests, the derived mode, `text_source` |
 | `sophia-store` | `tests/folder.rs` | [[folder]] | `replace_files` on four backends |
@@ -34,21 +34,21 @@ Every source file in the repository has a markdown sibling of the same name desc
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
 | | `redb_store.rs`, `lmdb_store.rs`, `kv.rs` | [[redb_store]], [[lmdb_store]], [[kv]] | key-value backends and their shared logic |
 | | `duckdb_store.rs` | [[duckdb_store]] | DuckDB backend (analytics) |
+| | `tests/conformance.rs`, `tests/symmetric.rs` | [[sophia_store]] | the same tests on every backend; symmetric recursive components |
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
+| | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
+| | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
+| | `tests/acceptance.rs` | [[sophia_interface]] | SPEC-004 §9 on Sophia's side, both backends |
 | `sophia-query` | `sophia_query.rs` | [[sophia_query]] | Sophia's own query language (SPEC-007): prepare, run, SQL, cache, store |
 | `sophia-query` | `bounded.rs` | [[bounded]] | a hard memory bound for untrusted queries: a worker process under `RLIMIT_DATA` (B-017) |
 | `sophia-query` | `bin/sophia-query-worker.rs` | [[sophia-query-worker]] | the worker binary of `bounded` |
-| `sophia-mcp` | `sophia_mcp.rs` | [[sophia_mcp]] | the agent server: MCP tools on stdio, built on `rmcp`, in permission classes behind startup flags; queries through `bounded` (B-062, B-063) |
-| `sophia-mcp` | `backends.rs` | [[backends]] | the store on any of the four backends behind one `Backend` enum; which backends serve writes (B-064) |
-| `sophia-mcp` | `bin/sophia-mcp.rs` | [[sophia-mcp]] | the `sophia-mcp` command |
-| `sophia-mcp` | `bin/sophia-mcp-worker.rs` | [[sophia-mcp-worker]] | the server's copy of the query worker |
 | | `ir.rs`, `syntax.rs`, `canon.rs` | [[ir]], [[syntax]], [[canon]] | the IR; Julia-flavoured syntax and printers; canonical form and ids |
 | | `check.rs`, `plan.rs`, `magic.rs` | [[check]], [[plan]], [[magic]] | sorts, safety, strata; literal ordering; the magic-set rewrite |
 | | `eval.rs`, `sql.rs` | [[eval]], [[sql]] | the native executor; the SQL translation |
@@ -56,8 +56,17 @@ Every source file in the repository has a markdown sibling of the same name desc
 | | `tests/review_gemini_bounded.rs` | [[bounded]] | what the caller keeps of a worker's pipes, and which aborts are the memory bound (issue 40) |
 | | `sophia-mcp`, `sophia-cli`, `sophia-bench`: `tests/review_gemini.rs` | [[sophia_mcp]], [[main]], [[sophia_bench]] | the findings of issues 40 and 41, through the built programs |
 | | `tests/review_mistral_b016.rs` | [[sophia_query]] | every op invalidates the cached results that read what it changes, and only those (SP-010 step 1, B-016; Mistral's review probes) |
+| | `tests/execution.rs`, `tests/identity.rs`, `tests/properties.rs`, `tests/bounded.rs`, `tests/review_gemini.rs` | [[sophia_query]] | execution on every backend; syntax and identity; property tests; the memory bound; regression probes |
+| `sophia-mcp` | `sophia_mcp.rs` | [[sophia_mcp]] | the agent server: MCP tools on stdio, built on `rmcp`, in permission classes behind startup flags; queries through `bounded` (B-062, B-063) |
+| `sophia-mcp` | `backends.rs` | [[backends]] | the store on any of the four backends behind one `Backend` enum; which backends serve writes (B-064) |
+| `sophia-mcp` | `bin/sophia-mcp.rs` | [[sophia-mcp]] | the `sophia-mcp` command |
+| `sophia-mcp` | `bin/sophia-mcp-worker.rs` | [[sophia-mcp-worker]] | the server's copy of the query worker |
+| `sophia-mcp` | `tests/stdio.rs`, `tests/backends.rs`, `tests/review_mistral.rs` | [[sophia_mcp]] | the real binary over stdio; every backend; the permission classes |
 | `sophia-ingest` | `sophia_ingest.rs`, `metamath.rs`, `code.rs`, `module.rs` | [[sophia_ingest]], [[metamath]], [[code]], [[module]] | frontends for real code (B-16): Metamath into statements, proofs and library collections; Julia, Rust and Python through Moonkale's shared WP-66 normal form; generic functions keyed by (module, name) |
 | | `source.rs` | [[source]] | source files as records and the ingest manifest; `reconstruct` rebuilds and compares every record |
+| | `tests/bindings.rs` | [[code]] | Julia names equal Moonkale's golden `bindings.tsv` (SPEC-009 §8) |
+| | `tests/code.rs`, `tests/metamath.rs`, `tests/module.rs`, `tests/generics.rs`, `tests/reconstruct.rs`, `tests/review_gemini.rs` | [[code]], [[metamath]], [[module]], [[sophia_ingest]] | golden ids and references per language; the Metamath frontend; generic functions as (module, name); records rebuilt from the store; regression probes |
+| | `examples/generic_calls.rs`, `examples/mm_overlap.rs`, `examples/refusals.rs`, `examples/sexp.rs` | [[generic_calls]], [[mm_overlap]], [[refusals]], [[sexp]] | which generic-call spans are local names; overlap of set.mm and iset.mm; refused definitions by reason; tree-sitter S-expressions |
 | | `examples/lean_export_stats.rs` | [[lean_export_stats]] | measures a lean4export file (statements, programs, proofs) |
 | | `examples/lean_statements.rs` | [[lean_statements]] | E-10: repeated Lean statements by level of equality and cause; statement vs proof dependencies; axioms behind theorems |
 | | `examples/lean_layout.rs` | [[lean_layout]] | M-1, M-2: lean copies of a SQLite store, verified by rebuilding from their sources; rebuild costs per file and definition |
@@ -86,6 +95,7 @@ Every source file in the repository has a markdown sibling of the same name desc
 | `sophia-bench` | `sophia_bench.rs`, `bin/sophia-bench-report.rs`, `bin/sophia-bench-mcp.rs` | [[sophia_bench]], [[sophia-bench-report]], [[sophia-bench-mcp]] | the benchmark suite |
 | | `bin/sophia-mm-check.rs` | [[sophia-mm-check]] | Metamath dependency answers against metamath.exe |
 | | `bin/sophia-mm-trust.rs` | [[sophia-mm-trust]] | E-0: checks set.mm with metamath.exe, records trust annotations, times the trusted-closure query |
+| | `benches/micro.rs` | [[sophia_bench]] | micro-benchmarks B-01, B-02, B-04 ([[Benchmark Plan]]) |
 | `experiments/ad-materialization` | `ad_costs.jl` | [[ad_costs]] | E-AD-0: cost of producing vs running a derivative (Julia) |
 | | `reactant_persist.jl` | [[reactant_persist]] | E-AD-1: split the first call; restore a compiled derivative in a fresh process |
 | | `pkgimage_reuse.jl`, `pkgimage_control.jl`, `ADCache/` | [[pkgimage_reuse]], [[pkgimage_control]], [[ADCache]] | E-AD-1: the same through Julia's package image (fails) |
@@ -120,4 +130,3 @@ Three files, for three different reasons:
 
 - [[Repository Layout]] · [[Design Overview]] · [[Sophia Roadmap]]
 - [[Tests and Documentation as Nodes]] — these paired files are a manual, filesystem-level version of the `DOCUMENTS` edge
-| `sophia-ingest` | `tests/bindings.rs` | [[code]] | Julia names equal Moonkale's golden `bindings.tsv` (SPEC-009 §8) |

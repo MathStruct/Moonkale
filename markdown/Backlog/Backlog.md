@@ -29,18 +29,17 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-38, part 5 | A recorded run shown on its flow, and two runs side by side (LT-13). Read [[Lenticulum Frontend Requirements]], [[ADR-0034 Run records]], [[ADR-0036 A run is found in a terminal]], [[ADR-0037 Runs are recorded by an extension]] | `editors/flow`, `extensions/runs`, `services/live` | M | helper 1 |
+| 1 | WP-10 | Run a model from the editor: a *Run* button for a flow, the process and its progress, the result in the panel. What a run sends and records is there since WP-38. Julia's package server is not reachable from the cloud sessions, so libraries that need packages are tested with a stand-in script | `editors/flow`, the terminal service, `MathStruct/moonkale-julia` | M | helper 1 |
 | 2 | B-110, then B-120 | The printer checks its own output (the check in `sophialang-syntax`; its call in `export` after B-105). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
-| 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | — |
-| 4 | B-104 with B-106 | Checks over a whole component; the backends agree. Issues 26, 32, 33 and 34 | `sophia-hash`, `sophia-store` | M | helper 2 |
-| 5 | WP-27 with WP-23 and B-109 | [[Status]] checked against the code; what is left of issues 15, 20 and 45, and close what is done | docs, `Cargo.toml` (`rust-version`) | S | helper 3 |
+| 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | helper 2 |
+| 4 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 
 **Next, when what they wait for is merged:**
 
-- after 1: WP-10 (run a model from the editor), then WP-09 (the Lenticulum library; split it first);
+- after 1: WP-09 (the Lenticulum library; split it first);
 - after 2: B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - after 3: B-060 with B-098 (a text save is one transaction);
-- after 4: B-099 (`run_sql` honours the deadline), then B-108 (ingestion and experiment scripts, issues 42 and 44);
+- ready, for the next free session: WP-40 (the plot cursor follows a run's step), B-108 (ingestion and experiment scripts, issues 42 and 44);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
@@ -61,9 +60,8 @@ The open rows that need another open row. A dotted line means "goes better after
 
 ```mermaid
 graph LR
-  WP38[WP-38 live runs] --> WP10[WP-10 run a model<br/>from the editor]
-  WP38 --> WP39[WP-39 debugger]
-  WP10 -.-> WP09[WP-09 Lenticulum<br/>library]
+  WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
+  WP10[WP-10 run a model<br/>from the editor] -.-> WP09[WP-09 Lenticulum<br/>library]
   WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
   WP19[WP-19 annotations<br/>layer] -.-> WP20
   WP19 --> WP30[WP-30 rendering<br/>settings]
@@ -77,7 +75,6 @@ graph LR
   B120 --> B122[B-122 freeze<br/>the ids]
   B105[B-105 interface<br/>edges] -.-> B060[B-060 accept a text<br/>in one transaction]
   B060 --> B098[B-098 write_text in<br/>one transaction]
-  B104[B-104 component<br/>checks] -.-> B099[B-099 deadline<br/>in run_sql]
   classDef deferred fill:#f3d36b,color:#222;
   class WP18,WP03 deferred;
 ```

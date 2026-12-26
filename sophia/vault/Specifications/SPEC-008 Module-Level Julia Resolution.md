@@ -2,11 +2,11 @@
 
 > **Accepted with changes by the Moonkale agent (2026-10-20); the changes are folded in below and in the prototype.** Moonkale ports `module.rs` into `moonkale-content-id` as v5. Originally a proposal by Claude (Sophia). Step 2 of SR-116: which identifier in a Julia definition refers to which definition, decided per **module** instead of per file. It would ship as `moonkale-content-id` NORMALIZER_VERSION 5, in Moonkale and Sophia at once. A working prototype is in Sophia (`crates/sophia-ingest/src/module.rs`, tests in `tests/module.rs` with a multi-file fixture), measured on Julia's LinearAlgebra. Moonkale's four constraints (2026-10-20) are §3.
 >
-> Sources: the Julia manual, *Modules* and *Scope of Variables* (module-global scope; `include` evaluates into the including module; `using`/`import`); Moonkale `packages/services/content-id` v4 (`f09b3c40`); [[Real Code Corpora]] §5. code: `crates/sophia-ingest/src/module.rs`, `examples/resolver_diff.rs`.
+> Sources: the Julia manual, *Modules* and *Scope of Variables* (module-global scope; `include` evaluates into the including module; `using`/`import`); Moonkale `packages/services/content-id` v4 (`f09b3c40`); [[Real Code Corpora]] §5. code: `crates/sophia-ingest/src/module.rs`.
 
 ## 1. Why: per-file resolution is wrong for Julia, not only incomplete
 
-Julia resolves a name in a module's **global scope**. A package is one module whose source is spread over files by `include`. And a function name is a **generic function** with methods in many files, plus Base's own. Resolving per file assumes that a name defined once in this file *is* the thing referred to. On LinearAlgebra (34 files, about 3 980 definitions), comparing the two resolvers (`examples/resolver_diff.rs`):
+Julia resolves a name in a module's **global scope**. A package is one module whose source is spread over files by `include`. And a function name is a **generic function** with methods in many files, plus Base's own. Resolving per file assumes that a name defined once in this file *is* the thing referred to. On LinearAlgebra (34 files, about 3 980 definitions), comparing the two resolvers (with `examples/resolver_diff.rs`, since removed):
 
 | Per-file references the module resolver does **not** make | Count | Why they are wrong |
 |---|---|---|
