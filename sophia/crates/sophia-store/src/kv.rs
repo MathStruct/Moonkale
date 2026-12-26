@@ -162,6 +162,14 @@ impl<X: Kv> ReadTx for X {
         Ok(out)
     }
 
+    fn refs_of(&self, id: &Digest) -> Result<Vec<Digest>> {
+        // A sorted set, as the SQL backends' reference table gives.
+        let mut refs = self.record(id)?.map(|r| r.refs).unwrap_or_default();
+        refs.sort();
+        refs.dedup();
+        Ok(refs)
+    }
+
     fn dependants(&self, id: &Digest) -> Result<Vec<Digest>> {
         self.scan(Table::RefRev, id.as_bytes(), id.as_bytes(), ALL_ROWS)?
             .iter()
@@ -204,7 +212,9 @@ impl<X: Kv> ReadTx for X {
             }
             return Ok(out);
         }
-        if let Some(n) = self.name(prefix)? {
+        if limit > 0
+            && let Some(n) = self.name(prefix)?
+        {
             out.push(n);
         }
         let p = format!("{prefix}.");
@@ -252,7 +262,10 @@ impl<X: Kv> ReadTx for X {
     }
 
     fn log_since(&self, seq: u64, limit: usize) -> Result<Vec<LogEntry>> {
-        let from = (seq + 1).to_be_bytes();
+        let Some(next) = seq.checked_add(1) else {
+            return Ok(Vec::new());
+        };
+        let from = next.to_be_bytes();
         self.scan(Table::Log, &from, &[], limit)?
             .iter()
             .map(|(_, v)| decode_log(v))
