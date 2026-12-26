@@ -22,6 +22,11 @@ pub enum StoreError {
     InvalidPath { path: String, segment: String },
     #[error("query refused: {0}")]
     QueryRefused(String),
+    /// A read-only query ran past [`QueryLimits::deadline`].
+    ///
+    /// [`QueryLimits::deadline`]: crate::query::QueryLimits::deadline
+    #[error("query over the deadline of {after:?}")]
+    Deadline { after: std::time::Duration },
     /// A record's kind holds a NUL, which ends a kind in the key-value
     /// backends' index.
     #[error("kind {kind:?} holds a NUL")]
@@ -102,6 +107,10 @@ pub enum StoreError {
     /// fresh build of the files would not have it (SPEC-010 §3).
     #[error("name {name:?} is in no file: export or remove it first")]
     NotInFiles { name: String },
+    /// `give_truth`: a name the file `path` lists that the store no longer
+    /// has (`Store::remove` while the store was the truth, B-124).
+    #[error("name {name:?} of file {path:?} is not in the store: add it back or edit the file")]
+    RemovedName { name: String, path: String },
     /// `give_truth`: stored annotations that Moonkale did not export to its
     /// jsonl (the first few ids). The files would not hold them (SPEC-010 §7).
     #[error("{} stored annotation(s) not exported, first: {}", ids.len(), ids.iter().map(|d| d.to_hex()).collect::<Vec<_>>().join(", "))]

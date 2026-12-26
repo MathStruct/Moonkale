@@ -1164,3 +1164,50 @@ fn duckdb_a_semicolon_in_a_string_is_one_statement() {
     }
     assert!(!s.read(|tx| tx.names_under("", 1)).unwrap().is_empty());
 }
+
+/// B-099: a query that would run for hours stops at its deadline, with the
+/// step budget out of the way.
+#[cfg(any(feature = "sqlite", feature = "duckdb"))]
+fn stops_at_the_deadline<B: Backend + query::ReadOnlyQuery>(store: Store<B>) {
+    let records: Vec<Record> = (0..300).map(add_one_more).collect();
+    let named: Vec<(String, usize, Visibility)> = (0..300)
+        .map(|i| (format!("m.n{i}"), i, Visibility::Public))
+        .collect();
+    store.add(&records, &named).unwrap();
+    let after = std::time::Duration::from_millis(100);
+    let limits = query::QueryLimits {
+        max_steps_k: u32::MAX,
+        deadline: Some(after),
+        ..Default::default()
+    };
+    // 300⁴ = 8.1e9 rows to look at, none of them kept.
+    let endless = "SELECT count(a.path) FROM names a, names b, names c, names d \
+                   WHERE a.path || b.path || c.path || d.path = ''";
+    let got = store.backend().query_readonly(endless, limits);
+    assert!(
+        matches!(got, Err(StoreError::Deadline { after: a }) if a == after),
+        "{got:?}"
+    );
+    // The connection is usable again.
+    let again = store.backend().query_readonly(
+        "SELECT count(path) FROM names",
+        query::QueryLimits::default(),
+    );
+    assert!(again.is_ok(), "{again:?}");
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_stops_at_the_deadline() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap();
+    stops_at_the_deadline(Store::new(db));
+}
+
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_stops_at_the_deadline() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
+    stops_at_the_deadline(Store::new(db));
+}

@@ -23,6 +23,7 @@
 | `postulate` | a declared type with no body: an axiom, or a function not yet written | content | `sophialang:postulate` |
 
 - Constructors are `(type id, index)`. They are named by display metadata, not by separate definitions.
+- **`Bool`** is a built-in primitive with two constructors for a `match`: `false` is number 0 and `true` number 1. The numbers are hashed, so they are fixed. Its values are only the literals `Lit(Bool)`; `Con(Bool, j)` is not well-formed ([[Branching on Bool]]).
 - Methods of a `generic` are added and removed through the nominal relation, never by editing the generic.
 
 ## 2. Terms
