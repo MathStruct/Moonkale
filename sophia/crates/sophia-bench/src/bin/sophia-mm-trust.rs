@@ -12,19 +12,13 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+use sophia_bench::{arg, at_least, directory_of, refuse};
 use sophia_ingest::trust::{
     Checker, RESTS_ON_CHECKED, RESTS_ON_UNCHECKED, metamath_verify_failures, proof_checks,
 };
 use sophia_query::{Limits, Strategy, prepare_text};
 use sophia_store::Store;
 use sophia_store::sqlite::Sqlite;
-
-fn arg(name: &str) -> Option<String> {
-    let args: Vec<String> = std::env::args().collect();
-    args.iter()
-        .position(|a| a == name)
-        .and_then(|i| args.get(i + 1).cloned())
-}
 
 fn loadavg() -> String {
     std::fs::read_to_string("/proc/loadavg")
@@ -41,7 +35,7 @@ fn median(mut v: Vec<Duration>) -> Duration {
 fn metamath(exe: &str, file: &str, commands: &[&str]) -> String {
     let path = std::path::Path::new(file);
     let mut child = Command::new(exe)
-        .current_dir(path.parent().unwrap())
+        .current_dir(directory_of(file))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -71,8 +65,10 @@ fn metamath(exe: &str, file: &str, commands: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
+const USAGE: &str = "usage: sophia-mm-trust --exe PATH/metamath FILE.mm [--db NAME] [--runs R] [--taint LABEL] [--dir DIR]";
+
 fn main() {
-    let exe = arg("--exe").expect("--exe PATH to metamath.exe");
+    let exe = arg("--exe").unwrap_or_else(|| refuse(USAGE));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let file = {
         let mut i = 0;
@@ -85,10 +81,10 @@ fn main() {
                 break;
             }
         }
-        found.expect("FILE.mm")
+        found.unwrap_or_else(|| refuse(USAGE))
     };
     let db = arg("--db").unwrap_or_else(|| "set".into());
-    let runs: usize = arg("--runs").map(|s| s.parse().unwrap()).unwrap_or(5);
+    let runs: usize = arg("--runs").map_or(5, |s| at_least("--runs", &s, 1));
     let taint = arg("--taint").unwrap_or_else(|| "a1i".into());
     let base = arg("--dir").map(PathBuf::from).unwrap_or_else(|| {
         std::env::var_os("SOPHIA_CORPORA")
