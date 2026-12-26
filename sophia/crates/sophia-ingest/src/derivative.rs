@@ -90,6 +90,10 @@ pub struct Oracle {
     pub tables: BTreeMap<String, Vec<(String, usize, String)>>,
     pub rules: BTreeMap<String, Vec<RuleFact>>,
     pub derived: Vec<Derived>,
+    /// Lines that are not a row of this output: a wrong column count, a
+    /// number that is not one, an unknown first column, an `instance` of no
+    /// `derived` row. They are left out of the ledger.
+    pub malformed: usize,
     /// (label, what was called, how often the counting rule ran).
     pub calls: Vec<(String, String, u64)>,
     /// Piece texts by digest.
@@ -115,6 +119,102 @@ fn unescape(s: &str) -> String {
     out
 }
 
+/// One row; `false` if it is not well formed. `enzyme`, `point` and `module`
+/// rows are `layers.rs`'s.
+fn read_row(
+    f: &[&str],
+    o: &mut Oracle,
+    at: &mut HashMap<(String, String, String), usize>,
+    current: &mut BTreeSet<(String, String)>,
+) -> bool {
+    match f {
+        ["julia", v] => {
+            *current = BTreeSet::from([("julia".to_string(), v.to_string())]);
+        }
+        ["package", p, v] => {
+            current.insert((p.to_string(), v.to_string()));
+        }
+        ["table", label, name, n, d] => {
+            let Ok(n) = n.parse() else { return false };
+            o.tables.entry(label.to_string()).or_default().push((
+                name.to_string(),
+                n,
+                d.to_string(),
+            ));
+        }
+        ["rule", label, table, module, sig, body] => o
+            .rules
+            .entry(label.to_string())
+            .or_default()
+            .push(RuleFact {
+                table: table.to_string(),
+                module: module.to_string(),
+                sig: unescape(sig),
+                body: body.to_string(),
+            }),
+        [
+            "derived",
+            label,
+            target,
+            ty,
+            _n,
+            all,
+            first,
+            walk,
+            generate,
+            cached,
+            grad,
+        ] => {
+            let (Ok(ns_first), Ok(ns_walk), Ok(ns_gen), Ok(ns_cached)) = (
+                first.parse(),
+                walk.parse(),
+                generate.parse(),
+                cached.parse(),
+            ) else {
+                return false;
+            };
+            at.insert(
+                (label.to_string(), target.to_string(), ty.to_string()),
+                o.derived.len(),
+            );
+            o.derived.push(Derived {
+                label: label.to_string(),
+                target: target.to_string(),
+                argtype: ty.to_string(),
+                complete: *all == "all",
+                ns_first,
+                ns_walk,
+                ns_gen,
+                ns_cached,
+                gradient: grad.to_string(),
+                pieces: Vec::new(),
+            });
+        }
+        ["instance", label, target, ty, sig, kind, d] => {
+            let Some(&i) = at.get(&(label.to_string(), target.to_string(), ty.to_string())) else {
+                return false;
+            };
+            o.derived[i]
+                .pieces
+                .push((unescape(sig), kind.to_string(), d.to_string()));
+        }
+        ["calls", label, n] => {
+            let Ok(n) = n.parse() else { return false };
+            o.calls.push((label.to_string(), "rows".into(), n));
+        }
+        ["calls", label, what, n] => {
+            let Ok(n) = n.parse() else { return false };
+            o.calls.push((label.to_string(), what.to_string(), n));
+        }
+        ["piece", d, text] => {
+            o.texts.insert(d.to_string(), unescape(text));
+        }
+        ["enzyme" | "point" | "module", ..] => {}
+        _ => return false,
+    }
+    true
+}
+
 pub fn parse_derivatives(tsv: &str) -> Oracle {
     let mut o = Oracle::default();
     let mut at: HashMap<(String, String, String), usize> = HashMap::new();
@@ -138,77 +238,8 @@ pub fn parse_derivatives(tsv: &str) -> Oracle {
                 Some(_) => {}
             }
         }
-        match f.as_slice() {
-            ["julia", v] => {
-                current = BTreeSet::from([("julia".to_string(), v.to_string())]);
-            }
-            ["package", p, v] => {
-                current.insert((p.to_string(), v.to_string()));
-            }
-            ["table", label, name, n, d] => o.tables.entry(label.to_string()).or_default().push((
-                name.to_string(),
-                n.parse().unwrap_or(0),
-                d.to_string(),
-            )),
-            ["rule", label, table, module, sig, body] => o
-                .rules
-                .entry(label.to_string())
-                .or_default()
-                .push(RuleFact {
-                    table: table.to_string(),
-                    module: module.to_string(),
-                    sig: unescape(sig),
-                    body: body.to_string(),
-                }),
-            [
-                "derived",
-                label,
-                target,
-                ty,
-                _n,
-                all,
-                first,
-                walk,
-                generate,
-                cached,
-                grad,
-            ] => {
-                at.insert(
-                    (label.to_string(), target.to_string(), ty.to_string()),
-                    o.derived.len(),
-                );
-                o.derived.push(Derived {
-                    label: label.to_string(),
-                    target: target.to_string(),
-                    argtype: ty.to_string(),
-                    complete: *all == "all",
-                    ns_first: first.parse().unwrap_or(0),
-                    ns_walk: walk.parse().unwrap_or(0),
-                    ns_gen: generate.parse().unwrap_or(0),
-                    ns_cached: cached.parse().unwrap_or(0),
-                    gradient: grad.to_string(),
-                    pieces: Vec::new(),
-                });
-            }
-            ["instance", label, target, ty, sig, kind, d] => {
-                if let Some(&i) = at.get(&(label.to_string(), target.to_string(), ty.to_string())) {
-                    o.derived[i]
-                        .pieces
-                        .push((unescape(sig), kind.to_string(), d.to_string()));
-                }
-            }
-            ["calls", label, n] => {
-                o.calls
-                    .push((label.to_string(), "rows".into(), n.parse().unwrap_or(0)))
-            }
-            ["calls", label, what, n] => {
-                o.calls
-                    .push((label.to_string(), what.to_string(), n.parse().unwrap_or(0)))
-            }
-            ["piece", d, text] => {
-                o.texts.insert(d.to_string(), unescape(text));
-            }
-            _ => {}
+        if !line.is_empty() && !read_row(&f, &mut o, &mut at, &mut current) {
+            o.malformed += 1;
         }
     }
     o
@@ -421,8 +452,8 @@ impl Package {
     }
 
     /// The package's rule definitions (methods of a rule table) whose text
-    /// names one of `names` as `typeof(name)`.
-    fn rules_for(&self, names: &BTreeSet<String>) -> Vec<&Def> {
+    /// names one of `names` as `typeof(name)`, bare or qualified by `module`.
+    fn rules_for(&self, module: &str, names: &BTreeSet<String>) -> Vec<&Def> {
         self.defs
             .values()
             .filter(|d| {
@@ -431,20 +462,34 @@ impl Package {
                     .is_some_and(|o| RULE_TABLES.contains(&last(o)))
             })
             .filter(|d| {
-                names
-                    .iter()
-                    .any(|n| d.text.contains(&format!("typeof({n})")))
+                typeof_paths(&d.text).any(|p| {
+                    let bare = !p.contains('.') && names.contains(p);
+                    bare || is_one_of(p, module, names)
+                })
             })
             .collect()
     }
 }
 
-/// Whether a rule fact's signature names `typeof(<module>.<n>)` for one of
+/// The argument of each `typeof(…)` in `text` that is a (qualified) name.
+fn typeof_paths(text: &str) -> impl Iterator<Item = &str> {
+    text.split("typeof(")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(')').map(|(path, _)| path.trim()))
+}
+
+/// Whether `path` is `module`'s function: `…module….n` for one of `names`
+/// (`Main.Pkg.f`, `Pkg.f`, `Pkg.Sub.f`, as Julia prints it for the way the
+/// package was loaded).
+fn is_one_of(path: &str, module: &str, names: &BTreeSet<String>) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(m, n)| names.contains(n) && m.split('.').any(|c| c == module))
+}
+
+/// Whether a rule fact's signature names `typeof(…<module>….<n>)` for one of
 /// `names`.
 fn names_one(sig: &str, module: &str, names: &BTreeSet<String>) -> bool {
-    names
-        .iter()
-        .any(|n| sig.contains(&format!("typeof(Main.{module}.{n})")))
+    typeof_paths(sig).any(|p| is_one_of(p, module, names))
 }
 
 /// Computes the keys of every gradient of `tsv`. `sources` maps each label
@@ -483,7 +528,7 @@ pub fn derivative_ledger(
             .map(|x| x.id.as_str())
             .collect();
         roots.sort();
-        let rules = p.rules_for(&names);
+        let rules = p.rules_for(module, &names);
         let mut rule_ids: Vec<&str> = rules.iter().map(|d| d.id.as_str()).collect();
         rule_ids.sort();
         let mut store = Canonical::new();
@@ -547,4 +592,51 @@ pub fn derivative_ledger(
         });
     }
     Ok((o, ledger))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn names() -> BTreeSet<String> {
+        BTreeSet::from(["h".to_string()])
+    }
+
+    #[test]
+    fn a_signature_names_the_function_however_the_package_was_loaded() {
+        for sig in [
+            "Tuple{typeof(rrule), typeof(Main.Rules.h), Any}",
+            "Tuple{typeof(rrule), typeof(Rules.h), Any}",
+            "Tuple{typeof(rrule), typeof(Main.Rules.Sub.h), Any}",
+        ] {
+            assert!(names_one(sig, "Rules", &names()), "{sig}");
+        }
+        for sig in [
+            "Tuple{typeof(rrule), typeof(Main.Other.h), Any}",
+            "Tuple{typeof(rrule), typeof(Base.h), Any}",
+            "Tuple{typeof(rrule), typeof(Main.Rules.hh), Any}",
+            "Tuple{typeof(rrule), typeof(h), Any}",
+        ] {
+            assert!(!names_one(sig, "Rules", &names()), "{sig}");
+        }
+    }
+
+    #[test]
+    fn a_rule_definition_is_found_by_a_qualified_typeof() {
+        let def = |text: &str| Def {
+            owner: Some("Rules.rrule".into()),
+            id: "x".into(),
+            text: text.into(),
+            refs: Vec::new(),
+            generic: Vec::new(),
+        };
+        let p = Package {
+            defs: BTreeMap::from([
+                ((0, 0, 1), def("rrule(::typeof(h), x) = x")),
+                ((0, 1, 2), def("rrule(::typeof(Rules.h), x) = x")),
+                ((0, 2, 3), def("rrule(::typeof(Base.h), x) = x")),
+            ]),
+        };
+        assert_eq!(p.rules_for("Rules", &names()).len(), 2);
+    }
 }

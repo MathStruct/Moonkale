@@ -1103,7 +1103,7 @@ impl<B: Backend> Store<B> {
     /// not keep records: the files are the truth, so the store holds what a
     /// fresh build of them holds, and a fact about a record no file has any
     /// more dangles there too.
-    fn collect(&self, tx: &mut dyn WriteTx, seeds: Vec<Digest>) -> Result<usize> {
+    pub(crate) fn collect(&self, tx: &mut dyn WriteTx, seeds: Vec<Digest>) -> Result<usize> {
         let mut stack = seeds;
         let mut removed = 0;
         while let Some(x) = stack.pop() {

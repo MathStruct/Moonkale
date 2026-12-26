@@ -71,51 +71,68 @@ fn unescape(s: &str) -> String {
 
 /// Reads `expansions.jl`'s output: Julia's version and the records in order.
 pub fn parse_expansions(tsv: &str) -> (String, Vec<Expansion>) {
+    let (version, records, _) = read_expansions(tsv);
+    (version, records)
+}
+
+/// `parse_expansions`, and the number of lines that are not a row of the
+/// output (wrong columns, a number that is not one, a `method` or `binding`
+/// before any record, an unknown first column).
+pub fn read_expansions(tsv: &str) -> (String, Vec<Expansion>, usize) {
+    let mut malformed = 0;
     let mut version = String::new();
     let mut out: Vec<Expansion> = Vec::new();
     for l in tsv.lines() {
         let c: Vec<&str> = l.split('\t').collect();
-        let num = |i: usize| c.get(i).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
-        match c[0] {
-            "julia" if c.len() == 2 => version = c[1].to_string(),
-            "record" if c.len() == 15 => out.push(Expansion {
-                file: c[1].to_string(),
-                line: num(2) as usize,
-                k: num(3) as usize,
-                kind: c[4].to_string(),
-                by: c[5].to_string(),
-                module: c[6].to_string(),
-                stable: match c[7] {
-                    "yes" => Some(true),
-                    "no" => Some(false),
-                    _ => None,
-                },
-                status: c[8].to_string(),
-                ns_expand: num(9),
-                ns_eval: num(10),
-                inputs: if c[12].is_empty() {
-                    Vec::new()
-                } else {
-                    unescape(c[12]).split('\t').map(str::to_string).collect()
-                },
-                template: unescape(c[13]),
-                text: unescape(c[14]),
-                ..Default::default()
-            }),
-            "method" if c.len() == 6 => {
-                if let Some(r) = out.last_mut() {
-                    r.methods.push((c[4].to_string(), c[5].to_string()));
-                }
+        let num = |i: usize| c.get(i).and_then(|x| x.parse::<u64>().ok());
+        let ok = match c[0] {
+            "julia" if c.len() == 2 => {
+                version = c[1].to_string();
+                true
             }
-            "binding" if c.len() == 6 => {
-                if let Some(r) = out.last_mut() {
-                    r.bindings.push((c[4].to_string(), c[5].to_string()));
-                }
-            }
-            _ => {}
+            "record" if c.len() == 15 => (|| {
+                out.push(Expansion {
+                    file: c[1].to_string(),
+                    line: num(2)? as usize,
+                    k: num(3)? as usize,
+                    kind: c[4].to_string(),
+                    by: c[5].to_string(),
+                    module: c[6].to_string(),
+                    stable: match c[7] {
+                        "yes" => Some(true),
+                        "no" => Some(false),
+                        _ => None,
+                    },
+                    status: c[8].to_string(),
+                    ns_expand: num(9)?,
+                    ns_eval: num(10)?,
+                    inputs: if c[12].is_empty() {
+                        Vec::new()
+                    } else {
+                        unescape(c[12]).split('\t').map(str::to_string).collect()
+                    },
+                    template: unescape(c[13]),
+                    text: unescape(c[14]),
+                    ..Default::default()
+                });
+                Some(())
+            })()
+            .is_some(),
+            "method" if c.len() == 6 => out
+                .last_mut()
+                .map(|r| r.methods.push((c[4].to_string(), c[5].to_string())))
+                .is_some(),
+            "binding" if c.len() == 6 => out
+                .last_mut()
+                .map(|r| r.bindings.push((c[4].to_string(), c[5].to_string())))
+                .is_some(),
+            _ => l.is_empty(),
+        };
+        if !ok {
+            malformed += 1;
         }
     }
-    (version, out)
+    (version, out, malformed)
 }
 
 /// What E-4 found for one method Julia made in a form that calls a macro.

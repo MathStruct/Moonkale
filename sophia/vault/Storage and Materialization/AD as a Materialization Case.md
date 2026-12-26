@@ -76,7 +76,9 @@ The **rule world** is the subtle input. ChainRules rules are methods of the gene
 | Mooncake | 0.9–5.3 s | 0.002–0.068 ms | 18 000–2 670 000 |
 | Reactant (Enzyme-MLIR, XLA, CPU) | 0.69–1.34 s | 0.0022–0.0025 ms | 280 000–620 000 |
 
-Run of 2026-10-20 (`results.txt`). The functions use one-element slices (`x[1:1]`) instead of scalar indexing, because Reactant's tracing forbids scalar indexing; an earlier run with `x[1]` gave the same orders of magnitude for the other five. Reactant runs its CPU build (`LocalPreferences.toml`: its GPU detection picks ROCm for the integrated AMD GPU, whose libraries are not installed); its first compilation in a session takes about 17 s more, which the warm-up absorbs, as for the others.
+Run of 2026-10-20 (`results.txt`). The compiled tape's 58 ms and Reactant's times come from the script before its 2026-12-26 fix (issue #44, [[ad_costs]]): the tape was built for one function and its time taken on another, and Reactant's first run was not counted. Not re-measured.
+
+ The functions use one-element slices (`x[1:1]`) instead of scalar indexing, because Reactant's tracing forbids scalar indexing; an earlier run with `x[1]` gave the same orders of magnitude for the other five. Reactant runs its CPU build (`LocalPreferences.toml`: its GPU detection picks ROCm for the integrated AMD GPU, whose libraries are not installed); its first compilation in a session takes about 17 s more, which the warm-up absorbs, as for the others.
 
 **What it says.**
 - **Producing a derivative costs 10² to 10⁶ runs of it** (Reactant: 3 × 10⁵ to 6 × 10⁵ on these toy functions; its compiled code is also the fastest to run). For anything differentiated more than a few times, the derived, compiled program is worth keeping for the session, which Julia already does.

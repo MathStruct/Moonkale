@@ -7,7 +7,7 @@ tags: [status, moc]
 
 ## Next session
 
-*Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** The branch `sophia-review-gemini-triage` is merged: the fixes for G-BUG-01, 09, 13, 15, 18 to 20, 25, 26 and 28 of [[Review 2026-12-04 Gemini Carbon (external)]]. Content ids change with it (`sophialang-core@1`, content-id normaliser 9). Daniel decided on 2026-12-26 that no store needs keeping, so there is no migration ([[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
+*Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** New today: a model runs from the flow editor (*Run*, WP-10); recorded runs stand on their flow and two are compared (WP-38); `sophia build` makes a store from `.sph` files ([[SPEC-012 Sophialang Source Files]]); most findings of [[Review 2026-12-04 Gemini Carbon (external)]] are fixed. Sophia's content ids changed (`sophialang-core@1`, content-id normaliser 9) and there is no migration (Daniel, [[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
 
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
@@ -37,8 +37,8 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 | **Markdown** (rich and source, wiki-links, math, front matter) and **Typst preview** | ✅ | |
 | **Diagram fences** (Typst math, Mermaid, TikZ) | 📝 | [[Markdown Diagrams and Math]] |
 | **Graph view** (wgpu 2D/3D, local mode, several folders, e-graph drawing) | ✅ | coarse tiers for large sources; cached cuts and nested navigation are open ([[Case Selector]], [[Graph View]]) |
-| **Flow editor** | ◐ | editing, code generation, subsystems, plates and typed spaces ([[ADR-0032 Plates and typed spaces]]), components on the canvas; libraries are separate (Lux.jl behind `julia`). Running a model from the editor is not built ([[Flow Editor]]) |
-| **Live runs** | ◐ | a run in a Moonkale terminal shows its values on its flow, with a slider over steps; the opt-in *Runs* extension keeps records, shows one on its flow and compares two. Missing: values inside subsystems, messages on wires. Tried in the web build only |
+| **Flow editor** | ◐ | editing, code generation, subsystems, plates and typed spaces ([[ADR-0032 Plates and typed spaces]]), components on the canvas; libraries are separate (Lux.jl behind `julia`). *Run* starts a generated model in a terminal after a second click; tried with a stand-in for Julia only ([[Flow Editor]]) |
+| **Live runs** | ◐ | a run in a Moonkale terminal shows its values on its flow, with a slider over steps; the opt-in *Runs* extension keeps records, shows one on its flow and compares two. Missing: the generated programs do not send their values yet, values inside subsystems, messages on wires. Tried in the web build only |
 | **Table editor** and **Plot** | ✅ | sort, filter and keyset pages in the database, typed cells, SQL cell edits with undo ([[Table Editor]]); plots with database aggregation, saved specs, SVG export and live data ([[Plotting Requirements]]). No PDF/PNG export |
 | **Image viewer** | ✅ | |
 | **Terminal**, xterm and Rust | ✅ | traces become graphs; password prompts are not shared |

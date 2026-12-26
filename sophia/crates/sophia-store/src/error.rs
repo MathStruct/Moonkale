@@ -69,6 +69,12 @@ pub enum StoreError {
     /// is collected; elsewhere the store keeps its history (SR-146).
     #[error("not a derived folder store: the store is the source of truth and keeps its history")]
     NotDerived,
+    /// `replace_sources`: the store holds names that no source build made.
+    /// Replacing them would lose them.
+    #[error(
+        "the store was not built from source files, and it is not empty: build into a store of its own"
+    )]
+    NotFromSources,
     /// `replace_files`: a record of the file that no name, span or generic
     /// membership reaches, directly or through references. Its manifest would
     /// not reach it, so collection could never remove it (RQ-002).

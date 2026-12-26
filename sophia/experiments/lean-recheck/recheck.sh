@@ -15,13 +15,14 @@ cd "$corp/mathlib4"
 if [[ $filter == @* ]]; then sort "${filter#@}" > "$out/modules.txt"
 else find Mathlib -name '*.lean' | sed 's/\.lean$//; s|/|.|g' | grep -E "$filter" | sort > "$out/modules.txt"; fi
 export LEANCHECKER_FLAGS=${LEANCHECKER_FLAGS:-}
+: > "$out/failures.txt"   # an earlier run's failures are not this run's
 echo "$(wc -l < "$out/modules.txt") modules, $jobs jobs, flags '$LEANCHECKER_FLAGS', $(date -Is)" > "$out/run.txt"
 start=$(date +%s)
 # One line per module: module, exit code, seconds, peak KB (from /usr/bin/time).
 lake env bash -c '
   check() { /usr/bin/time -f "%e\t%M" -o "$2/time.$$" leanchecker $LEANCHECKER_FLAGS "$1" </dev/null >"$2/log.$$" 2>&1; local rc=$?
             printf "%s\t%s\t%s\n" "$1" "$rc" "$(tail -1 "$2/time.$$")"
-            if [ "$rc" != 0 ]; then { echo "== $1"; cat "$2/log.$$"; } >> "$2/failures.txt"; fi; rm -f "$2/log.$$" "$2/time.$$"; }
+            if [ "$rc" != 0 ]; then { flock 9; echo "== $1"; cat "$2/log.$$"; } 9>>"$2/failures.lock" >> "$2/failures.txt"; fi; rm -f "$2/log.$$" "$2/time.$$"; }
   export -f check
   xargs -P "$1" -I{} bash -c "check {} \"$2\"" < "$2/modules.txt"' _ "$jobs" "$out" > "$out/results.tsv"
 end=$(date +%s)

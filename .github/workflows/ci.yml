@@ -133,7 +133,7 @@ jobs:
     env:
       CRATES: >-
         -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store
-        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli
+        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-build -p sophia-cli
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: ./.github/actions/linux-build
@@ -312,7 +312,7 @@ jobs:
           cache-key: moonkale-test
           save-cache: ${{ needs.changes.outputs.save_cache }}
       - name: cargo test (Moonkale crates + Sophia core/interface)
-        run: cargo test --workspace --exclude sophia-bench --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --locked
+        run: cargo test --workspace --exclude sophia-bench --exclude sophia-build --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --locked
       - name: Sophia folder history replay (hermetic)
         run: cargo test -p moonkale-index --features sophia --test history_replay --locked
       - name: Content identities and lossless Rust syntax (off by default)
@@ -330,7 +330,7 @@ jobs:
       - name: The state store's reference (redb) and recommended (SQLite) backends through the conformance suite
         run: cargo test -p moonkale-state -p moonkale-state-stores --features moonkale-state-stores/redb,moonkale-state-stores/sqlite --locked
       - name: clippy (Moonkale crates + Sophia core/interface)
-        run: cargo clippy --workspace --exclude sophia-bench --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --exclude sophia-bench --exclude sophia-build --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --all-targets --locked -- -D warnings
       - name: The minimum distribution (no optional extension) builds
         run: cargo check -p moonkale-distribution --no-default-features --locked
       - name: The distribution with Lux.jl from MathStruct/moonkale-julia (by tag, feature julia)

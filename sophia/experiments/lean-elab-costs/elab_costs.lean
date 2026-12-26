@@ -11,8 +11,8 @@ command), and prints one TSV row per source command:
     index  line  kind  decl_kind  constants_added  errors  ns  heartbeats
 
 `kind` is the command's syntax kind; `decl_kind` the declaration keyword's
-syntax kind for a `declaration`, through `... in` prefixes. A final row
-`#header` gives the import time. A macro-expanded command is timed with the
+syntax kind for a `declaration`, through `... in` prefixes. The first row,
+`#header`, gives the import time. A macro-expanded command is timed with the
 source command it came from, unlike the trace profiler, which prints each
 expansion as its own top-level node.
 -/

@@ -1,0 +1,476 @@
+//! Builds a Sophia store from a tree of `.sph` files (SPEC-012 §4). See
+//! `sophia_build.md`.
+//!
+//! [`Tree::read`] reads the folder, [`Tree::plan`] turns the texts into
+//! records and ids without touching a store, and [`Plan::write`] puts them
+//! into one.
+
+pub mod config;
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+
+use sophia_hash::{Digest, NominalId};
+use sophia_store::{
+    Backend, ReadTx, SourceBuild, SourceRelation, SourceReport, Store, StoreError, Target,
+};
+use sophialang_core::{
+    Body, Definition, LANG, NominalKind, Term, named_nominal, normalise_batch, samples::builtin,
+};
+use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
+use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
+
+pub use config::Config;
+
+/// The most `.sph` files in one tree, and their total size in bytes.
+pub const MAX_FILES: usize = 20_000;
+pub const MAX_TOTAL_BYTES: usize = 256 << 20;
+
+/// A fault in one place of a tree's files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceError {
+    pub file: String,
+    pub line: usize,
+    pub column: usize,
+    pub message: String,
+}
+
+impl std::fmt::Display for SourceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let SourceError {
+            file,
+            line,
+            column,
+            message,
+        } = self;
+        write!(f, "{file}:{line}:{column}: {message}")
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum BuildError {
+    #[error("{}: {error}", path.display())]
+    Io {
+        path: PathBuf,
+        error: std::io::Error,
+    },
+    #[error("{}: {message}", path.display())]
+    Refused { path: PathBuf, message: String },
+    #[error("sophialang.toml: {0}")]
+    Config(String),
+    #[error("{}", .0.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n"))]
+    Sources(Vec<SourceError>),
+    #[error("the definitions cannot be hashed: {0}")]
+    NotHashed(String),
+    #[error(transparent)]
+    Store(#[from] StoreError),
+}
+
+type Result<T> = std::result::Result<T, BuildError>;
+
+/// The texts of a tree: its configuration and its `.sph` files, by path
+/// relative to the root.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Tree {
+    pub config: String,
+    pub files: BTreeMap<String, String>,
+}
+
+impl Tree {
+    /// Reads a folder. Entries whose name starts with a dot are skipped. A
+    /// link that leads outside the folder is refused; one that leads inside
+    /// is skipped, since what it points at is read where it is.
+    pub fn read(root: &Path) -> Result<Tree> {
+        let io = |path: &Path| {
+            let path = path.to_path_buf();
+            move |error| BuildError::Io { path, error }
+        };
+        let base = root.canonicalize().map_err(io(root))?;
+        let mut files = BTreeMap::new();
+        let mut total = 0;
+        let mut folders = vec![base.clone()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(&folder).map_err(io(&folder))? {
+                let entry = entry.map_err(io(&folder))?;
+                let path = entry.path();
+                let refused = |message: &str| BuildError::Refused {
+                    path: path.clone(),
+                    message: message.into(),
+                };
+                if entry.file_name().to_string_lossy().starts_with('.') {
+                    continue;
+                }
+                let kind = entry.file_type().map_err(io(&path))?;
+                if kind.is_symlink() {
+                    let to = path.canonicalize().map_err(io(&path))?;
+                    if !to.starts_with(&base) {
+                        return Err(refused("this link leads outside the folder"));
+                    }
+                    continue;
+                }
+                if kind.is_dir() {
+                    folders.push(path);
+                    continue;
+                }
+                if !kind.is_file() || path.extension().is_none_or(|e| e != "sph") {
+                    continue;
+                }
+                let text = read_text(&path, Limits::default().max_bytes as u64)?;
+                total += text.len();
+                if files.len() == MAX_FILES || total > MAX_TOTAL_BYTES {
+                    return Err(refused("the tree has too many files, or too much text"));
+                }
+                let relative = path.strip_prefix(&base).unwrap_or(&path);
+                let parts: Option<Vec<&str>> =
+                    relative.iter().map(std::ffi::OsStr::to_str).collect();
+                let Some(parts) = parts else {
+                    return Err(refused("this file name is not UTF-8"));
+                };
+                files.insert(parts.join("/"), text);
+            }
+        }
+        let config = base.join(config::FILE_NAME);
+        if config.is_symlink() {
+            return Err(BuildError::Refused {
+                path: config,
+                message: "the configuration must not be a link".into(),
+            });
+        }
+        Ok(Tree {
+            config: read_text(&config, config::MAX_BYTES)?,
+            files,
+        })
+    }
+
+    /// Elaborates and hashes the tree. The result depends on the
+    /// configuration and the definitions only, not on which file holds them.
+    pub fn plan(&self) -> Result<Plan> {
+        let config = Config::parse(&self.config).map_err(BuildError::Config)?;
+        let names: Vec<&String> = self.files.keys().collect();
+        let texts: Vec<&String> = self.files.values().collect();
+        let locate = |file: usize, d: &Diagnostic| {
+            let (line, column) = d.line_col(texts[file]);
+            SourceError {
+                file: names[file].clone(),
+                line,
+                column,
+                message: d.message.clone(),
+            }
+        };
+        let mut parsed = Vec::new();
+        let mut errors = Vec::new();
+        for (k, text) in texts.iter().enumerate() {
+            match parse_file(text, Limits::default()) {
+                Ok(f) => parsed.push(f),
+                Err(d) => errors.push(locate(k, &d)),
+            }
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
+        let items = elaborate_files(parsed).map_err(|ds| {
+            let located = ds.iter().map(|d| {
+                let mut e = locate(d.file, &d.diagnostic);
+                if let Some((file, span)) = d.other {
+                    let other = locate(file, &Diagnostic::error(span, ""));
+                    e.message = format!(
+                        "{} (first at {}:{}:{})",
+                        e.message, other.file, other.line, other.column
+                    );
+                }
+                e
+            });
+            BuildError::Sources(located.collect())
+        })?;
+        for it in &items {
+            let at = |message: String| locate(it.file, &Diagnostic::error(it.name_span, message));
+            if let Err(e) = sophia_store::validate_path(&it.path) {
+                errors.push(at(e.to_string()));
+            }
+            let mut unknown = BTreeSet::new();
+            it.item.definition().walk(&mut |t| {
+                if let Term::Prim(p) = t
+                    && !config.identity.prims.contains_key(p)
+                {
+                    unknown.insert(p.clone());
+                }
+            });
+            errors.extend(unknown.into_iter().map(|p| {
+                at(format!(
+                    "`{}` uses the primitive `{p}`, which `identity.prims` does not declare",
+                    it.path
+                ))
+            }));
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
+        hash(items)
+    }
+}
+
+fn read_text(path: &Path, max: u64) -> Result<String> {
+    use std::io::Read;
+    let io = |error| BuildError::Io {
+        path: path.into(),
+        error,
+    };
+    let refused = |message: String| BuildError::Refused {
+        path: path.into(),
+        message,
+    };
+    let mut bytes = Vec::new();
+    let file = std::fs::File::open(path).map_err(io)?;
+    file.take(max + 1).read_to_end(&mut bytes).map_err(io)?;
+    if bytes.len() as u64 > max {
+        return Err(refused(format!("the file is larger than {max} bytes")));
+    }
+    String::from_utf8(bytes).map_err(|_| refused("the file is not UTF-8".into()))
+}
+
+/// A path as written in a namespace.
+type Use = (String, String);
+
+/// What a tree defines, hashed and ready to be written.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    pub build: SourceBuild,
+    /// Names of definitions with holes, sorted.
+    pub incomplete: Vec<String>,
+    /// Per full name, the paths its definition was resolved with.
+    uses: BTreeMap<String, Vec<Use>>,
+}
+
+/// Hashes the tree's items. A relation is nominal: its id comes from its full
+/// name, and its signature and rules are its members (S-ADR-0009).
+fn hash(items: Vec<TreeItem>) -> Result<Plan> {
+    let relation = NominalKind::Relation.as_str();
+    // What `Term::Draft(i)` becomes: a relation's id, or the position among
+    // the definitions, which come first in the batch.
+    let mut position = 0;
+    let to: Vec<Term> = items
+        .iter()
+        .map(|it| match it.item {
+            Item::Relation { .. } => Term::Nominal(named_nominal(relation, &it.path)),
+            Item::Definition { .. } => {
+                position += 1;
+                Term::Draft(position - 1)
+            }
+        })
+        .collect();
+    let settled = |it: &TreeItem| {
+        it.item.definition().clone().map_terms(&mut |t| match t {
+            Term::Draft(i) => to[i as usize].clone(),
+            t => t,
+        })
+    };
+    let (relations, definitions): (Vec<&TreeItem>, Vec<&TreeItem>) = items
+        .iter()
+        .partition(|it| matches!(it.item, Item::Relation { .. }));
+    let batch: Vec<Definition> = definitions
+        .iter()
+        .chain(&relations)
+        .map(|it| settled(it))
+        .collect();
+    let records = normalise_batch(&batch, &mut Default::default())
+        .map_err(|e| BuildError::NotHashed(e.to_string()))?;
+    let mut members: HashMap<NominalId, Vec<usize>> = HashMap::new();
+    for (k, _) in relations.iter().enumerate() {
+        let id = named_nominal(relation, &relations[k].path);
+        members.entry(id).or_default().push(definitions.len() + k);
+    }
+    for (k, def) in batch.iter().take(definitions.len()).enumerate() {
+        if let Body::Rule { head, .. } = &def.body
+            && let Term::App(h, _) = head
+            && let Term::Nominal(id) = h.as_ref()
+            && let Some(m) = members.get_mut(id)
+        {
+            m.push(k);
+        }
+    }
+    let mut names: Vec<(String, usize)> = definitions
+        .iter()
+        .enumerate()
+        .map(|(k, it)| (it.path.clone(), k))
+        .collect();
+    names.sort();
+    let mut entities: Vec<SourceRelation> = relations
+        .iter()
+        .map(|it| {
+            let id = named_nominal(relation, &it.path);
+            SourceRelation {
+                path: it.path.clone(),
+                lang: LANG.into(),
+                kind: relation.into(),
+                id,
+                members: members.remove(&id).unwrap_or_default(),
+            }
+        })
+        .collect();
+    entities.sort_by(|a, b| a.path.cmp(&b.path));
+    let mut incomplete: Vec<String> = items
+        .iter()
+        .filter(|it| it.item.definition().is_incomplete())
+        .map(|it| it.path.clone())
+        .collect();
+    incomplete.sort();
+    let uses = items
+        .iter()
+        .map(|it| {
+            let uses = it.uses.iter().map(|u| (it.namespace.clone(), u.clone()));
+            (it.path.clone(), uses.collect())
+        })
+        .collect();
+    // The kinds `Interface::load_sample` gives them.
+    let built_ins = BUILTINS
+        .iter()
+        .map(|b| {
+            let kind = if config::is_type(b) {
+                "primitive"
+            } else {
+                "generic"
+            };
+            (builtin(b), LANG.into(), kind.into(), b.to_string())
+        })
+        .collect();
+    Ok(Plan {
+        build: SourceBuild {
+            records,
+            names,
+            relations: entities,
+            built_ins,
+        },
+        incomplete,
+        uses,
+    })
+}
+
+/// A definition that means something else because a path in it does.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Captured {
+    /// The definition's full name.
+    pub name: String,
+    /// The path as written.
+    pub path: String,
+    /// What it meant in the last build, and what it means now.
+    pub was: String,
+    pub now: String,
+}
+
+/// What a build did.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub store: SourceReport,
+    pub captured: Vec<Captured>,
+}
+
+impl Plan {
+    /// Every full name with its id, sorted.
+    pub fn ids(&self) -> BTreeMap<String, Digest> {
+        let b = &self.build;
+        let content = b.names.iter().map(|(p, k)| (p.clone(), b.records[*k].id));
+        let nominal = b.relations.iter().map(|r| (r.path.clone(), r.id));
+        content.chain(nominal).collect()
+    }
+
+    /// Replaces what the store's last build defined ([`Store::replace_sources`]).
+    pub fn write<B: Backend>(&self, store: &Store<B>) -> Result<Report> {
+        let captured = if store.is_from_sources()? {
+            store.read(|tx| self.captured(tx))?
+        } else {
+            Vec::new()
+        };
+        let report = store.replace_sources(&self.build)?;
+        Ok(Report {
+            store: report,
+            captured,
+        })
+    }
+
+    /// The names a definition of the last build referred to, whose paths, as
+    /// they stand in the files now, mean something else among today's names
+    /// than among that build's.
+    fn captured(&self, tx: &dyn ReadTx) -> std::result::Result<Vec<Captured>, StoreError> {
+        let old: HashMap<String, Target> = tx
+            .names_under("", usize::MAX)?
+            .into_iter()
+            .map(|n| (n.path, n.target))
+            .collect();
+        let meaning = |ns: &str, path: &str, exists: &dyn Fn(&str) -> bool| {
+            candidates(ns, path)
+                .into_iter()
+                .find(|c| exists(c))
+                .map(|c| (c, false))
+                .or_else(|| builtin_named(path).map(|_| (path.to_string(), true)))
+        };
+        let mut out = Vec::new();
+        for (name, uses) in &self.uses {
+            let Some(target) = old.get(name) else {
+                continue;
+            };
+            let mut referred: Option<BTreeSet<Digest>> = None;
+            for (ns, path) in uses {
+                let was = meaning(ns, path, &|c| old.contains_key(c));
+                let now = meaning(ns, path, &|c| self.uses.contains_key(c));
+                let (Some(was), Some(now)) = (was, now) else {
+                    continue;
+                };
+                if was == now {
+                    continue;
+                }
+                // Not the path of a reference written since then: the old
+                // definition did refer to it.
+                let old_id = match (was.1, old.get(&was.0)) {
+                    (true, _) => builtin_named(path),
+                    (false, t) => t.map(Target::digest),
+                };
+                if referred.is_none() {
+                    referred = Some(references(tx, target)?);
+                }
+                if !old_id.is_some_and(|i| referred.as_ref().is_some_and(|r| r.contains(&i))) {
+                    continue;
+                }
+                let say = |(name, built_in): (String, bool)| {
+                    if built_in {
+                        format!("the built-in {name}")
+                    } else {
+                        name
+                    }
+                };
+                out.push(Captured {
+                    name: name.clone(),
+                    path: path.clone(),
+                    was: say(was),
+                    now: say(now),
+                });
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
+}
+
+/// Everything a named definition refers to: outside its recursive group, in
+/// it, and nominal entities. For a relation, what its signature refers to.
+fn references(
+    tx: &dyn ReadTx,
+    target: &Target,
+) -> std::result::Result<BTreeSet<Digest>, StoreError> {
+    let ids = match target {
+        Target::Content(id) => vec![*id],
+        Target::Nominal(id) => tx.relation(id)?.into_iter().map(|e| e.member).collect(),
+    };
+    let mut out = BTreeSet::new();
+    for id in ids {
+        let Some(r) = tx.record(&id)? else { continue };
+        if matches!(target, Target::Nominal(_)) && r.kind != "relation" {
+            continue;
+        }
+        if r.component_size > 1 {
+            out.extend(tx.component(&r.component)?.into_iter().map(|m| m.id));
+        }
+        out.extend(r.refs);
+        out.extend(r.nominal_refs);
+    }
+    Ok(out)
+}

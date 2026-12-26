@@ -1,0 +1,26 @@
+# `sophia build`: a store from a tree of .sph files (SPEC-012). See
+# src/sophia_build.md.
+[package]
+name = "sophia-build"
+version = "0.1.12"
+edition = "2024"
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/sophia_build.rs"
+
+[dependencies]
+sophia-hash.workspace = true
+sophialang-core.workspace = true
+sophialang-syntax.workspace = true
+sophia-store.workspace = true
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+thiserror.workspace = true
+
+[dev-dependencies]
+sophia-store = { workspace = true, features = ["sqlite", "redb", "lmdb", "duckdb"] }
+sophia-interface.workspace = true
+proptest.workspace = true
+tempfile.workspace = true

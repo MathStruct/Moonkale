@@ -637,6 +637,18 @@ impl ReadTx for DuckTx<'_> {
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
+    fn nominal_dependants(&self, id: &NominalId) -> Result<Vec<Digest>> {
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT src FROM t_nominal_ref WHERE dst = $1 ORDER BY src")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([id.as_bytes().as_slice()], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
+        v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
+    }
+
     fn record_count(&self) -> Result<u64> {
         self.tx
             .query_row("SELECT count(*) FROM t_definition", [], |r| u(r, 0))

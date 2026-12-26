@@ -12,6 +12,8 @@ $J --project=. -e 'using Pkg; Pkg.offline(true); Pkg.add(["ForwardDiff","Reverse
 $J --project=. ad_costs.jl ForwardDiff ReverseDiff Zygote Enzyme Mooncake > results.txt
 ```
 
+Until 2026-12-26 (issue #44) the script built ReverseDiff's compiled tape on one function, timed building it for another, and timed Reactant's first call without its first run. Now every function has its own tape, and every `first` or `build` time includes the first run. `results.txt` and the table in the note predate this, so their tape and Reactant compile times are not what the script measures now.
+
 `results.txt` is the run of 2026-10-20 (Julia 1.12.7, Linux x86-64), all six systems.
 
 Reactant: `julia112 --project=. -e 'using Pkg; Pkg.add(["Reactant", "Reactant_jll"])'`, then
