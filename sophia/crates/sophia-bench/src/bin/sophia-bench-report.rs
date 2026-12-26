@@ -8,17 +8,10 @@
 
 use std::time::{Duration, Instant};
 
-use sophia_bench::{Rng, Shape, closure, generate, ingest, median_time};
+use sophia_bench::{Rng, Shape, arg, at_least, closure, generate, ingest, median_time};
 use sophia_hash::Digest;
 use sophia_store::{Backend, Store};
 use sophialang_core::Term;
-
-fn arg(name: &str) -> Option<String> {
-    let args: Vec<String> = std::env::args().collect();
-    args.iter()
-        .position(|a| a == name)
-        .and_then(|i| args.get(i + 1).cloned())
-}
 
 /// A flag without a value.
 fn flag(name: &str) -> bool {
@@ -492,7 +485,7 @@ fn percentile(v: &mut [usize], p: f64) -> usize {
 /// The size for analytics: the `--analytics-size` flag, else the smallest size.
 fn analytics_size(sizes: &[usize]) -> usize {
     arg("--analytics-size")
-        .map(|s| s.parse().unwrap())
+        .map(|s| at_least("--analytics-size", &s, 1))
         .unwrap_or_else(|| *sizes.iter().min().unwrap())
 }
 
@@ -500,7 +493,7 @@ fn main() {
     let sizes: Vec<usize> = arg("--sizes")
         .unwrap_or_else(|| "1000,10000,100000".into())
         .split(',')
-        .map(|s| s.trim().parse().expect("size"))
+        .map(|s| at_least("--sizes", s, 1))
         .collect();
     let backends: Vec<String> = arg("--backends")
         .unwrap_or_else(|| "sqlite,redb,lmdb,duckdb".into())
@@ -574,7 +567,7 @@ fn main() {
 
     if !flag("--skip-queries") {
         let n: usize = arg("--query-size")
-            .map(|s| s.parse().unwrap())
+            .map(|s| at_least("--query-size", &s, 1))
             .unwrap_or_else(|| analytics_size(&sizes));
         println!("#### B-17: query workloads (SPEC-007), {n} definitions\n");
         println!(
@@ -678,7 +671,7 @@ fn main() {
     if flag("--zero-copy") {
         zero_copy(
             arg("--query-size")
-                .map(|s| s.parse().unwrap())
+                .map(|s| at_least("--query-size", &s, 1))
                 .unwrap_or(100_000),
             seed,
             shape,
