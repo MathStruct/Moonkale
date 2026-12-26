@@ -1,6 +1,6 @@
 #design #definition
 
-> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Steps a to c of the order below are built (B-120, 2026-12-26).** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
+> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Steps a to d of the order below are built (B-120, B-121, 2026-12-26).** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
 >
 > Sources: Daniel's messages of 2026-12-26; Unison's scratch files and codebase ([[Adopting from Unison]], 9, 12); [[SPEC-001 Sophia Store v0]] §4.3, §4.5, §5; [[SPEC-005 Rendering Profiles]]; [[SPEC-010 Store-Truth Folders and Generated Files]]. code: `crates/sophialang-syntax` (`parser.rs`, `resolve.rs`, `elab.rs`), `crates/sophialang-core/src/samples.rs` (`builtin`), `crates/sophia-hash/src/merkle.rs` (`nominal_id`).
 
@@ -135,6 +135,8 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | d | the sample and a first `std` as `.sph` files, built in CI | c |
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
+
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. Nothing checks types or runs a `test` yet (B-038, B-043): CI shows that the files build and that every text reads back. Writing them showed two gaps in the language: B-125 and B-126.
 
 Text has no form yet for a generic function's methods or a `struct`: from text, only relations are nominal today. Both need syntax before `std` can use dispatch (B-039).
 

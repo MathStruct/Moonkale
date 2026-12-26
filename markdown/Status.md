@@ -24,7 +24,7 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 | **Workbench** (docking, rail, menus, palette, quick open, keybindings, phone shell) | ✅ | [[ADR-0010 dioxus-workbench for layout]]; Simple and Detailed densities, shortcuts shown in place ([[ADR-0027 Simple by default]]); keymap presets and mouse maps ([[Input Layouts]]); [[Languages and Themes\|English, German, Chinese and themes]] (German and Chinese await a native review) |
 | **Sessions, recovery, crash safety** | ✅ | named sessions ([[ADR-0025 Sessions are the outermost state]]), unsaved-buffer recovery ([[ADR-0026 Memory and the store]]), safe mode and per-extension panic guards ([[Crash Safety]]) |
 | **Overview and linked panels** | ✅ | tab cards across windows ([[editors/Overview\|Overview]]), link groups ([[Linked Panels]]); drag-to-dock and other follower kinds are later work |
-| **Folders** (several, watched, file operations, trash, find and replace) | ✅ | content-checked saves; two narrow races remain (#15, [[Security]]) |
+| **Folders** (several, watched, file operations, trash, find and replace) | ✅ | content-checked saves; two narrow races are accepted limits ([[Security]]) |
 | **Remote folders over SSH**, desktop as a server's client | ✅ | |
 | **Projects** (saved sets of sources) | 📝 | [[Projects and Sources]] |
 
@@ -116,7 +116,7 @@ CI runs on `master`: formatting and layering rules, tests, clippy and the wasm c
 
 ## Most important open problems
 
-1. **Security.** #15 (two narrow folder races) and #20 (three low server findings, waiting for accounts). No accounts, no CSP: don't expose a server beyond a trusted network ([[Security]], [[Audit 2026-09-23]]).
+1. **Security.** #20 (three low server findings, waiting for accounts). No accounts, no CSP: don't expose a server beyond a trusted network ([[Security]], [[Audit 2026-09-23]]).
 2. **Desktop, phone and Windows checks** need a person: the frame rate of the Rust editor, the [[Windows check]], Review and Runs outside the browser ([[Backlog Deferred]]).
 3. **`Workspace` is one large facade** (R-37, [[Milestone 18 - Library Refactor]]).
 4. **Nothing syncs internal state** between devices (R-36, [[Internal State]]).

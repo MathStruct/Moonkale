@@ -44,6 +44,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
+| | `comments.rs` | [[comments]] | comments anchored to places in a definition, and put back into a printed text (B-041) |
 | | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
@@ -111,6 +112,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
 | `sophia-build` | `sophia_build.rs`, `config.rs` | [[sophia_build]], [[config]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
+| | `tests/lang.rs` | [[sophia_build]] | builds `sophia/lang/`, sophialang's own source |
 
 The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].
 
