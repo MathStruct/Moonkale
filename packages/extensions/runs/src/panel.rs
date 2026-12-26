@@ -67,7 +67,14 @@ fn slot_of(runs: &LiveRuns, id: RunId) -> Option<Slot> {
 }
 
 /// Reads a run's series and puts it where the flows show it.
-fn show_on_flow(mut ws: Workspace, runs: LiveRuns, session: String, run: Run, slot: Slot) {
+fn show_on_flow(
+    mut ws: Workspace,
+    runs: LiveRuns,
+    session: String,
+    run: Run,
+    slot: Slot,
+    mut put: Signal<u32>,
+) {
     let when = stretch(ws, now_ms().saturating_sub(run.id.started_ms()));
     let title = t!(
         ws,
@@ -84,6 +91,7 @@ fn show_on_flow(mut ws: Workspace, runs: LiveRuns, session: String, run: Run, sl
             }
             Ok((_, series)) => {
                 runs.put(slot, Some(Past { run, title, series }));
+                put += 1;
                 ws.set_status(t!(ws, L, "runs-on-flow-hint"));
             }
             Err(error) => ws.set_status(t!(ws, L, "runs-not-read", error = error)),
@@ -99,7 +107,7 @@ pub fn RunsPanel(ws: Workspace, state: RunsState) -> Element {
     let mut deleting = use_signal(|| None::<RunId>);
     let live = use_hook(|| ws.shared_state(LiveRuns::default));
     // Which records the flows show; a `LiveRuns` is no signal.
-    let mut put = use_signal(|| 0);
+    let mut put = use_signal(|| 0_u32);
     let _ = put();
     let runs = moonkale_ext_api::crash::use_resource(move || async move {
         let _ = tick();
@@ -155,10 +163,10 @@ pub fn RunsPanel(ws: Workspace, state: RunsState) -> Element {
                             move |_| {
                                 if on_flow == Some(slot) {
                                     live.put(slot, None);
+                                    put += 1;
                                 } else {
-                                    show_on_flow(ws, live.clone(), session.clone(), run.clone(), slot);
+                                    show_on_flow(ws, live.clone(), session.clone(), run.clone(), slot, put);
                                 }
-                                put += 1;
                             }
                         };
                         rsx! {

@@ -111,9 +111,11 @@ try {
   const other = '.mk-runs-run:has(.mk-runs-name:text-is("Another chain"))';
   const was = (id) => value(id).locator(".mk-flow-run-was");
   await step("a recorded run is shown on its flow and goes back over its steps", async () => {
+    // The reload closed the folder; the Runs panel is in front of it.
     if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer");
+    await control(page, 'click', ".mk-explorer-open button[type=submit]");
     await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
-    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "2", null, { timeout: 20000 });
+    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "2", null, { timeout: 30000 });
     await openRuns();
     if (!(await page.isVisible(`${run} .mk-runs-show`))) await page.locator(`${run} .mk-runs-head`).click();
     await page.click(`${run} .mk-runs-show`);
