@@ -3,6 +3,7 @@
 //! `sophialang_syntax.md`.
 
 pub mod ast;
+pub mod comments;
 pub mod diagnostic;
 pub mod elab;
 pub mod lexer;
