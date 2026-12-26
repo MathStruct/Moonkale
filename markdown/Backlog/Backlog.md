@@ -29,7 +29,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09, the plan | Split the Lenticulum library into packages of one pull request each: edge directions, its code generation, a live graph source. First a design note, no code | `markdown/` | S | helper 1 |
+| 1 | WP-09a | Edge directions in the flow model, for Lenticulum | `ext-api/flow.rs`, `editors/flow` | S | helper 1 |
 | 2 | B-120, then the rest of B-110 | The printer checks its own output (built in `sophialang-syntax`; its call in `export` and `fetch_text` is left). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 | 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
@@ -37,7 +37,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 **Next, when what they wait for is merged:**
 
-- after 1: the first package of WP-09;
+- after 1: WP-09b, the Lenticulum library (with Daniel's go-ahead for `moonkale-julia`), then WP-09c and WP-09d;
 - after 2: B-051 (Sophia Status fits on one screen; haiku 1); B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
@@ -61,6 +61,9 @@ The open rows that need another open row. A dotted line means "goes better after
 ```mermaid
 graph LR
   WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
+  WP09a[WP-09a edge<br/>directions] --> WP09b[WP-09b Lenticulum<br/>library]
+  WP09b --> WP09c[WP-09c end to end<br/>with Julia]
+  WP09b --> WP09d[WP-09d a graph<br/>built in Julia]
   WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
   WP19[WP-19 annotations<br/>layer] -.-> WP20
   WP19 --> WP30[WP-30 rendering<br/>settings]

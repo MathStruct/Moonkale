@@ -86,7 +86,9 @@ WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the stru
 
 Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
 
-### Questions for Daniel
+### Questions
+
+*The orchestrator took the recommendations of 1, 3 and 4 (2026-12-26): they are about order and can be changed later. Question 2 is Daniel's.*
 
 1. **Which factors first?** Recommended: linear-Gaussian only. Their answers are exact and can be checked against a dense solve. Diffusion relations, Lenticulum's distinctive part, come next, once drawing and running work.
 2. **May WP-09b and 09d change `moonkale-julia`, with new tags there and in Moonkale?** Recommended: yes.
