@@ -37,6 +37,7 @@ Every source file in the repository has a markdown sibling of the same name desc
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
@@ -86,6 +87,7 @@ Every source file in the repository has a markdown sibling of the same name desc
 | `sophia-bench` | `sophia_bench.rs`, `bin/sophia-bench-report.rs`, `bin/sophia-bench-mcp.rs` | [[sophia_bench]], [[sophia-bench-report]], [[sophia-bench-mcp]] | the benchmark suite |
 | | `bin/sophia-mm-check.rs` | [[sophia-mm-check]] | Metamath dependency answers against metamath.exe |
 | | `bin/sophia-mm-trust.rs` | [[sophia-mm-trust]] | E-0: checks set.mm with metamath.exe, records trust annotations, times the trusted-closure query |
+| | `bin/sophia-bench-print.rs` | [[sophia-bench-print]] | B-110: what reading printed text back costs |
 | `experiments/ad-materialization` | `ad_costs.jl` | [[ad_costs]] | E-AD-0: cost of producing vs running a derivative (Julia) |
 | | `reactant_persist.jl` | [[reactant_persist]] | E-AD-1: split the first call; restore a compiled derivative in a fresh process |
 | | `pkgimage_reuse.jl`, `pkgimage_control.jl`, `ADCache/` | [[pkgimage_reuse]], [[pkgimage_control]], [[ADCache]] | E-AD-1: the same through Julia's package image (fails) |

@@ -112,6 +112,23 @@ pub fn elaborate(env: &dyn Env, ns: &str, items: &[SItem]) -> R<(Vec<Item>, Vec<
     Ok((out, e.warnings))
 }
 
+/// What a path outside any binder means in a text of `items`, or `None`.
+pub(crate) fn resolve_path(
+    env: &dyn Env,
+    ns: &str,
+    items: &[SItem],
+    path: &[String],
+) -> Option<Term> {
+    Elab {
+        env,
+        ns,
+        items,
+        scope: Scope::default(),
+        warnings: Vec::new(),
+    }
+    .path(path)
+}
+
 fn any() -> Term {
     Term::Nominal(builtin("Any"))
 }
