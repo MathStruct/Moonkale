@@ -4,6 +4,8 @@
 >
 > Sources: [[Julia Multiple Dispatch and World Age]]; [[Julia Name Resolution]]; [[Julia Macros and Generated Functions]]. code: `conformance.rs`, `module.rs` (`ingest`), `tests/julia-semantics/calls.jl`, `tests/julia-semantics/macros.jl`, `tests/julia-semantics/closures.jl`, `tests/julia-semantics/globals.jl`, `tests/julia-semantics/includes.jl`, `tests/dispatch.rs`, `tests/world.rs`, `tests/macros.rs`, `tests/closures.rs`, `tests/globals.rs`, `tests/includes.rs`, `examples/julia_dispatch.rs`, `examples/julia_macros.rs`, `examples/julia_closures.rs`, `examples/julia_globals.rs`, `examples/julia_includes.rs`
 
+Every ledger counts the lines of Julia's output it cannot read in `malformed` (wrong columns, a number that is not one) and compares only the others. `parse_ledger` (part 8) compares a file once, however many modules include it.
+
 **Sophia's side** is the module-mode ingest (`module::ingest`), the facts `store_module` stores:
 - a **content reference** from a definition to another (the crate's `references`): the name has exactly one definition in the user's module and is not imported there. For a function name that is a claim about dispatch: the id says the call reaches *this* method;
 - a **generic use** (`calls_generic`, stored as `nominal_refs`): the name has several methods in the user's module; the use names the function (module, name), not a method.

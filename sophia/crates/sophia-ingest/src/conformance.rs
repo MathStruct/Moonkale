@@ -83,6 +83,9 @@ pub struct Ledger {
     /// transitively. A second method makes the direct ones change their
     /// claim and moves all of their ids (part 4, `IdMoved`).
     pub dependants: Vec<(String, usize, usize)>,
+    /// Lines of Julia's output that are not a row (wrong columns, a number
+    /// that is not one): not compared.
+    pub malformed: usize,
 }
 
 impl Ledger {
@@ -197,10 +200,32 @@ fn ledger_of(d: &module::Discovered, src: &Path, truth: &str) -> Result<Ledger, 
         std::collections::HashSet::new();
     for l in truth.lines() {
         let c: Vec<&str> = l.split('\t').collect();
-        if c.len() != 9 {
+        // `Some` when the numbers of the row read: its line, the number of
+        // methods, and where they are.
+        let numbers = || -> Option<_> {
+            let here: Option<Vec<_>> = if c.len() != 9 {
+                return None;
+            } else if c[8] == "-" {
+                Some(Vec::new())
+            } else {
+                c[8].split(',')
+                    .map(|x| {
+                        let (f, n) = x.rsplit_once(':')?;
+                        Some((f.to_string(), n.parse::<usize>().ok()?))
+                    })
+                    .collect()
+            };
+            Some((
+                c[1].parse::<usize>().ok()?,
+                c[7].parse::<usize>().ok()?,
+                here?,
+            ))
+        };
+        let Some((at, nmethods, here)) = numbers() else {
+            ledger.malformed += usize::from(!l.trim().is_empty());
             continue;
-        }
-        let (file, at) = (c[0], c[1].parse::<usize>().unwrap_or(0));
+        };
+        let file = c[0];
         let mut within: Vec<usize> = identified
             .iter()
             .copied()
@@ -223,20 +248,12 @@ fn ledger_of(d: &module::Discovered, src: &Path, truth: &str) -> Result<Ledger, 
             continue;
         };
         seen_methods.insert(i, true);
-        let here = if c[8] == "-" {
-            Vec::new()
-        } else {
-            c[8].split(',')
-                .filter_map(|x| x.rsplit_once(':'))
-                .map(|(f, n)| (f.to_string(), n.parse().unwrap_or(0)))
-                .collect()
-        };
         julia.entry(i).or_default().push(Use {
             name: c[2].to_string(),
             binding: c[3].to_string(),
             kind: c[4].to_string(),
             owner: c[5].to_string(),
-            nmethods: c[7].parse().unwrap_or(0),
+            nmethods,
             here,
         });
     }
@@ -705,6 +722,8 @@ pub struct MacroLedger {
     /// definitions (`KnowsDefinition`, `Template`), or left open.
     pub methods_seen: usize,
     pub methods_open: usize,
+    /// Lines of Julia's output that are not a row: not compared.
+    pub malformed: usize,
 }
 
 impl MacroLedger {
@@ -895,28 +914,39 @@ pub fn macro_ledger(dir: &Path, truth: &str) -> Result<MacroLedger, ModuleError>
     // Julia's forms, by (file, line).
     let mut julia: BTreeMap<(String, usize), JuliaForm> = BTreeMap::new();
     let mut forms_at: HashMap<(String, usize), usize> = HashMap::new();
+    let mut julia_malformed = 0;
     for l in truth.lines() {
         let c: Vec<&str> = l.split('\t').collect();
-        if c.len() < 5 {
+        let line_at = c.get(2).and_then(|x| x.parse::<usize>().ok());
+        let method = (c[0] == "method" && c.len() == 5)
+            .then(|| c[4].rsplit_once(':'))
+            .flatten()
+            .and_then(|(f, n)| Some((f, n.parse::<usize>().ok()?)));
+        let well_formed = match c[0] {
+            "form" => c.len() == 6,
+            "method" => method.is_some(),
+            "binding" => c.len() == 5,
+            _ => false,
+        };
+        let Some(at) = line_at.filter(|_| well_formed) else {
+            julia_malformed += usize::from(!l.trim().is_empty());
             continue;
-        }
-        let key = (c[1].to_string(), c[2].parse::<usize>().unwrap_or(0));
+        };
+        let key = (c[1].to_string(), at);
         if c[0] == "form" {
             *forms_at.entry(key.clone()).or_default() += 1;
         }
         let e = julia.entry(key).or_default();
         match c[0] {
-            "form" if c.len() == 6 => {
+            "form" => {
                 e.macro_name = c[4].to_string();
                 e.changes = c[5].to_string();
             }
             "method" => {
-                let (mf, ml) = c[4].rsplit_once(':').unwrap_or((c[4], "0"));
-                e.methods
-                    .push((c[3].to_string(), mf.to_string(), ml.parse().unwrap_or(0)));
+                let (mf, ml) = method.expect("checked above");
+                e.methods.push((c[3].to_string(), mf.to_string(), ml));
             }
-            "binding" => e.bindings.push((c[3].to_string(), c[4].to_string())),
-            _ => {}
+            _ => e.bindings.push((c[3].to_string(), c[4].to_string())),
         }
     }
 
@@ -924,7 +954,10 @@ pub fn macro_ledger(dir: &Path, truth: &str) -> Result<MacroLedger, ModuleError>
     // out up to the definition (spaces, so every span stays where it was),
     // for the id comparison.
     let mut wrapped: Vec<(usize, (usize, usize))> = Vec::new();
-    let mut ledger = MacroLedger::default();
+    let mut ledger = MacroLedger {
+        malformed: julia_malformed,
+        ..Default::default()
+    };
     let mut matched: Vec<((String, usize), usize, usize)> = Vec::new(); // (key, file, form index)
     for (key, jf) in &julia {
         let found = rel.iter().position(|r| *r == key.0).and_then(|f| {
@@ -1621,10 +1654,11 @@ pub fn closure_ledger(dir: &Path, truth: &str) -> Result<ClosureLedger, ModuleEr
     let mut julia: Vec<((String, usize, bool), JuliaClosure)> = Vec::new();
     for l in truth.lines() {
         let c: Vec<&str> = l.split('\t').collect();
-        if c.len() != 8 {
+        let line_at = c.get(1).and_then(|x| x.parse::<usize>().ok());
+        let Some(at) = line_at.filter(|_| c.len() == 8) else {
             ledger_malformed += usize::from(!l.trim().is_empty());
             continue;
-        }
+        };
         let mut j = JuliaClosure {
             names: vec![c[2].to_string()],
             args: list(c[4]),
@@ -1647,14 +1681,7 @@ pub fn closure_ledger(dir: &Path, truth: &str) -> Result<ClosureLedger, ModuleEr
                 j.globals.insert(n.to_string(), b.to_string());
             }
         }
-        julia.push((
-            (
-                c[0].to_string(),
-                c[1].parse().unwrap_or(0),
-                c[3] == "creator",
-            ),
-            j,
-        ));
+        julia.push(((c[0].to_string(), at, c[3] == "creator"), j));
     }
 
     let identified: Vec<usize> = (0..jm.definitions.len())
@@ -2518,10 +2545,11 @@ fn parse_keyword_name(n: moonkale_content_id::Syntax<'_>, src: &str) -> String {
 }
 
 /// The byte offset of the last component of a written name: `Base.show`
-/// → `show`, `Base.:+` → `+`, `Base.:(==)` → `==`. A dot inside the last component (`.+`, an
-/// operator) is kept when nothing precedes it.
+/// → `show`, `Base.:+` → `+`, `Base.:(==)` → `==`. The dot of a broadcast
+/// operator is part of it: `.+`, `Base..+`, `Base.:.+` → `.+`.
 fn last_component_offset(written: &str) -> usize {
     match written.rfind('.') {
+        Some(i) if i > 0 && matches!(written.as_bytes()[i - 1], b'.' | b':' | b'(') => i,
         Some(i) if i > 0 => {
             let rest = &written[i + 1..];
             // `Base.:+` → `+`; `Base.:(==)` → `==`.
@@ -2745,7 +2773,10 @@ pub fn parse_ledger(dir: &Path, truth: &str) -> Result<ParseLedger, ModuleError>
             .unwrap_or(Path::new(&file.path))
             .to_string_lossy()
             .to_string();
-        reached.insert(rel.clone());
+        // Included into several modules, the file's text is the same.
+        if !reached.insert(rel.clone()) {
+            continue;
+        }
         let tree = parse("julia", &file.text, &mut Budget::new())?;
         let found = crate::code::definitions("julia", tree.root_node(), &file.text);
         let identified = crate::code::file("julia", &file.text)?;
@@ -3275,4 +3306,25 @@ pub fn include_ledger(dir: &Path, truth: &str) -> Result<IncludeLedger, ModuleEr
         (&a.file, a.line, &a.module, &a.name).cmp(&(&b.file, b.line, &b.module, &b.name))
     });
     Ok(ledger)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::last_component;
+
+    #[test]
+    fn a_dotted_operator_keeps_its_dot() {
+        for (written, name) in [
+            ("show", "show"),
+            ("Base.show", "show"),
+            ("Base.:+", "+"),
+            ("Base.:(==)", "=="),
+            (".+", ".+"),
+            ("Base..+", ".+"),
+            ("Base.:.+", ".+"),
+            ("Base.:(.+)", ".+"),
+        ] {
+            assert_eq!(last_component(written), name, "{written}");
+        }
+    }
 }

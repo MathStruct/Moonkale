@@ -26,7 +26,7 @@ impl Extension for FlowExtension {
             "Flow editor",
             "Drag-and-drop blocks wired by typed ports (*.flow.json). Block libraries come from other extensions.",
         )
-        .with_permissions(&["write-files"])
+        .with_permissions(&["write-files", "run-commands"])
     }
 
     fn panels(&self, ws: Workspace) -> Vec<PanelContribution> {
