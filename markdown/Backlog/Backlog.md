@@ -32,7 +32,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 1 | WP-10 | Run a model from the editor: a *Run* button for a flow, the process and its progress, the result in the panel. What a run sends and records is there since WP-38. Julia's package server is not reachable from the cloud sessions, so libraries that need packages are tested with a stand-in script | `editors/flow`, the terminal service, `MathStruct/moonkale-julia` | M | helper 1 |
 | 2 | B-110, then B-120 | The printer checks its own output (the check in `sophialang-syntax`; its call in `export` after B-105). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
 | 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | helper 2 |
-| 4 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-mcp` | S | helper 3 |
+| 4 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 
 **Next, when what they wait for is merged:**
 
