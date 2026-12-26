@@ -173,7 +173,7 @@ impl<B: Backend> Store<B> {
                 })?;
                 report.added.push(path.to_string());
             }
-            for (_, target) in &wanted {
+            for target in wanted.values() {
                 if let Target::Content(id) = target
                     && tx.lineages_of(id)?.is_empty()
                 {
