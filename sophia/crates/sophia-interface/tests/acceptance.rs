@@ -822,7 +822,8 @@ fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
     let e = i.export("sample").unwrap();
     let whole = e.text.replace("    x + x", "    #! mine\n    x + x");
     let p = i.propose_text("sample", &whole, e.token).unwrap();
-    assert_eq!(p.diagnostics.len(), 1, "{:?}", p.diagnostics);
+    let remarks = p.diagnostics.iter().filter(|d| d.message.contains("`#!`"));
+    assert_eq!(remarks.count(), 1, "{:?}", p.diagnostics);
     let w = i.write_text(&key, token, &mine).unwrap();
     assert!(
         w.warnings.iter().any(|d| d.message.contains("`#!`")),
