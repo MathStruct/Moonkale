@@ -70,6 +70,7 @@ members = [
     "sophia/crates/sophia-query",
     "sophia/crates/sophia-ingest",
     "sophia/crates/sophia-bench",
+    "sophia/crates/sophia-build",
     "sophia/crates/sophia-cli",
     "sophia/crates/sophia-mcp",
 ]
@@ -142,6 +143,7 @@ moonkale-typst = { path = "packages/services/typst" }
 # Sophia workspace crates and shared dependencies
 sophia-hash = { path = "sophia/crates/sophia-hash" }
 sophialang-core = { path = "sophia/crates/sophialang-core" }
+sophia-build = { path = "sophia/crates/sophia-build" }
 sophialang-syntax = { path = "sophia/crates/sophialang-syntax" }
 sophia-store = { path = "sophia/crates/sophia-store", default-features = false }
 sophia-interface = { path = "sophia/crates/sophia-interface", default-features = false }

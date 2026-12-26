@@ -1,0 +1,514 @@
+//! SPEC-012's acceptance 1 to 5: a tree of `.sph` files as a store.
+
+use std::collections::BTreeMap;
+
+use proptest::prelude::*;
+use sophia_build::{BuildError, Config, Plan, Tree};
+use sophia_interface::{EditError, Interface, Key};
+use sophia_store::{Backend, Store, StoreError};
+use sophialang_core::{Definition, normalise_batch};
+use sophialang_syntax::{EmptyEnv, Limits, parse_text};
+
+const CONFIG: &str = r#"
+format = 1
+stage = "growing"
+
+[identity]
+normaliser = "sophialang-core@1"
+types = ["Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64"]
+functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map"]
+prims = { add_int = "Int64 --> Int64 --> Int64" }
+
+[syntax]
+function = "function"
+blocks = "end"
+annotation = "::"
+
+[syntax.operators]
+"==" = "comparison"
+"!=" = "comparison"
+"<" = "comparison"
+"<=" = "comparison"
+">" = "comparison"
+">=" = "comparison"
+"+" = "sum"
+"-" = "sum"
+"*" = "product"
+"/" = "product"
+"#;
+
+const NAT: &str = "# The numbers.
+namespace std.nat
+
+data Nat :: Type
+    zero :: Nat
+    succ(k::Nat) :: Nat
+end
+";
+
+const PARITY: &str = "
+namespace std.parity
+
+function even(n::nat.Nat)::Bool
+    match n :: nat.Nat
+        zero => true
+        succ(k) => odd(k)
+    end
+end
+";
+
+const ODD: &str = "namespace std.parity
+function odd(n::nat.Nat)::Bool
+    match n :: nat.Nat
+        zero => false
+        succ(k) => even(k)
+    end
+end
+";
+
+const FAMILY: &str = "namespace family
+relation parent :: Int64 --> Int64 --> Prop
+relation ancestor :: Int64 --> Int64 --> Prop
+rule ancestor_base(X, Y) = ancestor(X, Y) :- parent(X, Y)
+rule ancestor_step(X, Y, Z) = ancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)
+";
+
+fn tree(files: &[(&str, &str)]) -> Tree {
+    Tree {
+        config: CONFIG.into(),
+        files: files
+            .iter()
+            .map(|(p, t)| (p.to_string(), t.to_string()))
+            .collect(),
+    }
+}
+
+fn all() -> Tree {
+    tree(&[
+        ("nat.sph", NAT),
+        ("parity.sph", PARITY),
+        ("deep/odd.sph", ODD),
+        ("family.sph", FAMILY),
+    ])
+}
+
+/// The messages of a tree that must be refused.
+fn refusal(t: &Tree) -> String {
+    t.plan().expect_err("the tree is refused").to_string()
+}
+
+fn on_every_backend(f: impl Fn(&dyn Fn(&Plan) -> Outcome)) {
+    fn one<B: Backend>(open: impl FnOnce() -> B, f: &impl Fn(&dyn Fn(&Plan) -> Outcome)) {
+        let store = Store::new(open());
+        f(&|p| Outcome {
+            result: p.write(&store).map_err(|e| e.to_string()),
+            names: names(&store),
+            records: store.read(|tx| tx.record_count()).unwrap(),
+            seq: store.last_seq().unwrap(),
+            members: members(&store),
+        });
+    }
+    let d = tempfile::tempdir().unwrap();
+    let d = d.path();
+    one(
+        || sophia_store::sqlite::Sqlite::open(d.join("s")).unwrap(),
+        &f,
+    );
+    one(
+        || sophia_store::redb_store::Redb::open(d.join("r")).unwrap(),
+        &f,
+    );
+    one(
+        || sophia_store::lmdb_store::Lmdb::open(d.join("l")).unwrap(),
+        &f,
+    );
+    one(
+        || sophia_store::duckdb_store::DuckDb::open(d.join("d")).unwrap(),
+        &f,
+    );
+}
+
+/// What a store holds after a build.
+struct Outcome {
+    result: Result<sophia_build::Report, String>,
+    names: BTreeMap<String, String>,
+    records: u64,
+    seq: u64,
+    members: BTreeMap<String, usize>,
+}
+
+fn names<B: Backend>(s: &Store<B>) -> BTreeMap<String, String> {
+    let all = s.read(|tx| tx.names_under("", usize::MAX)).unwrap();
+    all.into_iter()
+        .map(|n| (n.path, n.target.digest().to_hex()))
+        .collect()
+}
+
+fn members<B: Backend>(s: &Store<B>) -> BTreeMap<String, usize> {
+    let ids = s.read(|tx| tx.nominal_ids()).unwrap();
+    ids.iter()
+        .map(|id| (s.nominal(id).unwrap().unwrap(), s.methods(id).unwrap()))
+        .filter(|(_, m)| !m.is_empty())
+        .map(|(n, m)| (n.label, m.len()))
+        .collect()
+}
+
+fn hex(p: &Plan) -> BTreeMap<String, String> {
+    let ids = p.ids().into_iter();
+    ids.map(|(n, d)| (n, d.to_hex())).collect()
+}
+
+#[test]
+fn every_backend_holds_the_ids_the_files_give() {
+    let plan = all().plan().unwrap();
+    let again = all().plan().unwrap();
+    assert_eq!(plan, again);
+    assert_eq!(plan.ids().len(), 7);
+    on_every_backend(|write| {
+        let first = write(&plan);
+        let report = first.result.unwrap();
+        assert_eq!(report.store.added.len(), 7);
+        assert_eq!(first.names, hex(&plan));
+        // A signature each, and the two rules.
+        let two = [("family.ancestor".into(), 3), ("family.parent".into(), 1)];
+        assert_eq!(first.members, BTreeMap::from(two));
+        // The same files again: nothing is logged.
+        let second = write(&plan);
+        assert_eq!(second.result.unwrap().store, Default::default());
+        assert_eq!(second.seq, first.seq);
+    });
+}
+
+#[test]
+fn a_rebuild_leaves_what_a_fresh_build_holds() {
+    let first = all().plan().unwrap();
+    let mut t = all();
+    t.files.remove("deep/odd.sph");
+    t.files.insert(
+        "parity.sph".into(),
+        "namespace std.parity\nfunction even(n::nat.Nat)::Bool\n    true\nend\n".into(),
+    );
+    let family = FAMILY.replace("rule ancestor_base", "rule base");
+    let family = family.replace("relation parent", "relation begot");
+    let family = family.replace("parent(X", "begot(X");
+    t.files.insert("family.sph".into(), family);
+    let second = t.plan().unwrap();
+    on_every_backend(|write| {
+        write(&first).result.unwrap();
+        let rebuilt = write(&second);
+        let report = rebuilt.result.unwrap().store;
+        let removed = ["family.ancestor_base", "family.parent", "std.parity.odd"];
+        assert_eq!(report.removed, removed);
+        assert_eq!(report.added, ["family.base", "family.begot"]);
+        let changed: Vec<&str> = report.changed.iter().map(|c| c.0.as_str()).collect();
+        assert_eq!(changed, ["family.ancestor_step", "std.parity.even"]);
+        on_every_backend_fresh(&second, &rebuilt.names, rebuilt.records, &rebuilt.members);
+        // And back again.
+        let back = write(&first);
+        assert_eq!(back.names, hex(&first));
+        on_every_backend_fresh(&first, &back.names, back.records, &back.members);
+    });
+}
+
+/// Compares a rebuilt store's content with a fresh build in memory.
+fn on_every_backend_fresh(
+    plan: &Plan,
+    expected: &BTreeMap<String, String>,
+    records: u64,
+    of: &BTreeMap<String, usize>,
+) {
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    plan.write(&store).unwrap();
+    assert_eq!(&names(&store), expected);
+    assert_eq!(store.read(|tx| tx.record_count()).unwrap(), records);
+    assert_eq!(&members(&store), of);
+}
+
+#[test]
+fn recursion_across_files_is_recursion_in_one() {
+    let across = all().plan().unwrap().ids();
+    let one = NAT.to_string()
+        + PARITY.trim_start().split_once('\n').unwrap().1
+        + ODD.split_once('\n').unwrap().1;
+    // One text of the editor's kind, where all names are short.
+    let text = one
+        .replace("# The numbers.\nnamespace std.nat\n", "")
+        .replace("nat.Nat", "Nat");
+    let (items, warnings) = parse_text(&EmptyEnv, "", &text, Limits::default()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let defs: Vec<Definition> = items.iter().map(|i| i.definition().clone()).collect();
+    let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+    for (name, r) in ["std.nat.Nat", "std.parity.even", "std.parity.odd"]
+        .iter()
+        .zip(&records)
+    {
+        assert_eq!(across[*name], r.id, "{name}");
+    }
+    assert_eq!(records[1].component_size, 2);
+}
+
+#[test]
+fn faults_name_their_place() {
+    let with = |path: &str, text: &str| {
+        let mut t = all();
+        t.files.insert(path.into(), text.into());
+        refusal(&t)
+    };
+    // Twice, in two files.
+    let e = with(
+        "x.sph",
+        "namespace std.nat\n\ndata Nat :: Type\n    a :: Nat\nend\n",
+    );
+    assert_eq!(
+        e,
+        "x.sph:3:6: `std.nat.Nat` is defined twice (first at nat.sph:4:6)"
+    );
+    // Not resolved. Every fault is listed, not only the first.
+    let e = with(
+        "x.sph",
+        "namespace x\nconst a::Int64 = missing\nconst b::Int64 = std.gone(1)\n",
+    );
+    assert_eq!(
+        e,
+        "x.sph:2:18: `missing` is not defined\nx.sph:3:18: `std.gone` is not defined"
+    );
+    // Ids.
+    let id = "0".repeat(64);
+    for text in [format!("#{id}"), format!("##{id}"), "@member(0)".into()] {
+        let e = with("x.sph", &format!("namespace x\nconst a::Int64 = {text}\n"));
+        assert_eq!(e, "x.sph:2:18: a source file holds names, not ids");
+    }
+    // No namespace, and more than one.
+    let e = with("x.sph", "const a::Int64 = 1\n");
+    assert!(e.starts_with("x.sph:1:1: a source file starts with `namespace`"));
+    let e = with("x.sph", "namespace a b\n");
+    assert!(
+        e.starts_with("x.sph:1:13: expected the end of the line"),
+        "{e}"
+    );
+    // A primitive the configuration does not declare.
+    let e = with("x.sph", "namespace x\nconst f::Any = @prim(launch)\n");
+    assert!(e.starts_with("x.sph:2:7: `x.f` uses the primitive `launch`"));
+    let ok = tree(&[("x.sph", "namespace x\nconst f::Any = @prim(add_int)\n")]);
+    ok.plan().unwrap();
+    // Syntax.
+    let e = with("x.sph", "namespace x\nconst f::Any = (\n");
+    assert!(e.starts_with("x.sph:3:1: "), "{e}");
+}
+
+#[test]
+fn a_configuration_this_program_does_not_implement_is_refused() {
+    let with = |from: &str, to: &str| {
+        assert!(CONFIG.contains(from), "{from}");
+        let mut t = all();
+        t.config = CONFIG.replacen(from, to, 1);
+        let e = t.plan().unwrap_err();
+        assert!(matches!(e, BuildError::Config(_)));
+        e.to_string()
+    };
+    for (from, to, entry) in [
+        ("format = 1", "format = 2", "`format`"),
+        ("growing", "frozen", "B-122"),
+        ("growing", "ripe", "`stage`"),
+        ("core@1", "core@2", "`identity.normaliser`"),
+        ("\"Any\", ", "", "`Any`"),
+        ("\"Any\"", "\"Any\", \"Int128\"", "`Int128`"),
+        ("\"map\"", "\"map\", \"filter\"", "`filter`"),
+        ("--> Int64\" }", "--> Int99\" }", "`identity.prims.add_int`"),
+        (
+            "--> Int64\" }",
+            "--> Int64\\nconst b::Int64 = 1\" }",
+            "add_int",
+        ),
+        ("\"function\"", "\"proc\"", "`syntax.function`"),
+        ("\"end\"", "\"braces\"", "`syntax.blocks`"),
+        ("\"+\" = \"sum\"", "\"+\" = \"product\"", "`+`"),
+        ("\"+\" = \"sum\"", "", "`+`"),
+        ("\"+\" = \"sum\"", "\"+\" = \"sum\"\n\"%\" = \"sum\"", "`%`"),
+        ("[syntax]", "[syntax]\ncolour = 1", "colour"),
+    ] {
+        let e = with(from, to);
+        assert!(e.starts_with("sophialang.toml: "), "{e}");
+        assert!(e.contains(entry), "{to}: {e}");
+    }
+    let mut c = Config::current();
+    c.identity.prims = Config::parse(CONFIG).unwrap().identity.prims;
+    assert_eq!(Config::parse(CONFIG).unwrap(), c);
+}
+
+#[test]
+fn a_captured_name_is_reported() {
+    let user = "namespace a.b\nconst user::Int64 = f(1)\nconst size::Any = length\n";
+    let outer = "namespace a\nfunction f(x::Int64)::Int64\n    x\nend\n";
+    let inner = "namespace a.b\nfunction f(x::Int64)::Int64\n    2\nend\nconst length::Int64 = 1\n";
+    let before = tree(&[("u.sph", user), ("o.sph", outer)]).plan().unwrap();
+    let after = tree(&[("u.sph", user), ("o.sph", outer), ("i.sph", inner)]);
+    let after = after.plan().unwrap();
+    let said = |p: &Plan, s: &Store<_>| -> Vec<String> {
+        let r = p.write(s).unwrap();
+        let line =
+            |c: sophia_build::Captured| format!("{} {}: {} -> {}", c.name, c.path, c.was, c.now);
+        r.captured.into_iter().map(line).collect()
+    };
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    assert!(said(&before, &store).is_empty());
+    assert_eq!(
+        said(&after, &store),
+        [
+            "a.b.size length: the built-in length -> a.b.length",
+            "a.b.user f: a.f -> a.b.f"
+        ]
+    );
+    // The inner one goes again: the outer one is meant.
+    assert_eq!(said(&before, &store).len(), 2);
+    // A changed target, and a reference written anew, are no captures.
+    let changed = tree(&[
+        ("u.sph", &user.replace("f(1)", "g(1)")),
+        (
+            "o.sph",
+            &(outer.replace("    x\n", "    3\n") + "const g::Int64 = 1\n"),
+        ),
+        ("i.sph", "namespace a.b\nconst g::Int64 = 1\n"),
+    ]);
+    assert!(said(&changed.plan().unwrap(), &store).is_empty());
+}
+
+#[test]
+fn a_store_with_a_life_of_its_own_is_refused() {
+    let plan = all().plan().unwrap();
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    store.new_nominal("sophialang", "relation", "mine").unwrap();
+    let before = store.last_seq().unwrap();
+    assert!(matches!(
+        plan.write(&store),
+        Err(BuildError::Store(StoreError::NotFromSources))
+    ));
+    assert_eq!(store.last_seq().unwrap(), before);
+    // A derived folder store without names yet is someone else's too.
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    store.set_derived().unwrap();
+    assert!(plan.write(&store).is_err());
+}
+
+#[test]
+fn a_built_store_shows_text_and_refuses_edits() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("s");
+    let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
+    all().plan().unwrap().write(&store).unwrap();
+    drop(store);
+    let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
+    let key = Key::name("std.parity.even");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    assert!(text.contains("odd(k)"), "{text}");
+    let edit = i.write_text(&key, token, &text.replace("true", "false"));
+    assert!(
+        matches!(edit, Err(EditError::Store(_) | EditError::Refused(_))),
+        "{edit:?}"
+    );
+}
+
+#[test]
+fn folders_are_read_and_links_out_are_refused() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path().join("lang");
+    std::fs::create_dir_all(root.join("deep/.git")).unwrap();
+    let put = |p: &str, t: &str| std::fs::write(root.join(p), t).unwrap();
+    assert!(
+        matches!(Tree::read(&root), Err(BuildError::Io { .. })),
+        "no configuration"
+    );
+    put("sophialang.toml", CONFIG);
+    for (p, t) in &all().files {
+        put(p, t);
+    }
+    put("deep/.git/no.sph", "not read");
+    put("notes.md", "not read");
+    assert_eq!(Tree::read(&root).unwrap(), all());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        symlink(root.join("nat.sph"), root.join("again.sph")).unwrap();
+        assert_eq!(Tree::read(&root).unwrap(), all(), "read once, where it is");
+        std::fs::write(d.path().join("out.sph"), NAT).unwrap();
+        symlink(d.path().join("out.sph"), root.join("out.sph")).unwrap();
+        let e = Tree::read(&root).unwrap_err().to_string();
+        assert!(e.contains("leads outside"), "{e}");
+        std::fs::remove_file(root.join("out.sph")).unwrap();
+    }
+    std::fs::write(root.join("bad.sph"), [0xff, 0xfe]).unwrap();
+    assert!(Tree::read(&root).unwrap_err().to_string().contains("UTF-8"));
+    put("bad.sph", &" ".repeat(600 * 1024));
+    assert!(
+        Tree::read(&root)
+            .unwrap_err()
+            .to_string()
+            .contains("larger")
+    );
+}
+
+/// Definitions of one namespace each: `kind` picks the form, `to` whom it
+/// refers to (by position), so cycles and chains both occur.
+fn generated(shape: &[(u8, usize)]) -> Vec<(String, String)> {
+    let ns = |k: usize| format!("t.n{}", k % 3);
+    shape
+        .iter()
+        .enumerate()
+        .map(|(k, (kind, to))| {
+            let to = to % shape.len();
+            // A path as a person would write it: relative to `t`.
+            let target = format!("n{}.d{to}", to % 3);
+            let text = match kind % 4 {
+                0 => format!("function d{k}(x::Int64)::Int64\n    {target}(x + {k})\nend\n"),
+                1 => format!("const d{k}::Any = {target}\n"),
+                2 => format!("relation d{k} :: Int64 --> Prop\n"),
+                _ => format!("rule d{k}(X) = {target}(X) :- {target}(X)\n"),
+            };
+            (ns(k), text)
+        })
+        .collect()
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(200))]
+    /// Files mean nothing: any way to spread the same definitions over files,
+    /// in any order, gives the same ids and the same records.
+    #[test]
+    fn files_and_order_mean_nothing(
+        shape in prop::collection::vec((any::<u8>(), any::<usize>()), 1..12),
+        keys in prop::collection::vec((any::<u32>(), 0usize..4), 12),
+    ) {
+        let defs = generated(&shape);
+        let spread = |place: &dyn Fn(usize) -> (u32, usize)| {
+            let mut order: Vec<usize> = (0..defs.len()).collect();
+            order.sort_by_key(|k| place(*k).0);
+            let mut files: BTreeMap<String, String> = BTreeMap::new();
+            for k in order {
+                let (ns, text) = &defs[k];
+                let name = format!("{}/{ns}.sph", place(k).1);
+                files
+                    .entry(name)
+                    .or_insert_with(|| format!("namespace {ns}\n"))
+                    .push_str(text);
+            }
+            Tree { config: CONFIG.into(), files }.plan().unwrap()
+        };
+        let a = spread(&|k| (k as u32, 0));
+        let b = spread(&|k| keys[k]);
+        prop_assert_eq!(a.ids(), b.ids());
+        let ids = |p: &Plan| {
+            let mut v: Vec<_> = p.build.records.iter().map(|r| r.id).collect();
+            v.sort();
+            v
+        };
+        prop_assert_eq!(ids(&a), ids(&b));
+        let members = |p: &Plan| -> Vec<Vec<_>> {
+            p.build.relations.iter().map(|r| {
+                let mut v: Vec<_> = r.members.iter().map(|m| p.build.records[*m].id).collect();
+                v.sort();
+                v
+            }).collect()
+        };
+        prop_assert_eq!(members(&a), members(&b));
+    }
+}

@@ -9,6 +9,7 @@ mod error;
 pub mod folder;
 pub mod logic;
 pub mod query;
+pub mod sources;
 pub mod types;
 
 #[cfg(feature = "duckdb")]
@@ -28,4 +29,5 @@ pub use folder::{
     FileGeneric, FileIngest, FileManifest, FileProposal, FileReport, Proposal, TextSource,
 };
 pub use logic::{AddReport, Store, UpdateReport, Verification, validate_path};
+pub use sources::{SourceBuild, SourceRelation, SourceReport};
 pub use types::*;

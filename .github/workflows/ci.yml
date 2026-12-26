@@ -133,7 +133,7 @@ jobs:
     env:
       CRATES: >-
         -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store
-        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-cli
+        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-build -p sophia-cli
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: ./.github/actions/linux-build
