@@ -5,11 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use sophia_hash::Digest;
-use sophia_store::{Backend, FileProposal, FileReport, Proposal, StoreError, Target};
+use sophia_store::{
+    Backend, Batch, FileProposal, FileReport, Proposal, StoreError, Target, Visibility,
+};
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
-use crate::edit::{Normalised, abs, head_relation, normalise_items};
-use crate::{ExportedFile, Interface, Result, StoreEnv};
+use crate::edit::{Normalised, abs, head_relation, new_relation, normalise_items, planned};
+use crate::{EditError, ExportedFile, Interface, Result, StoreEnv, Written};
 
 /// What `propose_text` found; nothing was written.
 #[derive(Debug, Default)]
@@ -20,6 +22,10 @@ pub struct TextProposal {
     /// `report` counts what the file says; `error` is a refusal an edit
     /// would raise (`LaidOut`, `NameClaimed`, `NameExists`, `InvalidPath`).
     pub proposal: Proposal,
+    /// Names the accept renames, (from, to): a removed and an added name
+    /// that alone share a target. They are in neither list of the
+    /// `FileProposal`.
+    pub renames: Vec<(String, String)>,
     /// Parse and normalisation errors (then `proposal.files` is empty),
     /// and the parser's warnings. Ranges are into the text.
     pub diagnostics: Vec<Diagnostic>,
@@ -38,6 +44,7 @@ impl TextProposal {
                 .any(|d| d.severity == Severity::Error)
             && p.generics_added.is_empty()
             && p.generics_removed.is_empty()
+            && self.renames.is_empty()
             && p.files.iter().all(|f| {
                 f.names_added.is_empty()
                     && f.names_removed.is_empty()
@@ -76,13 +83,125 @@ impl<B: Backend + Sync> Interface<B> {
     /// (SPEC-010 §5): the text is parsed with Sophia's parser in the
     /// namespace and compared with the namespace's current export. `token`
     /// is the export token Moonkale kept as the file's marker; a different
-    /// current token is a conflict. Writes nothing and takes no lock.
+    /// current token is a conflict. Writes nothing and takes no lock: the
+    /// comparison is made again while the store changes during it.
     pub fn propose_text(&self, namespace: &str, text: &str, token: u64) -> Result<TextProposal> {
         if self.store.is_derived()? {
             return Err(StoreError::Derived);
         }
+        for _ in 0..8 {
+            let seq = self.store.last_seq()?;
+            let (out, _) = self.plan_text(namespace, text, token, provisional_relation)?;
+            if self.store.last_seq()? == seq {
+                return Ok(out);
+            }
+        }
+        Err(StoreError::Backend(format!(
+            "proposal for {namespace:?}: the store kept changing"
+        )))
+    }
+
+    /// Applies what [`propose_text`](Self::propose_text) reports at this
+    /// moment, in one transaction (SPEC-010 §8): names are added,
+    /// retargeted, renamed and removed (SR-155), and memberships follow.
+    /// A stale token, or anything the proposal refuses, writes nothing. The
+    /// version of the result is the namespace's new export token.
+    pub fn accept_text(
+        &self,
+        namespace: &str,
+        text: &str,
+        token: u64,
+    ) -> std::result::Result<Written, EditError> {
+        if self.store.is_derived()? {
+            return Err(StoreError::Derived.into());
+        }
+        planned(|| {
+            let at = self.store.last_seq()?;
+            let (out, batch) = self.plan_text(namespace, text, token, |_| new_relation())?;
+            if let Some(&(_, expected, found)) = out.proposal.conflicts.first() {
+                return Err(EditError::Conflict { expected, found });
+            }
+            if out
+                .diagnostics
+                .iter()
+                .any(|d| d.severity == Severity::Error)
+            {
+                return Err(EditError::Diagnostics(out.diagnostics));
+            }
+            if let Some(e) = out.proposal.error {
+                return Err(e.into());
+            }
+            let report = self.store.apply_batch(at, &batch)?;
+
+            let mut warnings = out.diagnostics;
+            let ours: HashSet<Digest> = batch.records.iter().map(|r| r.id).collect();
+            let mut stale: Vec<Digest> = report
+                .moves
+                .into_iter()
+                .flat_map(|m| m.dependants_of_old)
+                .collect();
+            // Replaced content's users that the text does not rewrite.
+            stale.retain(|d| !ours.contains(d));
+            for (name, gone) in out.proposal.files.iter().flat_map(|f| &f.names_removed) {
+                let users = self.store.read(|tx| {
+                    if !tx.names_of(gone)?.is_empty() {
+                        return Ok(Vec::new());
+                    }
+                    let mut users = tx.dependants(gone)?;
+                    if tx.nominal(gone)?.is_some() {
+                        users.extend(tx.nominal_dependants(gone)?);
+                    }
+                    // Only those someone can open: old versions have no name.
+                    let mut named = Vec::new();
+                    for d in users {
+                        if !tx.names_of(&d)?.is_empty() {
+                            named.push(d);
+                        }
+                    }
+                    Ok(named)
+                })?;
+                if !users.is_empty() {
+                    warnings.push(Diagnostic::warning(
+                        Default::default(),
+                        format!(
+                            "`{name}` was removed; {} definitions still refer to it and print it unnamed",
+                            users.len()
+                        ),
+                    ));
+                    stale.extend(users);
+                }
+            }
+            stale.sort();
+            stale.dedup();
+            let mut targets: Vec<(String, Digest)> = batch
+                .moves
+                .iter()
+                .map(|(p, id, _)| (p.clone(), *id))
+                .chain(batch.adds.iter().map(|(p, id, _)| (p.clone(), *id)))
+                .chain(batch.nominals.iter().map(|(id, .., p)| (p.clone(), *id)))
+                .collect();
+            targets.sort();
+            Ok(Written {
+                version: self.export(namespace)?.token,
+                targets,
+                warnings,
+                stale_dependants: stale,
+            })
+        })
+    }
+
+    /// The proposal for `text`, and the batch that applies it.
+    /// `relation` draws the id of a relation the text introduces.
+    fn plan_text(
+        &self,
+        namespace: &str,
+        text: &str,
+        token: u64,
+        relation: impl Fn(&str) -> Digest,
+    ) -> Result<(TextProposal, Batch)> {
         let (file, old) = self.export_with_targets(namespace)?;
         let mut out = TextProposal::default();
+        let mut batch = Batch::default();
         if file.token != token {
             out.proposal
                 .conflicts
@@ -96,7 +215,7 @@ impl<B: Backend + Sync> Interface<B> {
             }
             Err(errors) => {
                 out.diagnostics = errors;
-                return Ok(out);
+                return Ok((out, batch));
             }
         };
         let aliases: HashSet<&str> = file.aliases.iter().map(|(a, _)| a.as_str()).collect();
@@ -105,8 +224,11 @@ impl<B: Backend + Sync> Interface<B> {
             text_changed: text != file.text,
             ..FileProposal::default()
         };
-        match self.diff_items(namespace, &items, &old, &aliases, &mut fp) {
+        match self.diff_items(
+            namespace, &items, &old, &aliases, &relation, &mut fp, &mut batch,
+        ) {
             Ok(report) => {
+                out.renames = batch.renames.clone();
                 out.proposal.report = Some(report);
                 out.proposal.files.push(fp);
             }
@@ -117,7 +239,7 @@ impl<B: Backend + Sync> Interface<B> {
             }
             Err(Refusal::Text(d)) => out.diagnostics.push(d),
         }
-        Ok(out)
+        Ok((out, batch))
     }
 
     /// The namespace's export and the target of each name it covers
@@ -160,14 +282,18 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// Fills `fp` with the names and memberships the items change against
-    /// `old` (the export's names), refusing as `apply` would.
+    /// `old` (the export's names), and `batch` with the writes that make
+    /// them, refusing as `apply` would.
+    #[allow(clippy::too_many_arguments)]
     fn diff_items(
         &self,
         ns: &str,
         items: &[Item],
         old: &BTreeMap<String, Target>,
         aliases: &HashSet<&str>,
+        relation: &dyn Fn(&str) -> Digest,
         fp: &mut FileProposal,
+        batch: &mut Batch,
     ) -> std::result::Result<FileReport, Refusal> {
         // The refusals of `apply`, with the file's names as the group that
         // may be updated.
@@ -209,8 +335,14 @@ impl<B: Backend + Sync> Interface<B> {
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
                     _ => {
-                        let id = provisional_relation(&p);
+                        let id = relation(&p);
                         provisional.insert(id);
+                        batch.nominals.push((
+                            id,
+                            sophialang_core::LANG.into(),
+                            "relation".into(),
+                            p,
+                        ));
                         id
                     }
                 };
@@ -231,9 +363,12 @@ impl<B: Backend + Sync> Interface<B> {
         for (k, &i) in def_index.iter().enumerate() {
             let p = abs(ns, items[i].name());
             let id = records[k].id;
-            match self.store.resolve(&p)?.map(|n| n.target.digest()) {
+            match self.store.resolve(&p)? {
                 None => fp.names_added.push((p.clone(), id)),
-                Some(o) if o != id => fp.names_retargeted.push((p.clone(), o, id)),
+                Some(n) if n.target.digest() != id => {
+                    fp.names_retargeted.push((p.clone(), n.target.digest(), id));
+                    batch.moves.push((p.clone(), id, n.seq));
+                }
                 Some(_) => {}
             }
             defined.insert(p);
@@ -250,6 +385,31 @@ impl<B: Backend + Sync> Interface<B> {
                 fp.names_removed.push((p.clone(), t.digest()));
             }
         }
+        // A removed and an added name that alone share a target are one
+        // rename.
+        let alone =
+            |list: &[(String, Digest)], t: Digest| list.iter().filter(|x| x.1 == t).count() == 1;
+        let renames: Vec<(String, String)> = fp
+            .names_removed
+            .iter()
+            .filter(|(_, t)| alone(&fp.names_removed, *t) && alone(&fp.names_added, *t))
+            .filter_map(|(from, t)| {
+                let to = fp.names_added.iter().find(|x| x.1 == *t)?;
+                Some((from.clone(), to.0.clone()))
+            })
+            .collect();
+        for (from, to) in &renames {
+            fp.names_removed.retain(|x| x.0 != *from);
+            fp.names_added.retain(|x| x.0 != *to);
+        }
+        batch.renames = renames;
+        batch.removes = fp.names_removed.iter().map(|x| x.0.clone()).collect();
+        batch.adds = fp
+            .names_added
+            .iter()
+            .filter(|(_, id)| !provisional.contains(id))
+            .map(|(p, id)| (p.clone(), *id, Visibility::Public))
+            .collect();
 
         // Memberships: a signature replaces its relation's old one; a rule
         // joins its head's relation and replaces its own old version.
@@ -278,10 +438,12 @@ impl<B: Backend + Sync> Interface<B> {
             let methods = methods_of(&rel)?;
             if !methods.contains(&sig) {
                 fp.members_added.push((name.clone(), sig));
+                batch.join.push((rel, sig));
             }
             for m in methods {
                 if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
                     fp.members_removed.push((name.clone(), m));
+                    batch.leave.push((rel, m));
                 }
             }
         }
@@ -296,6 +458,7 @@ impl<B: Backend + Sync> Interface<B> {
                 && methods_of(&left)?.contains(o)
             {
                 fp.members_removed.push((relation_name(&left)?, *o));
+                batch.leave.push((left, *o));
             }
             let Some(rel) = head else {
                 continue;
@@ -308,11 +471,31 @@ impl<B: Backend + Sync> Interface<B> {
             let methods = methods_of(&rel)?;
             if !methods.contains(&id) {
                 fp.members_added.push((name.clone(), id));
+                batch.join.push((rel, id));
             }
             if let Some((_, o, _)) = fp.names_retargeted.iter().find(|(q, _, _)| *q == p)
                 && methods.contains(o)
             {
                 fp.members_removed.push((name, *o));
+                batch.leave.push((rel, *o));
+            }
+        }
+        // A rule whose last name the text drops leaves its relation.
+        for (_, gone) in &fp.names_removed {
+            if records.iter().any(|r| r.id == *gone) {
+                continue;
+            }
+            let Some(rel) = self.rule_relation(gone)? else {
+                continue;
+            };
+            let kept = self
+                .store
+                .read(|tx| tx.names_of(gone))?
+                .iter()
+                .any(|n| !batch.removes.contains(&n.path));
+            if !kept && methods_of(&rel)?.contains(gone) {
+                fp.members_removed.push((relation_name(&rel)?, *gone));
+                batch.leave.push((rel, *gone));
             }
         }
         fp.members_added.sort();
@@ -326,6 +509,7 @@ impl<B: Backend + Sync> Interface<B> {
                 new_records += 1;
             }
         }
+        batch.records = records.clone();
         Ok(FileReport {
             files: 1,
             new_records,

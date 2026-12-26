@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, HashSet};
 
 use sophia_hash::Digest;
-use sophia_store::{Backend, LogOp, StoreError, Target, Visibility};
+use sophia_store::logic::fresh_nonce;
+use sophia_store::{Backend, Batch, LogOp, StoreError, Target, Visibility};
 use sophialang_core::{Body, Definition, Term};
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
@@ -94,6 +95,24 @@ pub(crate) fn head_relation(def: &Definition) -> Option<Digest> {
         },
         _ => None,
     }
+}
+
+/// Runs `save`, which plans its writes from the log position it reads and
+/// applies them as one batch, again while something else is written in
+/// between.
+pub(crate) fn planned<T>(mut save: impl FnMut() -> R<T>) -> R<T> {
+    for _ in 0..7 {
+        match save() {
+            Err(EditError::Store(StoreError::LogMoved { .. })) => {}
+            r => return r,
+        }
+    }
+    save()
+}
+
+/// A new relation's id (`Store::new_nominal`'s).
+pub(crate) fn new_relation() -> Digest {
+    sophia_hash::merkle::nominal_id(sophialang_core::LANG, "relation", &fresh_nonce())
 }
 
 /// Parsed items normalised as one batch, so that recursive groups re-hash
@@ -190,6 +209,7 @@ impl<B: Backend + Sync> Interface<B> {
     /// text token covered: an update expects that version, not a fresh read.
     fn apply(
         &self,
+        at: u64,
         ns: &str,
         items: Vec<Item>,
         warnings: Vec<Diagnostic>,
@@ -242,15 +262,23 @@ impl<B: Backend + Sync> Interface<B> {
         }
 
         // Relations: existing nominal entities, or new ones.
+        let mut batch = Batch::default();
         let mut nominal_of: BTreeMap<usize, Digest> = BTreeMap::new();
         for (i, it) in items.iter().enumerate() {
             if let Item::Relation { name, .. } = it {
                 let p = abs(ns, name);
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
-                    _ => self
-                        .store
-                        .new_nominal(sophialang_core::LANG, "relation", &p)?,
+                    _ => {
+                        let id = new_relation();
+                        batch.nominals.push((
+                            id,
+                            sophialang_core::LANG.into(),
+                            "relation".into(),
+                            p,
+                        ));
+                        id
+                    }
                 };
                 nominal_of.insert(i, id);
             }
@@ -264,43 +292,23 @@ impl<B: Backend + Sync> Interface<B> {
         } = normalise_items(&items, &nominal_of).map_err(|e| EditError::Refused(e.to_string()))?;
 
         // Names: new ones are added, existing ones updated.
-        let mut new_names = Vec::new();
-        let mut updates = Vec::new();
         let mut warnings = warnings;
+        let mut replaced: Vec<(Digest, Digest)> = Vec::new();
         for (k, &i) in def_index.iter().enumerate() {
             let p = abs(ns, items[i].name());
             match self.store.resolve(&p)? {
-                None => new_names.push((p, k, Visibility::Public)),
+                None => batch.adds.push((p, records[k].id, Visibility::Public)),
                 Some(n) => {
                     warnings.extend(self.moved_references(&p, &n, &records[k])?);
-                    updates.push((p, k, n.seq));
+                    let expected = match edited {
+                        Some((e, v)) if e == p => v,
+                        _ => group.get(&p).copied().unwrap_or(n.seq),
+                    };
+                    if n.target.digest() != records[k].id {
+                        replaced.push((n.target.digest(), records[k].id));
+                    }
+                    batch.moves.push((p, records[k].id, expected));
                 }
-            }
-        }
-        self.store.add(&records, &new_names)?;
-        let mut version = 0;
-        let mut stale = Vec::new();
-        let mut replaced: Vec<(Digest, Digest)> = Vec::new();
-        for (p, k, seq) in updates {
-            let expected = match edited {
-                Some((e, v)) if e == p => v,
-                _ => group.get(&p).copied().unwrap_or(seq),
-            };
-            let rep = self
-                .store
-                .update(&p, &records, k, expected)
-                .map_err(|e| match e {
-                    StoreError::Conflict {
-                        expected, found, ..
-                    } => EditError::Conflict { expected, found },
-                    e => EditError::Store(e),
-                })?;
-            if edited.is_some_and(|(e, _)| e == p) {
-                version = rep.seq;
-            }
-            if !rep.unchanged {
-                replaced.push((rep.old.digest(), rep.new));
-                stale.extend(rep.dependants_of_old);
             }
         }
         // Relation signatures and rules join their relations (S-ADR-0009).
@@ -309,10 +317,10 @@ impl<B: Backend + Sync> Interface<B> {
             let sig = records[n_defs + s].id;
             for m in self.store.methods(&rel)? {
                 if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
-                    self.store.remove_method(&rel, &m)?;
+                    batch.leave.push((rel, m));
                 }
             }
-            self.store.add_method(&rel, &sig)?;
+            batch.join.push((rel, sig));
         }
         // A rule whose head changed, or that is no longer a rule, leaves the
         // relation it was in.
@@ -325,41 +333,54 @@ impl<B: Backend + Sync> Interface<B> {
             if let Some(rel) = self.rule_relation(old)?
                 && !kept
                 && new_head != Some(rel)
-                && self.store.methods(&rel)?.contains(old)
             {
-                self.store.remove_method(&rel, old)?;
+                batch.leave.push((rel, *old));
             }
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
             if let Some(rel) = head_relation(def)
-                && self.store.nominal(&rel)?.is_some()
+                && (nominal_of.values().any(|n| *n == rel) || self.store.nominal(&rel)?.is_some())
             {
                 for (old, new) in &replaced {
-                    if *new == records[k].id && self.store.methods(&rel)?.contains(old) {
-                        self.store.remove_method(&rel, old)?;
+                    if *new == records[k].id {
+                        batch.leave.push((rel, *old));
                     }
                 }
-                self.store.add_method(&rel, &records[k].id)?;
+                batch.join.push((rel, records[k].id));
             }
         }
-        if let Some((p, _)) = edited
-            && version == 0
-        {
-            version = self.store.resolve(p)?.map(|n| n.seq).unwrap_or(0);
-        }
-        let mut targets: Vec<(String, Digest)> = def_index
+        let targets: Vec<(String, Digest)> = def_index
             .iter()
             .enumerate()
             .map(|(k, &i)| (abs(ns, items[i].name()), records[k].id))
+            .chain(
+                nominal_of
+                    .iter()
+                    .map(|(&i, id)| (abs(ns, items[i].name()), *id)),
+            )
             .collect();
-        targets.extend(
-            nominal_of
-                .iter()
-                .map(|(&i, id)| (abs(ns, items[i].name()), *id)),
-        );
+        let ours: HashSet<Digest> = records.iter().map(|r| r.id).collect();
+        batch.records = records;
+
+        #[cfg(test)]
+        if let Some(f) = BEFORE_WRITES.with(|h| h.borrow_mut().take()) {
+            f();
+        }
+
+        // Everything in one transaction, if nothing was written since `at`.
+        let report = self.store.apply_batch(at, &batch)?;
+        let mut version = 0;
+        let mut stale = Vec::new();
+        for ((p, ..), rep) in batch.moves.iter().zip(report.moves) {
+            if edited.is_some_and(|(e, _)| e == p) {
+                version = rep.seq;
+            }
+            if !rep.unchanged {
+                stale.extend(rep.dependants_of_old);
+            }
+        }
         stale.sort();
         stale.dedup();
-        let ours: HashSet<Digest> = records.iter().map(|r| r.id).collect();
         stale.retain(|d| !ours.contains(d));
         Ok(Written {
             version,
@@ -479,23 +500,35 @@ impl<B: Backend + Sync> Interface<B> {
                         ),
                     )]));
                 }
-                // The token and the versions it covers, in one read: the save
-                // expects exactly these, so an edit made after the check
-                // conflicts instead of being overwritten (G-BUG-15).
-                let (found, covered) = self.store.read(|tx| crate::text_snapshot_in(tx, &path))?;
-                if found != expected {
-                    return Err(EditError::Conflict { expected, found });
-                }
-                #[cfg(test)]
-                if let Some(f) = AFTER_TOKEN_CHECK.with(|h| h.borrow_mut().take()) {
-                    f();
-                }
-                let group: BTreeMap<String, u64> =
-                    covered.into_iter().map(|(p, seq, _)| (p, seq)).collect();
-                let seq = group[&path];
-                let mut w = self.apply(&ns, items, warnings, Some((&path, seq)), &group)?;
-                w.version = self.text_token(&path)?;
-                Ok(w)
+                planned(|| {
+                    // The log position first: whatever is written after it,
+                    // from here on, makes the write refuse.
+                    let at = self.store.last_seq()?;
+                    // The token and the versions it covers, in one read: the
+                    // save expects exactly these (G-BUG-15).
+                    let (found, covered) =
+                        self.store.read(|tx| crate::text_snapshot_in(tx, &path))?;
+                    if found != expected {
+                        return Err(EditError::Conflict { expected, found });
+                    }
+                    #[cfg(test)]
+                    if let Some(f) = AFTER_TOKEN_CHECK.with(|h| h.borrow_mut().take()) {
+                        f();
+                    }
+                    let group: BTreeMap<String, u64> =
+                        covered.into_iter().map(|(p, seq, _)| (p, seq)).collect();
+                    let seq = group[&path];
+                    let mut w = self.apply(
+                        at,
+                        &ns,
+                        items.clone(),
+                        warnings.clone(),
+                        Some((&path, seq)),
+                        &group,
+                    )?;
+                    w.version = self.text_token(&path)?;
+                    Ok(w)
+                })
             }
             Key::Content(_) => Err(EditError::Refused(
                 "a definition is immutable: open it through a name to edit it".into(),
@@ -579,7 +612,17 @@ impl<B: Backend + Sync> Interface<B> {
                 "the text defines nothing",
             )]));
         }
-        let mut w = self.apply(&ns, items, warnings, None, &BTreeMap::new())?;
+        let mut w = planned(|| {
+            let at = self.store.last_seq()?;
+            self.apply(
+                at,
+                &ns,
+                items.clone(),
+                warnings.clone(),
+                None,
+                &BTreeMap::new(),
+            )
+        })?;
         let made = if w.targets.iter().any(|(p, _)| *p == full) {
             full
         } else {
@@ -795,6 +838,7 @@ impl<B: Backend + Sync> Interface<B> {
 // put another client's edit into that window (Gemini review G-BUG-15).
 #[cfg(test)]
 thread_local! {
+    static BEFORE_WRITES: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
     static AFTER_TOKEN_CHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
 }
 
@@ -840,5 +884,46 @@ mod tests {
             odd_now.contains("false == false"),
             "the other client's edit survives:\n{odd_now}"
         );
+    }
+
+    /// B-098: an edit of a group member after every check, just before the
+    /// writes, gets a conflict and nothing of the save is written.
+    #[test]
+    fn a_group_edit_after_the_checks_conflicts_and_writes_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join("s");
+        let i = Interface::open(Sqlite::open(&db).unwrap(), "daniel").unwrap();
+        i.load_sample().unwrap();
+        let other = Interface::open(Sqlite::open(&db).unwrap(), "other").unwrap();
+        let even = Key::name("sample.even");
+        let (even_text, token) = i.fetch_text(&even).unwrap();
+        let after_other = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = after_other.clone();
+        BEFORE_WRITES.with(|h| {
+            *h.borrow_mut() = Some(Box::new(move || {
+                let (odd, odd_token) = other.fetch_text(&Key::name("sample.odd")).unwrap();
+                other
+                    .write_text(
+                        &Key::name("sample.odd"),
+                        odd_token,
+                        &odd.replace("zero => false", "zero => false == false"),
+                    )
+                    .unwrap();
+                seen.set(other.store().last_seq().unwrap());
+            }))
+        });
+        // The save changes the group and adds a name.
+        let text = format!(
+            "{}\nfunction helper(x::Int64)::Int64\n    x\nend\n",
+            even_text.replace("zero => true", "zero => true == true")
+        );
+        let r = i.write_text(&even, token, &text);
+        assert!(matches!(r, Err(EditError::Conflict { .. })), "{r:?}");
+        assert_eq!(i.store().last_seq().unwrap(), after_other.get());
+        assert!(i.store().resolve("sample.helper").unwrap().is_none());
+        // The other client's edit moved the whole group; ours did not.
+        let now = i.fetch_text(&even).unwrap().0;
+        assert!(now.contains("false == false"), "{now}");
+        assert!(!now.contains("true == true"), "{now}");
     }
 }
