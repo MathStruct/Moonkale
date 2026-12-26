@@ -1,0 +1,17 @@
+#implementation
+
+> `sophia build`: a store from a folder of `.sph` files. Source: `sophia_build.rs`.
+>
+> Sources: [[SPEC-012 Sophialang Source Files]] §4 and §5; [[S-ADR-0013 sophialang source lives in files until the store takes over]]. code: `sophia_build.rs`, [[config]], [[tree]], [[named]], [[source_build]]
+
+1. **`Tree::read(folder)`** reads `sophialang.toml` and every `.sph` file. Bounds: 512 KiB a file, 20 000 files, 256 MiB in all. A link out of the folder is refused; a link inside is skipped, since its target is read where it is. Names that start with a dot are skipped.
+2. **`Tree::plan()`** checks the configuration, elaborates all files as one text and hashes them, without a store. It lists every fault it finds, with file, line and column.
+3. **`Plan::write(store)`** compares with the last build and replaces it in one transaction.
+
+**Ids.** Content ids are computed as everywhere. A relation's id comes from its full name (`named_nominal`), so every clone agrees. Its signature and the rules with it as head are its members.
+
+**Captured names.** A new definition in an inner namespace can take over a name that an older definition meant. The files' diff shows nothing at the older one. For each path a definition uses, the build compares what it means among the last build's names with what it means now. If they differ, and the stored definition did refer to the old meaning, the build reports it. The other direction counts too: an inner definition goes, and the outer one is meant again. Operators written infix always mean the built-ins, so they cannot be captured.
+
+**Not here:** a `struct` or a generic function's methods (no text for them yet, B-123), freezing (B-122), writing files back (B-041).
+
+Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.

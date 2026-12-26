@@ -1,6 +1,6 @@
 //! A store built from source files (SPEC-012 §4): the files are the truth,
 //! and each build replaces what the last one named, in one transaction. See
-//! `sources.md`.
+//! `source_build.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -1,6 +1,6 @@
 #design #definition
 
-> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Nothing built yet.** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
+> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Steps a to c of the order below are built (B-120, 2026-12-26).** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
 >
 > Sources: Daniel's messages of 2026-12-26; Unison's scratch files and codebase ([[Adopting from Unison]], 9, 12); [[SPEC-001 Sophia Store v0]] §4.3, §4.5, §5; [[SPEC-005 Rendering Profiles]]; [[SPEC-010 Store-Truth Folders and Generated Files]]. code: `crates/sophialang-syntax` (`parser.rs`, `resolve.rs`, `elab.rs`), `crates/sophialang-core/src/samples.rs` (`builtin`), `crates/sophia-hash/src/merkle.rs` (`nominal_id`).
 
@@ -22,7 +22,7 @@ namespace std.list
 # Comments stay, because a person or an agent writes this file.
 data List(A::Type)
     nil :: List(A)
-    cons(x::A, xs::List(A)) :: List(A)
+    cons :: A --> List(A) --> List(A)
 end
 
 function singleton({A::Type}, x::A)::List(A)
@@ -47,6 +47,7 @@ stage = "growing"              # "growing" or "frozen"
 [identity]                     # a change here can change ids
 normaliser = "sophialang-core@1"
 types = ["Any", "Int64", "Float64", "Bool", "String"]   # shortened here
+functions = ["+", "length", "map"]                       # shortened here
 prims = { add_int = "Int64 --> Int64 --> Int64" }        # shortened here
 
 [syntax]                       # a change here changes no id
@@ -58,6 +59,7 @@ operators = { "+" = "sum", "*" = "product", "==" = "comparison" }   # name = pre
 
 - **The configuration selects and declares; it does not implement.** A keyword's grammar, a primitive's meaning and the normaliser are Rust code. A build compares `[identity]` with what the program supports and refuses on any difference, naming the entry. So the file states which language a tree is written in, and an old program cannot misread a new tree.
 - `prims` gives each primitive its type. Its meaning, and the comparison with Julia, is B-113.
+- **As built (B-120):** the lists `types`, `functions` and `operators` must be exactly the program's. The program has no table of primitives yet, so there is nothing to compare `prims` with: a build checks that each type can be read, and refuses a file that uses a primitive the table lacks. The `[syntax]` settings must be the `julia` profile's, the only ones supported.
 - `[syntax]` takes over the settings of SPEC-005 §3 for committed files. A reader's own settings stay in the database (SR-28).
 - Growing the language: add the Rust code, then the entry. As more of the language is defined in sophialang (M6), entries move from this file into `.sph` files. The file should shrink.
 
@@ -75,6 +77,11 @@ operators = { "+" = "sum", "*" = "product", "==" = "comparison" }   # name = pre
 - **A name that does not resolve is an error.** Holes are allowed, and listed. (An editor's save stays lenient, SPEC-005 §6.)
 - The store is a cache: deleting it loses nothing.
 - A rebuild reports names added, removed and changed, and separately the definitions whose id changed **only because a reference now resolves to something else**. A new definition in an inner namespace can capture a name an older one meant, and nobody would see that in the diff of the files.
+
+**As built (B-120, [[sophia_build]], [[sources]]):**
+- A build refuses a store that has names of its own, and marks the one it makes as derived, so nobody edits it past the files. With the CLI's default the store is `.sophia/store.sqlite`, which git ignores.
+- A captured name is reported when the path as it stands in the file means something else than among the last build's names, and the definition did refer to the old meaning.
+- Text and hidden entries: a link inside the folder is skipped, as its target is read where it is; names that start with a dot are skipped.
 
 ## 5. Ids
 

@@ -42,7 +42,7 @@ namespace std.nat
 
 data Nat :: Type
     zero :: Nat
-    succ(k::Nat) :: Nat
+    succ :: Nat --> Nat
 end
 ";
 

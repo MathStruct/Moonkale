@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sophialang_core::NORMALISER;
 use sophialang_syntax::resolve::{BUILTINS, infix_prec};
 use sophialang_syntax::{EmptyEnv, Limits, Profile, parse_text};
@@ -13,7 +13,7 @@ pub const FILE_NAME: &str = "sophialang.toml";
 /// The largest configuration read, in bytes.
 pub const MAX_BYTES: u64 = 1 << 20;
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub format: u32,
@@ -23,7 +23,7 @@ pub struct Config {
 }
 
 /// What can change ids.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Identity {
     pub normaliser: String,
@@ -34,7 +34,7 @@ pub struct Identity {
 }
 
 /// What changes no id.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Syntax {
     pub function: String,

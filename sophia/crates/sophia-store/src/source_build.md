@@ -1,8 +1,8 @@
 #implementation
 
-> A store built from `.sph` files: each build replaces what the last one named. Source: `sources.rs`.
+> A store built from `.sph` files: each build replaces what the last one named. Source: `source_build.rs`.
 >
-> Sources: [[SPEC-012 Sophialang Source Files]] §4. code: `sources.rs`, [[sophia_build]] (which reads the files)
+> Sources: [[SPEC-012 Sophialang Source Files]] §4. code: `source_build.rs`, [[sophia_build]] (which reads the files)
 
 `Store::replace_sources(&SourceBuild)` is one write transaction:
 1. refuses a store that has names, or a mode, of its own (`NotFromSources`): a build must never delete what someone wrote into a store;
