@@ -6,7 +6,7 @@
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
-    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, Term, Usage,
+    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, Term,
 };
 
 use crate::ast::*;
@@ -212,11 +212,13 @@ impl Elab<'_> {
                 let weight = match weight {
                     None => None,
                     Some(w) => match &self.expr(w)? {
-                        Term::Lit(l) => Some(l.clone()),
+                        Term::Lit(l @ (Lit::Int64(_) | Lit::UInt64(_) | Lit::Float64(_))) => {
+                            Some(l.clone())
+                        }
                         _ => {
                             return Err(Diagnostic::error(
                                 w.span,
-                                "a rule weight must be a literal",
+                                "a rule weight must be a number",
                             ));
                         }
                     },
@@ -229,7 +231,7 @@ impl Elab<'_> {
                     .iter()
                     .map(|p| self.expr(p))
                     .collect::<R<Vec<_>>>()?;
-                let vars = vars.iter().map(|v| Binder::named(v.name.clone())).collect();
+                let vars = vars.iter().map(Self::binder).collect();
                 Definition {
                     kind: Kind::Rule,
                     ty: None,
@@ -362,6 +364,13 @@ impl Elab<'_> {
                 };
                 return leaf(vals, t);
             }
+            SKind::Unresolved(p) => {
+                self.warnings.push(Diagnostic::warning(
+                    e.span,
+                    format!("`{}` is stored as unresolved", p.join(".")),
+                ));
+                return leaf(vals, Term::Unresolved(p.clone()));
+            }
             SKind::HashRef(h) => {
                 return leaf(
                     vals,
@@ -422,10 +431,13 @@ impl Elab<'_> {
                 seq.push(Step::Build(Build::Let(Self::binder(b), b.ty.is_some())));
             }
             SKind::Match {
-                scrutinee, data, ..
+                scrutinee,
+                data,
+                motive,
+                ..
             } => {
                 seq.push(Step::Eval(scrutinee));
-                seq.extend(data.iter().map(|d| Step::Eval(d)));
+                seq.extend(data.iter().chain(motive).map(|x| Step::Eval(x)));
                 // Constructor names come from the elaborated data type.
                 seq.push(Step::MatchCases(e));
             }
@@ -440,14 +452,21 @@ impl Elab<'_> {
         Ok(())
     }
 
-    /// A match's cases, once its scrutinee and data type are elaborated (on
-    /// top of `vals`): constructors resolved by name, bodies scheduled.
+    /// A match's cases, once its scrutinee, data type and motive are
+    /// elaborated (on top of `vals`): constructors resolved by name, bodies scheduled.
     fn plan_cases<'e>(&mut self, e: &'e SExpr, steps: &mut Vec<Step<'e>>, vals: &[Term]) -> R<()> {
-        let SKind::Match { data, cases, .. } = &e.kind else {
+        let SKind::Match {
+            data,
+            motive,
+            cases,
+            ..
+        } = &e.kind
+        else {
             return Ok(());
         };
         let names = if data.is_some() {
-            vals.last().and_then(|d| self.ctor_names(d))
+            let below = usize::from(motive.is_some());
+            vals.iter().nth_back(below).and_then(|d| self.ctor_names(d))
         } else {
             None
         };
@@ -469,19 +488,12 @@ impl Elab<'_> {
             let n0 = self.scope.len();
             seq.extend(c.binders.iter().map(|b| Step::Push(b.name.clone())));
             seq.extend([Step::Eval(&c.body), Step::Truncate(n0)]);
-            let binders = c
-                .binders
-                .iter()
-                .map(|b| Binder {
-                    name: b.name.clone(),
-                    usage: Usage::Many,
-                    implicit: false,
-                })
-                .collect();
+            let binders = c.binders.iter().map(Self::binder).collect();
             meta.push((constructor, binders));
         }
         seq.push(Step::Build(Build::Match {
             has_data: data.is_some(),
+            has_motive: motive.is_some(),
             cases: meta,
         }));
         steps.extend(seq.into_iter().rev());
@@ -542,9 +554,14 @@ impl Elab<'_> {
                     body: Box::new(body),
                 }
             }
-            Build::Match { has_data, cases } => {
+            Build::Match {
+                has_data,
+                has_motive,
+                cases,
+            } => {
                 let mut bodies: Vec<Term> = (0..cases.len()).map(|_| pop()).collect();
                 bodies.reverse();
+                let motive = has_motive.then(|| Box::new(pop()));
                 let data = if has_data {
                     Some(Box::new(pop()))
                 } else {
@@ -563,7 +580,7 @@ impl Elab<'_> {
                 Term::Match {
                     scrutinee: Box::new(scrutinee),
                     data,
-                    motive: None,
+                    motive,
                     cases,
                 }
             }
@@ -594,6 +611,7 @@ enum Build<'e> {
     Let(Binder, bool),
     Match {
         has_data: bool,
+        has_motive: bool,
         cases: Vec<(u32, Vec<Binder>)>,
     },
 }
