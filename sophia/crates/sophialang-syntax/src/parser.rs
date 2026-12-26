@@ -7,6 +7,7 @@ use sophialang_core::{Aspect, Usage};
 use crate::ast::*;
 use crate::diagnostic::{Diagnostic, Span};
 use crate::lexer::{Limits, Tok, Token, lex};
+use crate::resolve::segment;
 
 pub fn parse(src: &str, limits: Limits) -> Result<Vec<SItem>, Diagnostic> {
     if src.len() > limits.max_bytes {
@@ -130,9 +131,35 @@ impl Parser {
     fn name(&mut self) -> R<(String, Span)> {
         match self.tok().clone() {
             Tok::Ident(s) => Ok((s, self.bump().span)),
-            Tok::Quoted(s) => Ok((format!("`{s}`"), self.bump().span)),
+            Tok::Quoted(s) => Ok((segment(&s), self.bump().span)),
             _ => self.err("expected a name"),
         }
+    }
+
+    /// A name that is not a path: also a string, for one no token spells.
+    fn label(&mut self) -> R<(String, Span)> {
+        match self.tok().clone() {
+            Tok::Str(s) => Ok((s, self.bump().span)),
+            _ => self.name(),
+        }
+    }
+
+    /// An index or a universe level: 32 bits, checked.
+    fn index(&mut self, what: &str) -> R<u32> {
+        let Tok::Int(v) = *self.tok() else {
+            return self.err(format!("expected {what}"));
+        };
+        let span = self.bump().span;
+        u32::try_from(v)
+            .map_err(|_| Diagnostic::error(span, format!("{what} is out of range: {v}")))
+    }
+
+    /// `@erased`, `@linear` or `@many`, if one is next.
+    fn usage(&mut self) -> Option<Usage> {
+        let Tok::At(m) = self.tok() else { return None };
+        let u = usage_marker(m)?;
+        self.bump();
+        Some(u)
     }
 
     fn ann(&mut self) -> R<SExpr> {
@@ -172,7 +199,7 @@ impl Parser {
                     self.open_paren("(")?;
                     let mut params = Vec::new();
                     while !self.sym(")") {
-                        params.push(self.param()?);
+                        params.push(self.binder(true)?);
                         if !self.sym(")") {
                             self.expect_sym(",")?;
                         }
@@ -219,14 +246,7 @@ impl Parser {
                 self.open_paren("(")?;
                 let mut vars = Vec::new();
                 while !self.sym(")") {
-                    let (n, sp) = self.name()?;
-                    vars.push(SBinder {
-                        name: n,
-                        ty: None,
-                        usage: Usage::Many,
-                        implicit: false,
-                        span: sp,
-                    });
+                    vars.push(self.binder(false)?);
                     if !self.sym(")") {
                         self.expect_sym(",")?;
                     }
@@ -275,23 +295,19 @@ impl Parser {
         })
     }
 
-    fn param(&mut self) -> R<SBinder> {
+    /// A binder in a list: a parameter (`typed`: it may have a type), a
+    /// pattern variable or a rule variable. `x`, `@linear x`, `{x}` (erased
+    /// unless marked), `{@many x}` or `@many {x}`.
+    fn binder(&mut self, typed: bool) -> R<SBinder> {
         let start = self.span();
-        let usage = if self.at_("erased") {
-            self.bump();
-            Usage::Zero
-        } else if self.at_("linear") {
-            self.bump();
-            Usage::One
-        } else {
-            Usage::Many
-        };
+        let mut usage = self.usage();
         let implicit = self.sym("{");
         if implicit {
             self.open_paren("{")?;
+            usage = self.usage().or(usage);
         }
         let (name, _) = self.name()?;
-        let ty = if self.sym("::") || self.sym(":") {
+        let ty = if typed && (self.sym("::") || self.sym(":")) {
             Some(Box::new(self.ann()?))
         } else {
             None
@@ -299,15 +315,10 @@ impl Parser {
         if implicit {
             self.close_paren("}")?;
         }
-        let usage = if implicit && usage == Usage::Many {
-            Usage::Zero
-        } else {
-            usage
-        };
         Ok(SBinder {
             name,
             ty,
-            usage,
+            usage: usage.unwrap_or(default_usage(implicit)),
             implicit,
             span: start.to(self.toks[self.at - 1].span),
         })
@@ -355,7 +366,7 @@ impl Parser {
                 self.bump();
                 break;
             }
-            let (n, _) = self.name()?;
+            let (n, _) = self.label()?;
             out.push((n, self.ann()?));
         }
         Ok(out)
@@ -412,8 +423,11 @@ impl Parser {
                 let v = match self.tok().clone() {
                     Tok::Int(v) => {
                         let s = self.bump().span;
+                        let v = 0i64.checked_sub_unsigned(v).ok_or_else(|| {
+                            Diagnostic::error(sp.to(s), "integer literal out of range")
+                        })?;
                         SExpr {
-                            kind: SKind::Int(v.wrapping_neg()),
+                            kind: SKind::Int(v),
                             span: sp.to(s),
                         }
                     }
@@ -479,11 +493,9 @@ impl Parser {
                     && self.toks[self.at].span.start == sp.end
                 {
                     self.open_paren("{")?;
-                    let Tok::Int(l) = self.bump().tok else {
-                        return self.err("expected a universe level");
-                    };
+                    let l = self.index("a universe level")?;
                     let end = self.close_paren("}")?;
-                    return val(SKind::Type(l as u32), sp.to(end));
+                    return val(SKind::Type(l), sp.to(end));
                 }
                 val(SKind::Type(0), sp)
             }
@@ -516,6 +528,8 @@ impl Parser {
             }
             Tok::Int(v) => {
                 self.bump();
+                let v = i64::try_from(v)
+                    .map_err(|_| Diagnostic::error(sp, "integer literal out of range"))?;
                 val(SKind::Int(v), sp)
             }
             Tok::UInt(v) => {
@@ -549,18 +563,29 @@ impl Parser {
             }
             Tok::At(m) => {
                 self.bump();
+                if let Some(u) = usage_marker(&m) {
+                    return call(frames, Frame::Usage(sp, u), Goal::Postfix);
+                }
                 match m.as_str() {
-                    "erased" | "linear" => {
-                        let u = if m == "erased" {
-                            Usage::Zero
-                        } else {
-                            Usage::One
-                        };
-                        call(frames, Frame::Usage(sp, u), Goal::Postfix)
+                    "unresolved" => {
+                        self.open_paren("(")?;
+                        let mut path = Vec::new();
+                        while !self.sym(")") {
+                            let Tok::Str(s) = self.tok().clone() else {
+                                return self.err("expected a name segment in quotes");
+                            };
+                            self.bump();
+                            path.push(s);
+                            if !self.sym(")") {
+                                self.expect_sym(",")?;
+                            }
+                        }
+                        let end = self.close_paren(")")?;
+                        val(SKind::Unresolved(path), sp.to(end))
                     }
                     "prim" => {
                         self.open_paren("(")?;
-                        let (n, _) = self.name()?;
+                        let (n, _) = self.label()?;
                         let end = self.close_paren(")")?;
                         val(SKind::Prim(n), sp.to(end))
                     }
@@ -579,11 +604,9 @@ impl Parser {
                     }
                     "member" => {
                         self.open_paren("(")?;
-                        let Tok::Int(k) = self.bump().tok else {
-                            return self.err("expected a member index");
-                        };
+                        let k = self.index("a member index")?;
                         let end = self.close_paren(")")?;
-                        val(SKind::Member(k as u32), sp.to(end))
+                        val(SKind::Member(k), sp.to(end))
                     }
                     "float" => {
                         self.open_paren("(")?;
@@ -734,11 +757,9 @@ impl Parser {
             }
             Frame::Con(sp) => {
                 self.expect_sym(",")?;
-                let Tok::Int(j) = self.bump().tok else {
-                    return self.err("expected a constructor index");
-                };
+                let j = self.index("a constructor index")?;
                 let end = self.close_paren(")")?;
-                val(SKind::ConIndex(Box::new(v), j as u32), sp.to(end))
+                val(SKind::ConIndex(Box::new(v), j), sp.to(end))
             }
             Frame::LetLhs(start) => {
                 if self.sym("::") || self.sym(":") {
@@ -789,11 +810,14 @@ impl Parser {
                     self.bump();
                     return call(frames, Frame::MatchData(start, v), Goal::Cmp);
                 }
-                let st = MatchState::open(self, start, v, None);
-                self.match_cases(st, frames)
+                self.match_head(start, v, None, frames)
             }
             Frame::MatchData(start, scrutinee) => {
-                let st = MatchState::open(self, start, scrutinee, Some(Box::new(v)));
+                self.match_head(start, scrutinee, Some(Box::new(v)), frames)
+            }
+            Frame::MatchMotive(start, scrutinee, data) => {
+                self.close_paren(")")?;
+                let st = MatchState::open(self, start, scrutinee, data, Some(Box::new(v)));
                 self.match_cases(st, frames)
             }
             Frame::MatchCase(mut st, pattern, binders, cs) => {
@@ -831,6 +855,24 @@ impl Parser {
         Ok(Start::Call(Goal::Expr))
     }
 
+    /// After a match's scrutinee and data type: `@motive(M)`, or the cases.
+    fn match_head(
+        &mut self,
+        start: Span,
+        scrutinee: SExpr,
+        data: Option<Box<SExpr>>,
+        frames: &mut Vec<Frame>,
+    ) -> R<Start> {
+        if self.at_("motive") {
+            self.bump();
+            self.open_paren("(")?;
+            frames.push(Frame::MatchMotive(start, scrutinee, data));
+            return Ok(Start::Call(Goal::Expr));
+        }
+        let st = MatchState::open(self, start, scrutinee, data, None);
+        self.match_cases(st, frames)
+    }
+
     /// The next case of a match, or the end of the match.
     fn match_cases(&mut self, st: MatchState, frames: &mut Vec<Frame>) -> R<Start> {
         self.skip_separators();
@@ -844,6 +886,7 @@ impl Parser {
                 start,
                 scrutinee,
                 data,
+                motive,
                 cases,
                 ..
             } = st;
@@ -851,6 +894,7 @@ impl Parser {
                 kind: SKind::Match {
                     scrutinee: Box::new(scrutinee),
                     data,
+                    motive,
                     cases,
                 },
                 span: start.to(end),
@@ -860,11 +904,9 @@ impl Parser {
         let pattern = if self.at_("ctor") {
             self.bump();
             self.open_paren("(")?;
-            let Tok::Int(j) = self.bump().tok else {
-                return self.err("expected a constructor index");
-            };
+            let j = self.index("a constructor index")?;
             self.close_paren(")")?;
-            Pattern::Index(j as u32)
+            Pattern::Index(j)
         } else {
             Pattern::Name(self.name()?.0)
         };
@@ -872,14 +914,7 @@ impl Parser {
         if matches!(self.toks[self.at].tok, Tok::Sym("(")) {
             self.open_paren("(")?;
             while !self.sym(")") {
-                let (n, s) = self.name()?;
-                binders.push(SBinder {
-                    name: n,
-                    ty: None,
-                    usage: Usage::Many,
-                    implicit: false,
-                    span: s,
-                });
+                binders.push(self.binder(false)?);
                 if !self.sym(")") {
                     self.expect_sym(",")?;
                 }
@@ -937,6 +972,7 @@ enum Frame {
     LetBody(Span, SBinder, SExpr, bool),
     MatchScrutinee(Span),
     MatchData(Span, SExpr),
+    MatchMotive(Span, SExpr, Option<Box<SExpr>>),
     MatchCase(MatchState, Pattern, Vec<SBinder>, Span),
 }
 
@@ -945,12 +981,19 @@ struct MatchState {
     start: Span,
     scrutinee: SExpr,
     data: Option<Box<SExpr>>,
+    motive: Option<Box<SExpr>>,
     braces: bool,
     cases: Vec<SCase>,
 }
 
 impl MatchState {
-    fn open(p: &mut Parser, start: Span, scrutinee: SExpr, data: Option<Box<SExpr>>) -> MatchState {
+    fn open(
+        p: &mut Parser,
+        start: Span,
+        scrutinee: SExpr,
+        data: Option<Box<SExpr>>,
+        motive: Option<Box<SExpr>>,
+    ) -> MatchState {
         let braces = p.sym("{");
         if braces {
             p.bump();
@@ -959,22 +1002,40 @@ impl MatchState {
             start,
             scrutinee,
             data,
+            motive,
             braces,
             cases: Vec::new(),
         }
     }
 }
 
-/// Reads an expression as a binder: `x`, `x::T`, `{x}`, `@erased x`.
+fn usage_marker(m: &str) -> Option<Usage> {
+    Some(match m {
+        "erased" => Usage::Zero,
+        "linear" => Usage::One,
+        "many" => Usage::Many,
+        _ => return None,
+    })
+}
+
+/// The usage of a binder without a marker: an implicit one is erased.
+fn default_usage(implicit: bool) -> Usage {
+    if implicit { Usage::Zero } else { Usage::Many }
+}
+
+/// Reads an expression as a binder: `x`, `x::T`, `{x}`, `@erased x`,
+/// `{@many x}`.
 /// For a Pi (`allow_anon`), any other expression is an anonymous domain.
 fn to_binder(e: &SExpr, allow_anon: bool) -> R<SBinder> {
     /// Peels annotations, implicit braces and usage markers down to the
     /// name: a loop, since each form has one inner expression.
     fn go(mut e: &SExpr, b: &mut SBinder) -> Result<(), ()> {
+        let mut usage = None;
         loop {
             match &e.kind {
                 SKind::Path(p) if p.len() == 1 => {
                     b.name = p[0].clone();
+                    b.usage = usage.unwrap_or(default_usage(b.implicit));
                     return Ok(());
                 }
                 SKind::Annot(inner, ty) => {
@@ -983,13 +1044,10 @@ fn to_binder(e: &SExpr, allow_anon: bool) -> R<SBinder> {
                 }
                 SKind::Implicit(inner) => {
                     b.implicit = true;
-                    if b.usage == Usage::Many {
-                        b.usage = Usage::Zero;
-                    }
                     e = inner;
                 }
                 SKind::Usage(u, inner) => {
-                    b.usage = *u;
+                    usage = Some(*u);
                     e = inner;
                 }
                 _ => return Err(()),

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Check that every vault page's YAML front matter parses (Moonkale + Sophia).
 
-Quartz stops the whole site build on one bad page (an unquoted `: ` in a
-description is the usual cause), and the deploy only runs on pushes to master,
-so this runs in CI's fast job, where it's seen on every push.
+The site shows front matter that does not parse as text, and the page loses its
+title and tags (an unquoted `: ` in a description is the usual cause). The
+deploy only runs on pushes to master, so this runs in CI's fast job.
 """
 import pathlib
 import re

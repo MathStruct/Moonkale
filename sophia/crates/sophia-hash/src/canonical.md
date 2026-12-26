@@ -6,7 +6,7 @@
 
 ## What it does
 
-A field is `u32le(tag length) ‖ tag ‖ u32le(payload length) ‖ payload`. `Writer` builds fields, including nested ones (`open` reserves the length and `close` patches it). `Reader` walks them, and every malformed input is an error, never a panic (the truncation test cuts a field at every byte).
+A field is `u32le(tag length) ‖ tag ‖ u32le(payload length) ‖ payload`. `Writer` builds fields, including nested ones (`open` reserves the length and `close` patches it). `Reader` walks them, and every malformed input is an error, never a panic (the truncation test cuts a field at every byte). Since 2026-12-26 (issue #26) the offsets of errors inside a nested field count from the start of the whole input, and a string that is not UTF-8 is `BadString`, not `BadTag`.
 
 ## Why this framing
 

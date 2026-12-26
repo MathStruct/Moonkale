@@ -20,7 +20,7 @@ The schema and the views are otherwise the same, so the same `sql` queries run o
 ## The query guard
 
 DuckDB has no authorizer. So:
-- the text must be one statement;
+- the text must be one statement, checked on the parse tree;
 - it runs as a subquery (`SELECT * FROM (…)`), which admits only queries;
 - it runs inside a transaction that is always rolled back;
 - external access (files, extensions) is switched off for the connection at open;
@@ -42,7 +42,7 @@ Scalar functions are not checked by name, as SQLite's authorizer does for `readf
 - **`annotation(id)`** reads by primary key, as in [[sqlite]] (S-BUG-02).
 - **`query_readonly` reads only the views** (§5.3). DuckDB has no authorizer, so `only_views` serialises the query with `json_serialize_sql` and walks the tree. The rules:
   - every table it names must be a documented view or one of its own CTEs, with no schema or catalog;
-  - a CTE may not shadow any table or view the catalog knows, its internal views included (`sqlite_master`, `pg_class`). CTE names are collected across the whole tree, not per scope, so before 2026-12-07 a CTE named `sqlite_master` in one `UNION` branch admitted the real `sqlite_master` in the other, which printed every table's DDL (G-BUG-09 of the Gemini review of 2026-12-04; test `duckdb_cte_names_are_scoped_and_comments_end`). The wrapper also puts a newline after the query, so a trailing `--` comment no longer swallows it. Not changed: a `;` inside a string literal is still refused as a second statement, and the timer is stopped after `RESET memory_limit` rather than before (a race the review describes; not reproduced by a test);
+  - a CTE may not shadow any table or view the catalog knows, its internal views included (`sqlite_master`, `pg_class`). CTE names are collected across the whole tree, not per scope, so before 2026-12-07 a CTE named `sqlite_master` in one `UNION` branch admitted the real `sqlite_master` in the other, which printed every table's DDL (G-BUG-09 of the Gemini review of 2026-12-04; test `duckdb_cte_names_are_scoped_and_comments_end`). The wrapper also puts a newline after the query, so a trailing `--` comment no longer swallows it. Since 2026-12-26 (issue #32) a `;` inside a string is allowed: the parse tree must hold one statement, instead of the text holding no `;`. The timer is stopped before the rollback and `RESET memory_limit`, so it cannot interrupt them (a race, fixed by reading; no test);
   - table functions other than `range`, `generate_series` and `unnest` are refused (`query_table` and `query` would reach the tables).
   - This needs the `json` feature of the `duckdb` crate, added to the workspace dependency: about 3½ minutes more on a fresh build. `serde_json` reads the tree.
   - Test: `duckdb_queries_are_read_only_capped_and_timed` checks 11 refused and 4 allowed queries, and fails without the check.

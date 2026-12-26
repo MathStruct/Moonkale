@@ -2,6 +2,7 @@
 name = "moonkale-ext-host"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Loads third-party wasm extensions (core modules, JSON ABI v1) with wasmtime, checks their permissions on every host call, and exposes their commands. Milestone 6."
 

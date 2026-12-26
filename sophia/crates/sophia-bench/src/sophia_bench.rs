@@ -279,3 +279,42 @@ pub fn median_time(runs: usize, mut f: impl FnMut()) -> Duration {
     v.sort();
     v[v.len() / 2]
 }
+
+/// The value after the flag `name` on the command line. A flag with no value
+/// ends the program (exit 2) instead of being ignored.
+pub fn arg(name: &str) -> Option<String> {
+    let args: Vec<String> = std::env::args().collect();
+    let at = args.iter().position(|a| a == name)?;
+    match args.get(at + 1) {
+        Some(v) if !v.starts_with("--") => Some(v.clone()),
+        _ => refuse(&format!("{name} needs a value")),
+    }
+}
+
+/// `text`, the value of the flag `name`, as a number of at least `min`.
+pub fn at_least<T>(name: &str, text: &str, min: T) -> T
+where
+    T: std::str::FromStr + PartialOrd + std::fmt::Display,
+{
+    match text.trim().parse() {
+        Ok(n) if n >= min => n,
+        _ => refuse(&format!(
+            "{name} takes a number of at least {min}, not {text:?}"
+        )),
+    }
+}
+
+/// Ends a benchmark program over its arguments: the message, exit 2.
+pub fn refuse(message: &str) -> ! {
+    eprintln!("{message}");
+    std::process::exit(2)
+}
+
+/// The directory to start another program in so that `file`'s bare name finds
+/// it: `.` when `file` names no directory (the empty path cannot be entered).
+pub fn directory_of(file: &str) -> &std::path::Path {
+    std::path::Path::new(file)
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."))
+}
