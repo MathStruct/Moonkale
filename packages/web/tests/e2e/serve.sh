@@ -73,7 +73,9 @@ case "${1:-start}" in
       ln -sfn "$(basename "$log")" "$E/dx-$PORT.log"
       # A separate session/process group contains dx, cargo and the app even if
       # a parent exits. The ownership record checks PID reuse before signalling.
-      MOONKALE_CONFIG_DIR="$E/cfg" MOONKALE_LLM="${MOONKALE_LLM:-mock}" MOONKALE_ROOT="$root" MOONKALE_CLAUDE_BIN="$REPO/packages/services/llm/tests/mock-claude.sh" \
+      # $E/bin holds stand-ins a suite writes for programs it cannot install (flow-run).
+      mkdir -p "$E/bin"
+      PATH="$E/bin:$PATH" MOONKALE_CONFIG_DIR="$E/cfg" MOONKALE_LLM="${MOONKALE_LLM:-mock}" MOONKALE_ROOT="$root" MOONKALE_CLAUDE_BIN="$REPO/packages/services/llm/tests/mock-claude.sh" \
         nohup python3 "$PROCESSES" launch "$owner" dx serve --port "$PORT" "${features[@]}" "${flags[@]}" > "$log" 2>&1 &
       pid=$!; echo "$pid" > "$E/dx-$PORT.pid"
       last_size=0; last_change=$(date +%s); last_cpu=0; touch "$mark"

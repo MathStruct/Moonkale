@@ -16,6 +16,8 @@ pub const WINDOW_STEPS: usize = 4096;
 pub const WINDOW_BYTES: usize = 8 << 20;
 /// The most values the state holds; a new name beyond it is dropped.
 pub const KEYS: usize = 200_000;
+/// The most files a run names.
+pub const OUTPUTS: usize = 1000;
 /// The longest name of a value, a block or an edge.
 pub const NAME_BYTES: usize = 256;
 
@@ -109,6 +111,7 @@ pub struct Live {
     /// The state before the first step of the window, and at the newest one.
     before: Values,
     now: Values,
+    outputs: Vec<Output>,
     window: VecDeque<(Step, usize)>,
     bytes: usize,
     refused_lines: u64,
@@ -119,6 +122,11 @@ pub struct Live {
 impl Live {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The files it said it wrote, by their paths from where it runs.
+    pub fn outputs(&self) -> &[Output] {
+        &self.outputs
     }
 
     /// Takes what arrived, cut anywhere, and says what it did.
@@ -202,7 +210,14 @@ impl Live {
                 self.refuse("a message before the start");
                 None
             }
-            (Message::Output(output), _) => Some(Change::Output(output)),
+            (Message::Output(output), _) => {
+                // The same path written again is the newer file.
+                self.outputs.retain(|o| o.path != output.path);
+                if self.outputs.len() < OUTPUTS {
+                    self.outputs.push(output.clone());
+                }
+                Some(Change::Output(output))
+            }
             (Message::End(end), _) => {
                 self.end = Some(end.clone());
                 Some(Change::Ended(end))

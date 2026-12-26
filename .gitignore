@@ -54,3 +54,5 @@ packages/js/*/node_modules
 !.moonkale/extensions/
 
 /sophia/target/
+# The sophia command's default store, wherever it runs: built, never committed
+.sophia/

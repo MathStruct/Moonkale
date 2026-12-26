@@ -1,6 +1,6 @@
 #design #reference
 
-> **Superseded (2026-10-20).** This note describes the first layout, with a Rust and Julia split. Since S-ADR-0004 the code is Rust only, the Julia skeleton is deleted, and unused crates are in `attic/`. The current layout is in the README and in [[Code Map]].
+> **Superseded (2026-10-20).** This note describes the first layout, with a Rust and Julia split. Since S-ADR-0004 the code is Rust only, the Julia skeleton is deleted, and unused crates are in `attic/`. The current layout is in the README and in [[Code Map]]. The website is built from the repository's own `site/` (README, *Website*).
 
 > Sources: original to this vault (design and analysis; no single paper)
 
@@ -32,8 +32,6 @@ Sophia/
 │   ├── Background/                # background concept cards (LLVM, MLIR, hashing, …)
 │   └── State of the Art/          # survey of prior art
 ├── meta/                          # working material, not published (authoring prompts)
-├── index.md                       # landing page of the website
-├── site/                          # Quartz, with the build-time plugins
 │
 ├── crates/                        # Rust: the performance-critical core
 │   ├── sophia-hash/

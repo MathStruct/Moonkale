@@ -14,6 +14,8 @@
 6. Attach relation signatures (replacing the old one) and rules (by their head's relation; an edited rule replaces its old version) to their relations.
 7. Report warnings and the definitions still using replaced content.
 
+A name keeps its kind (2026-12-26, issue #37): a `relation` item needs a new name or a nominal entity of kind `relation`, and every other item needs content. `create_text` no longer overwrites an existing relation. A rule whose head changes, or that is no longer a rule, leaves its old relation, and `propose_text` reports that. `create_text` returns the token of the name it made, not 0. Tests: `a_name_keeps_its_kind`, `a_rule_leaves_its_old_relation`, `a_created_definition_has_its_token`.
+
 Steps 3 and 4 (renumbering the parsed items and normalising them as one batch) are `normalise_items`, shared with `propose_text` ([[propose]]) so that a proposal computes the ids an edit stores.
 
 ## The rest
@@ -24,7 +26,9 @@ Steps 3 and 4 (renumbering the parsed items and normalising them as one batch) a
 - **The settings node:** writing it replaces the reader's personal profile `reader-<id>` (`based_on` plus overrides), points the reader's default at it, and bumps the reader's settings version. It is one logged transaction, so Moonkale sees `reprint_all`.
 - **`load_sample`:** the 16 sample definitions, the two relations as nominal entities with their members, and the built-ins.
 
-**Queries as text** (2026-10-20): `create_text` with text whose first line starts with `query` or `select` stores a query under the new name (`sophia_query::save`). `write_text` on a name that points at a query re-parses it, checks the edit token, and moves the name with `Store::update`. Query parse errors become diagnostics with byte spans.
+**Queries as text** (2026-10-20): `create_text` with text that `sophia_query::query_text` takes for a query (`query` or `select`, then any white space; a space only, before 2026-12-26) stores a query under the new name (`sophia_query::save`). `write_text` on a name that points at a query re-parses it, checks the edit token, and moves the name with `Store::update`. Query parse errors become diagnostics with byte spans.
+
+**Settings are checked** (2026-12-26, issue #37): a key nothing reads is refused unless it is stored already, and so is a `based_on` chain that leads back to the profile itself. A query parse error inside a letter of several bytes is moved to its start (not reproduced: the parser gave no such position in the test).
 
 **`write_settings`** checks the reader's settings version in the same transaction as the write, through `Store::set_settings_if` (Fable's review, 2026-11-10, [[Review 2026-11-10 Fable (external)]], S-14). Before, two writers could both pass the check and write the same version.
 

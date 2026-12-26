@@ -7361,6 +7361,7 @@ dependencies = [
  "moonkale-graph-assets",
  "moonkale-live",
  "moonkale-state",
+ "moonkale-terminal",
  "serde",
  "serde_json",
  "tokio",
@@ -11311,7 +11312,24 @@ dependencies = [
  "sophia-query",
  "sophia-store",
  "sophialang-core",
+ "sophialang-syntax",
  "tempfile",
+]
+
+[[package]]
+name = "sophia-build"
+version = "0.1.12"
+dependencies = [
+ "proptest",
+ "serde",
+ "sophia-hash",
+ "sophia-interface",
+ "sophia-store",
+ "sophialang-core",
+ "sophialang-syntax",
+ "tempfile",
+ "thiserror 2.0.20",
+ "toml 0.8.2",
 ]
 
 [[package]]
@@ -11319,6 +11337,7 @@ name = "sophia-cli"
 version = "0.1.12"
 dependencies = [
  "sophia-bench",
+ "sophia-build",
  "sophia-hash",
  "sophia-ingest",
  "sophia-interface",
@@ -11326,6 +11345,7 @@ dependencies = [
  "sophia-store",
  "sophialang-core",
  "tempfile",
+ "toml 0.8.2",
 ]
 
 [[package]]
