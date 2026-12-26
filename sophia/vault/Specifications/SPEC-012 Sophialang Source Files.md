@@ -78,7 +78,7 @@ operators = { "+" = "sum", "*" = "product", "==" = "comparison" }   # name = pre
 - The store is a cache: deleting it loses nothing.
 - A rebuild reports names added, removed and changed, and separately the definitions whose id changed **only because a reference now resolves to something else**. A new definition in an inner namespace can capture a name an older one meant, and nobody would see that in the diff of the files.
 
-**As built (B-120, [[sophia_build]], [[sources]]):**
+**As built (B-120, [[sophia_build]], [[source_build]]):**
 - A build refuses a store that has names of its own, and marks the one it makes as derived, so nobody edits it past the files. With the CLI's default the store is `.sophia/store.sqlite`, which git ignores.
 - A captured name is reported when the path as it stands in the file means something else than among the last build's names, and the definition did refer to the old meaning.
 - Text and hidden entries: a link inside the folder is skipped, as its target is read where it is; names that start with a dot are skipped.

@@ -11343,6 +11343,7 @@ dependencies = [
  "sophia-store",
  "sophialang-core",
  "tempfile",
+ "toml 0.8.2",
 ]
 
 [[package]]
