@@ -29,17 +29,17 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09a | Edge directions in the flow model, for Lenticulum | `ext-api/flow.rs`, `editors/flow` | S | helper 1 |
-| 2 | The rest of B-110, then B-121 | `export` and `fetch_text` call the printer's check. Then the sample program and a first `std` as `.sph` files in `sophia/lang/`, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia-interface`, `sophia/lang/` | S, S | sophia |
+| 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
+| 2 | B-125, then B-038 split and its first slice | `match` on a `Bool`, which stays built in with the constructors `false` and `true` (no id changes). Then an evaluator of closed core terms that runs the `test` definitions of `sophia/lang/` | `sophialang-syntax`; a new crate | S, M | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
-| 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
+| 4 | B-041 | Comments inside a definition are kept as annotations; the design in [[SP-001 Comments inside a definition body]] is approved | `sophialang-syntax`, `sophia-interface` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 1: WP-09b, the Lenticulum library (with Daniel's go-ahead for `moonkale-julia`), then WP-09c and WP-09d;
-- after 2: B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
-- then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
+- after 1: WP-09c and WP-09d;
+- after 4: B-123 (text for structs and methods);
+- after 2: B-042 (an `Index` type), then B-039 and the rest of B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
 
@@ -72,7 +72,6 @@ graph LR
   WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
-  B060[B-060 accept a text<br/>in one transaction] --> B098[B-098 write_text in<br/>one transaction]
   classDef deferred fill:#f3d36b,color:#222;
   class WP18,WP03 deferred;
 ```
