@@ -1258,13 +1258,28 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                 run = out.run_hint.clone()
                             ));
                             if then_run {
+                                let mut shadowed = false;
+                                for name in crate::start::shadows(&out.run_hint) {
+                                    let beside = if dir.is_empty() {
+                                        name
+                                    } else {
+                                        format!("{dir}/{name}")
+                                    };
+                                    shadowed |= ws.node_at_path(&source, &beside).await.is_some();
+                                }
                                 match cwd {
-                                    Some(dir) if crate::start::is_plain(&out.run_hint) => ready
-                                        .set(Some(crate::start::Ready {
-                                            dir,
+                                    Some(cwd)
+                                        if !shadowed
+                                            && crate::start::is_folder(&cwd)
+                                            && crate::start::is_plain(&out.run_hint)
+                                            && crate::start::is_plain(&out.file_name) =>
+                                    {
+                                        ready.set(Some(crate::start::Ready {
+                                            dir: cwd,
                                             file: out.file_name.clone(),
                                             command: out.run_hint.clone(),
-                                        })),
+                                        }))
+                                    }
                                     _ => error.set(Some(t!(ws, L, "flow-start-unsafe"))),
                                 }
                             }

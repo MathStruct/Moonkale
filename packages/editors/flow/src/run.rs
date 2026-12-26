@@ -74,9 +74,9 @@ pub(crate) struct RunView {
     /// When the records were put that were there when the choice was made: a
     /// later one is shown, whatever was chosen.
     seen: [u64; 2],
-    /// The newest run there was when this panel started one (WP-10): the
-    /// first after it is the flow's, whatever it sends.
-    since: Option<u64>,
+    /// The terminal this panel started a program in (WP-10): the first run
+    /// found there is the flow's, whatever it sends.
+    own: Option<u64>,
 }
 
 /// Where a run's values are.
@@ -197,10 +197,10 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
     let list = runs.list();
     // The list is newest first.
     let started = view
-        .since
-        .and_then(|since| list.iter().rev().find(|run| run.id > since))
+        .own
+        .and_then(|own| list.iter().rev().find(|run| run.terminal == Some(own)))
         .map(|run| run.id);
-    let waiting = view.since.is_some() && started.is_none();
+    let waiting = view.own.is_some() && started.is_none() && view.choice != Choice::Nothing;
     let mut all: Vec<Source> = list
         .into_iter()
         .filter(|run| {
@@ -263,10 +263,9 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
 
 /// A program was started from the panel: its run is shown as soon as it says
 /// something.
-pub(crate) fn started(view: Signal<RunView>, runs: &LiveRuns) {
-    let newest = runs.list().first().map_or(0, |run| run.id);
+pub(crate) fn started(view: Signal<RunView>, runs: &LiveRuns, terminal: u64) {
     keep(view, runs, |v| {
-        v.since = Some(newest);
+        v.own = Some(terminal);
         v.choice = Choice::Newest;
         v.at = None;
     });
@@ -724,10 +723,15 @@ mod tests {
         let flow = flow(&["x"]);
         let old = Pick::Live(run(&runs, "x"));
         let mut chosen = view(Choice::Newest);
-        chosen.since = Some(1);
+        chosen.own = Some(7);
         assert!(choose(&runs, &flow, chosen).waiting);
         assert_eq!(picks(&runs, &flow, chosen).0, Some(old));
-        let own = Pick::Live(run(&runs, "elsewhere"));
+        // A run of another terminal is not the flow's.
+        run(&runs, "elsewhere");
+        assert!(choose(&runs, &flow, chosen).waiting);
+        let mut own_tap = runs.tap_of(7);
+        own_tap.feed(b"{\"moonkale\":\"start\",\"v\":1,\"kind\":\"example\"}\n");
+        let own = Pick::Live(runs.list()[0].id);
         run(&runs, "x");
         assert!(!choose(&runs, &flow, chosen).waiting);
         assert_eq!(picks(&runs, &flow, chosen).0, Some(own));

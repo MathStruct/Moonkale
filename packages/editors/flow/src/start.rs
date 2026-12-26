@@ -38,6 +38,22 @@ pub(crate) fn is_plain(command: &str) -> bool {
         && command.starts_with(|c: char| c.is_ascii_alphanumeric())
 }
 
+/// What a repository may call a folder that a program is started in. The name
+/// is not typed (it is the terminal's working directory), so any language's
+/// letters are fine; a control character would only disguise it.
+pub(crate) fn is_folder(dir: &str) -> bool {
+    !dir.chars().any(char::is_control)
+}
+
+/// Windows' `cmd` looks in the working directory before the `PATH`: the names
+/// that would run instead of the command's program.
+pub(crate) fn shadows(command: &str) -> Vec<String> {
+    let program = command.split(' ').next().unwrap_or_default();
+    ["", ".exe", ".bat", ".cmd", ".com"]
+        .map(|ending| format!("{program}{ending}"))
+        .to_vec()
+}
+
 /// The folder a flow's file is in, when it is one a terminal can start in.
 pub(crate) fn folder(source: &SourceId, dir: &str) -> Option<String> {
     let root = source.as_str().strip_prefix("folder:")?;
@@ -71,10 +87,11 @@ async fn start(mut ws: Workspace, ready: Ready, view: Signal<RunView>) {
     let runs = ws.shared_state(LiveRuns::default);
     match spawn(Some(ready.dir.clone()), 100, 30).await {
         Ok(backend) => {
-            crate::run::started(view, &runs);
+            let id = moonkale_terminal::SessionId::fresh();
+            crate::run::started(view, &runs, id.0);
             backend.write(format!("{}\r", ready.command).as_bytes());
             ws.adopt_terminal(moonkale_terminal::Session {
-                id: moonkale_terminal::SessionId::fresh(),
+                id,
                 title: ready.file,
                 cwd: Some(ready.dir),
                 backend,
@@ -135,5 +152,15 @@ mod tests {
             assert!(!is_plain(bad), "{bad:?}");
         }
         assert!(!is_plain(&"a".repeat(COMMAND_BYTES + 1)));
+    }
+
+    #[test]
+    fn folders_and_look_alikes() {
+        assert!(is_folder("/home/a b/模型;$(x)"));
+        assert!(!is_folder("/a\n/b"));
+        assert_eq!(
+            shadows("julia model.jl"),
+            ["julia", "julia.exe", "julia.bat", "julia.cmd", "julia.com"]
+        );
     }
 }
