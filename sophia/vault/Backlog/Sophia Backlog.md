@@ -18,7 +18,7 @@ The order below is a proposal (2026-11-17, B-001), following SR-125 (Moonkale fi
 
 | note | section | open rows |
 |---|---|---|
-| [[Backlog Moonkale]] | Moonkale and the folder store (SR-125) | 6 |
+| [[Backlog Moonkale]] | Moonkale and the folder store (SR-125) | 4 |
 | [[Backlog Fable Review]] | Open findings of Fable's review | 5 |
 | [[Backlog Query Engine]] | Query engine and agents | 9 |
 | [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) | 14 |
