@@ -185,6 +185,9 @@ impl<B: Backend + Sync> Interface<B> {
                     (Item::Relation { .. }, Target::Content(_)) => {
                         return Err(StoreError::NameExists(p).into());
                     }
+                    (_, target) if self.check_kind(&p, it, target).is_err() => {
+                        return Err(StoreError::NameExists(p).into());
+                    }
                     (Item::Relation { .. }, Target::Nominal(_)) => {}
                     _ if old.contains_key(&p) => {}
                     _ => {
@@ -283,7 +286,18 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
-            let Some(rel) = head_relation(def) else {
+            // A rule that leaves its relation, by a new head or by being
+            // no rule any more.
+            let p = abs(ns, items[def_index[k]].name());
+            let head = head_relation(def);
+            if let Some((_, o, _)) = fp.names_retargeted.iter().find(|(q, _, _)| *q == p)
+                && let Some(left) = self.rule_relation(o)?
+                && head != Some(left)
+                && methods_of(&left)?.contains(o)
+            {
+                fp.members_removed.push((relation_name(&left)?, *o));
+            }
+            let Some(rel) = head else {
                 continue;
             };
             if !provisional.contains(&rel) && self.store.nominal(&rel)?.is_none() {
@@ -295,7 +309,6 @@ impl<B: Backend + Sync> Interface<B> {
             if !methods.contains(&id) {
                 fp.members_added.push((name.clone(), id));
             }
-            let p = abs(ns, items[def_index[k]].name());
             if let Some((_, o, _)) = fp.names_retargeted.iter().find(|(q, _, _)| *q == p)
                 && methods.contains(o)
             {

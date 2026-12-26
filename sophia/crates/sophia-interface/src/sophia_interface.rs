@@ -505,12 +505,9 @@ impl<B: Backend + Sync> Interface<B> {
                     if out {
                         // Calls from the bytes, without building terms: constant
                         // stack depth however deep the definition (P-229).
-                        let called = if r.lang == sophialang_core::LANG {
-                            sophialang_core::encode::called_refs(&r.bytes).unwrap_or_default()
-                        } else {
-                            Vec::new()
-                        };
-                        for t in &r.refs {
+                        let (mut called, nominal) = calls_of(&r);
+                        called.extend(nominal);
+                        for t in r.refs.iter().chain(&r.nominal_refs) {
                             v.push(e(key.clone(), Key::Content(*t), "References"));
                         }
                         if r.kind == "test" {
@@ -520,6 +517,9 @@ impl<B: Backend + Sync> Interface<B> {
                         }
                         for c in called {
                             v.push(e(key.clone(), Key::Content(c), "Calls"));
+                        }
+                        for n in tx.memberships_of(d)? {
+                            v.push(e(key.clone(), Key::Content(n), "MethodOf"));
                         }
                         for l in tx.lineages_of(d)? {
                             v.push(e(
@@ -539,6 +539,26 @@ impl<B: Backend + Sync> Interface<B> {
                     if inc {
                         for src in tx.dependants(d)? {
                             v.push(e(Key::Content(src), key.clone(), "References"));
+                            let Some(s) = tx.record(&src)? else {
+                                continue;
+                            };
+                            if s.kind == "test" {
+                                v.push(e(Key::Content(src), key.clone(), "Tests"));
+                            }
+                            if calls_of(&s).0.contains(d) {
+                                v.push(e(Key::Content(src), key.clone(), "Calls"));
+                            }
+                        }
+                        for l in tx.lineages_of(d)? {
+                            for en in tx.lineage(&l)? {
+                                if en.supersedes == Some(*d) {
+                                    v.push(e(
+                                        Key::Content(en.id),
+                                        key.clone(),
+                                        "sophia:Supersedes",
+                                    ));
+                                }
+                            }
                         }
                         for n in tx.names_of(d)? {
                             v.push(e(Key::name(&n.path), key.clone(), "Names"));
@@ -553,7 +573,21 @@ impl<B: Backend + Sync> Interface<B> {
                             v.push(e(key.clone(), Key::Content(*t), "Annotates"));
                         }
                     }
+                    if inc {
+                        for a in tx.annotations_of(d)? {
+                            v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
+                        }
+                    }
                 } else if inc && tx.nominal(d)?.is_some() {
+                    for a in tx.annotations_of(d)? {
+                        v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
+                    }
+                    for src in tx.nominal_dependants(d)? {
+                        v.push(e(Key::Content(src), key.clone(), "References"));
+                        if tx.record(&src)?.is_some_and(|s| calls_of(&s).1.contains(d)) {
+                            v.push(e(Key::Content(src), key.clone(), "Calls"));
+                        }
+                    }
                     for m in tx.relation(d)? {
                         v.push(e(Key::Content(m.member), key.clone(), "MethodOf"));
                     }
@@ -654,8 +688,20 @@ impl<B: Backend + Sync> Interface<B> {
             for n in &names {
                 push(Key::Content(n.target.digest()), &mut keys);
             }
-            for d in tx.records_of_kind(None, usize::MAX)? {
-                push(Key::Content(d), &mut keys);
+            let records = tx.records_of_kind(None, usize::MAX)?;
+            for d in &records {
+                push(Key::Content(*d), &mut keys);
+            }
+            // The lineages with a history: a lineage of one definition says
+            // nothing, and listing them all would double the graph.
+            if keys.len() <= limit {
+                for d in &records {
+                    for l in tx.lineages_of(d)? {
+                        if tx.lineage(&l)?.len() > 1 {
+                            push(Key::Derived(format!("lineage:{}", l.to_hex())), &mut keys);
+                        }
+                    }
+                }
             }
             // Annotations last, so the cap cuts them first; not listed at
             // all once the cap is passed.
@@ -818,13 +864,25 @@ impl<B: Backend + Sync> Interface<B> {
                             r.kind == "relation",
                         )
                     }),
-                    Target::Nominal(id) => tx.nominal(&id)?.map(|x| (x.lang, None, false)),
+                    // Only a relation with a signature has text; any other
+                    // nominal entity would print as comments, which a
+                    // proposal reads as the name removed.
+                    Target::Nominal(id) => match tx.nominal(&id)? {
+                        Some(x) if x.kind == "relation" && has_signature(tx, &id)? => {
+                            Some((x.lang, None, false))
+                        }
+                        _ => None,
+                    },
                 };
                 let Some((lang, component, signature)) = lang else {
                     continue;
                 };
                 if lang != sophialang_core::normalise::LANG
                     || sophia_store::folder::laid_out_in(tx, &n.path)?.is_some()
+                    || match component {
+                        Some(c) => !group_is_in(tx, &c, namespace)?,
+                        None => false,
+                    }
                 {
                     continue;
                 }
@@ -1171,8 +1229,17 @@ impl<B: Backend + Sync> Interface<B> {
 
     // ---- settings ----
 
+    /// The reader's own profile. `/` and `.` are escaped, so that no two
+    /// readers share one.
     fn personal_profile(&self) -> String {
-        format!("reader-{}", self.reader.replace(['/', '.'], "_"))
+        let mut name = "reader-".to_string();
+        for c in self.reader.chars() {
+            match c {
+                '/' | '.' | '~' => name.push_str(&format!("~{:02x}", c as u32)),
+                c => name.push(c),
+            }
+        }
+        name
     }
 
     fn settings_text(&self) -> Result<(String, u64)> {
@@ -1180,7 +1247,9 @@ impl<B: Backend + Sync> Interface<B> {
         let mut own = profiles::own_settings(&self.store, &mine)?;
         let current = profiles::profile_name_for(&self.store, &self.reader, "", "sophialang")?;
         if own.is_empty() {
-            own.insert("based_on".into(), current.clone());
+            // A profile cannot be based on itself.
+            let parent = if current == mine { "julia" } else { &current };
+            own.insert("based_on".into(), parent.into());
         }
         let resolved = profiles::settings(&self.store, &mine)?;
         let mut text = sophialang_syntax::profile::print_settings(&mine, &own);
@@ -1318,6 +1387,20 @@ impl<B: Backend + Sync + sophia_store::query::ReadOnlyQuery> Interface<B> {
     }
 }
 
+/// What a sophialang definition calls: definitions, and nominal entities.
+/// Read from the bytes, without building terms: constant stack depth however
+/// deep the definition (P-229).
+fn calls_of(r: &Record) -> (Vec<Digest>, Vec<Digest>) {
+    use sophialang_core::encode::{called_nominals, called_refs};
+    if r.lang != sophialang_core::LANG {
+        return Default::default();
+    }
+    (
+        called_refs(&r.bytes).unwrap_or_default(),
+        called_nominals(&r.bytes).unwrap_or_default(),
+    )
+}
+
 /// The store as the syntax layer's environment.
 pub(crate) struct StoreEnv<'a, B: Backend> {
     pub store: &'a Store<B>,
@@ -1345,6 +1428,37 @@ impl<B: Backend + Sync> Env for StoreEnv<'_, B> {
             .map(|v| v.into_iter().map(|n| n.path).collect())
             .unwrap_or_default()
     }
+}
+
+fn has_signature<T: ReadTx + ?Sized>(tx: &T, relation: &Digest) -> Result<bool> {
+    for m in tx.relation(relation)? {
+        if tx.record(&m.member)?.is_some_and(|r| r.kind == "relation") {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether `export` can print a recursive group whole: every member has a
+/// name in `namespace`, and no file lays one of those out. A group prints as
+/// one text, so a member from outside would be read back as a new name.
+fn group_is_in<T: ReadTx + ?Sized>(tx: &T, component: &Digest, namespace: &str) -> Result<bool> {
+    for m in tx.component(component)? {
+        let mut here = false;
+        for n in tx.names_of(&m.id)? {
+            if parent_ns(&n.path) != namespace {
+                continue;
+            }
+            if sophia_store::folder::laid_out_in(tx, &n.path)?.is_some() {
+                return Ok(false);
+            }
+            here = true;
+        }
+        if !here {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// A name `export` prints, with its recursive component when it has more
