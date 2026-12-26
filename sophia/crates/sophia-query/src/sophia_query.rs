@@ -458,8 +458,14 @@ pub fn run_sql(
         max_rows: limits.max_rows,
         max_steps_k: limits.max_steps_k.min(u32::MAX as u64) as u32,
         max_bytes: limits.max_bytes.min(usize::MAX as u64) as usize,
+        deadline: limits.deadline,
     };
-    let t = db.query_compiled(&sql, ql)?;
+    let t = db.query_compiled(&sql, ql).map_err(|e| match e {
+        sophia_store::StoreError::Deadline { after } => {
+            Error::Limit(format!("over the deadline of {after:?}"))
+        }
+        e => e.into(),
+    })?;
     let mut rows = Vec::with_capacity(t.rows.len());
     for r in t.rows {
         let mut out = Vec::with_capacity(r.len());

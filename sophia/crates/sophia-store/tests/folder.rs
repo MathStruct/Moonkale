@@ -898,6 +898,32 @@ fn give_truth_refuses_names_no_file_has<B: Backend>(s: Store<B>) {
     assert!(s.give_truth(&exported, &[]).is_ok());
 }
 
+/// B-124: a name the files list, removed by `Store::remove`, would be a name
+/// the store no longer has.
+fn give_truth_refuses_removed_names<B: Backend>(s: Store<B>) {
+    s.set_derived().unwrap();
+    let a = file("a.jl", &[("a", "1"), ("g:1", "g(x) = 0")]);
+    s.replace_files(std::slice::from_ref(&a)).unwrap();
+    s.take_truth(&[], &[]).unwrap();
+    let exported = vec![(
+        "a.jl".to_string(),
+        source_record("a.jl", a.text.as_ref().unwrap()).id,
+    )];
+    // A definition's name, then a generic function's.
+    for gone in ["jl.P.a", "jl.P.g"] {
+        let was = s.resolve(gone).unwrap().unwrap().target;
+        s.remove(gone, None).unwrap();
+        let got = s.give_truth(&exported, &[]);
+        assert!(
+            matches!(got, Err(StoreError::RemovedName { ref name, ref path }) if name == gone && path == "a.jl"),
+            "{got:?}"
+        );
+        assert!(!s.is_derived().unwrap(), "nothing changed");
+        s.alias(gone, was, Visibility::Public).unwrap();
+    }
+    s.give_truth(&exported, &[]).unwrap();
+}
+
 /// Issue 34: a file that binds a name as a definition and as a method can be
 /// replaced again. The definition shadows the methods (P-231).
 fn a_file_with_both_can_be_replaced<B: Backend>(s: Store<B>) {
@@ -1369,6 +1395,12 @@ macro_rules! suite {
                 let (s, _d) = store();
                 super::other_nominals_are_not_taken_over(s);
             }
+            #[test]
+            fn give_truth_refuses_removed_names() {
+                let (s, _d) = store();
+                super::give_truth_refuses_removed_names(s);
+            }
+
             #[test]
             fn give_truth_refuses_methods_no_file_has() {
                 let (s, _d) = store();
