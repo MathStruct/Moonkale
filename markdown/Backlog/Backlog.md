@@ -1,6 +1,6 @@
 ---
 title: "Backlog"
-description: What Moonkale should get next, in one list: how a task is written, picked and closed, the queue the orchestrator keeps, the sections with their open rows, and what depends on what. Built like Lenticulum's Feature Backlog and Sophia's backlog.
+description: "What Moonkale should get next, in one list: how a task is written, picked and closed, the queue the orchestrator keeps, the sections with their open rows, and what depends on what. Built like Lenticulum's Feature Backlog and Sophia's backlog."
 tags: [planning, agents, moc]
 ---
 The tasks of Moonkale. Each section has a note with its open rows; this page holds the conventions, the queue, and the dependency graph. It is built like Lenticulum's *Feature Backlog* and Sophia's [[Sophia Backlog]], so a session finds its way in all three.
@@ -32,9 +32,8 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 1 | WP-38, part 5 | A recorded run shown on its flow, and two runs side by side (LT-13). Read [[Lenticulum Frontend Requirements]], [[ADR-0034 Run records]], [[ADR-0036 A run is found in a terminal]], [[ADR-0037 Runs are recorded by an extension]] | `editors/flow`, `extensions/runs`, `services/live` | M | helper 1 |
 | 2 | B-097 with B-101 | sophialang prints and parses back without a changed id; `##` comments. Issues 27 to 31 and 52 | `sophialang-syntax` | M | sophia |
 | 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | — |
-| 4 | B-104 with B-106 | Checks over a whole component; the backends agree. Issues 26, 32, 33 and 34 | `sophia-hash`, `sophia-store` | M | — |
-| 5 | B-107 | The query worker, the MCP server, the CLI and the benchmarks. Issues 40 and 41 | `sophia-query/src/bounded.rs`, `sophia-mcp`, `sophia-cli`, `sophia-bench` | M | helper 2 |
-| 6 | WP-27 with WP-23 and B-109 | [[Status]] checked against the code; what is left of issues 15, 20 and 45, and close what is done | docs, `Cargo.toml` (`rust-version`) | S | helper 3 |
+| 4 | B-104 with B-106 | Checks over a whole component; the backends agree. Issues 26, 32, 33 and 34 | `sophia-hash`, `sophia-store` | M | helper 2 |
+| 5 | WP-27 with WP-23 and B-109 | [[Status]] checked against the code; what is left of issues 15, 20 and 45, and close what is done | docs, `Cargo.toml` (`rust-version`) | S | helper 3 |
 
 **Next, when what they wait for is merged:**
 
