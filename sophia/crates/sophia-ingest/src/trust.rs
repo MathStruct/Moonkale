@@ -87,19 +87,49 @@ pub fn proof_checks(
 /// `?Error on line 12 of file "x.mm" at statement 9, label "th1", type "$p":`
 /// (the label may also appear on a following line when the message wraps,
 /// so `set width` should be large).
-pub fn metamath_verify_failures(output: &str) -> BTreeSet<String> {
+///
+/// `metamath.exe` exits 0 whatever happened, so an empty set needs evidence
+/// that the proofs were verified: its line "All proofs in the database were
+/// verified". Output with neither that line nor a labelled error, or with
+/// an error that names no statement (the file could not be opened or read),
+/// is an `Err` with the first such line (G-BUG-28).
+pub fn metamath_verify_failures(output: &str) -> Result<BTreeSet<String>, String> {
     let mut failed = BTreeSet::new();
+    let mut verified = false;
     for line in output.lines() {
-        if !line.trim_start().starts_with("?Error") {
+        let line = line.trim_start().trim_start_matches("MM>").trim_start();
+        if line.starts_with("All proofs in the database were verified") {
+            verified = true;
+        }
+        // An incomplete proof (`?` steps) is not an error to metamath.exe,
+        // only this warning; it is not checked either.
+        if let Some(labels) =
+            line.strip_prefix("Warning: The following $p statement(s) were not proved:")
+        {
+            failed.extend(labels.split_whitespace().map(str::to_string));
             continue;
         }
-        if let Some(rest) = line.split("label \"").nth(1)
-            && let Some(label) = rest.split('"').next()
+        if line.starts_with("?Sorry") || line.starts_with("?No source file") {
+            return Err(line.to_string());
+        }
+        if !line.starts_with("?Error") {
+            continue;
+        }
+        match line
+            .split("label \"")
+            .nth(1)
+            .and_then(|rest| rest.split('"').next())
         {
-            failed.insert(label.to_string());
+            Some(label) => {
+                failed.insert(label.to_string());
+            }
+            None => return Err(line.to_string()),
         }
     }
-    failed
+    if failed.is_empty() && !verified {
+        return Err("metamath.exe reported no verification".into());
+    }
+    Ok(failed)
 }
 
 /// The proofs that rest only on checked proofs: a proof is *tainted* if it

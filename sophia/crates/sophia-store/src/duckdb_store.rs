@@ -188,7 +188,8 @@ impl DuckDb {
         let tx = conn.transaction().map_err(be)?;
         let result = (|| -> Result<Table> {
             let wrapped = format!(
-                "SELECT * FROM ({body}) AS sophia_query LIMIT {}",
+                // The newline ends a trailing `--` comment in the body.
+                "SELECT * FROM ({body}\n) AS sophia_query LIMIT {}",
                 limits.max_rows.min(i64::MAX as usize - 1) + 1
             );
             let mut stmt = tx
@@ -402,8 +403,17 @@ fn only_views(conn: &Connection, body: &str) -> Result<()> {
                 .to_string(),
         );
     }
+    // Every name a table reference could resolve to: tables, and views of
+    // every schema on the search path, the catalog's internal ones too
+    // (`sqlite_master`, `pg_class`). CTE names are collected across the
+    // whole tree, not per scope, so a CTE may shadow none of them: a CTE in
+    // one branch would otherwise admit the catalog table of that name in
+    // another (G-BUG-09, Gemini review of 2026-12-04).
     let mut stmt = conn
-        .prepare("SELECT lower(table_name) FROM duckdb_tables()")
+        .prepare(
+            "SELECT lower(table_name) FROM duckdb_tables() \
+             UNION SELECT lower(view_name) FROM duckdb_views()",
+        )
         .map_err(be)?;
     let stored: HashSet<String> = stmt
         .query_map([], |r| r.get(0))
@@ -445,7 +455,7 @@ fn only_views(conn: &Connection, body: &str) -> Result<()> {
         }
     }
     if let Some(c) = ctes.iter().find(|c| stored.contains(*c)) {
-        return refuse(format!("the CTE {c:?} shadows a stored table"));
+        return refuse(format!("the CTE {c:?} shadows a stored table or view"));
     }
     for (catalog, schema, table) in &tables {
         if !catalog.is_empty()
@@ -869,6 +879,30 @@ impl ReadTx for DuckTx<'_> {
         let mut st = self
             .tx
             .prepare_cached("SELECT id FROM t_annotation ORDER BY id")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
+        v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
+    }
+
+    fn annotation_subjects(&self) -> Result<Vec<Digest>> {
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT DISTINCT subject FROM t_annotation_subject ORDER BY subject")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
+        v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
+    }
+
+    fn fact_subjects(&self) -> Result<Vec<Digest>> {
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT DISTINCT subject FROM t_fact ORDER BY subject")
             .map_err(be)?;
         let v: Vec<_> = st
             .query_map([], |r| r.get::<_, Vec<u8>>(0))

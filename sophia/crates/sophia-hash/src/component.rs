@@ -151,6 +151,17 @@ where
     R: Fn(usize) -> Vec<usize>,
     E: Fn(usize, &[u32]) -> Vec<u8>,
 {
+    order(n, &refs, &encode, budget)
+}
+
+/// [`canonical_order`] behind trait objects, so it can order its own
+/// quotient.
+fn order(
+    n: usize,
+    refs: &dyn Fn(usize) -> Vec<usize>,
+    encode: &dyn Fn(usize, &[u32]) -> Vec<u8>,
+    budget: &mut Budget,
+) -> Result<Ordered, OrderError> {
     assert!(n > 0, "a component has at least one member");
     if n == 1 {
         let bytes = encode(0, &[0]);
@@ -163,7 +174,7 @@ where
         });
     }
 
-    let refs: Vec<Vec<usize>> = (0..n).map(&refs).collect();
+    let refs: Vec<Vec<usize>> = (0..n).map(refs).collect();
     let mut best: Option<(Vec<u8>, Vec<Vec<u8>>)> = None;
     let mut ties: Vec<Vec<u32>> = Vec::new();
 
@@ -223,26 +234,46 @@ where
             classes: n as u32,
         });
     }
-    // The quotient: dense class numbers, and the serialisation over classes.
+    // The quotient: dense class numbers, one representative per class, and
+    // references written as classes. The quotient is what gets stored, so it
+    // is ordered again, as a group of its own, until nothing collapses; the
+    // class numbers from the ties above are not its canonical order
+    // (G-BUG-01: a stored quotient reordered to different bytes). Each round
+    // has fewer members, so this ends.
     let class: Vec<u32> = min_index
         .iter()
         .map(|i| distinct.binary_search(i).unwrap() as u32)
         .collect();
-    let bytes: Vec<Vec<u8>> = (0..n).map(|m| encode(m, &class)).collect();
-    let mut serialisation = Vec::new();
-    for c in 0..distinct.len() as u32 {
-        let rep = class
-            .iter()
-            .position(|&k| k == c)
-            .expect("every class has a member");
-        serialisation.extend_from_slice(&bytes[rep]);
+    let k = distinct.len();
+    let mut rep = vec![usize::MAX; k];
+    for (m, &c) in class.iter().enumerate().rev() {
+        rep[c as usize] = m;
     }
-    budget.spend(serialisation.len())?;
+    // The quotient's encoder translates class numbers back to members. Only
+    // the references of the representative are written, so only they are
+    // filled in, in one scratch buffer: the work per call stays that of the
+    // encoding itself (Codex's review of the fix).
+    let through = std::cell::RefCell::new(vec![u32::MAX; n]);
+    let quotient = order(
+        k,
+        &|c| refs[rep[c]].iter().map(|&t| class[t] as usize).collect(),
+        &|c, q: &[u32]| {
+            let mut through = through.borrow_mut();
+            for &t in &refs[rep[c]] {
+                through[t] = q[class[t] as usize];
+            }
+            encode(rep[c], &through)
+        },
+        budget,
+    )?;
+    let index: Vec<u32> = class.iter().map(|&x| quotient.index[x as usize]).collect();
+    let bytes: Vec<Vec<u8>> = (0..n).map(|m| encode(m, &index)).collect();
+    budget.spend(bytes.iter().map(Vec::len).sum())?;
     Ok(Ordered {
-        index: class,
+        index,
         bytes,
-        serialisation,
-        classes: distinct.len() as u32,
+        serialisation: quotient.serialisation,
+        classes: quotient.classes,
     })
 }
 
@@ -353,6 +384,182 @@ mod tests {
         let alone = order_of(&["s"], &[vec![0, 0]]);
         assert_eq!((three.classes, alone.classes), (3, 1));
         assert_ne!(three.serialisation, alone.serialisation);
+    }
+
+    /// The stored quotient must order to the same bytes as the group it came
+    /// from, or saving an unchanged group mints new ids (G-BUG-01, Gemini
+    /// review of 2026-12-04). Four members, automorphism (0 1)(2 3), two
+    /// classes; the quotient is u = A(v, v), v = B(v, u).
+    #[test]
+    fn a_two_class_quotient_orders_like_its_group() {
+        let four = order_of(
+            &["A", "A", "B", "B"],
+            &[vec![2, 3], vec![3, 2], vec![3, 0], vec![2, 1]],
+        );
+        assert_eq!(four.classes, 2);
+        let two = order_of(&["A", "B"], &[vec![1, 1], vec![1, 0]]);
+        assert_eq!(two.classes, 2);
+        assert_eq!(four.serialisation, two.serialisation, "quotient invariance");
+        // The same with the label after the references, as in the review.
+        let four = order_tail_last(
+            &["A", "A", "B", "B"],
+            &[vec![2, 3], vec![3, 2], vec![3, 0], vec![2, 1]],
+        );
+        let two = order_tail_last(&["A", "B"], &[vec![1, 1], vec![1, 0]]);
+        assert_eq!((four.classes, two.classes), (2, 2));
+        assert_eq!(
+            four.serialisation, two.serialisation,
+            "quotient invariance, tail last"
+        );
+        assert_eq!(
+            four.index,
+            vec![two.index[0], two.index[0], two.index[1], two.index[1]]
+        );
+    }
+
+    /// Quotient invariance on generated groups: storing a group keeps one
+    /// member per class, with references written as classes; ordering that
+    /// stored quotient must give the same serialisation and class count.
+    #[test]
+    fn every_quotient_orders_like_its_group() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = |k: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % k as u64) as usize
+        };
+        let (mut failures, mut collapsed, mut deep) = (0, 0, 0);
+        for _ in 0..20_000 {
+            // A random base graph on `b` members; a cycle through every
+            // member keeps it strongly connected.
+            let b = 1 + next(4);
+            let base_labels: Vec<&str> = (0..b).map(|_| ["A", "B"][next(2)]).collect();
+            let base_refs: Vec<Vec<(usize, usize)>> = (0..b)
+                .map(|m| {
+                    let mut r: Vec<(usize, usize)> =
+                        (0..next(3)).map(|_| (next(b), next(2))).collect();
+                    r.insert(next(r.len() + 1), ((m + 1) % b, next(2)));
+                    r
+                })
+                .collect();
+            // Its two-sheet cover: member (i, s) is `i + s·b`, and a base edge
+            // (j, flip) goes to sheet `s ^ flip`. Swapping the sheets is an
+            // automorphism, so the cover has symmetry by construction. Every
+            // third group is a cover of a cover, whose quotient can collapse
+            // again in a second round (GLM's review of the fix). (A cover may
+            // be disconnected; then `canonical_order` refuses it.)
+            let cover = |labels: &[&'static str],
+                         refs: &[Vec<(usize, usize)>],
+                         flips: &mut dyn FnMut() -> usize| {
+                let b = labels.len();
+                let labels: Vec<&'static str> = (0..2 * b).map(|m| labels[m % b]).collect();
+                let refs: Vec<Vec<(usize, usize)>> = (0..2 * b)
+                    .map(|m| {
+                        refs[m % b]
+                            .iter()
+                            .map(|&(j, f)| (j + ((m / b) ^ f) * b, flips()))
+                            .collect()
+                    })
+                    .collect();
+                (labels, refs)
+            };
+            let (mut labels, mut wired) = cover(&base_labels, &base_refs, &mut || next(2));
+            if next(3) == 0 {
+                (labels, wired) = cover(&labels, &wired, &mut || next(2));
+            }
+            let n = labels.len();
+            let refs: Vec<Vec<usize>> = wired
+                .iter()
+                .map(|r| r.iter().map(|&(t, _)| t).collect())
+                .collect();
+            let connected = strongly_connected(n, |v| refs[v].clone()).len() == 1;
+            if !connected {
+                continue;
+            }
+            for tail_last in [false, true] {
+                let order = |l: &[&str], r: &[Vec<usize>]| {
+                    if tail_last {
+                        order_tail_last(l, r)
+                    } else {
+                        order_of(l, r)
+                    }
+                };
+                let g = order(&labels, &refs);
+                if g.classes as usize == n {
+                    continue;
+                }
+                collapsed += 1;
+                let k = g.classes as usize;
+                let rep: Vec<usize> = (0..k)
+                    .map(|c| g.index.iter().position(|&i| i as usize == c).unwrap())
+                    .collect();
+                let q_labels: Vec<&str> = rep.iter().map(|&m| labels[m]).collect();
+                let q_refs: Vec<Vec<usize>> = rep
+                    .iter()
+                    .map(|&m| refs[m].iter().map(|&t| g.index[t] as usize).collect())
+                    .collect();
+                let q = order(&q_labels, &q_refs);
+                // Stored member `c` must keep class `c`, so every member's
+                // id survives, not only the group's bytes.
+                let same_ids = q.index.iter().enumerate().all(|(c, &i)| i as usize == c);
+                if (q.classes, &q.serialisation) != (g.classes, &g.serialisation) || !same_ids {
+                    failures += 1;
+                }
+                // The same group given in another order: the same bytes, and
+                // each member keeps its index (GLM's review of the fix).
+                let mut perm: Vec<usize> = (0..n).collect();
+                for i in (1..n).rev() {
+                    perm.swap(i, next(i + 1));
+                }
+                let mut at = vec![0; n];
+                for (new, &old) in perm.iter().enumerate() {
+                    at[old] = new;
+                }
+                let p_labels: Vec<&str> = perm.iter().map(|&m| labels[m]).collect();
+                let p_refs: Vec<Vec<usize>> = perm
+                    .iter()
+                    .map(|&m| refs[m].iter().map(|&t| at[t]).collect())
+                    .collect();
+                let p = order(&p_labels, &p_refs);
+                if p.serialisation != g.serialisation
+                    || (0..n).any(|m| p.index[at[m]] != g.index[m])
+                {
+                    failures += 1;
+                }
+                if g.classes as usize * 4 <= n {
+                    deep += 1;
+                }
+            }
+        }
+        assert!(
+            collapsed > 100 && deep > 10,
+            "too few symmetric groups generated: {collapsed}, collapsing to a quarter: {deep}"
+        );
+        assert_eq!(
+            failures, 0,
+            "groups whose stored quotient orders differently"
+        );
+    }
+
+    /// Like `order_of`, with each member's label after its references.
+    fn order_tail_last(labels: &[&str], refs: &[Vec<usize>]) -> Ordered {
+        let encode = |m: usize, ix: &[u32]| {
+            let mut v = Vec::new();
+            for &t in &refs[m] {
+                v.push(b'@');
+                v.extend_from_slice(&ix[t].to_le_bytes());
+            }
+            v.extend_from_slice(labels[m].as_bytes());
+            v
+        };
+        canonical_order(
+            labels.len(),
+            |m| refs[m].clone(),
+            encode,
+            &mut Budget::default(),
+        )
+        .unwrap()
     }
 
     #[test]

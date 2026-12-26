@@ -149,8 +149,9 @@ fn store_items<B: Backend>(
     for (d, r) in items {
         match binding(d, pkg) {
             Some(Binding::Method(k)) => methods.entry(k).or_default().push(r.id),
+            // Top-level code runs in order: the last binding of a name wins.
             Some(Binding::Named(k)) => {
-                named.entry(k).or_insert(r.id);
+                named.insert(k, r.id);
             }
             None => {}
         }
@@ -187,16 +188,28 @@ fn store_items<B: Backend>(
     report.new_records += store.put_records(&records)?;
     let mut names: Vec<(String, usize, Visibility)> = Vec::new();
     let mut named_records = Vec::new();
+    let mut moved = Vec::new();
     for (k, id) in &named {
         let path = entity_path(prefix, k);
-        if store.resolve(&path)?.is_none()
-            && let Some(r) = store.record(id)?
-        {
-            names.push((path, named_records.len(), Visibility::Public));
-            named_records.push(r);
+        let Some(r) = store.record(id)? else { continue };
+        match store.resolve(&path)? {
+            None => {
+                names.push((path, named_records.len(), Visibility::Public));
+                named_records.push(r);
+            }
+            // Ingested again with other content: the name moves (an edit).
+            // A name of a nominal entity is left alone.
+            Some(e) if e.target == sophia_store::Target::Content(*id) => {}
+            Some(e) if matches!(e.target, sophia_store::Target::Content(_)) => {
+                moved.push((path, r, e.seq))
+            }
+            Some(_) => {}
         }
     }
     store.add(&named_records, &names)?;
+    for (path, r, seq) in moved {
+        store.update(&path, &[r], 0, seq)?;
+    }
     // The package's own top-level modules; a function under any other is
     // another package's (or Base's) that this one extends.
     let roots: std::collections::HashSet<String> = items
@@ -234,8 +247,9 @@ pub fn store_module<B: Backend>(
     root: &std::path::Path,
 ) -> Result<(CodeReport, usize, usize), Box<dyn std::error::Error>> {
     let d = module::discover(root)?;
-    // The authority first: sources and how they are read (source.rs), so
-    // every record below can be rebuilt and checked from the store alone.
+    // The authority before any record: sources and how they are read
+    // (source.rs), so every record below can be rebuilt and checked from
+    // the store alone.
     let base = root.parent().unwrap_or(std::path::Path::new("."));
     let manifest = source::Manifest {
         frontend: source::JULIA_MODULE_FRONTEND.into(),
@@ -260,8 +274,9 @@ pub fn store_module<B: Backend>(
             .collect(),
     };
     let texts: Vec<&str> = d.files.iter().map(|f| f.text.as_str()).collect();
-    source::store_manifest(store, &source::manifest_name("jl", pkg), &manifest, &texts)?;
+    // Read before the manifest is stored, so a failed read leaves none.
     let r = module::ingest(&d)?;
+    source::store_manifest(store, &source::manifest_name("jl", pkg), &manifest, &texts)?;
     let calls = r.calls_generic.len();
     let mut report = CodeReport {
         files: d.files.len(),
@@ -307,8 +322,8 @@ pub fn store_module<B: Backend>(
     Ok((report, r.cross_file_references, calls))
 }
 
-/// Stores a Metamath database from its text: the source and its manifest
-/// first (source.rs), then everything `store_metamath` stores. Returns the
+/// Stores a Metamath database from its text: once it parses, the source and
+/// its manifest (source.rs), then everything `store_metamath` stores. Returns the
 /// report and the manifest's id.
 pub fn store_metamath_source<B: Backend>(
     store: &Store<B>,
@@ -327,8 +342,10 @@ pub fn store_metamath_source<B: Backend>(
         }],
         dynamic: Vec::new(),
     };
-    let id = source::store_manifest(store, &source::manifest_name("mm", db), &manifest, &[text])?;
+    // Parsed before the manifest is stored: a manifest names only sources
+    // that were read (G-BUG-26).
     let parsed = metamath::parse(text)?;
+    let id = source::store_manifest(store, &source::manifest_name("mm", db), &manifest, &[text])?;
     Ok((store_metamath(store, db, &parsed, batch)?, id))
 }
 

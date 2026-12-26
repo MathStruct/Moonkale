@@ -78,6 +78,23 @@ impl Sorts {
 }
 
 pub fn check(q: &Query, names: &Names) -> Result<Checked, Error> {
+    // What the syntax cannot write, IR may hold: refuse it before anything
+    // indexes by it (G-BUG-20).
+    if let Some(a) = q
+        .preds
+        .iter()
+        .find(|&&a| a == 0 || a as usize > crate::syntax::MAX_ARITY)
+    {
+        return Err(Error::Check(format!(
+            "a predicate takes 1 to {} arguments, not {a}",
+            crate::syntax::MAX_ARITY
+        )));
+    }
+    if q.select.outputs.iter().any(|o| match o {
+        Output::Var(v) | Output::Count(v) => *v >= q.select.vars,
+    }) {
+        return Err(Error::Check("an output variable out of range".into()));
+    }
     let pname = |p: u32| {
         names
             .preds

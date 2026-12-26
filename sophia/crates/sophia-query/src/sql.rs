@@ -5,7 +5,7 @@
 //! [`Error::Unsupported`], and the native executor still runs it. See
 //! `sql.md`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use crate::Error;
@@ -14,9 +14,19 @@ use crate::ir::*;
 fn lit(v: &Val) -> String {
     match v {
         Val::Id(d) => format!("X'{}'", d.to_hex()),
+        // SQL text literals cannot hold NUL: such text is written as bytes.
+        Val::Text(s) if s.contains('\0') => format!("CAST(X'{}' AS TEXT)", hex(s.as_bytes())),
         Val::Text(s) => format!("'{}'", s.replace('\'', "''")),
         Val::Int(i) => i.to_string(),
     }
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter()
+        .fold(String::with_capacity(2 * b.len()), |mut out, x| {
+            write!(out, "{x:02x}").unwrap();
+            out
+        })
 }
 
 /// A relation's SQL source and column names.
@@ -46,6 +56,8 @@ struct Body<'a> {
     from: Vec<String>,
     wh: Vec<String>,
     var: HashMap<u32, String>,
+    /// The expressions in `var` that are columns; the others are constants.
+    columns: HashSet<String>,
 }
 
 impl Body<'_> {
@@ -85,6 +97,7 @@ impl Body<'_> {
                     let col = format!("{alias}.{c}");
                     match t {
                         Term::Var(v) if !self.var.contains_key(v) => {
+                            self.columns.insert(col.clone());
                             self.var.insert(*v, col);
                         }
                         t => {
@@ -137,7 +150,11 @@ impl Body<'_> {
                 )),
                 Literal::StartsWith(x, y) => {
                     let (a, b) = (self.term(x).unwrap(), self.term(y).unwrap());
-                    self.wh.push(format!("substr({a}, 1, length({b})) = {b}"));
+                    // Compared as bytes: `length` of text stops at a NUL.
+                    // The empty prefix apart: `substr` of an empty blob is NULL.
+                    self.wh.push(format!(
+                        "(length(CAST({b} AS BLOB)) = 0 OR substr(CAST({a} AS BLOB), 1, length(CAST({b} AS BLOB))) = CAST({b} AS BLOB))"
+                    ));
                 }
                 Literal::Neg(a) => {
                     let (src, cols) = self.cols(a.pred);
@@ -176,8 +193,12 @@ impl Body<'_> {
                 .ok_or_else(|| Error::Check("an unbound output".into()))?;
             match group.map(|g| g[k]) {
                 Some(Output::Count(_)) => sel.push(format!("count(DISTINCT {e}) AS c{k}")),
+                // A constant is the same in every row and needs no group;
+                // SQLite would read an integer one as a column ordinal.
                 Some(Output::Var(_)) => {
-                    groups.push(e.clone());
+                    if self.columns.contains(&e) {
+                        groups.push(e.clone());
+                    }
                     sel.push(format!("{e} AS c{k}"))
                 }
                 None => sel.push(format!("{e} AS c{k}")),
@@ -194,10 +215,16 @@ impl Body<'_> {
         if !self.wh.is_empty() {
             write!(s, " WHERE {}", self.wh.join(" AND ")).unwrap();
         }
-        if group.is_some_and(|g| g.iter().any(|o| matches!(o, Output::Count(_))))
-            && !groups.is_empty()
+        if let Some(g) = group
+            && g.iter().any(|o| matches!(o, Output::Count(_)))
         {
-            write!(s, " GROUP BY {}", groups.join(", ")).unwrap();
+            if !groups.is_empty() {
+                write!(s, " GROUP BY {}", groups.join(", ")).unwrap();
+            } else if g.iter().any(|o| matches!(o, Output::Var(_))) {
+                // Only constant groups: one group, which an empty input
+                // does not have (a bare count of nothing is one row of 0).
+                s.push_str(" HAVING count(*) > 0");
+            }
         }
         Ok(s)
     }
@@ -212,6 +239,7 @@ pub fn to_sql(q: &Query, strata: &[Vec<u32>], params: &[Val]) -> Result<String, 
         from: Vec::new(),
         wh: Vec::new(),
         var: HashMap::new(),
+        columns: HashSet::new(),
     };
     let mut ctes = Vec::new();
     for stratum in strata {

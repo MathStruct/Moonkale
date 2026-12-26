@@ -257,6 +257,24 @@ impl<B: Backend + Sync> Interface<B> {
         }))
     }
 
+    /// An annotation (SPEC-004 §2): Moonkale's `Annotation` node, with
+    /// Sophia's kind and status as properties.
+    fn annotation_view(a: &sophia_store::Annotation) -> NodeView {
+        let mut props = vec![
+            ("sophia_kind".into(), Prop::Text(a.kind.clone())),
+            ("status".into(), Prop::Text(a.status.clone())),
+        ];
+        if let Some(c) = &a.checker {
+            props.push(("checker".into(), Prop::Text(c.clone())));
+        }
+        NodeView {
+            key: Key::Content(a.id),
+            kind: "Annotation".into(),
+            label: format!("{} {}", a.kind, a.id.short(8)),
+            props,
+        }
+    }
+
     fn name_view(n: &NameEntry) -> NodeView {
         NodeView {
             key: Key::name(&n.path),
@@ -301,6 +319,9 @@ impl<B: Backend + Sync> Interface<B> {
             Key::Content(d) => {
                 if let Some(r) = tx.record(d)? {
                     return Ok(Some(self.definition_view(tx, &r)?));
+                }
+                if let Some(a) = tx.annotation(d)? {
+                    return Ok(Some(Self::annotation_view(&a)));
                 }
                 self.nominal_view(tx, d)
             }
@@ -526,6 +547,12 @@ impl<B: Backend + Sync> Interface<B> {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
+                } else if let Some(a) = tx.annotation(d)? {
+                    if out {
+                        for t in &a.subjects {
+                            v.push(e(key.clone(), Key::Content(*t), "Annotates"));
+                        }
+                    }
                 } else if inc && tx.nominal(d)?.is_some() {
                     for m in tx.relation(d)? {
                         v.push(e(Key::Content(m.member), key.clone(), "MethodOf"));
@@ -590,10 +617,11 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// Everything, capped at `limit` nodes (Moonkale's `Query::All`):
-    /// namespaces, names, definitions and named nominal entities, with the
-    /// `Contains` and `Names` edges and the dependency edges (`References`,
-    /// `Calls`, `Tests`, `MethodOf`, `sophia:Supersedes`, `sophia:InLineage`
-    /// among returned nodes). `truncated` is set when the cap cuts.
+    /// namespaces, names, definitions, named nominal entities and
+    /// annotations (last, so the cap cuts them first), with the `Contains`
+    /// and `Names` edges and the dependency edges (`References`, `Calls`,
+    /// `Tests`, `MethodOf`, `Annotates`, `sophia:Supersedes`,
+    /// `sophia:InLineage` among returned nodes). `truncated` is set when the cap cuts.
     pub fn all(&self, limit: usize) -> Result<Subgraph> {
         self.store.read(|tx| {
             let mut g = Subgraph::default();
@@ -628,6 +656,13 @@ impl<B: Backend + Sync> Interface<B> {
             }
             for d in tx.records_of_kind(None, usize::MAX)? {
                 push(Key::Content(d), &mut keys);
+            }
+            // Annotations last, so the cap cuts them first; not listed at
+            // all once the cap is passed.
+            if keys.len() <= limit {
+                for d in tx.annotation_ids()? {
+                    push(Key::Content(d), &mut keys);
+                }
             }
             if keys.len() > limit {
                 keys.truncate(limit);
@@ -665,6 +700,7 @@ impl<B: Backend + Sync> Interface<B> {
                 "Tests",
                 "sophia:Supersedes",
                 "sophia:InLineage",
+                "Annotates",
             ];
             let mut seen_edges: HashSet<EdgeView> = g.edges.iter().cloned().collect();
             for k in &keys {
@@ -674,7 +710,11 @@ impl<B: Backend + Sync> Interface<B> {
                     continue;
                 }
                 let dir = match k {
-                    Key::Content(d) if tx.record(d)?.is_none() => Direction::In, // nominal: MethodOf members
+                    // A nominal entity: its MethodOf members. An annotation's
+                    // Annotates edges go out, like a definition's.
+                    Key::Content(d) if tx.record(d)?.is_none() && tx.nominal(d)?.is_some() => {
+                        Direction::In
+                    }
                     _ => Direction::Out,
                 };
                 for e in self.edges_at(tx, k, dir)? {
@@ -1320,10 +1360,23 @@ type PrintedGroup = ((u32, u32), HashMap<Digest, String>);
 
 /// `Interface::text_token`, inside a read.
 fn text_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
+    Ok(text_snapshot_in(tx, path)?.0)
+}
+
+/// A name a text token covers: path, version (seq), target.
+pub(crate) type Covered = (String, u64, Digest);
+
+/// The text token of `path` and the names it covers, each with the version
+/// (seq) the token was computed from. Read in one transaction, so a save can
+/// expect exactly these versions (Gemini review G-BUG-15).
+pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
+    tx: &T,
+    path: &str,
+) -> Result<(u64, Vec<Covered>)> {
     let n = tx
         .name(path)?
         .ok_or_else(|| StoreError::NoSuchName(path.into()))?;
-    let mut covered: Vec<(String, u64, Digest)> = vec![(n.path.clone(), n.seq, n.target.digest())];
+    let mut covered: Vec<Covered> = vec![(n.path.clone(), n.seq, n.target.digest())];
     let mut h = blake3::Hasher::new();
     h.update(b"sophia-text-token-v1");
     match n.target {
@@ -1352,5 +1405,5 @@ fn text_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
     }
     let b = h.finalize();
     let v = u64::from_le_bytes(b.as_bytes()[..8].try_into().unwrap()) >> 1;
-    Ok(v.max(1))
+    Ok((v.max(1), covered))
 }

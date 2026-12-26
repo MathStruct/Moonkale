@@ -102,8 +102,11 @@ pub fn prepare_text(text: &str) -> Result<Prepared> {
     prepare(&q, &n)
 }
 
-/// Canonicalises and checks a query given as IR.
+/// Checks, canonicalises and checks again a query given as IR. The first
+/// check refuses malformed IR before the canonicaliser indexes it, and
+/// covers rules the canonical form drops as unreachable (G-BUG-20).
 pub fn prepare(q: &Query, names: &Names) -> Result<Prepared> {
+    check::check(q, names)?;
     let (query, names) = canon::canonicalise(q, names)?;
     let checked = check::check(&query, &names)?;
     let bytes = canon::encode(&query);
@@ -315,10 +318,10 @@ impl Prepared {
 
     /// The base relations a run of this query can read: those its rules and
     /// its select mention (the magic-set rewrite mentions no others). A full
-    /// scan of `annotation` or `fact` enumerates their subjects through
-    /// `def` and `nominal`, so those two count as read with either.
+    /// scan of `annotation` or `fact` enumerates their own subjects, so it
+    /// reads nothing else.
     pub fn reads(&self) -> BTreeSet<ir::Base> {
-        use ir::{Base, Literal, Pred};
+        use ir::{Literal, Pred};
         let mut out = BTreeSet::new();
         for body in self
             .query
@@ -334,9 +337,6 @@ impl Prepared {
                     out.insert(b);
                 }
             }
-        }
-        if out.contains(&Base::Annotation) || out.contains(&Base::Fact) {
-            out.extend([Base::Def, Base::Nominal]);
         }
         out
     }

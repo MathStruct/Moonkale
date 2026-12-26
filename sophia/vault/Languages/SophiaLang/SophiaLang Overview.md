@@ -9,7 +9,7 @@
 | Level | Status | Evidence |
 |---|---|---|
 | L1 Parsed | **yes**: a surface syntax with two rendering profiles (Julia-like, Rust-like); parser with limits and diagnostics | round-trip tests: print → parse → same id, both profiles |
-| L2 Normalised | **yes**: core terms with de Bruijn binders, canonical encoding, SCC hashing (`sophialang-core@0`) | `tests/identity.rs` (13): names never change ids, mutual recursion, holes hashed, decode/rehash |
+| L2 Normalised | **yes**: core terms with de Bruijn binders, canonical encoding, SCC hashing (`sophialang-core@1`) | `tests/identity.rs` (13): names never change ids, mutual recursion, holes hashed, decode/rehash |
 | L3 Resolved | **yes**: elaboration resolves locals, same-text items, the store's names (innermost namespace outwards), built-ins, constructors | elaboration tests; edits through `sophia-interface` |
 | L4 Lowered | it is the target IR: other languages would lower **into** it | — |
 | L5 Executable | **no**: no evaluator, no type checker yet | — |
