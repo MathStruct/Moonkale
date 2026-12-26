@@ -2,11 +2,12 @@
 //! `propose_text` parses the edited text and reports what it would change,
 //! without writing. See `propose.md`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophia_store::{
-    Backend, Batch, FileProposal, FileReport, Proposal, StoreError, Target, Visibility,
+    Backend, Batch, CommentSet, Comments, FileProposal, FileReport, Proposal, StoreError, Target,
+    Visibility,
 };
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
@@ -26,6 +27,8 @@ pub struct TextProposal {
     /// that alone share a target. They are in neither list of the
     /// `FileProposal`.
     pub renames: Vec<(String, String)>,
+    /// Names whose comments the accept changes, sorted.
+    pub comments: Vec<String>,
     /// Parse and normalisation errors (then `proposal.files` is empty),
     /// and the parser's warnings. Ranges are into the text.
     pub diagnostics: Vec<Diagnostic>,
@@ -45,6 +48,7 @@ impl TextProposal {
             && p.generics_added.is_empty()
             && p.generics_removed.is_empty()
             && self.renames.is_empty()
+            && self.comments.is_empty()
             && p.files.iter().all(|f| {
                 f.names_added.is_empty()
                     && f.names_removed.is_empty()
@@ -224,11 +228,18 @@ impl<B: Backend + Sync> Interface<B> {
             text_changed: text != file.text,
             ..FileProposal::default()
         };
+        let comments = crate::text_comments::of_text(text);
         match self.diff_items(
-            namespace, &items, &old, &aliases, &relation, &mut fp, &mut batch,
+            namespace, &items, &comments, &old, &aliases, &relation, &mut fp, &mut batch,
         ) {
             Ok(report) => {
                 out.renames = batch.renames.clone();
+                for set in &batch.comments {
+                    if self.store.comments(&set.name, &set.target)? != set.comments {
+                        out.comments.push(set.name.clone());
+                    }
+                }
+                out.comments.sort();
                 out.proposal.report = Some(report);
                 out.proposal.files.push(fp);
             }
@@ -289,6 +300,7 @@ impl<B: Backend + Sync> Interface<B> {
         &self,
         ns: &str,
         items: &[Item],
+        comments: &HashMap<String, Comments>,
         old: &BTreeMap<String, Target>,
         aliases: &HashSet<&str>,
         relation: &dyn Fn(&str) -> Digest,
@@ -510,6 +522,22 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
         batch.records = records.clone();
+        let kept = def_index
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| (i, records[k].id))
+            .chain(
+                sigs.iter()
+                    .enumerate()
+                    .map(|(s, (i, _))| (*i, records[n_defs + s].id)),
+            );
+        batch.comments = kept
+            .map(|(i, target)| CommentSet {
+                name: abs(ns, items[i].name()),
+                target,
+                comments: comments.get(items[i].name()).cloned().unwrap_or_default(),
+            })
+            .collect();
         Ok(FileReport {
             files: 1,
             new_records,

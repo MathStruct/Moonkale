@@ -29,7 +29,6 @@
 | B-122 | `sophia freeze` and the committed list of nominal ids (step e) | planned (later) | the language near stable | S | [[SPEC-012 Sophialang Source Files]] §6 | acceptance 6 |
 | B-123 | Text for a `struct` and for the methods of a generic function; today only relations are nominal from text | planned | — | M | [[SPEC-012 Sophialang Source Files]]; SPEC-003 §1, SR-59 | both round-trip in the `julia` and `rust` profiles, and a call reaches the generic function |
 | B-040 | Macro hygiene, phases and quotation, specified | planned | — | M | SR-86 | a specification section accepted by Daniel |
-| B-041 | SP-001: comments inside a definition body survive printing back | planned | — | M | [[SP-001 Comments inside a definition body]] | a body comment round-trips through both profiles |
 | B-042 | SP-007: an `Index` type, so 0- or 1-based indexing can be shown | planned | — | M | [[SP-007 Index base needs an Index type]] | the Julia and Rust profiles show the same index correctly |
 | B-043 | M5: lowering to LLVM, minimal binaries, a JIT cache keyed by content id and argument types | planned | B-038 | L | [[Milestones]] M5; SR-11, SR-60 | M5's "done when" |
 | B-044 | M6: self-hosting starts (the printer in sophialang, the `compile` DSL, the dependent checker; later the query DSL in sophialang) | planned | B-038 | L | [[Milestones]] M6; SR-55, SR-97 | M6's "done when" |

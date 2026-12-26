@@ -32,6 +32,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `backend.rs` | [[backend]] | the backend traits |
 | | `logic.rs` | [[logic]] | the store's rules |
 | | `batch.rs` | [[batch]] | several changes in one write transaction |
+| | `comment_sets.rs` | [[comment_sets]] | the comments of a definition, as annotations (B-041) |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
@@ -50,6 +51,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
+| | `text_comments.rs` | [[text_comments]] | comments between a text and the store |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
 | | `tests/acceptance.rs` | [[sophia_interface]] | SPEC-004 §9 on Sophia's side, both backends |
 | `sophia-query` | `sophia_query.rs` | [[sophia_query]] | Sophia's own query language (SPEC-007): prepare, run, SQL, cache, store |

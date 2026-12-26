@@ -1,11 +1,11 @@
 //! Edits through text (SPEC-004 §3, S-ADR-0006): parse, normalise, store,
 //! move names. A parse error stores nothing. See `edit.md`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophia_store::logic::fresh_nonce;
-use sophia_store::{Backend, Batch, LogOp, StoreError, Target, Visibility};
+use sophia_store::{Backend, Batch, CommentSet, Comments, LogOp, StoreError, Target, Visibility};
 use sophialang_core::{Body, Definition, Term};
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
@@ -215,6 +215,7 @@ impl<B: Backend + Sync> Interface<B> {
         warnings: Vec<Diagnostic>,
         edited: Option<(&str, u64)>,
         group: &BTreeMap<String, u64>,
+        comments: &HashMap<String, Comments>,
     ) -> R<Written> {
         if let Some((path, expected)) = edited {
             let n = self
@@ -359,6 +360,23 @@ impl<B: Backend + Sync> Interface<B> {
                     .map(|(&i, id)| (abs(ns, items[i].name()), *id)),
             )
             .collect();
+        // What the text says about each definition's comments.
+        let kept = def_index
+            .iter()
+            .enumerate()
+            .map(|(k, &i)| (i, records[k].id))
+            .chain(
+                sigs.iter()
+                    .enumerate()
+                    .map(|(s, (i, _))| (*i, records[n_defs + s].id)),
+            );
+        batch.comments = kept
+            .map(|(i, target)| CommentSet {
+                name: abs(ns, items[i].name()),
+                target,
+                comments: comments.get(items[i].name()).cloned().unwrap_or_default(),
+            })
+            .collect();
         let ours: HashSet<Digest> = records.iter().map(|r| r.id).collect();
         batch.records = records;
 
@@ -491,6 +509,7 @@ impl<B: Backend + Sync> Interface<B> {
                     return self.write_query(&path, expected, text);
                 }
                 let (items, warnings) = self.parse(&ns, text)?;
+                let comments = crate::text_comments::of_text(text);
                 let short = last_segment(&path);
                 if !items.iter().any(|i| i.name() == short) {
                     return Err(EditError::Diagnostics(vec![Diagnostic::error(
@@ -525,6 +544,7 @@ impl<B: Backend + Sync> Interface<B> {
                         warnings.clone(),
                         Some((&path, seq)),
                         &group,
+                        &comments,
                     )?;
                     w.version = self.text_token(&path)?;
                     Ok(w)
@@ -612,6 +632,7 @@ impl<B: Backend + Sync> Interface<B> {
                 "the text defines nothing",
             )]));
         }
+        let comments = crate::text_comments::of_text(text);
         let mut w = planned(|| {
             let at = self.store.last_seq()?;
             self.apply(
@@ -621,6 +642,7 @@ impl<B: Backend + Sync> Interface<B> {
                 warnings.clone(),
                 None,
                 &BTreeMap::new(),
+                &comments,
             )
         })?;
         let made = if w.targets.iter().any(|(p, _)| *p == full) {

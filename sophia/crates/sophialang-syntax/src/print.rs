@@ -1207,7 +1207,7 @@ impl Printer<'_> {
                 format!("rule {name}({}){w} = {h}{tail}{semi}", names.join(", "))
             }
             _ => format!(
-                "# {name}: a {} definition this printer cannot show\n# {d:?}",
+                "#! {name}: a {} definition this printer cannot show\n#! {d:?}",
                 d.kind.as_str()
             ),
         }

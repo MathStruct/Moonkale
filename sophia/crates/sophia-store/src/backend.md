@@ -32,3 +32,5 @@
 `annotation_subjects` and `fact_subjects` (2026-12-07, G-BUG-19) list every digest an annotation or a fact is about, sorted and distinct: the full scans of the query language's `annotation` and `fact`, whose subjects need not be definitions or entities. The SQL backends read `t_annotation_subject` and `t_fact`, the key-value backends the leading digest of the `annotation_subject` and `fact_subject` keys.
 
 **`nominal_dependants(id)`** (2026-12-26, issue #35): the definitions that reference a nominal entity, which `dependants` (content references) does not list. SQLite and DuckDB read `t_nominal_ref`; the default reads every record, because the key-value layouts have no reverse index for it and adding one is a layout change.
+
+`WriteTx::remove_annotation` (2026-12-26) deletes an annotation and its subject rows. Only `replace_sources` uses it, for comment sets.

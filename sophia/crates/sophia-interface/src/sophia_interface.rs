@@ -10,6 +10,7 @@
 mod edit;
 pub mod profiles;
 mod propose;
+mod text_comments;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -592,7 +593,7 @@ impl<B: Backend + Sync> Interface<B> {
                         for n in tx.names_of(d)? {
                             v.push(e(Key::name(&n.path), key.clone(), "Names"));
                         }
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
@@ -603,12 +604,12 @@ impl<B: Backend + Sync> Interface<B> {
                         }
                     }
                     if inc {
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
                 } else if inc && tx.nominal(d)?.is_some() {
-                    for a in tx.annotations_of(d)? {
+                    for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                         v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                     }
                     for src in tx.nominal_dependants(d)? {
@@ -736,6 +737,9 @@ impl<B: Backend + Sync> Interface<B> {
             // all once the cap is passed.
             if keys.len() <= limit {
                 for d in tx.annotation_ids()? {
+                    if tx.annotation(&d)?.is_some_and(|a| !shown(&a)) {
+                        continue;
+                    }
                     push(Key::Content(d), &mut keys);
                 }
             }
@@ -1105,7 +1109,18 @@ impl<B: Backend + Sync> Interface<B> {
                         relation: def.kind == sophialang_core::Kind::Relation,
                     })
                     .collect();
-                let c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                if c.mismatch.is_none() {
+                    let defined: Vec<(&str, &str, Digest)> = named
+                        .iter()
+                        .filter_map(|(n, _, id, _)| {
+                            Some((n.as_str(), paths.get(id)?.as_str(), *id))
+                        })
+                        .collect();
+                    c.text = self
+                        .store
+                        .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                }
                 Ok(Printed::checked(c, paths))
             }
             Target::Nominal(id) => {
@@ -1131,16 +1146,23 @@ impl<B: Backend + Sync> Interface<B> {
                                 index: 0,
                                 relation: true,
                             }];
-                            let c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                            let mut c =
+                                sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                            if c.mismatch.is_none() {
+                                let defined = [(last_segment(path), path, r.id)];
+                                c.text = self
+                                    .store
+                                    .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                            }
                             return Ok(Printed::checked(c, HashMap::new()));
                         }
                     }
                 }
-                let mut s = format!("# {} {} (nominal, version {})\n", n.kind, path, n.version);
+                let mut s = format!("#! {} {} (nominal, version {})\n", n.kind, path, n.version);
                 for m in members {
                     let names = self.store.read(|tx| tx.names_of(&m))?;
                     s.push_str(&format!(
-                        "#   member {}\n",
+                        "#!   member {}\n",
                         names
                             .first()
                             .map(|n| n.path.clone())
@@ -1168,7 +1190,7 @@ impl<B: Backend + Sync> Interface<B> {
         let mut s = String::new();
         for m in members {
             let header = format!(
-                "# {} {} {} ({})\n",
+                "#! {} {} {} ({})\n",
                 m.lang,
                 m.kind,
                 m.id.short(12),
@@ -1188,7 +1210,7 @@ impl<B: Backend + Sync> Interface<B> {
             {
                 s.push_str(&header);
                 s.push_str(&format!(
-                    "# read-only: from {} bytes {}..{}\n",
+                    "#! read-only: from {} bytes {}..{}\n",
                     ts.path, ts.start, ts.end
                 ));
                 s.push_str(&String::from_utf8_lossy(t));
@@ -1231,7 +1253,7 @@ impl<B: Backend + Sync> Interface<B> {
                 Some((file, sp, t)) => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "# read-only: the source it was read from, {file} bytes {}..{}\n",
+                        "#! read-only: the source it was read from, {file} bytes {}..{}\n",
                         sp.start, sp.end
                     ));
                     s.push_str(&t);
@@ -1240,11 +1262,11 @@ impl<B: Backend + Sync> Interface<B> {
                 None => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "#   display: {}\n",
+                        "#!   display: {}\n",
                         String::from_utf8_lossy(&m.display)
                     ));
                     s.push_str(&format!(
-                        "#   {} bytes, {} references\n",
+                        "#!   {} bytes, {} references\n",
                         m.bytes.len(),
                         m.refs.len()
                     ));
@@ -1259,11 +1281,11 @@ impl<B: Backend + Sync> Interface<B> {
                                 _ => d.short(12),
                             },
                         };
-                        s.push_str(&format!("#   ref {label}\n"));
+                        s.push_str(&format!("#!   ref {label}\n"));
                     }
                     if m.lang == "julia" || m.lang == "rust" || m.lang == "python" {
                         s.push_str(
-                            "#   no stored source span: re-ingest the package to record one\n",
+                            "#!   no stored source span: re-ingest the package to record one\n",
                         );
                     }
                 }
@@ -1562,6 +1584,11 @@ impl Printed {
     }
 }
 
+/// Comment sets are part of the texts, not nodes of the graph.
+fn shown(a: &sophia_store::Annotation) -> bool {
+    a.kind != sophia_store::COMMENTS
+}
+
 /// `Interface::text_token`, inside a read.
 fn text_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
     Ok(text_snapshot_in(tx, path)?.0)
@@ -1606,6 +1633,18 @@ pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
         h.update(&[0]);
         h.update(&seq.to_le_bytes());
         h.update(t.as_bytes());
+    }
+    // And the comments of each: they are part of the text.
+    for (p, _, t) in &covered {
+        let target = match &n.target {
+            Target::Nominal(id) if t == id => Target::Nominal(*id),
+            _ => Target::Content(*t),
+        };
+        if let Some(d) = text_comments::kept_on(tx, target)?
+            && let (_, Some(set)) = sophia_store::comments_in(tx, p, &d)?
+        {
+            h.update(set.as_bytes());
+        }
     }
     let b = h.finalize();
     let v = u64::from_le_bytes(b.as_bytes()[..8].try_into().unwrap()) >> 1;

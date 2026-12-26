@@ -408,6 +408,57 @@ fn a_built_store_shows_text_and_refuses_edits() {
     );
 }
 
+/// B-041: a built store holds exactly the comments of its files.
+#[test]
+fn comments_are_those_of_the_files() {
+    let commented = |text: &str| {
+        let mut t = all();
+        t.files.insert(
+            "parity.sph".into(),
+            PARITY.replace(
+                "namespace std.parity\n",
+                &format!("# the file's\nnamespace std.parity\n{text}"),
+            ),
+        );
+        t.plan().unwrap()
+    };
+    let (none, one, other) = (
+        commented(""),
+        commented("# first\n"),
+        commented("# second\n"),
+    );
+    on_every_backend(|write| {
+        write(&none).result.unwrap();
+        let first = write(&one);
+        first.result.unwrap();
+        // The same files again: nothing is logged.
+        assert_eq!(write(&one).seq, first.seq);
+        write(&other).result.unwrap();
+        write(&none).result.unwrap();
+    });
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("s");
+    for (plan, expected) in [
+        (&one, Some("# first")),
+        (&other, Some("# second")),
+        (&none, None),
+    ] {
+        let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
+        plan.write(&store).unwrap();
+        let sets = store.read(|tx| tx.annotation_ids()).unwrap().len();
+        assert_eq!(sets, usize::from(expected.is_some()));
+        drop(store);
+        let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
+        let (text, _) = i.fetch_text(&Key::name("std.parity.even")).unwrap();
+        match expected {
+            // `even` prints after `odd`, its group's first member.
+            Some(line) => assert!(text.contains(&format!("{line}\nfunction even")), "{text}"),
+            None => assert!(!text.contains('#'), "{text}"),
+        }
+        assert!(!text.contains("the file's"), "{text}");
+    }
+}
+
 #[test]
 fn folders_are_read_and_links_out_are_refused() {
     let d = tempfile::tempdir().unwrap();

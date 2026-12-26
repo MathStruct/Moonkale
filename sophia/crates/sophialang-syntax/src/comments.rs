@@ -9,7 +9,7 @@ use std::str::FromStr;
 use crate::ast::{SBody, SExpr, SItem, SKind};
 use crate::diagnostic::{Diagnostic, Span};
 use crate::lexer::{Limits, Tok, lex_with_comments};
-use crate::parser::parse;
+use crate::parser::{parse, parse_file};
 
 /// The longest path of an anchor. A comment deeper in a term moves to the
 /// last anchor above it, which keeps anchors linear in the text.
@@ -264,7 +264,27 @@ impl Lines {
 /// starts on its line; otherwise to the innermost place around it. Lines
 /// that start with `#!` are Sophia's remarks and are not taken.
 pub fn extract(text: &str, limits: Limits) -> Result<Extracted, Diagnostic> {
-    let items = parse(text, limits)?;
+    anchored(text, &parse(text, limits)?, 0)
+}
+
+/// [`extract`] for a source file (SPEC-012). What is above its `namespace`
+/// line is the file's and is not taken.
+pub fn extract_file(text: &str, limits: Limits) -> Result<Extracted, Diagnostic> {
+    let (_, items) = parse_file(text, limits)?;
+    let (tokens, _) = lex_with_comments(text)?;
+    let namespace_line = tokens
+        .iter()
+        .find(|t| !matches!(t.tok, Tok::Newline))
+        .map_or(0, |t| {
+            text[t.span.end..]
+                .find('\n')
+                .map_or(text.len(), |i| t.span.end + i)
+        });
+    anchored(text, &items, namespace_line)
+}
+
+/// The comments of `text`, of `items` parsed from it, from `after` on.
+fn anchored(text: &str, items: &[SItem], after: usize) -> Result<Extracted, Diagnostic> {
     let (tokens, comments) = lex_with_comments(text)?;
     let code: Vec<usize> = tokens
         .iter()
@@ -276,7 +296,7 @@ pub fn extract(text: &str, limits: Limits) -> Result<Extracted, Diagnostic> {
     let mut current: Option<(usize, Places)> = None;
     // Where each anchor of the current item is in its list of comments.
     let mut seen: HashMap<Anchor, usize> = HashMap::new();
-    for c in comments {
+    for c in comments.into_iter().filter(|c| c.start >= after) {
         let raw = &text[c.start..c.end];
         let marker = if raw.starts_with("//") { 2 } else { 1 };
         let line = raw[marker..].trim_end();
@@ -412,20 +432,26 @@ fn comment_line(out: &mut String, indent: &str, line: &str) {
 }
 
 /// `text`, a printed text, with `comments` above their places. A place the
-/// text does not have gives way to the nearest one above it. A text that
-/// cannot be read gets them all above it.
+/// text does not have gives way to the nearest one above it; the comments of
+/// a definition the text does not have are not placed. A text that cannot be
+/// read gets them all above it.
 pub fn insert(text: &str, comments: &[ItemComments]) -> String {
     let unlimited = Limits {
         max_bytes: usize::MAX,
         max_nodes: usize::MAX,
         max_definitions: usize::MAX,
     };
-    let items = parse(text, unlimited).unwrap_or_default();
+    let read = parse(text, unlimited);
+    let unreadable = read.is_err();
+    let items = read.unwrap_or_default();
     let lines = Lines::new(text);
     // (line, comment lines), stably sorted by line.
     let mut above: Vec<(usize, &[String])> = Vec::new();
     for set in comments {
         let item = items.iter().find(|i| i.name == set.item);
+        if item.is_none() && !unreadable {
+            continue;
+        }
         let places: HashMap<Anchor, Span> = item.map(anchors).into_iter().flatten().collect();
         for c in &set.comments {
             let mut want = c.anchor.clone();
