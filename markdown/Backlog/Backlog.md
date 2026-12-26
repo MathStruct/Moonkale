@@ -29,16 +29,17 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09a | Edge directions in the flow model, for Lenticulum | `ext-api/flow.rs`, `editors/flow` | S | helper 1 |
-| 2 | The rest of B-110, then B-121 | `export` and `fetch_text` call the printer's check. Then the sample program and a first `std` as `.sph` files in `sophia/lang/`, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia-interface`, `sophia/lang/` | S, S | sophia |
+| 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` on 2026-12-26; tags still need his word) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
+| 2 | B-121 | The sample program and a first `std` as `.sph` files, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia/lang/`, `tools/ci-changes.py` | S | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 | 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
+| 4b | B-041, the design | Where a comment inside a definition is stored without changing an id: [[SP-001 Comments inside a definition body]] first, then the code | `sophia/vault/`, `sophialang-syntax` | S, M | helper 2, after row 4 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 1: WP-09b, the Lenticulum library (with Daniel's go-ahead for `moonkale-julia`), then WP-09c and WP-09d;
-- after 2: B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
+- after 1: WP-09c and WP-09d;
+- after 2: B-123 (text for structs and methods); B-042 (an `Index` type);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
