@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AD as a Materialization Case</title><meta name="description" content="design experiment Automatic differentiation as the first worked example of Storage and Materialization: a source program f, a transformation D, a derived program D(f), and a compiled artifact of D(f)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="AD as a Materialization Case"><meta property="og:type" content="website"><meta property="og:description" content="design experiment Automatic differentiation as the first worked example of Storage and Materialization: a source program f, a transformation D, a derived program D(f), and a compiled artifact of D(f)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case" aria-current="page">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">AD as a Materialization Case</span></nav><h1 class="article-title">AD as a Materialization Case</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 14 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/experiment">experiment</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/experiment" class="tag-link internal alias" data-slug="tags/experiment">experiment</a></p>
+<blockquote>
+<p>Automatic differentiation as the first worked example of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>: a source program f, a transformation D, a derived program D(f), and a compiled artifact of D(f). Each is a different object with a different identity and a different case for being kept. Daniel and the external review both proposed AD for this (2026-10-20, SR-124). Measurements: E-AD-0 below; the experiment plan is <a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> E-5 to E-7.</p>
+<p>Sources: ChainRules.jl documentation (rules as methods of <code>rrule</code> and <code>frule</code>); Revels, Lubin and Papamarkou, <em>Forward-Mode Automatic Differentiation in Julia</em> (ForwardDiff), 2016; Innes, <em>Don’t Unroll Adjoint: Differentiating SSA-Form Programs</em> (Zygote), 2018; Moses and Churavy, <em>Instead of Rewriting Foreign Code for Machine Learning, Automatically Synthesize Fast Gradients</em> (Enzyme), NeurIPS 2020; Mooncake.jl documentation; Reactant.jl documentation (tracing to MLIR/StableHLO, compilation through XLA); Lux.jl documentation (AD backends selected through ADTypes); <a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a> §3, §6a; <a href="/Moonkale/sophia/vault/Background/Julia/World-Age" class="internal alias" data-slug="sophia/vault/Background/Julia/World-Age">World Age</a>.</p>
+</blockquote>
+<h2 id="the-four-objects">The four objects<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-four-objects" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span>   f                 source program            authored (category 1) or ingested</span></span>
+<span data-line=""><span>   D                 the transformation        a tool: name, version, mode, options</span></span>
+<span data-line=""><span>   D(f)              the derived program       category 5: derived; or 7: never exists as a program</span></span>
+<span data-line=""><span>   compile(D(f))     the compiled artifact     category 6: identity A (SPEC-006 §3)</span></span></code></pre></figure>
+<p>Their identities must not be conflated:</p>
+<ul>
+<li>
+<p><strong>f</strong> has its content id C(f). Its derivative does not change it.</p>
+</li>
+<li>
+<p><strong>D(f)</strong> is input-addressed:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="text" data-theme="github-light github-dark"><code data-language="text" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span>id(D(f)) = H( D's name and version,</span></span>
+<span data-line=""><span>              mode and options        (forward/reverse, activity annotations, chunk size),</span></span>
+<span data-line=""><span>              C(f) and the ids of everything f calls (its closure),</span></span>
+<span data-line=""><span>              the rule world          (which rrule/frule methods exist: a method table, so a world),</span></span>
+<span data-line=""><span>              argument types          (D(f) is per signature in every Julia AD system) )</span></span></code></pre></figure>
+</li>
+<li>
+<p><strong>compile(D(f))</strong> has A = H(id(D(f)), world, compiler, version, target, flags, …).</p>
+</li>
+</ul>
+<p>The <strong>rule world</strong> is the subtle input. ChainRules rules are methods of the generic functions <code>rrule</code> and <code>frule</code>. Adding an <code>rrule</code> for <code>g</code> changes D(f) for every f that calls g, <strong>without changing f</strong>. So a derivative depends on a method table, exactly as dispatch does (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a>), and must cite the world it was built in.</p>
+<h2 id="how-julias-ad-systems-map-onto-the-objects">How Julia’s AD systems map onto the objects<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-julias-ad-systems-map-onto-the-objects" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>How it differentiates</th>
+<th>Does D(f) exist as a program?</th>
+<th>What is expensive</th>
+<th>What Sophia would keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ChainRules</strong> (rules)</td>
+<td>hand-written <code>rrule</code>/<code>frule</code> methods</td>
+<td>the rule <em>is</em> authored source</td>
+<td>nothing: it is written once</td>
+<td>the rules as <strong>authored</strong> code (category 1), and their tests (ChainRulesTestUtils, finite differences) as <strong>evidence</strong> that the rule is right</td>
+</tr>
+<tr>
+<td><strong>ForwardDiff</strong></td>
+<td>operator overloading on <code>Dual</code> numbers</td>
+<td>no: D(f) is f <strong>specialised</strong> at <code>Dual</code> types</td>
+<td>Julia compiling that specialisation</td>
+<td>nothing but a compiled artifact; D(f) is never a separate program (category 7 → 6)</td>
+</tr>
+<tr>
+<td><strong>ReverseDiff</strong></td>
+<td>records a tape at run time; can compile the tape</td>
+<td>the tape (an intermediate)</td>
+<td>taping per input structure</td>
+<td>a compiled tape is the clearest <strong>promoted intermediate</strong> (category 7 → 6)</td>
+</tr>
+<tr>
+<td><strong>Zygote</strong></td>
+<td>source-to-source on Julia’s lowered IR, in generated functions</td>
+<td>yes, as IR, per signature</td>
+<td>first-call compilation (well known to be slow)</td>
+<td>the generated adjoint IR could be kept as a derived program; today Julia keeps it only in the session’s method cache</td>
+</tr>
+<tr>
+<td><strong>Enzyme</strong></td>
+<td>differentiates <strong>optimised LLVM IR</strong></td>
+<td>yes, as LLVM IR</td>
+<td>compilation</td>
+<td>a derived program at the <strong>LLVM layer</strong>: the case for Sophia’s multi-layer graph (<a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering" class="internal alias" data-slug="sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a>)</td>
+</tr>
+<tr>
+<td><strong>Mooncake</strong></td>
+<td>source-to-source on Julia IR, rule-based</td>
+<td>yes, as IR</td>
+<td>building the rule (<code>build_rrule</code>)</td>
+<td>as Zygote; the built rule is an explicit, reusable object</td>
+</tr>
+<tr>
+<td><strong>Reactant</strong></td>
+<td>traces f into MLIR (StableHLO), differentiates with Enzyme-MLIR, compiles with XLA</td>
+<td>yes, as an MLIR module</td>
+<td>XLA compilation (seconds to minutes for real models)</td>
+<td>the compiled executable, by A: expensive, deterministic per (shapes, types, flags), reused across training steps; the strongest case for persisting</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lux</strong> chooses among these per call (<code>AutoZygote</code>, <code>AutoEnzyme</code>, <code>AutoForwardDiff</code>, <code>AutoMooncake</code>, and Reactant for compiled training), so a Lux model’s gradient is not one object: it is one per backend, and two backends’ D(f) are <strong>different derived programs claimed to compute the same function</strong>. That claim is evidence (category 4): tested numerically, never proved. Sophia should record it as a cross-artifact equivalence claim with <code>tested</code> trust (SPEC-006 §5, §6a).</p>
+<h2 id="when-to-keep-what">When to keep what<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#when-to-keep-what" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Keep?</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f</td>
+<td>yes</td>
+<td>authored</td>
+</tr>
+<tr>
+<td>ChainRules rules</td>
+<td>yes</td>
+<td>authored; they are the human knowledge in AD</td>
+</tr>
+<tr>
+<td>rule tests and their results</td>
+<td>the latest result per (rule, world)</td>
+<td>evidence a build may cite</td>
+</tr>
+<tr>
+<td>D(f) as IR (Zygote, Mooncake, Enzyme)</td>
+<td><strong>cache</strong>; persist only if a measurement shows regeneration dominates</td>
+<td>regeneration is a deterministic function of the inputs above, so a cache entry can always be rebuilt</td>
+</tr>
+<tr>
+<td>compiled D(f), small functions</td>
+<td>cache</td>
+<td>E-AD-0: compiling is costly relative to one run, cheap in absolute terms</td>
+</tr>
+<tr>
+<td>compiled D(f) of a model (Reactant/XLA)</td>
+<td><strong>persist by A</strong></td>
+<td>compile seconds to minutes, reused across thousands of steps and across sessions</td>
+</tr>
+<tr>
+<td>tapes, traces, pass outputs</td>
+<td>transient; promote a compiled tape when it is reused</td>
+<td>category 7</td>
+</tr>
+<tr>
+<td>“backend X and Y agree on f’s gradient”</td>
+<td>yes, as tested evidence</td>
+<td>the claim is the useful part; the runs are not</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-this-tests-in-sophias-design">What this tests in Sophia’s design<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-tests-in-sophias-design" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Input addressing works for derived programs:</strong> can id(D(f)) be computed <strong>before</strong> running D, from ids already in the store? If yes, the cache key exists statically and lookup precedes compilation. Failure modes: hidden inputs (global state, <code>@generated</code> code reading types at compile time, world-dependent rules not cited).</li>
+<li><strong>World dependence of derived programs:</strong> adding a rule must make exactly the D(g) that depend on it stale, and Sophia must find them by query (generic uses + rule world). Julia’s own invalidation (backedges) is the comparison point.</li>
+<li><strong>Layers:</strong> Enzyme’s D(f) lives at LLVM IR, Reactant’s at MLIR. The derivative is a cross-layer object, which is what <a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering" class="internal alias" data-slug="sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a> is for.</li>
+<li><strong>Equivalence across derived programs:</strong> several backends, one mathematical derivative. A first real use of <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a> at <code>tested</code> level.</li>
+</ol>
+<h2 id="e-ad-0-measured-cost-of-producing-vs-running-df">E-AD-0: measured cost of producing vs running D(f)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-ad-0-measured-cost-of-producing-vs-running-df" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>experiments/ad-materialization/ad_costs.jl</code> (<a href="/Moonkale/sophia/experiments/ad-materialization/ad_costs" class="internal" data-slug="sophia/experiments/ad-materialization/ad_costs">ad_costs</a>): per AD system, warm the package on an unrelated function of the same argument type, then time the <strong>first</strong> gradient call of a fresh function (transformation + compilation of D(f)) and the <strong>steady</strong> call (best of 20 runs of the compiled D(f)), for x ∈ ℝ¹⁰⁰⁰ and three small functions. Julia 1.12.7, 2026-10-20.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Produce D(f) (first call)</th>
+<th>Run D(f) (steady)</th>
+<th>Ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ForwardDiff</td>
+<td>188–257 ms</td>
+<td>0.13–1.3 ms</td>
+<td>160–1 900</td>
+</tr>
+<tr>
+<td>ReverseDiff</td>
+<td>352–410 ms (compiled tape: 58 ms)</td>
+<td>0.011–0.20 ms</td>
+<td>1 800–31 000</td>
+</tr>
+<tr>
+<td>Zygote</td>
+<td>352–446 ms</td>
+<td>0.0012–0.012 ms</td>
+<td>39 000–300 000</td>
+</tr>
+<tr>
+<td>Enzyme</td>
+<td>125–1 054 ms</td>
+<td>0.0009–0.016 ms</td>
+<td>17 000–1 210 000</td>
+</tr>
+<tr>
+<td>Mooncake</td>
+<td>0.9–5.3 s</td>
+<td>0.002–0.068 ms</td>
+<td>18 000–2 670 000</td>
+</tr>
+<tr>
+<td>Reactant (Enzyme-MLIR, XLA, CPU)</td>
+<td>0.69–1.34 s</td>
+<td>0.0022–0.0025 ms</td>
+<td>280 000–620 000</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run of 2026-10-20 (<code>results.txt</code>). The compiled tape’s 58 ms and Reactant’s times come from the script before its 2026-12-26 fix (issue #44, <a href="/Moonkale/sophia/experiments/ad-materialization/ad_costs" class="internal" data-slug="sophia/experiments/ad-materialization/ad_costs">ad_costs</a>): the tape was built for one function and its time taken on another, and Reactant’s first run was not counted. Not re-measured.</p>
+<p>The functions use one-element slices (<code>x[1:1]</code>) instead of scalar indexing, because Reactant’s tracing forbids scalar indexing; an earlier run with <code>x[1]</code> gave the same orders of magnitude for the other five. Reactant runs its CPU build (<code>LocalPreferences.toml</code>: its GPU detection picks ROCm for the integrated AMD GPU, whose libraries are not installed); its first compilation in a session takes about 17 s more, which the warm-up absorbs, as for the others.</p>
+<p><strong>What it says.</strong></p>
+<ul>
+<li><strong>Producing a derivative costs 10² to 10⁶ runs of it</strong> (Reactant: 3 × 10⁵ to 6 × 10⁵ on these toy functions; its compiled code is also the fastest to run). For anything differentiated more than a few times, the derived, compiled program is worth keeping for the session, which Julia already does.</li>
+<li><strong>Across sessions Julia keeps nothing</strong> of this for user code (pkgimages cache only what a package precompiles). Every new session pays 0.1 to 5 s <strong>per function and signature</strong> again. Persisting compiled D(f) by artifact id A is exactly what Sophia’s artifact cache would add, and this is the case where it pays most clearly.</li>
+<li><strong>The derived program is expensive to make and probably cheap to keep</strong>: an adjoint is IR of a size comparable to f’s own (its size is not measured yet). A category 5 object with a high C(x) and a small S(x): the <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a> inequality favours keeping it as soon as F(x) > 1.</li>
+<li><strong>The numbers mix two costs</strong>: the AD transformation and Julia’s compilation of the result. Separating them (Zygote’s <code>@code_adjoint</code>, Mooncake’s <code>build_rrule</code> vs first call) is the next step, because only the first is a pure function of Sophia-visible inputs.</li>
+<li><strong>Caveat:</strong> three toy functions, one argument size, one machine. Enough to show the order of magnitude, not to model it.</li>
+</ul>
+<h2 id="e-ad-1-where-the-first-call-goes-and-restoring-in-a-fresh-process-2026-10-20">E-AD-1: where the first call goes, and restoring in a fresh process (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-ad-1-where-the-first-call-goes-and-restoring-in-a-fresh-process-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The external review’s point (<a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a>): E-AD-0’s “first call” mixes transformation, compilation and execution, and a fast second call in one process says nothing about persistence. <code>experiments/ad-materialization/reactant_persist.jl</code> (<a href="/Moonkale/sophia/experiments/ad-materialization/reactant_persist" class="internal" data-slug="sophia/experiments/ad-materialization/reactant_persist">reactant_persist</a>) separates the parts and tries the real thing. Raw output: <code>results-persist.txt</code>.</p>
+<p><strong>The first call of a Reactant derivative, split</strong> (f(x) = Σx² · sin x₁, x ∈ ℝ¹⁰⁰⁰, CPU):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Time</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reactant’s session start-up</td>
+<td>12.1 s</td>
+<td>first use of Reactant in a process, on an unrelated function</td>
+</tr>
+<tr>
+<td>Julia compiling the tracer for f</td>
+<td>1.89 s</td>
+<td>Julia’s own compile time (<code>Base.cumulative_compile_time_ns</code>)</td>
+</tr>
+<tr>
+<td>deriving the program (trace + Enzyme-MLIR AD + passes)</td>
+<td>55 ms</td>
+<td>the <strong>transformation</strong> proper, once Julia’s code is compiled</td>
+</tr>
+<tr>
+<td>XLA compilation</td>
+<td>≈ 34 ms</td>
+<td>StableHLO → machine code</td>
+</tr>
+<tr>
+<td>first execution</td>
+<td>15 ms</td>
+<td>includes Julia compiling the call glue</td>
+</tr>
+<tr>
+<td>steady execution</td>
+<td>2.4 µs</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>So for this function the transformation and the XLA compile are small; the cost is <strong>Julia compiling code</strong>, Reactant’s and the tracer’s. A derivative program saved as StableHLO would skip only 55 ms of 2 s; the executable skips everything.</p>
+<p><strong>Restoring in a fresh process.</strong> A Reactant thunk is three things, and all three were saved: the XLA executable (11 KB, PJRT serialization), the Julia glue that flattens arguments and rebuilds results (1.3 KB, generated at compile time), and the argument types. The StableHLO module (1.2 KB) was saved as the portable form. In a new process:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>start Julia and load Reactant</td>
+<td>2.9 s</td>
+</tr>
+<tr>
+<td>restore executable + glue</td>
+<td>23 ms</td>
+</tr>
+<tr>
+<td>first execution after restore</td>
+<td>215 ms (Julia compiles the call method)</td>
+</tr>
+<tr>
+<td>steady execution</td>
+<td>2.6 µs</td>
+</tr>
+<tr>
+<td><strong>result</strong></td>
+<td><strong>bit-identical gradient</strong> to the saving process</td>
+</tr>
+<tr>
+<td>for comparison: <code>@compile</code> from scratch in the same new process</td>
+<td>12.6 s</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>So a compiled derivative can be persisted and reused across processes, for Reactant</strong>, saving about 12 s of the first gradient in a new session. Conditions, all of which belong in its artifact id A (SPEC-006 §3):</p>
+<ul>
+<li>the same Julia, Reactant and Reactant_jll versions (the loader checks and refuses otherwise);</li>
+<li>the same host: XLA’s CPU executable is machine code for this CPU; the StableHLO module is the portable fallback (compiling it in a new process was not tested yet);</li>
+<li>the glue is a Julia expression from Reactant internals (<code>Compiler.Thunk</code>, <code>__thunk_fwd_body_cache</code>), not a public API, so this works for this Reactant version and is fragile across versions.</li>
+</ul>
+<p><strong>The Julia-native route failed.</strong> An Enzyme gradient compiled into a package image (<code>ADCache</code>, PrecompileTools workload) <strong>segfaults</strong> at its first call in a fresh process, reproducibly; the same package’s non-precompiled gradient works (396 ms first call). The restored code jumps to an address that was only valid in the precompiling process. Observed, not investigated upstream. That is the review’s warning made concrete: restoring an <em>executable</em> needs every runtime reference it holds to be valid again, and a system that did not design for it does not get it by accident.</p>
+<p><strong>What Sophia learns.</strong></p>
+<ol>
+<li>A persistable compiled artifact is not one blob: executable, calling glue, argument types, and the environment (versions, host) are all part of it, and the environment belongs in its id.</li>
+<li>The derived <em>program</em> (StableHLO, 1.2 KB) is small and portable; the <em>executable</em> (11 KB) is fast to restore but host- and version-bound. Keep the program as the durable object and the executable as a cache keyed by A.</li>
+<li>Whether persisting pays depends on where the time goes; here it is Julia compiling, which only an executable-level cache avoids.</li>
+</ol>
+<h2 id="e-5-a-derivatives-key-before-it-is-built-2026-11-19">E-5: a derivative’s key before it is built (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-5-a-derivatives-key-before-it-is-built-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-5, B-026 (Zygote 0.7.18, Julia 1.12.7; <a href="/Moonkale/sophia/crates/sophia-ingest/src/derivative" class="internal" data-slug="sophia/crates/sophia-ingest/src/derivative">derivative</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/derivatives" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/derivatives">derivatives</a>). On a fixture package in ten variants, three keys for id(D(f)), none of which runs Zygote, against the derived programs Zygote builds (per reached <code>_pullback</code> instance, the text of what Zygote runs there: its generators’ IR, a rule with its pullback, or a hand-written adjoint):</p>
+<ol>
+<li><strong>Input addressing works once the rule world is a method-table fact.</strong> The store alone (the closure’s ids and the package’s own rules) is unsound: rules made by macros (<code>@non_differentiable</code>) and rules from other packages change D(f) without changing the key. Adding every rule method that names a closure function leaves one hole, a rule for a function outside the package (<code>Base.sin</code>); whole rule tables close it but re-key every derivative whenever any rule anywhere is added. The rule world in the key above is therefore <em>the rules for every function D(f) can reach, inside the store or not</em>, recorded from Julia and citing its world.</li>
+<li><strong>Julia’s own session is what goes stale.</strong> A rule added to a running session is seen by Zygote’s generators but not by the pullbacks it already compiled (0 calls of the new rule, against 8 in a fresh process). An input-addressed derivative is right where the session cache is not.</li>
+<li><strong>The transformation is cheap; compiling is not.</strong> Zygote’s own calls are about 3.3 % of a first gradient, measured with its cache emptied (E-AD-0 mixed the two): the derived program, not its compiled form, is the object that is cheap to rebuild, which agrees with E-AD-1.</li>
+</ol>
+<h2 id="e-6-one-derivative-at-two-layers-2026-11-19">E-6: one derivative at two layers (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-6-one-derivative-at-two-layers-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-6, B-027 (Zygote 0.7.18, Enzyme 0.13.216, Julia 1.12.7; <a href="/Moonkale/sophia/crates/sophia-ingest/src/layers" class="internal" data-slug="sophia/crates/sophia-ingest/src/layers">layers</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/layer_programs" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/layer_programs">layer_programs</a>). On E-5’s <code>base</code> fixture, the gradient of each function at <code>Float64</code> and <code>Float32</code> at both layers:</p>
+<ol>
+<li><strong>Both derived programs fit the store as it is.</strong> Zygote’s program is a <code>julia-ir</code> record that references its pieces, and Enzyme’s module is an <code>llvm-ir</code> record. Each has a fact about f (its closure as inputs), and an <code>equivalent-tested</code> annotation on the pair carries the numerical test. This held for 18 of 20 gradients, on four backends. This is the table above’s “backend X and Y agree on f’s gradient” as tested evidence, and the first real use of <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>.</li>
+<li><strong>The layers are siblings, not a lowering.</strong> Both programs are derived from f, by different tools with different rule worlds. Zygote calls <code>h</code>’s <code>rrule</code>; Enzyme differentiates <code>exp</code> itself. They agree to within one ulp. So the relation between them is a claim with evidence, not a <code>LOWERS_TO</code> edge.</li>
+<li><strong>An LLVM module as Julia prints it is session state.</strong> It embeds addresses of Julia objects and numbers names by session. Its text becomes an identity only after normalising both, by pointer position and by name. Enzyme’s modules are 8.7 times Zygote’s stored programs, mostly the callees they carry (<code>sin</code>’s implementation). That is a reason to keep D(f) at the Julia-IR layer and rebuild the LLVM one, as the “When to keep what” table already says for D(f) as IR.</li>
+</ol>
+<h2 id="e-7-a-compiled-training-step-2026-11-19">E-7: a compiled training step (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-7-a-compiled-training-step-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-7, B-028 (Lux 1.31.6, Reactant 0.2.295 on the CPU, Enzyme 0.13.216, Julia 1.12.7; <a href="/Moonkale/sophia/experiments/staged-compilation/lux_train_step" class="internal" data-slug="sophia/experiments/staged-compilation/lux_train_step">lux_train_step</a>, <a href="/Moonkale/sophia/experiments/staged-compilation/executable_objects" class="internal" data-slug="sophia/experiments/staged-compilation/executable_objects">executable_objects</a>). One Adam step of a small MLP with its Enzyme gradient, compiled by Reactant in four fresh processes and restored in a fifth:</p>
+<ol>
+<li><strong>E-AD-1 holds at the size of a training step.</strong> The first step in a fresh process costs about 35 s after loading packages, almost all of it Reactant’s start-up and Julia compiling the tracer. Everything after the trace, XLA included, is at most about 0.1 s, and a step is 47 µs. A restored executable and its glue train 200 steps bitwise identically to the saving process, and are ready after about 2.3 s.</li>
+<li><strong>The program is reproducible. The executable is reproducible only up to a canonical form.</strong> StableHLO, optimised HLO, the glue’s body and the trajectory are identical across processes and session histories. The serialised executable is not. Its object files come in the order XLA’s parallel compile finished them, and it carries XLA’s module id, a counter of the session. With the objects sorted and that id set aside, the executables are identical. The glue’s tag is a session counter too.</li>
+<li><strong>So the derived program is the identity, and the executable is a cache under it.</strong> This is the split this note proposed after E-AD-1 (“keep the program as the durable object and the executable as a cache keyed by A”). A would be the program’s id plus Julia, Reactant, Reactant_jll and the host. That key is a proposal (B-093), not yet tested by compiling from stored text. A nonce is not needed, but the executable’s bytes are no proof of what produced them.</li>
+</ol></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#the-four-objects">The four objects</a></li><li><a href="#how-julias-ad-systems-map-onto-the-objects">How Julia’s AD systems map onto the objects</a></li><li><a href="#when-to-keep-what">When to keep what</a></li><li><a href="#what-this-tests-in-sophias-design">What this tests in Sophia’s design</a></li><li><a href="#e-ad-0-measured-cost-of-producing-vs-running-df">E-AD-0: measured cost of producing vs running D(f)</a></li><li><a href="#e-ad-1-where-the-first-call-goes-and-restoring-in-a-fresh-process-2026-10-20">E-AD-1: where the first call goes, and restoring in a fresh process (2026-10-20)</a></li><li><a href="#e-5-a-derivatives-key-before-it-is-built-2026-11-19">E-5: a derivative’s key before it is built (2026-11-19)</a></li><li><a href="#e-6-one-derivative-at-two-layers-2026-11-19">E-6: one derivative at two layers (2026-11-19)</a></li><li><a href="#e-7-a-compiled-training-step-2026-11-19">E-7: a compiled training step (2026-11-19)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/experiments/ad-materialization/ad_costs">ad_costs</a><p>Results and discussion: <b>AD as a Materialization Case</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/derivative">derivative</a><p>Sources: <b>AD as a Materialization Case</b> (the key <code>id(D(f)) = H(D, mode, closure, rule world, argument types)</code>); SPEC-006 Worlds, Artifacts and Evidence §6a; expansion (<code>owners</code>); Review 2026-11-19 Codex …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-AD-and-Compiler-Backends">Julia AD and Compiler Backends</a><p>Sources: <b>AD as a Materialization Case</b> (the materialisation analysis and E-AD-0); the AD papers cited there; Lux.jl documentation (backends through ADTypes; Reactant for compiled training); Reactant.jl …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a><p>Option 2 is the principled one: the expansion is a derived program whose identity is input-addressed, exactly like an AD derivative (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Types">Julia Types</a><p>AD differentiates per signature; types decide which derivative program exists (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/layers">layers</a><p>… and Evidence §5 (trust), §6a (transformations as facts); Multi-AST Layering; <b>AD as a Materialization Case</b>; derivative (E-5’s oracle reader and keys); layer_programs is the oracle (derivatives …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a><p>… unfolding and its cost; the gap between source (tactics) and kernel term (a derived program, input-addressed by the elaborator and its version: the same pattern as AD, <b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/experiments/staged-compilation/lux_train_step">lux_train_step</a><p>Results: <code>results.txt</code>, Semantic Boundary Experiments §E-7, <b>AD as a Materialization Case</b>.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a><p>Persist by artifact id A. This is the case that justifies artifact caching at all (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a><p>Benchmark: M-6, with AD as the first case (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/experiments/ad-materialization/reactant_persist">reactant_persist</a><p>Results: <code>results-persist.txt</code>, <b>AD as a Materialization Case</b>.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p><b>AD as a Materialization Case</b>, with a first measurement (E-AD-0): producing a derivative costs 10² to 10⁶ runs of it</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a><p>E-AD-1 splits a Reactant derivative’s first call: session start-up 12.1 s, Julia compiling the tracer 1.89 s, the transformation itself 55 ms, XLA 34 ms, first run 15 ms (<b>AD as a Materialization Case</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a><p>The text of Semantic Boundary Experiments §E-7, <b>AD as a Materialization Case</b> §E-7, lux_train_step and executable_objects was corrected, and the scripts got guards.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>Teaches: input addressing of derived programs; world dependence of transformations (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Result in Semantic Boundary Experiments §E-7 and <b>AD as a Materialization Case</b>. <code>experiments/staged-compilation/lux_train_step.jl</code> (lux_train_step; own environment, Lux 1.31.6, Reactant 0.2.295 CPU, …</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>AD measured (E-AD-0): producing a derivative costs 10² to 10⁶ runs of it (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a><p>Derived programs whose transformation consults a method table (AD rules are methods of <code>rrule</code>) cite the world as an input too (<b>AD as a Materialization Case</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>AD as a Materialization Case</b> · automatic differentiation: source, transformation, derived program, compiled artifact; when each deserves to be kept</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a><p>E-AD-0 and its successors (<b>AD as a Materialization Case</b>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lenticulum frontend — requirements</title><meta name="description" content="What Moonkale must do as the frontend for Lenticulum.jl, the reason Moonkale was started. Everything the RxInfer, ModelingToolkit and Lux libraries need, and more, derived from three use cases (a language model as a statistical logic program of functions and relations, omics factor graphs, markets with learnable factors). From Daniel, 2026-10-14."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Lenticulum frontend — requirements"><meta property="og:type" content="website"><meta property="og:description" content="What Moonkale must do as the frontend for Lenticulum.jl, the reason Moonkale was started. Everything the RxInfer, ModelingToolkit and Lux libraries need, and more, derived from three use cases (a language model as a statistical logic program of functions and relations, omics factor graphs, markets with learnable factors). From Daniel, 2026-10-14."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/Lenticulum-Frontend-Requirements"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/Lenticulum-Frontend-Requirements"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements" aria-current="page">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">Lenticulum frontend — requirements</span></nav><h1 class="article-title">Lenticulum frontend — requirements</h1><p class="content-meta"><time datetime="2026-11-18">Nov 18, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/julia">julia</a></li><li><a class="tag-link" href="/Moonkale/tags/lenticulum">lenticulum</a></li><li><a class="tag-link" href="/Moonkale/tags/requirements">requirements</a></li><li><a class="tag-link" href="/Moonkale/tags/factor-graphs">factor-graphs</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong> Lenticulum.jl (MathStruct) was, for him personally, the reason to start Moonkale. Its requirements include everything RxInfer, ModelingToolkit and Lux need, and more. Moonkale is meant to be its frontend. Imagine what one might build with it:</p>
+<ul>
+<li><strong>huge graphs of the inner workings of LLMs,</strong> by composing diffusion language models and compiled functions;</li>
+<li><strong>huge graphs for calculating with omics data,</strong> where factors are the actual behaviour of proteins, reagents, etc.;</li>
+<li><strong>huge graphs of market interactions</strong> with learnable factors.</li>
+</ul>
+<p>What exists today: the flow editor with typed ports, undirected pins, subflows and the bipartite rule (ADR-0020 to 0022), symbols and captions (ADR-0024), and three libraries in moonkale-julia (Lux, ModelingToolkit, RxInfer) that generate code. Stage C of ADR-0022 (a subsystem as one factor) and Lenticulum’s edge directions are open. <a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a> has the earlier plan (a live graph source, <code>Moonkale.jl</code>). This page is the requirement set it is measured against.</p>
+<h2 id="the-three-use-cases-and-what-each-forces">The three use cases, and what each forces<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-three-use-cases-and-what-each-forces" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Forces</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A language model as a statistical logic program</strong> (corrected 2026-10-14, see below): functions and relations compose the model, <strong>not a transformer</strong></td>
+<td><strong>relations and rules as first-class nodes</strong>, with weights; the <strong>lifted program</strong> drawn once and its <strong>groundings</strong> expanded on demand (the same mechanism as plates); <strong>derivations as proof graphs</strong> with their probabilities (“why did it answer this?”); learnable rule weights; compiled functions as factors whose insides open on demand; denoising or inference steps as a time axis</td>
+</tr>
+<tr>
+<td><strong>Omics:</strong> factors are protein behaviour, reagents, assays</td>
+<td>factors that <strong>cite their biology</strong> (a UniProt id, a reaction in Reactome, a paper), so the model <strong>meets the knowledge graph</strong>; data bound from tables (measurements, batches, replicates); <strong>units and concentrations</strong> checked across wires; uncertainty everywhere; pathways imported as subgraphs</td>
+</tr>
+<tr>
+<td><strong>Markets:</strong> agents and interactions with learnable factors</td>
+<td><strong>time-unrolled</strong> factor graphs (the same slice repeated per step); <strong>learnable parameters</strong> with training runs; streaming data; <strong>scenarios and interventions</strong> (change a factor, compare outcomes) without losing the original</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-language-model-as-a-statistical-logic-program">The language model as a statistical logic program<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-language-model-as-a-statistical-logic-program" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Correction (Daniel, 2026-10-14):</strong> the “LLM introspection” case is not about transformers. Think of a <strong>statistical Prolog</strong>, where <strong>functions and relations compose a language model</strong>. It is something new, being developed. The nearest public relatives, for vocabulary only: probabilistic logic programming (ProbLog, PRISM), Markov logic networks, neurosymbolic languages (DeepProbLog, Scallop), and weighted Datalog. None of them is the target.</p>
+<p>What that asks of the frontend:</p>
+<ul>
+<li>
+<p><strong>LT-24 Relations, rules and functions as nodes (★):</strong></p>
+<ul>
+<li>a relation (a predicate) is a node with its arity and argument types;</li>
+<li>a rule (a clause) is a factor joining its head to its body literals, carrying a weight or a distribution;</li>
+<li>a function is a factor with typed inputs and outputs.</li>
+</ul>
+<p>The bipartite shape holds: relations and their arguments are the variables, rules and functions the factors. So the flow editor’s model and roles (ADR-0022) are the starting point, not something new.</p>
+</li>
+<li>
+<p><strong>LT-25 Lifted and ground, both visible (★):</strong> the program is authored and drawn <strong>lifted</strong> (rules with logic variables, once). Its <strong>groundings</strong> (the rule instantiated for concrete constants) are generated, counted, and expanded on demand, for one query or one constant. This is LT-03’s repetition applied to logic, and what keeps a large program drawable.</p>
+</li>
+<li>
+<p><strong>LT-26 Derivations as proof graphs (★):</strong> a query’s answer comes with its <strong>derivations</strong>: which rules fired, on which facts, with what probability each, and how they combine. They are drawn as a proof DAG on the graph and kept as an annotation on the answer (<a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> §7, proofs as annotations; the same view as the knowledge-graph studio’s “why?”, KG-16). “Why did the model produce this?” is answered by its proof, not by attention maps.</p>
+</li>
+<li>
+<p><strong>LT-27 Queries and their answers:</strong> ask a query (a goal) in the editor, get answers ranked by probability with their derivations, and compare two models or two weight sets on the same query. This uses the logic-query level of the <a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> (§8, the Datalog dialect of WP-20).</p>
+</li>
+<li>
+<p><strong>LT-28 Learning the weights:</strong> rule weights and function parameters are learnable (LT-07), training runs are records (LT-13), and a rule’s weight is visible on it (its caption) and traced over a run (LT-12, plots).</p>
+</li>
+<li>
+<p><strong>LT-29 Composition across kinds:</strong> a relation may be defined by rules, by a compiled function, by data (a table: facts bound from a source, LT-09), or by a probabilistic factor. All four kinds compose in one program, and the editor shows which defines what.</p>
+</li>
+</ul>
+<h2 id="requirements">Requirements<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#requirements" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>LT-nn</code>. Several restate what RxInfer, ModelingToolkit or Lux already need. Marked (★) where Lenticulum goes beyond all three.</p>
+<h3 id="modelling">Modelling<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#modelling" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>
+<p><strong>LT-01 Heterogeneous factors in one graph:</strong></p>
+<ul>
+<li>probabilistic (RxInfer’s distributions);</li>
+<li>physical and acausal (ModelingToolkit components);</li>
+<li>neural (Lux layers);</li>
+<li>compiled functions (any Julia function, later MLIR);</li>
+<li>data factors (observations);</li>
+<li>constraints and losses.</li>
+</ul>
+<p>One graph mixes them (★). Each library contributes kinds (<code>BlockKind</code>, roles, symbols) as today.</p>
+</li>
+<li>
+<p><strong>LT-02 Composition to any depth:</strong> a subsystem is one factor (ADR-0022 stage C, built 2026-11-18 for RxInfer: model, panel, flattening codegen), and subsystems nest. Entering one is a scope change (ADR-0021), and its boundary is its interface.</p>
+</li>
+<li>
+<p><strong>LT-03 Repetition, drawn once (★):</strong> plates, arrays of factors, layers × heads, time slices. The repeated structure is authored and drawn <strong>once, with its multiplicity</strong> (<code>× 32 layers</code>, <code>t = 1…T</code>), and one instance expands on demand. Never N copies in the document or the scene. This is what makes “huge” tractable.</p>
+</li>
+<li>
+<p><strong>LT-04 Generated graphs (★):</strong> a graph produced by Julia code (a loop, a model constructor) is viewed, navigated and inspected like an authored one. Editing it means editing the generator or overriding an instance, never silently forking the generated output.</p>
+</li>
+<li>
+<p><strong>LT-05 Typed variables:</strong></p>
+<ul>
+<li>a variable’s space is a domain: real, simplex, positive definite, categorical, a tensor of shape <code>(B, T, D)</code>;</li>
+<li>quantities carry units;</li>
+<li>a wire between incompatible spaces or units is refused with the reason, like the bipartite rule’s refusals today.</li>
+</ul>
+<p>Mycelium’s “space” (ADR-0022, not decided) gets decided here. <strong>Decided and built</strong> in <a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces" class="internal alias" data-slug="decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 Plates and typed spaces</a> (2026-11-18).</p>
+</li>
+<li>
+<p><strong>LT-06 Edge directions</strong> (Lenticulum’s <code>Emitting</code>, <code>Absorbing</code>, bidirectional) and per-run polarity: which variables are observed is a run’s choice, not the model’s.</p>
+</li>
+<li>
+<p><strong>LT-07 Learnable factors:</strong> a factor’s parameters carry priors or initial values, are marked learnable or fixed, and have an optimiser per run. A parameter’s current value is visible on the factor (its caption, ADR-0024 §6).</p>
+</li>
+<li>
+<p><strong>LT-08 Factors that cite (★):</strong> a factor or a variable links to knowledge nodes (a protein, a reagent lot, a paper, a market instrument) with typed edges. The model graph and the knowledge graph are one graph (<a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> §9). Imported pathways keep their database ids.</p>
+</li>
+<li>
+<p><strong>LT-09 Data binding:</strong> an observed variable binds to a query (SQL over DuckDB or Parquet, a table, a live feed) rather than inline numbers, with its batches and replicates. The binding is part of the run configuration, not the model.</p>
+</li>
+</ul>
+<h3 id="running">Running<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#running" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>LT-10 A live run:</strong> Moonkale starts or attaches to a Julia process (local, remote, a GPU host through the server) and receives live state: beliefs on variables, messages on edges, energies or free energy on factors, losses. It draws them incrementally on the graph engine.</li>
+<li><strong>LT-11 Schedules as overlays:</strong> a message-passing schedule is shown as an overlay on the graph (order, sweeps), not as nodes. It is authored as a small separate DAG or as annotations (open question, <a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>).</li>
+<li><strong>LT-12 Time:</strong> scrub a run along its schedule steps, training epochs, denoising steps or market time. The graph shows state at the scrubbed time, and plots (LT-17) follow the same cursor.</li>
+<li><strong>LT-13 Runs are records:</strong> each run keeps its model version (a content hash), parameters, data binding, environment (<code>Manifest.toml</code>), seed and outputs. Two runs compare side by side: belief differences on the graph, metrics in plots.</li>
+<li><strong>LT-14 Interventions and scenarios (★):</strong> clamp a variable, replace a factor, change a parameter, on a <strong>scenario copy</strong> that remembers what it was derived from. Then compare. The <code>do</code>-operator for markets and omics is one edit away.</li>
+<li><strong>LT-15 Checkpoints:</strong> learned parameters are saved per run, and loading a checkpoint fills the factors’ captions.</li>
+</ul>
+<h3 id="seeing-it-at-scale">Seeing it at scale<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#seeing-it-at-scale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>LT-16 Millions of nodes:</strong> the coarse tier (<a href="/Moonkale/editors/Case-Selector" class="internal alias" data-slug="editors/Case-Selector">Case Selector</a>, WP-06), aggregation by subsystem and plate (LT-03), level of detail, search and filter by kind, a focus with context. Belief uncertainty is shown as a heat or size on nodes, not as text.</li>
+<li><strong>LT-17 Plots beside the graph:</strong> loss curves, posterior marginals, time series per variable, and calibration, linked to the graph (select a variable, see its marginal). See <a href="/Moonkale/research/Plotting-Requirements" class="internal alias" data-slug="research/Plotting-Requirements">Plotting Requirements</a>.</li>
+<li><strong>LT-18 Inside a compiled factor:</strong> open a compiled function as its IR or MLIR graph (<a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> §3), with provenance back to the source.</li>
+</ul>
+<h3 id="debugging-the-model">Debugging the model<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#debugging-the-model" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>LT-19 Message debugger (★):</strong> step a schedule one message at a time, break on a factor or a condition (a NaN, a belief variance below a threshold, a message that stopped changing), inspect a message’s parameters, and see where a divergence first appeared, highlighted on the graph. See <a href="/Moonkale/research/Debugger-Requirements" class="internal alias" data-slug="research/Debugger-Requirements">Debugger Requirements</a>: this is a debugger, but for a model, not for code.</li>
+<li><strong>LT-20 Structural checks before running:</strong> bipartite rule, spaces and units, dimensions, unconnected required channels, cycles where a schedule needs a DAG. These are reported like today’s <code>validate</code> issues, with the same wording in the panel and in files.</li>
+</ul>
+<h3 id="files-versions-interop">Files, versions, interop<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#files-versions-interop" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>LT-21 The model is a document:</strong> a text form for git and agents, never the UI (ADR-0012). Content-addressed versions, so a run names exactly the model it ran.</li>
+<li><strong>LT-22 Import and export:</strong> RxInfer <code>@model</code>, ModelingToolkit systems and Lux chains import as subgraphs; Lenticulum code generates from the graph, the way the three libraries do today. Round-trips are tested golden-file style.</li>
+<li><strong>LT-23 Agents:</strong> an agent can build, check, run and explain a model through tools (the same operations as the UI), under the policy gate.</li>
+</ul>
+<h2 id="what-exists-what-is-missing">What exists, what is missing<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-exists-what-is-missing" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Today</th>
+<th>Missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kinds, roles, ports, symbols, codegen</td>
+<td>flow editor + 3 libraries</td>
+<td>Lenticulum’s library; edge directions (LT-06)</td>
+</tr>
+<tr>
+<td>Composition</td>
+<td>subflows, flattening (ADR-0021), subsystem-as-factor (ADR-0022 C, 2026-11-18)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Repetition (LT-03)</td>
+<td>plates in the flow model, drawn once with their badge, generated as RxInfer loops (<a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces" class="internal alias" data-slug="decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 Plates and typed spaces</a>, 2026-11-18)</td>
+<td>one instance expanded on demand, symbolic sizes bound to data (with LT-09), nested plates in codegen</td>
+</tr>
+<tr>
+<td>Typed spaces and units (LT-05)</td>
+<td>domain-typed pins; <code>PortType::Value</code> spaces and units, refused in the gesture and <code>validate</code> (ADR-0032)</td>
+<td>shapes on values (tensor-valued variables keep <code>Tensor</code>); units in ModelingToolkit and Lux</td>
+</tr>
+<tr>
+<td>Live runs (LT-10 to 15)</td>
+<td>—</td>
+<td><code>Moonkale.jl</code>, the live source, run records</td>
+</tr>
+<tr>
+<td>Scale (LT-16)</td>
+<td>100 k nodes in the engine</td>
+<td>coarse tier, aggregation</td>
+</tr>
+<tr>
+<td>Plots (LT-17)</td>
+<td>—</td>
+<td>a plot extension (<a href="/Moonkale/research/Plotting-Requirements" class="internal alias" data-slug="research/Plotting-Requirements">Plotting Requirements</a>)</td>
+</tr>
+<tr>
+<td>Message debugger (LT-19)</td>
+<td>—</td>
+<td>schedule stepping, conditions, history</td>
+</tr>
+<tr>
+<td>Knowledge links (LT-08)</td>
+<td>wiki-links, sources, the index</td>
+<td>typed links from flow blocks to nodes</td>
+</tr>
+<tr>
+<td>Statistical logic programs (LT-24 to 29)</td>
+<td>bipartite roles, subflows, captions</td>
+<td>relation and rule kinds; lifted/ground expansion; derivation graphs; a query box over a running program</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="order-proposal">Order (proposal)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#order-proposal" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each step is useful on its own:</p>
+<ol>
+<li>ADR-0022 stage C (WP-08) — done 2026-11-18.</li>
+<li>Plates (LT-03) and typed spaces (LT-05) in the flow model: they decide the document format, so they come before any live work.</li>
+<li><code>Moonkale.jl</code> and a live run of an RxInfer model (LT-10, LT-12), drawn on today’s engine.</li>
+<li>Plots linked to the graph (LT-17).</li>
+<li>The message debugger (LT-19).</li>
+<li>The Lenticulum library itself, with edge directions (WP-09).</li>
+<li>Scale: the coarse tier and aggregation (WP-06).</li>
+<li>Knowledge links and data binding (LT-08, LT-09), interventions (LT-14).</li>
+</ol>
+<p>Work packages WP-37 (plates and typed spaces) and WP-38 (live runs) in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>; WP-08, WP-09, WP-06 and WP-10 already cover the rest.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#the-three-use-cases-and-what-each-forces">The three use cases, and what each forces</a></li><li><a href="#the-language-model-as-a-statistical-logic-program">The language model as a statistical logic program</a></li><li><a href="#requirements">Requirements</a></li><li style="padding-left:1rem"><a href="#modelling">Modelling</a></li><li style="padding-left:1rem"><a href="#running">Running</a></li><li style="padding-left:1rem"><a href="#seeing-it-at-scale">Seeing it at scale</a></li><li style="padding-left:1rem"><a href="#debugging-the-model">Debugging the model</a></li><li style="padding-left:1rem"><a href="#files-versions-interop">Files, versions, interop</a></li><li><a href="#what-exists-what-is-missing">What exists, what is missing</a></li><li><a href="#order-proposal">Order (proposal)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 — Plates and typed spaces in the flow model</a><p>Related: <b>Lenticulum Frontend Requirements</b> (LT-03, LT-05), ADR-0022 Bipartite factor graphs (it left “space” undecided), ADR-0021 Subflows, ADR-0020 Undirected pins in the flow model, spec 031 §4 …</p></li><li><a href="/Moonkale/decisions/ADR-0034-Run-records">ADR-0034 — A run is a record of the session, in three tables</a><p>Related: <b>Lenticulum Frontend Requirements</b> (LT-10 to LT-15), Workflow Automation (n8n, Windmill) (WF-02, WF-03), Internal State.</p></li><li><a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends">ADR-0035 — A running model sends one JSON line per change</a><p>Related: ADR-0034 Run records, ADR-0026 Memory and the store, <b>Lenticulum Frontend Requirements</b> (LT-10, LT-12, LT-13, LT-19).</p></li><li><a href="/Moonkale/decisions/ADR-0036-A-run-is-found-in-a-terminal">ADR-0036 — A run is found in the output of a Moonkale terminal</a><p>Related: ADR-0035 What a running model sends, ADR-0034 Run records, <b>Lenticulum Frontend Requirements</b> (LT-10, LT-12), Security.</p></li><li><a href="/Moonkale/decisions/ADR-0037-Runs-are-recorded-by-an-extension">ADR-0037 — Runs are recorded by an extension that is off at first</a><p>Related: ADR-0036 A run is found in a terminal, Internal State, Security, <b>Lenticulum Frontend Requirements</b> (LT-13).</p></li><li><a href="/Moonkale/Backlog/Backlog-Flow-and-Julia">Backlog Flow and Julia</a><p>LT-10, 12, 13 (<b>Lenticulum Frontend Requirements</b>); ADR-0034 Run records to ADR-0037 Runs are recorded by an extension</p></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a><p>Lenticulum library (<b>Lenticulum Frontend Requirements</b>) · <code>moonkale-julia</code> · Julia toolchain, own cadence · Lenticulum is the reason Moonkale exists: should its editor-side pieces (plates, typed spaces) …</p></li><li><a href="/Moonkale/research/Debugger-Requirements">Debugger — requirements and fit for Moonkale</a><p>Stepping, breaking on a condition (a NaN, divergence), and inspecting a message are exactly debugger operations, applied to a model (<b>Lenticulum Frontend Requirements</b> LT-19).</p></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a><p>The full requirement set (2026-10-14) is <b>Lenticulum Frontend Requirements</b>: LT-01 to LT-23, from three use cases (LLM internals, omics, markets).</p></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#39;s content and its context, together and marked as belonging together</a><p>a run and its plots (<b>Lenticulum Frontend Requirements</b> LT-12: one time cursor across the group);</p></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a><p>It is being developed, and its frontend requirements are LT-24 to LT-29 in <b>Lenticulum Frontend Requirements</b>.</p></li><li><a href="/Moonkale/research/Plotting-Requirements">Plotting — requirements from Plots.jl and Makie up to Tableau</a><p>Publishing Sources already sketches a Plot panel (<code>plotters</code> to SVG or canvas in wasm, no JS charting library), and Lenticulum needs plots beside the graph (<b>Lenticulum Frontend Requirements</b> LT-17).</p></li><li><a href="/Moonkale/research/Trading-with-Databento">Trading with Databento — requirements for an editor</a><p>This also feeds the markets use case of <b>Lenticulum Frontend Requirements</b> (UC-04).</p></li><li><a href="/Moonkale/research/Use-Cases">Use cases — a collection</a><p>Needs: LT-01 to LT-23 (<b>Lenticulum Frontend Requirements</b>), PLT-09, the model debugger.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

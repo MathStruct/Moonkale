@@ -1,0 +1,1086 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Julia Conformance</title><meta name="description" content="measurement julia Which facts about Julia code Sophia knows, which it approximates, and which it leaves open, measured against Julia itself."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Julia Conformance"><meta property="og:type" content="website"><meta property="og:description" content="measurement julia Which facts about Julia code Sophia knows, which it approximates, and which it leaves open, measured against Julia itself."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Languages/Julia/Julia-Conformance"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a></summary><ul><li><a href="/Moonkale/sophia/vault/Languages/Julia/Dispatch-Invalidation">Dispatch Invalidation</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-AD-and-Compiler-Backends">Julia AD and Compiler Backends</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" aria-current="page">Julia Conformance</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Types">Julia Types</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lisp/">Lisp</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Metamath/">Metamath</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Python/">Python</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Rust/">Rust</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/">Sophia Query</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/SophiaLang/">SophiaLang</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Languages/">Languages</a><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a><span aria-current="page">Julia Conformance</span></nav><h1 class="article-title">Julia Conformance</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 38 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li><li><a class="tag-link" href="/Moonkale/tags/julia">julia</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a> <a href="/Moonkale/tags/julia" class="tag-link internal alias" data-slug="tags/julia">julia</a></p>
+<blockquote>
+<p><strong>Which facts about Julia code Sophia knows, which it approximates, and which it leaves open, measured against Julia itself.</strong> The conformance suite the external review asked for (SR-129), started 2026-10-20 with its first two parts: generic-function ownership on a fixture and on LinearAlgebra. Part 3 (dispatch, 2026-11-18) found two kinds of wrong reference in the shared normaliser, reported to Moonkale. Part 4 (world change, 2026-11-18): a generic use survives a method added anywhere; a content reference to a function is stale when another package adds a method, and moves ids when the package does. Part 5 (macros, 2026-11-18): a macro around a definition is not part of the definition’s id, so <code>@inline f</code>, <code>@generated f</code> and plain <code>f</code> share one (202 of 202 such definitions in LinearAlgebra); <code>@eval</code> loops are templates (347 definitions for 1 155 methods); what macros make by themselves is left open (97 methods). Part 6 (closures, 2026-11-18): Sophia’s encoding binds every name in a closure as Julia does (captured, the closure’s own, global: 273 of 276 names in LinearAlgebra, 3 left open, 0 wrong); found on the way: a call’s keyword argument name is in no id (<code>f(; atol = x)</code> and <code>f(; rtol = x)</code> share one; 127 calls in LinearAlgebra). Part 7 (mutable globals, 2026-11-19): an untyped mutable global is no definition, so a use keeps only its spelling (state, right), and a constant is a <code>const</code> definition reached by content (right); wrong: a typed global <code>x::Int = 1</code> is taken for a function definition (an id, a content reference to a value that changes, a generic function in the store), and the argument of a callable object’s method <code>(I::UniformScaling)(n)</code> is read as the constant <code>I</code> (1 in LinearAlgebra, which has no mutable global read in a method body). Part 8 (parser agreement, 2026-11-19): JuliaSyntax against the pinned tree-sitter parser per definition: LinearAlgebra 3 001 of 3 983 rows agree, 376 left open, 550 wrong, all of two kinds already reported: 394 typed assignments <code>x::T = v</code> (mostly typed default parameters) identified as functions that do not exist, 156 definitions whose call keywords are lost. Part 9 (include order, 2026-11-19): <code>Base.include_callbacks</code> against Sophia’s include graph; LinearAlgebra agrees on all 34 files and 3 835 methods; the fixture shows Sophia read a file included into two modules once (fixed), and that the shared crate misses <code>M.include(…)</code> and <code>Base.include(M, …)</code> and follows includes Julia never evaluates at load (in a function body, a removed branch, quoted code), both reported to Moonkale.</p>
+<p>Sources: <code>crates/sophia-ingest/tests/generics.rs</code> and <code>tests/julia-semantics/generics/</code> (the fixture); <code>tests/julia-semantics/methods.jl</code> (Julia’s ground truth, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/methods" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/methods">methods</a>); <code>examples/julia_conformance.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_conformance" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_conformance">julia_conformance</a>); <code>tests/dispatch.rs</code>, <code>tests/julia-semantics/calls.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a>), <code>src/conformance.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>), <code>examples/julia_dispatch.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_dispatch" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_dispatch">julia_dispatch</a>); <code>tests/world.rs</code> and <code>tests/julia-semantics/world/</code> (part 4); <code>tests/macros.rs</code>, <code>tests/julia-semantics/macros.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/macros" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/macros">macros</a>) and <code>tests/julia-semantics/macros/</code>, <code>examples/julia_macros.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_macros" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_macros">julia_macros</a>) (part 5); <code>tests/closures.rs</code>, <code>tests/julia-semantics/closures.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/closures" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/closures">closures</a>) and <code>tests/julia-semantics/closures/</code>, <code>examples/julia_closures.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_closures" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_closures">julia_closures</a>) (part 6); <code>tests/globals.rs</code>, <code>tests/julia-semantics/globals.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/globals" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/globals">globals</a>) and <code>tests/julia-semantics/globals/</code>, <code>examples/julia_globals.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_globals" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_globals">julia_globals</a>) (part 7); <a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a>; <a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a>. <code>tests/parse.rs</code>, <code>tests/julia-semantics/parse.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/parse">parse</a>), <code>tests/julia-semantics/parse/</code>, <code>examples/julia_parse.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_parse" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_parse">julia_parse</a>) (part 8). <code>tests/includes.rs</code>, <code>tests/julia-semantics/includes.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/includes" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/includes">includes</a>) and <code>tests/julia-semantics/includes/</code>, <code>examples/julia_includes.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_includes" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_includes">julia_includes</a>) (part 9).</p>
+</blockquote>
+<h2 id="principle">Principle<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#principle" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>For each Julia construct, compare <strong>what Julia actually does</strong> (by running Julia and asking it) with <strong>what Sophia records</strong>. Each comparison yields one of:</p>
+<ul>
+<li><strong>knows</strong>: Sophia’s fact equals Julia’s;</li>
+<li><strong>approximates</strong>: Sophia’s fact differs in a known, bounded way, and the page says how;</li>
+<li><strong>leaves open</strong>: Sophia records “unknown” (a refusal, a dynamic include, an unplaced method);</li>
+<li><strong>wrong</strong>: Sophia states something false. Every “wrong” is a bug to fix or report.</li>
+</ul>
+<p>The suite is not a Julia implementation. It is a ledger of which claims Sophia may make.</p>
+<h2 id="part-1-generic-ownership-on-a-fixture-in-ci">Part 1: generic ownership on a fixture (in CI)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-1-generic-ownership-on-a-fixture-in-ci" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>tests/generics.rs</code> on the package <code>Gen</code>, <code>src/Gen.jl</code> and <code>src/sub.jl</code>:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Julia’s meaning</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f</code> in <code>module A</code> and in <code>module B</code></td>
+<td>two functions, <code>Gen.A.f</code>, <code>Gen.B.f</code></td>
+<td><code>jl.Gen.A.f</code> (4 methods), <code>jl.Gen.B.f</code> (1)</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>f</code> in <code>Gen</code> itself</td>
+<td>a third function, <code>Gen.f</code></td>
+<td><code>jl.Gen.f</code> (2)</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>A.f(p::Point) = …</code> in <code>Gen</code></td>
+<td>a method of <code>Gen.A.f</code></td>
+<td>member of <code>jl.Gen.A.f</code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>import ..A: f</code> then <code>f(s::String) = …</code> in <code>Gen.C</code></td>
+<td>a method of <code>Gen.A.f</code></td>
+<td>member of <code>jl.Gen.A.f</code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>import Base: show</code>; <code>show(io, p) = …</code></td>
+<td>a method of <code>Base.show</code></td>
+<td>member of <code>jl.Base.show</code>; no <code>jl.Gen.show</code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>import Base.length</code>; <code>length(p) = …</code></td>
+<td>a method of <code>Base.length</code></td>
+<td>member of <code>jl.Base.length</code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>Base.:+(p, q) = …</code></td>
+<td>a method of <code>Base.:+</code></td>
+<td>member of <code>jl.Base.`+` </code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>Point() = …</code>, <code>Point(a, b) = …</code></td>
+<td>constructors of <code>Gen.Point</code></td>
+<td><code>jl.Gen.Point.new</code> (2)</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>use(p) = f(p) + f(p, p)</code></td>
+<td>calls <code>Gen.f</code></td>
+<td><code>nominal_refs = [jl.Gen.f]</code></td>
+<td>knows</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="part-2-generic-ownership-on-linearalgebra-julia-1131">Part 2: generic ownership on LinearAlgebra (Julia 1.13.1)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-2-generic-ownership-on-linearalgebra-julia-1131" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Julia lists 4 933 methods from LinearAlgebra’s source files. Sophia stores 2 920 methods (normaliser v7; on v6 it was 2 939, see the <code>check</code> row).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Methods</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>same owner</strong></td>
+<td><strong>2 777 (95.1 %)</strong></td>
+<td>knows</td>
+</tr>
+<tr>
+<td>different owner: re-exported binding</td>
+<td>86</td>
+<td>approximates: <code>Base.Matrix</code> is <code>Core.Array</code>, <code>Base.cbrt</code> is <code>Base.Math.cbrt</code>, <code>Base.uppercase</code> is <code>Base.Unicode.uppercase</code>, <code>Base.CartesianIndex</code> is <code>Base.IteratorsMD.CartesianIndex</code> (<a href="/Moonkale/sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested" class="internal alias" data-slug="sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested">SP-013 Julia bindings of modules Sophia has not ingested</a>)</td>
+</tr>
+<tr>
+<td>different owner: spurious unit in a macro call</td>
+<td>0 (11 on v6)</td>
+<td>was <strong>wrong</strong>: <code>@deprecate f(…; check::Bool = true) …</code> gave a “method” named <code>check</code>. Reported to Moonkale, fixed in v7 the same day (nothing inside a call is a module-level unit)</td>
+</tr>
+<tr>
+<td>no Julia method at that line</td>
+<td>57</td>
+<td>approximates: <code>@static if Sys.isapple()</code> code (not compiled on Linux), <code>function f end</code> (no method), multi-line signatures</td>
+</tr>
+<tr>
+<td>Julia methods at lines where Sophia stores none</td>
+<td>1 059</td>
+<td>leaves open: <code>@eval</code> loops, macros, default constructors, refused definitions</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Before the (module, name) fix</strong> (<code>--by-name</code> reproduces the old grouping): <strong>1 578 of 2 939 (53.7 %)</strong> on v6, 1 578 of 2 920 (54.0 %) on v7. The 1 296 disagreements (v6) were 898 methods of Base functions filed as LinearAlgebra’s (662 by <code>import</code>, 236 by qualified heads such as <code>Base.to_indices</code>, stored as a function named <code>`Base.to_indices`</code>), 234 methods of BLAS and LAPACK functions filed under LinearAlgebra, 38 of <code>Base.Broadcast</code>, and the alias cases that remain.</p>
+<h2 id="part-3-dispatch-which-function-and-which-method-a-use-reaches-2026-11-18">Part 3: dispatch, which function and which method a use reaches (2026-11-18)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-3-dispatch-which-function-and-which-method-a-use-reaches-2026-11-18" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Sophia does not compute dispatch (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a>). What it does claim, through the shared normaliser, is what a module-level name in a definition’s body refers to:</p>
+<ul>
+<li>a <strong>content reference</strong> (in the id) when the name has exactly one definition in the user’s module and is not imported there. For a function name this says more than “calls g”: it says the use reaches <strong>this one definition</strong>;</li>
+<li>a <strong>generic use</strong> (<code>nominal_refs</code>, not in the id) when several methods bind the name in the module: the function (module, name), the method left open.</li>
+</ul>
+<p><strong>Ground truth:</strong> <code>tests/julia-semantics/calls.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a>) prints, per method of the package, the global bindings its <strong>lowered</strong> body uses, each with Julia’s function, its method count and which methods are in the package. The comparison is <code>sophia_ingest::conformance</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>), run by <code>examples/julia_dispatch.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_dispatch" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_dispatch">julia_dispatch</a>) and on the fixture by <code>tests/dispatch.rs</code> (in CI, against the committed <code>dispatch/truth.tsv</code>).</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/dispatch</code> (package <code>Disp</code>, 30 comparisons):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Julia</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call_solo(x) = solo(x)</code>, <code>solo</code> has one method; also in a multi-line <code>function</code></td>
+<td><code>Disp.solo</code>, 1 method</td>
+<td>content reference to it</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>pass_solo(xs) = map(solo, xs)</code> (a value, not a call)</td>
+<td>the same</td>
+<td>the same</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>defarg(x, y = 1)</code>; <code>call_defarg(x) = defarg(x)</code></td>
+<td>2 methods, both from that definition</td>
+<td>content reference to it</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>call_duo(x) = duo(x)</code>, two methods; also in a closure and a generator</td>
+<td><code>Disp.duo</code></td>
+<td>generic use of <code>Disp.duo</code></td>
+<td>knows the function; the method is open</td>
+</tr>
+<tr>
+<td><code>make(x) = Point(x)</code></td>
+<td>the type <code>Disp.Point</code></td>
+<td>content reference to the struct</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>call_length(v) = length(v)</code> after <code>import Base: length</code></td>
+<td><code>Base.length</code></td>
+<td>nothing (imported names are never resolved)</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>call_qualified(x) = Inner.h(x)</code></td>
+<td><code>Disp.Inner.h</code></td>
+<td>nothing for <code>h</code></td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>call_sum(v) = sum(v)</code></td>
+<td><code>Base.sum</code></td>
+<td>nothing</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>both(x) = h(x) + Inner.h(x)</code>, with <code>h(x) = 5</code> in <code>Disp</code></td>
+<td><code>Disp.h</code> and <code>Disp.Inner.h</code></td>
+<td>content reference to <code>Disp.h</code>; nothing for <code>Inner.h</code></td>
+<td>knows; leaves open (matched by binding, not by name)</td>
+</tr>
+<tr>
+<td><code>same_a(x) = 1; same_b(x) = solo(x)</code> on one line</td>
+<td>one line for both methods</td>
+<td>—</td>
+<td>not compared: Julia’s line cannot tell them apart</td>
+</tr>
+<tr>
+<td><code>shadow(duo) = duo(1)</code> (a parameter)</td>
+<td>no global</td>
+<td>no claim</td>
+<td>knows (nothing to claim)</td>
+</tr>
+<tr>
+<td><code>Inner.call_h(x) = h(x)</code>; <code>Inner.h(x::Int) = 2</code> added from the parent module</td>
+<td><code>Disp.Inner.h</code>, <strong>2 methods</strong>; <code>call_h(1)</code> returns 2</td>
+<td>content reference to <code>h(x) = 1</code></td>
+<td><strong>wrong</strong></td>
+</tr>
+<tr>
+<td><code>call_lone(x) = lone(x)</code>; <code>lone(x::String)</code> added in <code>Ext</code> after <code>import ..Disp: lone</code> (another file)</td>
+<td><code>Disp.lone</code>, <strong>2 methods</strong></td>
+<td>content reference to <code>lone(x) = 0</code></td>
+<td><strong>wrong</strong></td>
+</tr>
+<tr>
+<td><code>for (T, duo) in ((:Int, :(:U)),) @eval function tagged(x::$T) … $duo … end end</code></td>
+<td><code>$duo</code> is the symbol <code>:U</code></td>
+<td>generic use of <code>Disp.duo</code></td>
+<td><strong>wrong</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser at the pin <code>06fd112c</code>; 24 995 comparisons):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Count</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>knows: the only definition</td>
+<td>846</td>
+<td>content reference; every method of Julia’s function comes from that definition</td>
+</tr>
+<tr>
+<td>knows: the function</td>
+<td>1 758</td>
+<td>generic use of the function Julia uses; the method is open</td>
+</tr>
+<tr>
+<td>knows: the binding</td>
+<td>249</td>
+<td>content reference to a type, constant or module</td>
+</tr>
+<tr>
+<td>wrong: one method of several</td>
+<td><strong>0</strong></td>
+<td>the fixture’s case does not occur in LinearAlgebra</td>
+</tr>
+<tr>
+<td>wrong: another function</td>
+<td><strong>0</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>wrong: a spliced loop variable</td>
+<td><strong>5</strong></td>
+<td><code>$uplo</code>, <code>$gemm</code>, <code>$gemmt</code> in <code>@eval</code> templates read as uses of <code>LinearAlgebra.uplo</code>, <code>BLAS.gemm</code>, <code>BLAS.gemmt</code> (<code>bidiag.jl:1489</code>, <code>special.jl:96</code>, <code>special.jl:104</code>, <code>blas.jl:1557</code>, <code>blas.jl:1635</code>)</td>
+</tr>
+<tr>
+<td>approximates: not in the body</td>
+<td>913</td>
+<td>Sophia’s reference is to a type named in the signature (<code>BlasFloat</code> 101, <code>UniformScaling</code> 95, <code>AbstractQ</code> 88, …) or <code>::typeof(f)</code>; the lowered body does not mention it, so this oracle cannot check it</td>
+</tr>
+<tr>
+<td>leaves open: a function or type of this package</td>
+<td>10 370</td>
+<td>mostly Base’s functions LinearAlgebra extends (<code>==</code>, <code>size</code>, <code>getindex</code>), which are imported and never resolved; also qualified names</td>
+</tr>
+<tr>
+<td>leaves open: from outside</td>
+<td>10 854</td>
+<td>Base and Core (<code>+</code>, <code>iterate</code>, <code>getproperty</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not compared: 180 lines of Julia methods that lie inside no Sophia definition (macro output, refused definitions), 3 lines holding several Sophia definitions, and 300 Sophia definitions in which Julia lists no use (a body without globals, code under <code>@static if</code>, or one of those shared lines). Reviewed by Mistral (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a>): two comparison bugs found and fixed before these counts.</p>
+<p><strong>The two wrongs, reported to Moonkale</strong> (the shared normaliser decides both; Sophia works around neither):</p>
+<ol>
+<li><strong>A content reference to one method of an open function.</strong> The crate resolves a name to a single definition by looking only at the user’s module. A method added from elsewhere, by a qualified head (<code>Inner.h(x::Int) = …</code>) or by <code>import ..M: f</code> in another module, makes the function generic, and the id still names one method. Besides being false, this puts “calls method m” into the caller’s id, which <a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a> rules out. A fix is a migration of ids (SPEC-006 §6): a name that any definition in the package extends (qualified head or import) would become a generic use.</li>
+<li><strong><code>$name</code> inside a quoted template</strong> is read as the module’s binding. In a <code>for … @eval</code> loop it is the loop’s variable. A fix: a spliced name is never a use (or is resolved against the loop’s bindings).</li>
+</ol>
+<p>Classification counts are reproduced by the commands under “How to run”; the fixture’s are asserted by <code>tests/dispatch.rs</code>.</p>
+<h2 id="part-4-world-change-a-method-or-an-import-added-after-loading-2026-11-18">Part 4: world change, a method or an import added after loading (2026-11-18)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-4-world-change-a-method-or-an-import-added-after-loading-2026-11-18" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>change</strong> is a Julia file evaluated after the package is loaded. Under the package’s <code>src/</code> it goes into the package’s module, and Sophia ingests it as if it were included at the end of the root file; elsewhere it goes into <code>Main</code>, standing for another package or an <code>eval</code> at run time, which Sophia does not ingest. Julia prints part 3’s table (<code>calls.jl</code>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a>) before and after; Sophia runs part 3’s comparison on both sides and classifies each (definition, name) by what the change did to it (<code>world_ledger</code>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>): still true, followed on re-ingest, <strong>made stale</strong> (wrong after, Sophia still states it), its id moved though its claim did not change, still open. The facts compared are what Sophia stores (content references, generic uses, ids); which method a call reaches (<code>which</code>) and Julia’s invalidated compiled code are E-3’s.</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/world</code> (package <code>World</code>), one change per file, in CI (<code>tests/world.rs</code>, against the committed <code>world/truth/*.tsv</code>). Reviewed by Codex (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a>): three comparison bugs and one oracle bug found and fixed before these results.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Julia after</th>
+<th>Sophia after</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>duo(x::Float64) = 3</code> in the package (<code>changes/duo_more.jl</code>), or from another package (<code>outside/duo_elsewhere.jl</code>); <code>duo</code> had 2 methods</td>
+<td><code>World.duo</code>, 3 methods</td>
+<td><code>call_duo</code> still a generic use of <code>World.duo</code>; no id moves</td>
+<td>knows: nothing to invalidate (SP-006’s answer)</td>
+</tr>
+<tr>
+<td><code>solo(x::String)</code> in the package (<code>changes/solo_more.jl</code>); <code>solo</code> had 1 method</td>
+<td><code>World.solo</code>, 2 methods</td>
+<td><code>call_solo</code>’s content reference becomes a generic use (followed); its id moves, and so does <code>twice</code>’s, which refers to <code>call_solo</code> by content and claims nothing new</td>
+<td>knows, but <strong>ids move</strong>: 2 (approximates: invalidated more than needed)</td>
+</tr>
+<tr>
+<td><code>World.solo(x::String)</code> from another package (<code>outside/solo_elsewhere.jl</code>)</td>
+<td><code>World.solo</code>, 2 methods</td>
+<td><code>call_solo</code> still refers to <code>solo(x)</code> by content</td>
+<td><strong>wrong</strong> (made stale): Sophia cannot see the method</td>
+</tr>
+<tr>
+<td><code>Inner.h(x::Int) = 2</code> from the parent module (<code>changes/inner_h.jl</code>)</td>
+<td><code>World.Inner.h</code>, 2 methods</td>
+<td><code>call_h</code> still refers to <code>h(x) = 1</code> by content</td>
+<td><strong>wrong</strong> (made stale): part 3’s first wrong, on re-ingest</td>
+</tr>
+<tr>
+<td><code>sum(v) = 0</code> in the package (<code>changes/shadow_sum.jl</code>), where <code>call_sum</code> used <code>Base.sum</code></td>
+<td>Julia ≥ 1.12: from the next world <code>call_sum</code> calls <code>World.sum</code></td>
+<td>content reference to <code>World.sum</code>; <code>call_sum</code>’s id moves</td>
+<td>knows (followed)</td>
+</tr>
+<tr>
+<td><code>include("more/solo_str.jl")</code>, which adds <code>solo(x::String)</code> (<code>changes/via_include.jl</code>)</td>
+<td>as <code>solo_more.jl</code></td>
+<td>as <code>solo_more.jl</code></td>
+<td>knows, <strong>ids move</strong>: 2</td>
+</tr>
+<tr>
+<td><code>World.call_solo(x) = 0</code> from another package, replacing its method (<code>outside/redefine_call_solo.jl</code>)</td>
+<td>no method of the package at <code>call_solo</code>’s line</td>
+<td>the same content reference to <code>solo(x)</code></td>
+<td>not compared (<code>Unchecked</code>): Julia lists no use there</td>
+</tr>
+<tr>
+<td><code>import Base: maximum</code>; <code>maximum(p::Point) = p.x</code> (<code>changes/import_max.jl</code>)</td>
+<td><code>Base.maximum</code> gains a method here; <code>call_max</code> uses it before and after</td>
+<td>nothing stated before or after</td>
+<td>leaves open</td>
+</tr>
+</tbody>
+</table></div>
+<p>Checked by hand in Julia 1.13.1 on the way: a local definition after an implicit use shadows Base’s binding from the next world on, whether or not the use already ran; inside one top-level <code>try</code> block (one world) the old binding is still seen.</p>
+<p><strong>What the fixture shows.</strong> A generic use survives every method addition unchanged. A <strong>content reference to a function</strong> does not: added inside the package it is followed but moves the caller’s id and every id that contains it; added from outside, or by a qualified head, it is stale. The fix proposed to Moonkale after part 3 (a name extended anywhere <em>in the package</em> becomes a generic use) would cure <code>inner_h</code> but not <code>solo_elsewhere</code>: any package may add a method to any function. Only “a function name is never a content reference” makes Sophia’s ids independent of the method table, as <a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a> requires; that is a proposal, sent to Moonkale.</p>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser pin <code>06fd112c</code>; part 3’s table, <code>Ledger::dependants</code>): the 846 single-definition content references point at <strong>215 functions</strong>, referred to by 847 definitions directly. Each of these claims is one that another package could make stale with a single method, and each of these 215 is a function whose second method, added in LinearAlgebra, would move ids: per function a median of <strong>3</strong> ids, at most <strong>76</strong> (<code>LAPACK.chklapackerror</code>, 75 direct referrers; then <code>_sym_uplo</code> 47, <code>_rmul_or_fill!</code> 43, <code>eigtype</code> 40, <code>_modify!</code> 34). These are counts from Sophia’s reference graph, not a change Julia was run with.</p>
+<h2 id="part-5-macros-what-a-macro-call-at-module-level-makes-2026-11-18">Part 5: macros, what a macro call at module level makes (2026-11-18)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-5-macros-what-a-macro-call-at-module-level-makes-2026-11-18" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>form</strong> is a module-level expression of the package that is a macro call (a docstring is one, <code>Core.@doc</code>) or contains one outside a definition (<code>for … @eval … end</code>, <code>@static if</code>). Julia’s side is <code>macros.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/macros" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/macros">macros</a>): it loads the package from source form by form and attributes each method to the form during which it entered the method table (world age), so a method counts for the macro call that made it wherever Julia files it; it also lists the names each form bound, and whether a macro wrapping a definition changes the definition’s lowered code (<code>Meta.lower</code> with and without the macro). Sophia’s side is the definitions the shared normaliser finds in the form. The comparison is <code>macro_ledger</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>); outcomes per definition (knows, template, not made), per thing Julia made that Sophia does not cover (open), and, for a definition a macro wraps, whether Sophia’s id changes when the macro is removed.</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/macros</code> (package <code>Mac</code>, 25 forms, 23 of them compared, making 34 methods), in CI (<code>tests/macros.rs</code>, against the committed <code>macros/truth.tsv</code>). Reviewed by Mistral (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a>): six comparison and oracle defects, each reproduced by a case at the end of <code>Mac.jl</code> (two forms on one line, a non-ASCII macro argument, a constructor of a type parameter, a module docstring, <code>baremodule</code>, <code>@eval</code> with <code>$</code> outside a loop), fixed before these counts:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Julia</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@inline inl(x) = x + 1</code>; also <code>@noinline</code>, <code>Base.@propagate_inbounds</code>, <code>@inline</code> with a default argument</td>
+<td>one method (two for the default), its lowered code changed by the macro (an <code>inline</code> flag, bounds-check propagation)</td>
+<td>the definition <code>inl</code>; <strong>its id is the id of <code>inl(x) = x + 1</code></strong></td>
+<td>knows the definition; <strong>wrong</strong>: the id ignores the macro</td>
+</tr>
+<tr>
+<td><code>@generated function gen(x) :(x) end</code></td>
+<td>a generated function: <code>gen(1)</code> returns <code>1</code></td>
+<td>the same id as the plain <code>function gen(x) :(x) end</code>, which returns the expression <code>:x</code> (<code>generated_and_plain_share_an_id</code>)</td>
+<td><strong>wrong</strong>: two programs, one id</td>
+</tr>
+<tr>
+<td><code>Base.@kwdef struct K a::Int = 1 end</code></td>
+<td>the type <code>K</code>, its default constructors and a keyword constructor <code>K(; a = 1)</code></td>
+<td>the struct; the same id without <code>@kwdef</code></td>
+<td>knows the type; constructors left open; <strong>wrong</strong>: the id ignores the macro</td>
+</tr>
+<tr>
+<td><code>@same kept(x) = x + 1</code> (a macro that returns its argument); <code>@eval evald(x) = 3</code></td>
+<td>the same method as without the macro</td>
+<td>the definition; the same id</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>@twice tw</code> (a user macro whose <code>quote</code> defines <code>tw</code> and <code>tw_neg</code>)</td>
+<td>two methods, filed by Julia at the macro’s own lines</td>
+<td>nothing</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>@deprecate old(x) solo(x)</code>; <code>@enum Color red green</code></td>
+<td>a method of <code>old</code>; the type <code>Color</code>, constants <code>red</code>, <code>green</code>, methods of <code>Base.typemin</code>, <code>Base.instances</code>, …</td>
+<td>nothing</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>for (n, v) in … @eval $n() = $v end</code>; <code>for T in … @eval tmpl(x::$T) = 1 end</code></td>
+<td><code>one</code>, <code>two</code>; two methods of <code>tmpl</code></td>
+<td>one definition each, with <code>$</code> in it (the first without a name)</td>
+<td>approximates: a template, not a definition</td>
+</tr>
+<tr>
+<td><code>@static if Sys.isapple() plat() = 1 else plat() = 2 end</code></td>
+<td>one method, from the <code>else</code> branch (on Linux)</td>
+<td>both definitions</td>
+<td>knows the one; approximates the other (not made here)</td>
+</tr>
+<tr>
+<td>a docstring before <code>documented(x) = x</code></td>
+<td>the method and its documentation</td>
+<td>the definition</td>
+<td>knows (the id is not compared: documentation is not the method)</td>
+</tr>
+<tr>
+<td><code>@inline</code> inside a submodule with a docstring, in a <code>baremodule</code>, on a constructor <code>(::Type{T})(c::Char) where {T&#x3C;:Box}</code></td>
+<td>as above</td>
+<td>as above</td>
+<td>knows the definition; <strong>wrong</strong>: the id ignores the macro (11 such rows in the fixture)</td>
+</tr>
+<tr>
+<td><code>@inline same_a(x) = 1; @noinline same_b(x) = 2</code></td>
+<td>two forms on one line</td>
+<td>two definitions</td>
+<td>not compared: Julia’s line cannot tell them apart</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser pin <code>06fd112c</code>; <code>macros.jl</code> loads it from source): <strong>834 forms</strong> (442 docstrings, 139 <code>for</code> loops with <code>@eval</code>, 108 <code>@inline</code>, 51 <code>@propagate_inbounds</code>, 38 <code>@constprop</code>, 32 <code>@deprecate</code>, 11 <code>@noinline</code>, 10 <code>@commutative</code>, one each of <code>@enum</code>, <code>@views</code>, <code>@static</code>); all found in Sophia’s parse. They make <strong>1 753 methods</strong>:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Rows</th>
+<th>Methods</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>knows the definition</td>
+<td>525</td>
+<td>501</td>
+<td>the definition and Julia’s methods at its lines (including <code>function f end</code> declarations, and <code>Base.cbrt</code> for Julia’s <code>Base.Math.cbrt</code>, SP-013)</td>
+</tr>
+<tr>
+<td>approximates: template</td>
+<td>347</td>
+<td>1 155</td>
+<td><code>@eval</code> templates: 187 make 2 methods, 124 make 4, at most 31; 66 have no name (<code>$f(…)</code>, <code>Base.$f(…)</code>)</td>
+</tr>
+<tr>
+<td>approximates: not made</td>
+<td>3</td>
+<td>—</td>
+<td>the <code>@static if Sys.isapple()</code> branch (<code>_sysctl_str</code>, <code>_sysctl_int32</code>, <code>cpus_to_use</code>)</td>
+</tr>
+<tr>
+<td>leaves open</td>
+<td>59</td>
+<td>52</td>
+<td><code>@deprecate</code> (32 methods), <code>@commutative</code>’s swapped method (10, which Julia files at no line), <code>@enum</code> (6), constructors of <code>@eval</code>-made types (4)</td>
+</tr>
+<tr>
+<td>leaves open: constructors</td>
+<td>37</td>
+<td>45</td>
+<td>default constructors of documented structs</td>
+</tr>
+<tr>
+<td><strong>wrong: the id ignores the macro</strong></td>
+<td><strong>202</strong></td>
+<td></td>
+<td>every definition a macro wraps whose lowered code the macro changes, and which has an id: <code>@inline</code> 106, <code>@propagate_inbounds</code> 45, <code>@constprop</code> 35, <code>@noinline</code> 8, <code>@commutative</code> 7, <code>@views</code> 1 (the other 15 of the 217 changed forms are refused definitions, with no id)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What the part shows.</strong> (1) <strong>The wrong is one rule of the shared normaliser:</strong> a definition’s unit is the node <em>inside</em> the macro call, so the macro name and its other arguments (<code>:aggressive</code> for <code>@constprop</code>) are in no definition’s encoding, and removing or adding them leaves the id alone. For most macros the difference is how Julia compiles the method (inlining, bounds checks, constant propagation); for <code>@generated</code> it is what the function returns, and for <code>@kwdef</code> which constructors exist. Reported to Moonkale (<code>HANDOFF-from-sophia.md</code>; follow-up B-075). A fix is a migration of ids (SPEC-006 §6): the unit would be the macro call with its definition, or the encoding would carry the macro’s name and arguments. (2) <strong><code>@eval</code> loops are the bulk of what Sophia cannot see as methods</strong> (1 155 of 1 753), and Sophia already holds the template; expanding it needs the loop’s values, which Julia knows (E-4’s option 2). (3) What macros make on their own is small in LinearAlgebra: 97 methods, a third of them <code>@deprecate</code>. Whether part 2’s 1 059 Julia methods “at lines where Sophia stores none” are mostly these templates is not checked here (part 2 counts methods of named generic functions; a template’s methods may or may not have been among them).</p>
+<h2 id="part-6-closures-and-captured-variables-2026-11-18">Part 6: closures and captured variables (2026-11-18)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-6-closures-and-captured-variables-2026-11-18" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Inside a definition, the shared normaliser decides which names are local (encoded by position, so renaming them leaves the id alone) and which are module names (a content reference, a generic use, or the spelling). In a closure that decision has three answers in Julia: a variable the closure <strong>captures</strong> from the enclosing method, one that is the closure’s <strong>own</strong> (an argument or a local), or a <strong>global</strong>. Julia’s side is <code>closures.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/closures" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/closures">closures</a>): for each closure method, the closure type’s fields (<code>fieldnames(typeof(closure))</code>; <code>Core.Box</code> marks a variable assigned after capture), static parameters it uses, its slot names and the globals of its lowered body. Sophia’s side is the definition’s encoding (<code>closure_ledger</code>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>): a name the normaliser reports as non-local is a module name; a local one is the closure’s own if renaming it inside the closure leaves the encoding unchanged, captured if that changes it and renaming it in the whole definition does not.</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/closures</code> (package <code>Clo</code>, 41 closure methods, 58 names compared), in CI (<code>tests/closures.rs</code>, against the committed <code>closures/truth.tsv</code>; a second test feeds falsified truth lines and gets each of the four kinds of wrong back, so the comparison can see them). Reviewed by Mistral (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a>): two matching defects (a <code>do</code> block whose body line starts another closure; two definitions with closures on one line) found and fixed, each with a case at the end of <code>Clo.jl</code>, before these counts:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Julia</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>adder(n) = x -> x + n</code>; also a <code>do</code> block, a generator, a comprehension, nested <code>b -> c -> a + b + c</code>, a loop variable, a <code>let</code> variable</td>
+<td><code>n</code> a field of the closure</td>
+<td>bound outside the closure</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>shadows(k) = x -> x + k</code> with a module constant <code>k</code></td>
+<td><code>k</code> captured</td>
+<td>captured, not the constant</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>counter() = (c = 0; () -> (c += 1))</code>; <code>nested_assign</code>, the same from a closure inside a closure</td>
+<td><code>c::Core.Box</code></td>
+<td>captured (the closure’s assignment updates the outer <code>c</code>)</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>late() = (f = () -> z; z = 3; f())</code> with a module global <code>z</code>; <code>late_solo</code>, the same with a module function <code>solo</code></td>
+<td><code>z</code> boxed: the local scope is the whole function, so the closure reads the later local</td>
+<td>captured, no content reference to <code>solo</code></td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>branch(b)</code>: <code>w</code> assigned only in an <code>if</code> after the closure</td>
+<td><code>w</code> boxed</td>
+<td>captured</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>sp(x::T) where {T} = () -> T</code></td>
+<td><code>T</code> a type parameter of the closure type</td>
+<td>captured</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>fresh() = () -> (y = 1; y)</code>; <code>() -> (total = 2; total)</code> with a module global <code>total</code>; <code>local x</code> in the closure; a parameter <code>x -> x + 1</code> shadowing an outer <code>x</code></td>
+<td>the closure’s own</td>
+<td>own</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>scaled(v) = map(x -> x * scale, v)</code>; <code>() -> solo(a)</code>; <code>q</code> in <code>h</code> when only another closure <code>g</code> assigns <code>q</code></td>
+<td>global</td>
+<td>a module name</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>(x; d = a) -> x + d</code></td>
+<td><code>d</code> the closure’s own (a keyword argument)</td>
+<td>a keyword parameter’s spelling is in the encoding: renaming cannot decide</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>kwname(atol) = () -> isapprox(1.0, 1.0; atol = atol)</code></td>
+<td><code>atol</code> captured</td>
+<td>undecided: the keyword name <code>atol</code> is read as a variable (below)</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>() -> (global total += 1)</code>; an inner function, in short form or <code>function … end</code></td>
+<td></td>
+<td>the definition is refused (<code>UnsupportedSyntax</code>)</td>
+<td>leaves open (4 closures)</td>
+</tr>
+<tr>
+<td><code>two_h(a) = (x -> x + a); two_k(b) = x -> x + b</code></td>
+<td>two closures at one line</td>
+<td></td>
+<td>not compared: Julia’s line cannot tell them apart</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser pin <code>06fd112c</code>): 126 closure methods; 108 matched to a closure of Sophia’s parse, 18 in 8 definitions Sophia refuses (inner functions such as <code>print_var</code>, <code>_repr</code>, <code>abs1</code>; <code>_cholpivoted!</code>, <code>generic_bunchkaufman!</code>, three in <code>tridiag.jl</code>), none unmatched or ambiguous. <strong>276 names compared:</strong> 58 captured (7 of them static parameters), 116 own, 99 global, all as Julia has them; <strong>0 wrong</strong>; 3 undecided (<code>atol</code>, <code>rtol</code>, <code>nans</code> in <code>isapprox</code>’s closure, <code>generic.jl:2005</code>, passed on as keyword arguments of the same name). 24 names in matched closures are not in Julia’s lists (field and keyword names, names lowering folds away) and are not compared.</p>
+<p><strong>Found on the way (wrong, reported to Moonkale): a call’s keyword argument name is in no id.</strong> Tree-sitter’s Julia grammar parses <code>f(x; atol = v)</code> with <code>atol = v</code> as an <code>assignment</code> inside the argument list; the normaliser keeps the spelling of a <code>keyword_argument</code> or <code>named_argument</code> (node kinds of other grammars), not of this, and reads it as an assignment to a local. So <code>kw_a(atol) = isapprox(1.0, 2.0; atol = atol)</code> and <code>kw_r(rtol) = isapprox(1.0, 2.0; rtol = rtol)</code> share one id, and so do <code>isapprox(1.0, 2.0; atol = 0.5)</code> and <code>isapprox(1.0, 2.0; rtol = 0.5)</code>, while Julia returns <code>false</code> and <code>true</code> for each pair (<code>keyword_names_are_in_no_id</code> in <code>tests/closures.rs</code>; Julia 1.13.1: <code>julia -e 'include("crates/sophia-ingest/tests/julia-semantics/closures/src/Clo.jl"); println((Clo.kw_a(0.5), Clo.kw_r(0.5), Clo.kw_x(), Clo.kw_y()))'</code> prints <code>(false, true, false, true)</code>). The other way round, <code>kw_t(tol) = isapprox(1.0, 2.0; atol = tol)</code> is <code>kw_a</code> renamed and has another id (approximates). In LinearAlgebra, <strong>127 keyword arguments in 60 definitions</strong> lose their name (<code>check</code> 22, <code>nA</code> 10, <code>nB</code> 10, <code>by</code>, <code>init</code> and <code>shift</code> 9 each). A fix is a migration of ids (SPEC-006 §6): an <code>assignment</code> directly in a call’s argument list keeps its left side’s spelling. Follow-up B-077.</p>
+<p><strong>What the part shows.</strong> Sophia’s v4 scoping agrees with Julia’s closure lowering on every name compared, including the cases where Julia’s rule is not lexical order (a local assigned after the closure, in a branch, a static parameter); the boxing of captured variables is not represented in the encoding and need not be (it follows from the code). Closures are left open where the whole definition is refused, which an inner named function causes. The wrong is outside closures: keyword names.</p>
+<h2 id="part-7-mutable-globals-content-or-state-2026-11-19">Part 7: mutable globals, content or state (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-7-mutable-globals-content-or-state-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A module-level name in a definition’s body is, in Sophia’s id, a content reference (to the one definition of it), a generic use, or only its spelling (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a>, part 3). For a binding that holds data the right answer depends on Julia’s binding partition (Julia ≥ 1.12): a <strong>constant</strong> is content (a use reads the value it was given; a redefinition is a new world, like a new method), a <strong>mutable global</strong> is state (a use reads whatever the binding holds when the code runs, and any code may assign it). Julia’s side is <code>globals.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/globals" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/globals">globals</a>): each binding the package owns that holds data, with its kind from <code>Base.binding_kind</code> and, for a constant, whether its value is a mutable object; per method, the bindings its lowered code reads (<code>GlobalRef</code>), writes (<code>Core.setglobal!</code>, <code>setproperty!</code> on a module) or has as a slot (an argument or local spelled like one). Sophia’s side is <code>global_ledger</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>).</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/globals</code> (package <code>Glob</code>, 20 bindings, 30 uses compared, 3 at lines several definitions share), in CI (<code>tests/globals.rs</code>, against the committed <code>globals/truth.tsv</code>; one test feeds falsified truth and gets each wrong, the open case and <code>NoJuliaUse</code> back, another malformed truth; a third shows the store side). Reviewed by Codex (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a>): six defects, five in the comparison and one in the oracle, fixed with fixture cases at the end of <code>Glob.jl</code> before these counts:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Julia</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>const LIMIT = 10</code>; <code>use_limit(v) = v + LIMIT</code>; also <code>const DOUBLE = 2 * LIMIT</code></td>
+<td>a constant</td>
+<td>a <code>const</code> definition; a content reference</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>const CACHE = Dict{Int,Int}()</code>, <code>const TICKS = Ref(0)</code>, read in methods</td>
+<td>a constant whose object is mutable</td>
+<td>content reference</td>
+<td>approximates: the binding is content, what the object holds is state</td>
+</tr>
+<tr>
+<td><code>scale = 2</code> read in a body and in a closure; <code>counter = 0</code> that a function assigns; <code>mode</code> assigned twice; <code>global later</code>; <code>fresh</code> that only a function assigns; <code>Inner.depth</code></td>
+<td>a mutable global</td>
+<td>no definition; a use keeps the spelling</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>shadow_limit(LIMIT) = LIMIT + 1</code>, <code>local_limit() = (LIMIT = 3; LIMIT)</code>, the same with <code>scale</code></td>
+<td>an argument or local</td>
+<td>a local</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><strong><code>level::Int = 1</code>; <code>use_level() = level + 1</code>; also read in a closure, while <code>set_level</code> assigns it</strong></td>
+<td>a mutable global of type <code>Int</code></td>
+<td>a definition with an id (the normaliser takes <code>x::T = v</code> for the short form <code>f(x)::T = …</code>); a content reference to it; in the store a generic function <code>jl.Glob.level</code> with one method</td>
+<td><strong>wrong</strong></td>
+</tr>
+<tr>
+<td><strong><code>mode2::Symbol = :a; mode2::Symbol = :b</code>; <code>use_mode2() = mode2</code></strong></td>
+<td>a mutable global</td>
+<td>two “methods” of <code>jl.Glob.mode2</code>; a generic use</td>
+<td><strong>wrong</strong></td>
+</tr>
+<tr>
+<td><strong><code>(UNIT::Scale)(x) = UNIT.k * x</code> with <code>const UNIT = Scale(1)</code></strong></td>
+<td><code>UNIT</code> is the method’s argument</td>
+<td>a content reference to <code>const UNIT</code>: the method’s id depends on a definition it does not use</td>
+<td><strong>wrong</strong></td>
+</tr>
+<tr>
+<td><code>const STEP = 1; const STEP = 2</code> (allowed since 1.12); <code>Inner.WIDTH</code> by a qualified name; <code>@enum Colour RED GREEN</code></td>
+<td>a constant</td>
+<td>no content reference</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>set_counter(n) = (global counter = n)</code>, <code>function reset_counter() global counter; … end</code>, <code>make_later</code>, <code>make_fresh</code></td>
+<td>writes a global</td>
+<td>the definition is refused (<code>global</code> in a body)</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><code>set_depth(d) = setproperty!(Inner, :depth, d)</code></td>
+<td>writes <code>Inner.depth</code></td>
+<td>an id; nothing records the write</td>
+<td>leaves open</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser pin <code>06fd112c</code>): 45 bindings hold data: 43 constants (9 of them mutable objects, the BLAS forwarding maps <code>LBT_*_MAP</code>; <code>ismutable</code> would also count the strings <code>libblas</code> and <code>liblapack</code>, which <code>globals.jl</code> treats as immutable), 37 with a <code>const</code> definition, 6 made by <code>@enum</code> (<code>BlasFlag</code>) and left open; 2 mutable globals, <code>ClosedReal = T where T &#x3C;: …</code> and <code>ClosedScalar</code> in <code>bunchkaufman.jl</code>, no definition in Sophia (knows), used only in method signatures, which Julia evaluates once when the method is defined (not compared). <strong>114 uses:</strong> 73 constants by content (knows; 18 of them in constant initializers such as <code>LBT_INV_INTERFACE_MAP</code>), 14 uses of constants holding mutable objects (approximates; 4 of them in initializers), 11 locals named <code>I</code> (knows), 9 <code>@enum</code> values (open), 6 in refused definitions (open), <strong>1 wrong</strong>: <code>(I::UniformScaling)(n::Integer) = Diagonal(fill(I.λ, n))</code> (<code>uniformscaling.jl:84</code>) refers by content to <code>const I = UniformScaling(true)</code>. No method body reads or writes a mutable global of the package, and no typed global exists, so the typed-global wrong does not occur here.</p>
+<p><strong>What the part shows.</strong> The shared normaliser’s rule (an untyped <code>x = v</code> is no definition; a <code>const</code> is one) already makes the distinction Julia makes: content for constants, spelling for mutable globals. The <code>const</code> keyword is in the encoding (<code>const L::Int = 1</code> and <code>L::Int = 1</code> encode differently). Two wrongs, both in how a definition’s head is read, are sent to Moonkale (follow-up B-079): <code>x::T = v</code> at module level is a typed global, not a function (a fix: an <code>assignment</code> whose left side is a <code>typed_expression</code> around a bare identifier is no definition, or a definition of a binding that a use never reaches by content); and the arguments of a callable object’s method (<code>(I::T)(…) = …</code>, a head with no name) are locals. Both change ids (SPEC-006 §6). Left open on purpose: writes (<code>global x = v</code> in a body is refused; Sophia has no effect facts), and what a constant’s mutable object holds.</p>
+<h2 id="part-8-parser-agreement-2026-11-19">Part 8: parser agreement (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-8-parser-agreement-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Julia’s side</strong> is <code>parse.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/parse">parse</a>): Julia 1.13.1’s <code>Base.JuliaSyntax.parseall(SyntaxNode, text; filename, ignore_errors=true)</code>, without loading or evaluating the package. Its diagnostics are printed separately. Definitions are source forms, including macro/doc wrappers, conditional definitions and nested named methods; quotes and macro expansion are outside this measurement. Local typed assignments and keyword defaults are not module-level typed globals.</p>
+<p><strong>Sophia’s side</strong> is <code>code::file("julia", text)</code> per file reached by <code>module::discover</code>: identities and explicit refusals, plus the pinned tree-sitter tree’s positional parameter count, keyword parameter names and body call keyword count. The join is <code>(file, name_byte)</code>, not a source line (Unicode offsets are bytes). The fixture checks <code>Def.start</code>, its exclusive end and its name offset against JuliaSyntax’s zero-based inclusive spans.</p>
+<p>The checked fields are form, name, positional parameter count, keyword parameter names and body call keyword count. <code>Knows</code> means these fields agree, not that the whole trees or semantics agree. <code>Wrong</code> names differing fields, a missed Julia definition, an extra identified Sophia definition, or an ERROR/MISSING node in an identified definition without Julia’s corresponding error. A refused match <code>LeavesOpen</code>, with its reason; Julia errors are reported apart. <code>struct_definition</code> covers both <code>struct</code> and <code>mutable_struct</code>, so agreement there <code>Approximates</code> (for either form). The full kind mapping is in <a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>. No normaliser, parser or id was changed to make this comparison agree.</p>
+<p><strong>Fixture.</strong> The following table and tally come from:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> |</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> sort</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse/truth.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_parse</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse/truth.tsv</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --rows</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse</span></span></code></pre></figure>
+<p>47 comparison rows: <strong>28 knows, 3 approximates, 6 leaves open, 10 wrong</strong>; no malformed truth, Julia errors or undiscovered files. The tests assert every row, falsify every checked field, add and remove definitions, and check malformed input, duplicate keys, recovery refusals and undiscovered files. No Julia runs in CI.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>name</th>
+<th>outcome</th>
+<th>detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>More.jl:1</code></td>
+<td><code>outer</code></td>
+<td>LeavesOpen</td>
+<td>refused: UnsupportedSyntax</td>
+</tr>
+<tr>
+<td><code>More.jl:2</code></td>
+<td><code>inner</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:5</code></td>
+<td><code>documented_macro</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:6</code></td>
+<td><code>typed_const</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:6</code></td>
+<td><code>typed_const</code></td>
+<td>Wrong</td>
+<td>form: Julia=const Sophia=short; npos: Julia=None Sophia=Some(0)</td>
+</tr>
+<tr>
+<td><code>More.jl:8</code></td>
+<td><code>conditional</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:10</code></td>
+<td><code>check</code></td>
+<td>Wrong</td>
+<td>extra: identified definition absent from JuliaSyntax</td>
+</tr>
+<tr>
+<td><code>More.jl:11</code></td>
+<td><code>==</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:12</code></td>
+<td><code>positional_default</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>More.jl:12</code></td>
+<td><code>k</code></td>
+<td>Wrong</td>
+<td>extra: identified definition absent from JuliaSyntax</td>
+</tr>
+<tr>
+<td><code>Pars.jl:1</code></td>
+<td><code>Pars</code></td>
+<td>LeavesOpen</td>
+<td>refused: function_definition</td>
+</tr>
+<tr>
+<td><code>Pars.jl:3</code></td>
+<td><code>long_where</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:6</code></td>
+<td><code>short_where</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:7</code></td>
+<td><code>kw_semicolon</code></td>
+<td>Wrong</td>
+<td>callkw: Julia=1 Sophia=0</td>
+</tr>
+<tr>
+<td><code>Pars.jl:8</code></td>
+<td><code>kw_comma</code></td>
+<td>Wrong</td>
+<td>callkw: Julia=1 Sophia=0</td>
+</tr>
+<tr>
+<td><code>Pars.jl:9</code></td>
+<td><code>kw_shorthand</code></td>
+<td>Wrong</td>
+<td>callkw: Julia=1 Sophia=0</td>
+</tr>
+<tr>
+<td><code>Pars.jl:10</code></td>
+<td><code>x</code></td>
+<td>Wrong</td>
+<td>form: Julia=typed_global Sophia=short; npos: Julia=None Sophia=Some(0)</td>
+</tr>
+<tr>
+<td><code>Pars.jl:11</code></td>
+<td><code>a</code></td>
+<td>LeavesOpen</td>
+<td>unnamed: Moonkale’s naming gives this head no name</td>
+</tr>
+<tr>
+<td><code>Pars.jl:11</code></td>
+<td><code>b</code></td>
+<td>Wrong</td>
+<td>missed: JuliaSyntax definition absent from Sophia</td>
+</tr>
+<tr>
+<td><code>Pars.jl:12</code></td>
+<td><code>+</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:13</code></td>
+<td><code>⊕</code></td>
+<td>Wrong</td>
+<td>missed: JuliaSyntax definition absent from Sophia</td>
+</tr>
+<tr>
+<td><code>Pars.jl:14</code></td>
+<td><code>+</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:15</code></td>
+<td><code>Callable</code></td>
+<td>Approximates</td>
+<td>struct_definition covers struct and mutable_struct</td>
+</tr>
+<tr>
+<td><code>Pars.jl:16</code></td>
+<td><code>-</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:17</code></td>
+<td><code>-</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:20</code></td>
+<td><code>juxtapose</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:21</code></td>
+<td><code>adjoint_case</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:22</code></td>
+<td><code>end_index</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:23</code></td>
+<td><code>dotted</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:26</code></td>
+<td><code>var"odd name"</code></td>
+<td>LeavesOpen</td>
+<td>unnamed: Moonkale’s naming gives this head no name</td>
+</tr>
+<tr>
+<td><code>Pars.jl:27</code></td>
+<td><code>interpolated</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:29</code></td>
+<td><code>strings</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:30</code></td>
+<td><code>do_case</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:33</code></td>
+<td><code>lambda_case</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:34</code></td>
+<td><code>Options</code></td>
+<td>Approximates</td>
+<td>struct_definition covers struct and mutable_struct</td>
+</tr>
+<tr>
+<td><code>Pars.jl:35</code></td>
+<td><code>n</code></td>
+<td>Wrong</td>
+<td>extra: identified definition absent from JuliaSyntax</td>
+</tr>
+<tr>
+<td><code>Pars.jl:37</code></td>
+<td><code>Mutable</code></td>
+<td>Approximates</td>
+<td>struct_definition covers struct and mutable_struct</td>
+</tr>
+<tr>
+<td><code>Pars.jl:40</code></td>
+<td><code>Bits</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:41</code></td>
+<td><code>Abstract</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:42</code></td>
+<td><code>Bare</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:43</code></td>
+<td><code>bare</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:45</code></td>
+<td><code>Inner</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:46</code></td>
+<td><code>nested</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:48</code></td>
+<td><code>inlined</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:52</code></td>
+<td><code>documented</code></td>
+<td>Knows</td>
+<td>checked fields agree</td>
+</tr>
+<tr>
+<td><code>Pars.jl:55</code></td>
+<td><code>m</code></td>
+<td>LeavesOpen</td>
+<td>refused: UnsupportedSyntax</td>
+</tr>
+<tr>
+<td><code>Pars.jl:58</code></td>
+<td><code>refused</code></td>
+<td>LeavesOpen</td>
+<td>refused: global_statement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LinearAlgebra.</strong> Reproduced with Julia 1.13.1, normaliser pin <code>06fd112c</code>:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">LA</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$(</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -e</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'print(dirname(dirname(Base.find_package("LinearAlgebra"))))'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$LA</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/src"</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse-la.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_parse</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$LA</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse-la.tsv</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --rows</span></span></code></pre></figure>
+<p>3 983 comparison rows: <strong>3 001 knows, 56 approximates (structs), 376 leaves open, 550 wrong</strong>; no malformed truth, Julia errors or undiscovered files. Left open: 340 heads Moonkale’s naming gives no name (<code>(\)(F, B) = …</code>, <code>Tridiagonal{T}(A) where T</code>, <code>CartesianIndex{2}(b)</code>, <code>$func</code> in <code>@eval</code> loops; the other fields agree), 36 refused definitions. <strong>Wrong, two kinds and nothing else:</strong></p>
+<ul>
+<li><strong>394 phantom definitions:</strong> every <code>name::T = v</code> that is not a definition in Julia is identified as a short-form function with an id: typed default parameters (<code>tril!(M, k::Integer=0)</code> makes a “function” <code>k</code>, <code>tridiag.jl:856</code>; 68 named <code>k</code>, 44 <code>check</code>, 41 <code>sortby</code>, 19 each <code>atol</code> and <code>rtol</code>), typed keyword defaults, struct field initializers under <code>@kwdef</code> and typed globals. Classified from the source after the run: all 394 have a <code>::</code> right after the name. This is part 7’s typed-global wrong (B-079), far more common than part 7 could see: in the store each is a generic function of the package with one method.</li>
+<li><strong>156 definitions whose call keyword arguments the tree has no keyword node for</strong> (<code>lbt_openblas_onload_callback</code>, <code>LinearAlgebra.jl:890</code>, 2 keywords): part 6’s lost keyword names (B-077), counted here per definition and for every form (<code>f(a; k = v)</code>, <code>f(a, k = v)</code>, <code>f(; k)</code>); part 6 counted 127 keywords after <code>;</code> in 60 definitions.</li>
+</ul>
+<p><strong>Not a parser disagreement, fixed in the comparison before these counts</strong> (Claude’s reading of Codex’s first run, which counted 1 457 wrong): Moonkale’s name span covers a qualified name (<code>Base.to_indices</code>, <code>Base.:(==)</code>) while JuliaSyntax’s name is the last component, so the join split each such method into a missed and an extra row; and a head Sophia gives no name was counted wrong instead of open. The fixture has both (<code>Pars.jl:14</code>, <code>More.jl:11</code>).</p>
+<p><strong>What the part shows.</strong> On every checked field (form, name, positional arity, keyword parameter names, call keywords) tree-sitter-julia and JuliaSyntax agree for 3 001 of LinearAlgebra’s 3 983 definition rows, and every disagreement found is one of the two wrongs parts 6 and 7 had already reported, now measured in full: the typed-assignment rule makes 394 definitions that do not exist, the keyword rule loses keywords in 156 definitions. No syntax error of either parser occurs in LinearAlgebra. The fixture shows two more wrongs that LinearAlgebra does not contain: an infix definition <code>a ⊕ b = …</code> is not seen as a definition (<code>Pars.jl:13</code>), and <code>const a, b = 1, 2</code> gives one unnamed definition, so <code>b</code> is missed (<code>Pars.jl:11</code>). Callable heads, juxtaposition, adjoints, <code>end</code> indexing, dotted assignment, strings and string macros, <code>do</code> blocks, lambdas and the documentation and <code>@inline</code> wrappers agree. Both wrongs are Moonkale’s (the shared extractor and normaliser) and change ids when fixed (SPEC-006 §6).</p>
+<p><strong>Limits.</strong> This compares a source projection, not all tree structure, lowering, dispatch, macro output or execution. Quoted definitions are not oracle definitions; a Sophia id for quoted syntax is an extra source claim in this ledger. Definitions in files outside literal include discovery are listed separately. These findings belong to Moonkale’s shared extractor/normaliser; no Sophia-side workaround or content-id change is made here. Work was restricted to this worktree, so this session did not write a Moonkale handoff.</p>
+<h2 id="part-9-include-order-2026-11-19">Part 9: include order (2026-11-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-9-include-order-2026-11-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A Julia package is one module spread over files that <code>include</code> evaluates in order, each into the module around the call. Sophia’s claim is its include graph (<code>module::discover</code>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/module" class="internal" data-slug="sophia/crates/sophia-ingest/src/module">module</a>): which files belong to the package, in which order, read into which module, and, through the shared crate’s <code>includes</code>, which includes are dynamic (the crate keeps a module with a dynamic include open: its functions are never content references). Julia’s side is <code>includes.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/includes" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/includes">includes</a>): <code>Base.include_callbacks</code> run before each file Julia evaluates, so they list every evaluation, of any include form, in order and with its module; and each method’s file, line and module. Sophia’s side is <code>include_ledger</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>), per file and per method (the innermost Sophia definition around the method’s line, and its module).</p>
+<p><strong>Fixture</strong> <code>tests/julia-semantics/includes</code> (package <code>Inc</code>, 18 files, 21 methods), in CI (<code>tests/includes.rs</code>, against the committed <code>includes/truth.tsv</code>; one test feeds falsified truth and gets each outcome and a reordering back, others malformed and edge lines, a symbolic link, a method open by its own module). Reviewed by Codex and Mistral (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a>): five defects in the comparison and the oracle, fixed with tests before these counts:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Julia</th>
+<th>Sophia</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>include("a.jl")</code>; <code>include("sub/b.jl")</code>, which includes <code>"c.jl"</code> (from <code>sub/</code>) and opens <code>module Deep</code> with an include; <code>module Inner include("inner.jl") end</code></td>
+<td>each file once, into the module around the call</td>
+<td>the same files, modules and order</td>
+<td>knows</td>
+</tr>
+<tr>
+<td><code>include("twice.jl")</code> in <code>Inc</code> and in <code>module Other</code></td>
+<td>evaluated in both</td>
+<td><strong>read once, into <code>Inc</code>, until this part</strong> (<code>discover</code> skipped a file it had seen): <code>Other.tw</code> missing; now read once per module</td>
+<td>knows (fixed, see below)</td>
+</tr>
+<tr>
+<td><code>include("again.jl")</code> twice into <code>Inc</code></td>
+<td>evaluated twice; the second defines the same methods again</td>
+<td>read once</td>
+<td>approximates</td>
+</tr>
+<tr>
+<td><code>include("sub/../norm.jl")</code></td>
+<td><code>norm.jl</code> (<code>normpath</code>)</td>
+<td>the file, with the path as written</td>
+<td>approximates</td>
+</tr>
+<tr>
+<td><code>include(joinpath(@__DIR__, …))</code>, <code>include(joinpath("dyn", f))</code> in a loop, <code>include(identity, "dyn/mapped.jl")</code>, in <code>module Dyn</code></td>
+<td>three files into <code>Dyn</code></td>
+<td>dynamic includes: <code>Dyn</code> stays open</td>
+<td>leaves open</td>
+</tr>
+<tr>
+<td><strong><code>Inc.include("qualified.jl")</code>, <code>Base.include(Inc, "baseinc.jl")</code></strong></td>
+<td>evaluated into <code>Inc</code></td>
+<td>no include at all, no dynamic one: <code>Inc</code> stated complete without them</td>
+<td><strong>wrong</strong> (missed)</td>
+</tr>
+<tr>
+<td><strong><code>@static if false include(…) end</code>, <code>never_called() = include(…)</code>, <code>const QUOTED = :(include(…))</code></strong></td>
+<td>never evaluated at load</td>
+<td>three files read as part of <code>Inc</code> (3 definitions that do not exist)</td>
+<td><strong>wrong</strong> (extra)</td>
+</tr>
+<tr>
+<td><code>load_late() = include("late.jl")</code> defined first, called at the end</td>
+<td><code>late.jl</code> evaluated last</td>
+<td><code>late.jl</code> read second</td>
+<td>knows the file and module; <strong>order differs</strong></td>
+</tr>
+<tr>
+<td>an include of a file that does not exist, in a branch <code>@static</code> removes (<code>a_missing_file_in_a_dead_branch_refuses_the_package</code>)</td>
+<td>loads</td>
+<td><code>discover</code> fails: the whole package is refused</td>
+<td>leaves open</td>
+</tr>
+</tbody>
+</table></div>
+<p>Methods: 16 placed in Julia’s module (knows), 3 in <code>Dyn</code>’s files (open), 2 in the missed files (wrong). <strong>What a missed file does:</strong> <code>shared(x::Int)</code> is in <code>Inc.jl</code> and <code>shared(x::String)</code> in <code>qualified.jl</code>; Sophia sees one method, so <code>use_shared(x) = shared(x)</code> refers to it by content (part 3’s <code>WrongOneOfMany</code>), while Julia dispatches <code>use_shared("x")</code> to the other (<code>julia -e 'include("crates/sophia-ingest/tests/julia-semantics/includes/src/Inc.jl"); println((Inc.use_shared(1), Inc.use_shared("x")))'</code> prints <code>(1, 2)</code>; <code>a_missed_file_makes_a_content_reference</code>).</p>
+<p><strong>LinearAlgebra</strong> (Julia 1.13.1, normaliser pin <code>06fd112c</code>): 34 files, all literal includes (one nested: <code>blas.jl</code> includes <code>lbt.jl</code>); every file evaluated once, into the module Sophia reads it into, in Sophia’s order (34 knows, nothing moved); 3 835 methods placed in Julia’s module, 0 elsewhere; 53 methods at lines no Sophia definition covers (macro output and default constructors, parts 2 and 5); no file Sophia reads that Julia does not evaluate.</p>
+<p><strong>What the part shows.</strong> For a package written with literal includes, as LinearAlgebra is, Sophia’s include graph is Julia’s. The wrongs are in two places. (1) <strong>Sophia’s <code>discover</code></strong> read a file once even when two modules include it; fixed here (a file is read once per module it is included into; <code>again.jl</code> shows a second include into the same module is still read once, which is right for the methods Julia keeps). No id in LinearAlgebra changes; in a package with such a file, the second module’s definitions are new records. (2) <strong>The shared crate’s <code>includes</code></strong> (Moonkale’s) sees only a call whose head is the bare identifier <code>include</code>, and sees it anywhere: it misses <code>M.include(…)</code> and <code>Base.include(M, …)</code>, which should at least be dynamic (the module open), and it follows includes in a function body, in a branch, and in quoted code as if evaluated at load, which should be followed only at module level outside quotes, or else counted as dynamic. Both change which definitions a module has, so ids that refer into the module may move; they are not normaliser changes. Reported to Moonkale (follow-up B-084). <strong>Order</strong> is compared, not what it changes: whether the crate’s resolution depends on file order is not checked here. It would matter for a method or a <code>const</code> defined twice, where Julia keeps the later one.</p>
+<p><strong>Limits.</strong> The package is loaded by <code>include</code> into <code>Main</code>: <code>__init__</code> does not run, so an include it makes is not seen, and precompilation is not involved. The order compared is the order evaluations start; definitions within a file are not ordered against each other.</p>
+<h2 id="how-to-run">How to run<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-to-run" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> generics</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/methods.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> truth.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_conformance</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> truth.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 3</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> dispatch</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/calls.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> calls.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_dispatch</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> calls.tsv</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">   # also prints part 4's LinearAlgebra counts</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 4 (the truth tables: see [[calls]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> world</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 5 (the truth table: see [[macros]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> macros</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/macros.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> macros.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_macros</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> macros.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 6 (the truth table: see [[closures]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> closures</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/closures.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> closures.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_closures</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> closures.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 7 (the truth table: see [[globals]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> globals</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/globals.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> globals.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_globals</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> globals.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 8 (source truth: see [[parse]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/parse.jl</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse-la.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_parse</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> parse-la.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># part 9 (the truth table: see [[includes]])</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --test</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> includes</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> crates/sophia-ingest/tests/julia-semantics/includes.jl</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra/src</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> ></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> includes-la.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> julia_includes</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">stdli</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">b</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/LinearAlgebra</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> includes-la.tsv</span></span></code></pre></figure></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#principle">Principle</a></li><li><a href="#part-1-generic-ownership-on-a-fixture-in-ci">Part 1: generic ownership on a fixture (in CI)</a></li><li><a href="#part-2-generic-ownership-on-linearalgebra-julia-1131">Part 2: generic ownership on LinearAlgebra (Julia 1.13.1)</a></li><li><a href="#part-3-dispatch-which-function-and-which-method-a-use-reaches-2026-11-18">Part 3: dispatch, which function and which method a use reaches (2026-11-18)</a></li><li><a href="#part-4-world-change-a-method-or-an-import-added-after-loading-2026-11-18">Part 4: world change, a method or an import added after loading (2026-11-18)</a></li><li><a href="#part-5-macros-what-a-macro-call-at-module-level-makes-2026-11-18">Part 5: macros, what a macro call at module level makes (2026-11-18)</a></li><li><a href="#part-6-closures-and-captured-variables-2026-11-18">Part 6: closures and captured variables (2026-11-18)</a></li><li><a href="#part-7-mutable-globals-content-or-state-2026-11-19">Part 7: mutable globals, content or state (2026-11-19)</a></li><li><a href="#part-8-parser-agreement-2026-11-19">Part 8: parser agreement (2026-11-19)</a></li><li><a href="#part-9-include-order-2026-11-19">Part 9: include order (2026-11-19)</a></li><li><a href="#how-to-run">How to run</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Semantic-Experiments">Backlog Semantic Experiments</a><p>B-071, B-073; <b>Julia Conformance</b> parts 3 and 4</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a><p>The ground truth for parts 3 and 4 of <b>Julia Conformance</b> (dispatch, world change): Julia lists, for every method a package defines, the global bindings its lowered body uses, and what each binding is …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/closures">closures</a><p>The ground truth for part 6 of <b>Julia Conformance</b> (closures and captured variables): for every closure a package’s methods create, Julia’s own account of each name in it, as lowering left it: an …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/code">code</a><p>Approximation: bindings that come from <code>using</code> and re-exports (<code>Base.Array</code> is <code>Core.Array</code>) are not followed; <b>Julia Conformance</b> measures what that costs.</p></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>Sophia’s generic-function grouping against Julia’s own method table (<b>Julia Conformance</b>)</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance">conformance</a><p>The comparisons behind parts 3 to 6 of <b>Julia Conformance</b>: what Sophia states about each module-level name a Julia definition uses, against what Julia’s lowered code uses (part 3, dispatch); what a …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/expansion">expansion</a><p>… Worlds, Artifacts and Evidence §6a; Julia Macros and Generated Functions (option 2); <b>Julia Conformance</b> part 5 (the forms, <code>module_forms</code>). code: <code>expansion.rs</code>, <code>conformance.rs</code> (<code>module_forms</code>, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/expansions">expansions</a><p>… <code>Method.primary_world</code>, <code>Base.get_world_counter</code>); macros (the loading, shared with part 5 of <b>Julia Conformance</b>). code: <code>expansions.jl</code>, <code>src/expansion.rs</code> (expansion), <code>tests/expansions.rs</code>, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/globals">globals</a><p>The ground truth for part 7 of <b>Julia Conformance</b> (mutable globals): every global binding a package owns that holds data (a constant whose value is not a function, type or module, or any mutable …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/includes/src/Inc">Inc</a><p>The fixture of part 9 of <b>Julia Conformance</b> (include order): a package <code>Inc</code> whose root file includes others in every way Julia allows.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/includes">includes</a><p>The ground truth for part 9 of <b>Julia Conformance</b> (include order): every file Julia evaluates when it loads a package from source, in the order it starts each one and with the module the file’s code …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/includes_test">includes_test</a><p>CI checks part 9 of <b>Julia Conformance</b> (include order) against committed Julia truth, without invoking Julia.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a><p>… <code>esc</code>, generated functions); JuliaSyntax.jl and <code>Meta.lower</code>; Pelenitsyn et al., Type Stability in Julia, OOPSLA 2021 (on generated functions in practice); Julia Name Resolution; <b>Julia Conformance</b>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a><p>A method added from elsewhere then makes the caller’s id false, and one added in the package moves it and every id containing it: <b>Julia Conformance</b> parts 3 and 4, reported to Moonkale.)</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a><p>Tests: <code>tests/generics.rs</code>, <code>tests/module.rs</code>; <b>Julia Conformance</b>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a><p><b>Julia Conformance</b> · the conformance suite: Sophia against Julia itself</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a><p>Checking against JuliaSyntax is an open conformance item (<b>Julia Conformance</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_closures">julia_closures</a><p>Results: <b>Julia Conformance</b> part 6.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_conformance">julia_conformance</a></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_dispatch">julia_dispatch</a></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_globals">julia_globals</a><p>Results: <b>Julia Conformance</b> part 7.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_includes">julia_includes</a><p>Sources: code: <code>julia_includes.rs</code>, <code>src/conformance.rs</code> (<code>include_ledger</code>), <code>tests/julia-semantics/includes.jl</code>, <b>Julia Conformance</b></p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_macros">julia_macros</a><p>Results: <b>Julia Conformance</b> part 5.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_parse">julia_parse</a><p>Sources: code: <code>julia_parse.rs</code>, <code>src/conformance.rs</code> (<code>parse_ledger</code>), <code>tests/julia-semantics/parse.jl</code>, <b>Julia Conformance</b></p></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a><p>agreement with the language’s own resolver on real code (<b>Julia Conformance</b>)</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/macros">macros</a><p>The ground truth for part 5 of <b>Julia Conformance</b> (macros): for each module-level form of a package that calls a macro, Julia’s own account of what the form made (methods, by generic function; names …</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/methods">methods</a><p>The ground truth for <b>Julia Conformance</b>: Julia itself lists every method a package defines, with its file, line and owning generic function.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/module">module</a><p>A file is read once per module it is included into (2026-11-19, <b>Julia Conformance</b> part 9: before, a file included into two modules was read once, into the first).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse/src/More">More</a><p>Additional source-scope cases for part 8 of <b>Julia Conformance</b>: a nested named method, explicit <code>@doc</code>, a typed constant a conditional definition and a typed keyword default inside <code>@deprecate</code>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse/src/Pars">Pars</a><p>Source-only cases for part 8 of <b>Julia Conformance</b>: signatures, keywords, typed globals, destructuring constants, operators, callable objects, Unicode, strings, scopes and macro/doc wrappers.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse">parse</a><p>JuliaSyntax’s source tree is the independent oracle for part 8 of <b>Julia Conformance</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/parse_test">parse_test</a><p>Sources: code: <code>parse.rs</code>, <code>julia-semantics/parse/truth.tsv</code>, <code>src/conformance.rs</code> (<code>parse_ledger</code>), <b>Julia Conformance</b></p></li><li><a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a><p>Against Julia’s own method table, the right owner for 94.5 % of methods (53.7 % before): <b>Julia Conformance</b>.</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>Julia parts 1–2 done (<b>Julia Conformance</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p><b>Julia Conformance</b>: parts 1 (fixture) and 2 (LinearAlgebra vs Julia) done; parts 3–9 planned.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a><p>A defect-only review of B-073 (part 4 of <b>Julia Conformance</b>, world change) by Codex (GPT), 2026-11-18.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a><p>A defect-only review of B-071 (part 3 of <b>Julia Conformance</b>, dispatch) by Mistral Large 4 through the <code>vibe</code> CLI (<code>review</code> agent, 2026-11-18).</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a><p>A defect-only review of B-074 (part 5 of <b>Julia Conformance</b>, macros) by Mistral Large 4, 2026-11-18.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a><p>A defect-only review of B-078 (part 7 of <b>Julia Conformance</b>, mutable globals) by Codex (GPT), 2026-11-19, after a Mistral run that produced no answer.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a><p>A defect-only review of B-076 (part 6 of <b>Julia Conformance</b>, closures) by Mistral Large 4, 2026-11-18/19.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>what a name in a Julia body refers to vs Julia’s lowered code (<b>Julia Conformance</b>)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>… 0 name one method of an open function, 5 wrong (<code>$x</code> loop variables in <code>@eval</code> templates), 913 not checkable by this oracle (types in signatures), 21 224 left open; ledger in <b>Julia Conformance</b> part 3.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>The support level of each language is in Languages; Metamath agrees with metamath.exe (Metamath Overview), Julia with Julia’s method table (<b>Julia Conformance</b>).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>… Julia’s own method table on LinearAlgebra 53.7 % → 95.1 %; the check found a bug in the shared normaliser, fixed by Moonkale in v7, which Sophia now uses (3 416 identical ids) (<b>Julia Conformance</b>);</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested">SP-013 Julia bindings of modules Sophia has not ingested</a><p>Found by <b>Julia Conformance</b> part 2.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a><p>Rules, approximations and the remaining disagreements: Julia Name Resolution, <b>Julia Conformance</b>, SP-013 Julia bindings of modules Sophia has not ingested.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a><p><code>(path, member records)</code> for each (module, name) with methods, Julia’s ownership rule (Julia Multiple Dispatch and World Age, <b>Julia Conformance</b>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

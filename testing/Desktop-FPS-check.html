@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Desktop FPS check</title><meta name="description" content="A checklist for Daniel: does the Rust editor keep 60 FPS on a real desktop. The last gate of WP-02. Deferred."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Desktop FPS check"><meta property="og:type" content="website"><meta property="og:description" content="A checklist for Daniel: does the Rust editor keep 60 FPS on a real desktop. The last gate of WP-02. Deferred."><meta property="og:url" content="https://mathstruct.org/Moonkale/testing/Desktop-FPS-check"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/callouts.D6OSpqZm.css"><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="testing/Desktop-FPS-check"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/testing/">testing</a></summary><ul><li><a href="/Moonkale/testing/Benchmarks">Benchmarks — what to measure, how, and against which budget</a></li><li><a href="/Moonkale/testing/Desktop-FPS-check" aria-current="page">Desktop FPS check</a></li><li><a href="/Moonkale/testing/How-to-Write-Tests">How to Write Tests</a></li><li><a href="/Moonkale/testing/Testing-Strategy">Testing Strategy</a></li><li><a href="/Moonkale/testing/Windows-check">Windows check</a></li></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/testing/">testing</a><span aria-current="page">Desktop FPS check</span></nav><h1 class="article-title">Desktop FPS check</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 4 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/testing">testing</a></li><li><a class="tag-link" href="/Moonkale/tags/guide">guide</a></li></ul></header><article class="popover-hint"><blockquote class="callout note" data-callout="note">
+<div class="callout-title"><div class="callout-icon"></div><div class="callout-title-inner"><p>Deferred on 2026-12-26 </p></div></div>
+<div class="callout-content">
+<p>Written on 2026-10-17 and not done yet. It needs a person at the machine. Paths and versions are from that day.</p>
+</div>
+</blockquote>
+<p><strong>What it decides:</strong> whether the Rust code editor keeps 60 FPS on your real desktop. It’s the last gate of WP-02 and one of the two gates (with Android) before the Rust editor becomes the default (WP-03).</p>
+<p><strong>Why you:</strong> the automated runs use a private headless display with software rendering, and in that WebKit both clocks have only millisecond precision. They pass 20 of 21 cases there, but only a real screen, GPU and input can accept it.</p>
+<p><strong>Time:</strong> about 15 to 20 minutes. Everything is prepared. Claude built the test editor and generated the test files on 2026-10-17, outside <code>/tmp</code>, so they survive a reboot.</p>
+<h2 id="before-you-start">Before you start<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#before-you-start" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Close builds and anything heavy (no <code>cargo</code>, no Julia docs build, no browser suites). The CPU should be idle.</li>
+<li>Use your normal KDE session. Don’t set any special environment variables.</li>
+<li>Note your monitor’s refresh rate (60, 144, …) and which GPU drives it. The report records the rest.</li>
+</ul>
+<h2 id="run-1-and-2-the-rust-file-doc-preview-off-then-on">Run 1 and 2: the Rust file (Doc preview off, then on)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#run-1-and-2-the-rust-file-doc-preview-off-then-on" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">cd</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ~/.cache/moonkale-fps-real</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">MOONKALE_FPS_SOURCE</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$PWD</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/FpsSource.rs</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> \</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">MOONKALE_FPS_REPORT=$PWD/reports/rust.json </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">\</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  ./target/release/moonkale-native-editor-host</span></span></code></pre></figure>
+<p>A window opens with a 5,000-line Rust file. For <strong>each of the seven gestures</strong>:</p>
+<ol>
+<li>Choose the gesture in the recorder’s dropdown.</li>
+<li>Press Reload, and put the caret back at the start (Ctrl+Home).</li>
+<li>Click <strong>Record trusted input</strong>.</li>
+<li><strong>Keep still for 2 seconds.</strong> The recorder measures your screen’s idle refresh first.</li>
+<li>Click into the editor and do the gesture <strong>continuously for at least 5 seconds</strong>.</li>
+<li>After typing, press Ctrl+Z until the text is back to how it was.</li>
+</ol>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Gesture (as named in the dropdown)</th>
+<th>What to do for 5 seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>typing</code></td>
+<td>type ordinary text without stopping</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>held-arrows</code></td>
+<td>hold the Down arrow key</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>wheel</code></td>
+<td>scroll with the mouse wheel, steadily</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>small-scroll-deltas</code></td>
+<td>scroll slowly with the touchpad, or the wheel in small notches</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>scrollbar-drag</code></td>
+<td>drag the vertical scrollbar up and down</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>selection-drag</code></td>
+<td>press in the text and drag a selection up and down</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>caret-movement</code></td>
+<td>click repeatedly at different places in the text</td>
+</tr>
+</tbody>
+</table></div>
+<p>After each recording the status line shows its p95, max and whether it passed, and the recording is appended to the report file (the last 100 are kept), so one file per run is enough.</p>
+<p>Then switch <strong>Doc preview on</strong> (its toolbar button) and do the same seven gestures again. <strong>Pay attention to the wheel with Doc preview on:</strong> a 210 ms pause showed up there in the headless runs. Do typing and held arrows first, then the wheel, so you hit the same sequence.</p>
+<p>Close the window.</p>
+<h2 id="run-3-the-3-mb-single-line-file-doc-preview-off">Run 3: the 3 MB single-line file (Doc preview off)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#run-3-the-3-mb-single-line-file-doc-preview-off" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">cd</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ~/.cache/moonkale-fps-real</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">MOONKALE_FPS_SOURCE</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$PWD</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/FpsThreeMb.txt</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> \</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">MOONKALE_FPS_REPORT=$PWD/reports/threemb.json </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">\</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  ./target/release/moonkale-native-editor-host</span></span></code></pre></figure>
+<p>The same seven gestures. The file is one 3 MB line, so scroll <strong>horizontally</strong> (Shift+wheel, or the horizontal scrollbar), and hold Right instead of Down. Close the window.</p>
+<h2 id="what-passes">What passes<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-passes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each recording ends with <code>interacted: true</code> and at least 30 frames. Then:</p>
+<ul>
+<li><strong>Strict gate:</strong> p95 ≤ 16.7 ms and no frame over 50 ms.</li>
+<li><strong>If the WebView’s clocks are whole milliseconds</strong> (likely, as in the headless runs), the report says <code>gate: "calibrated-vsync"</code>: p95 ≤ 1.5 × the measured idle refresh, and no frame over 50 ms. <code>strictPassed</code> stays <code>false</code> then, by design.</li>
+</ul>
+<p>You don’t have to read the numbers: the reports are in <code>~/.cache/moonkale-fps-real/reports/</code>, and Claude will go through them. <strong>What only you can tell:</strong> did anything <em>feel</em> stuck or jumpy? A one-line note per noticeable moment helps more than the numbers, especially for the wheel with Doc preview on.</p>
+<h2 id="if-something-doesnt-work">If something doesn’t work<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#if-something-doesnt-work" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The window doesn’t open, or the recorder bar is missing:</strong> tell Claude. The test editor is at <code>~/.cache/moonkale-fps-real/target/release/moonkale-native-editor-host</code>, and its build log is next to it (<code>build.log</code>).</li>
+<li><strong>The test files are gone:</strong> Claude regenerates them in a minute.</li>
+</ul>
+<h2 id="also-waiting-for-you-when-youre-back-not-part-of-this-check">Also waiting for you when you’re back (not part of this check)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#also-waiting-for-you-when-youre-back-not-part-of-this-check" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The phone (S10e):</strong> its sample <code>main.rs</code> still has a test line (<code>    let x</code>), which Claude removes when the phone is connected. Then the rest of the Android check (selection, scrolling, the toolbar on a small screen).</li>
+<li><strong>The tablet:</strong> Google Play Protect asks before every USB install (“Send app for a security check?”). Answer it each time, or let Claude turn off the scan of USB installs on that tablet.</li>
+</ul>
+<p><em>Written by Claude, 2026-10-17, from codex’s checklist in its handoff and <code>packages/web/tests/e2e/README.md</code>.</em></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#before-you-start">Before you start</a></li><li><a href="#run-1-and-2-the-rust-file-doc-preview-off-then-on">Run 1 and 2: the Rust file (Doc preview off, then on)</a></li><li><a href="#run-3-the-3-mb-single-line-file-doc-preview-off">Run 3: the 3 MB single-line file (Doc preview off)</a></li><li><a href="#what-passes">What passes</a></li><li><a href="#if-something-doesnt-work">If something doesn’t work</a></li><li><a href="#also-waiting-for-you-when-youre-back-not-part-of-this-check">Also waiting for you when you’re back (not part of this check)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog-Deferred">Backlog Deferred</a><p>Also: the <b>Desktop FPS check</b> (WP-02’s last gate, and so WP-03’s cutover), the Windows check, and trying the Review and Runs extensions on a desktop.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

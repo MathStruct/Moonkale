@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark Plan</title><meta name="description" content="implementation reference The benchmark suite (SR-72) and how its results are recorded."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Benchmark Plan"><meta property="og:type" content="website"><meta property="og:description" content="implementation reference The benchmark suite (SR-72) and how its results are recorded."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Plans/Benchmark-Plan"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Plans/Benchmark-Plan"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" aria-current="page">Benchmark Plan</a></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results">Benchmark Results</a></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a></li><li><a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Plans/">Plans</a><span aria-current="page">Benchmark Plan</span></nav><h1 class="article-title">Benchmark Plan</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a> <a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a></p>
+<blockquote>
+<p>The benchmark suite (SR-72) and how its results are recorded. Every hypothesis in the design notes that depends on performance has a benchmark here, and every benchmark has a hypothesis. Results go to <a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>, with the machine, the commit, the date and the exact command. A result that contradicts a design note is recorded as such, and the note is corrected (SR-73).</p>
+<p>Sources: criterion.rs; Mytkowicz et al., <em>Producing Wrong Data Without Doing Anything Obviously Wrong!</em>, ASPLOS 2009 (measurement bias); Georges, Buytaert and Eeckhout, <em>Statistically Rigorous Java Performance Evaluation</em>, OOPSLA 2007. code: <code>crates/sophia-bench</code> (benches in <code>benches/</code>, generators in <code>src/</code>, the report writer in <code>src/bin/sophia-bench-report.rs</code>).</p>
+</blockquote>
+<h2 id="principles">Principles<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#principles" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Reproducible inputs.</strong> Synthetic stores are generated from a seed with realistic distributions: definition sizes log-normal, references per definition Poisson, recursive groups rare (about 1 %), name depth 2–5. Real corpora (sophialang samples, and later ingested Julia and Rust) are pinned by commit.</li>
+<li><strong>Statistics, not anecdotes.</strong> criterion’s confidence intervals; at least 30 samples; outliers reported, not hidden; machine noise controlled (performance governor, no other heavy work), and the conditions written down.</li>
+<li><strong>The same suite on every backend.</strong> Backend benchmarks are generic over the <code>Backend</code> trait.</li>
+<li><strong>Sizes from 10³ to 10⁶ definitions</strong> for store benchmarks. 10⁷ when a backend gets that far.</li>
+<li><strong>Real code, not only synthetic</strong> (SR-83): see B-16.</li>
+<li><strong>Distributions and memory:</strong> latencies are reported as p50, p90 and p99 with cold and warm caches, together with allocations and resident memory, not only medians.</li>
+<li><strong>Scripted.</strong> <code>cargo bench -p sophia-bench</code> runs everything. <code>cargo run -p sophia-bench --bin sophia-bench-report</code> writes a Markdown table that is pasted into <a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>.</li>
+</ul>
+<h2 id="the-benchmarks">The benchmarks<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-benchmarks" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>What</th>
+<th>Hypothesis tested</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-01</td>
+<td>BLAKE3 throughput by input size (32 B – 64 KiB); our framing’s overhead</td>
+<td>H2: hashing a definition is &#x3C; 1 µs</td>
+<td><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead" class="internal alias" data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></td>
+</tr>
+<tr>
+<td>B-02</td>
+<td>normalise + encode + hash a definition: flat layout vs boxed tree</td>
+<td>H5: flat ≥ 3× faster</td>
+<td>Block Size §3</td>
+</tr>
+<tr>
+<td>B-03</td>
+<td>bulk ingest of N definitions (put component, names, log) per backend</td>
+<td>which backend ingests fastest; scaling with N</td>
+<td><a href="/Moonkale/sophia/vault/Research/Database-Comparison" class="internal alias" data-slug="sophia/vault/Research/Database-Comparison">Database Comparison</a></td>
+</tr>
+<tr>
+<td>B-04</td>
+<td>point lookup by id and by name; dependants and dependencies (one hop); transitive closure from a root</td>
+<td>read latency per backend; closure cost</td>
+<td>Database Comparison</td>
+</tr>
+<tr>
+<td>B-05</td>
+<td>store size on disk per backend, with digests vs local ids for references</td>
+<td>H3: local ids save ≥ 30 %</td>
+<td>Block Size §2</td>
+</tr>
+<tr>
+<td>B-06</td>
+<td>storage encodings: canonical TLV vs compact varint, with conversion cost</td>
+<td>H6</td>
+<td>Block Size §2</td>
+</tr>
+<tr>
+<td>B-07</td>
+<td>corpus statistics: definition sizes, references, dedup ratio by subterm threshold T</td>
+<td>H1, H4</td>
+<td>Block Size §5, <a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form" class="internal alias" data-slug="sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></td>
+</tr>
+<tr>
+<td>B-08</td>
+<td>zstd with and without a trained dictionary on stored bytes</td>
+<td>the size and latency trade-off</td>
+<td>Compression §4</td>
+</tr>
+<tr>
+<td>B-09</td>
+<td>invalidation precision: facts made stale by adding a method, against the facts actually affected</td>
+<td>SP-006’s proposal is precise enough</td>
+<td><a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a></td>
+</tr>
+<tr>
+<td>B-10</td>
+<td>print and parse latency per profile; a round trip per definition</td>
+<td>interactive editing is &#x3C; 5 ms per definition</td>
+<td><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></td>
+</tr>
+<tr>
+<td>B-11</td>
+<td>query latency: SQL views vs Datalog vs the backend’s own dialect</td>
+<td>—</td>
+<td>SPEC-001 §11</td>
+</tr>
+<tr>
+<td>B-12</td>
+<td>interpreter speed on small kernels (fib, sum, nbody)</td>
+<td>—</td>
+<td>M4</td>
+</tr>
+<tr>
+<td>B-13</td>
+<td>compiled code against C, Rust and Julia on the same kernels</td>
+<td>SR-52: within 1.2×</td>
+<td>M5</td>
+</tr>
+<tr>
+<td>B-14</td>
+<td>GC pause times and throughput; marking on a separate core</td>
+<td>SR-56</td>
+<td>M7</td>
+</tr>
+<tr>
+<td>B-15</td>
+<td><strong>edit-to-updated-graph latency</strong> through <code>sophia-interface</code>: fetch, edit, parse, normalise, store, the change feed, and Moonkale’s refresh (measured on Moonkale’s side). Cold and warm; p50/p90/p99</td>
+<td>Moonkale stays interactive: &#x3C; 50 ms p99 for one definition on 10⁵ stores</td>
+<td>review §7</td>
+</tr>
+<tr>
+<td>B-16</td>
+<td>real corpora: a substantial Julia package, a Rust workspace, a theorem library (Metamath set.mm), and a code base with many tiny definitions. These need frontends or Moonkale’s WP-66 normal forms</td>
+<td>H1, H3, H4 on real code</td>
+<td>review §7</td>
+</tr>
+<tr>
+<td>B-17</td>
+<td><strong>query workloads</strong> in Sophia’s query language (SPEC-007) on every backend: direct and transitive dependants, transitive dependencies, count by kind, unreferenced definitions, names by prefix; native executor with and without magic sets; on SQLite also the SQL translation. Plus the zero-copy breakdown of an LMDB record read (SR-101)</td>
+<td>S-ADR-0010’s re-decision; SR-96 (backend independence costs little); magic sets matter</td>
+<td>Daniel’s query proposal</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>B-15 measured (2026-10-20, late night):</strong> p99 of the whole loop 2.4–3.5 ms on 10⁵ definitions, target &#x3C; 50 ms; the change feed’s 500 ms polling dominates what a user would see (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>). The graph-panel and paint parts below are still open.</p>
+<p><strong>B-15 measurement plan (agreed with the Moonkale agent, 2026-10-20).</strong> Moonkale’s graph panel refreshes on a <code>graph_epoch</code> bump after its own saves, not through the change feed. So the measured path is: <code>apply()</code> returns → the epoch bump → the renderer payload is delivered, timed with tracing timestamps, p50/p99 over about 200 saves. Paint time on the agent’s headless sway with Mesa software GL is CPU-bound and is reported separately, marked “software GL, not hardware”. The real paint number comes from Daniel’s desktop.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#principles">Principles</a></li><li><a href="#the-benchmarks">The benchmarks</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results">Benchmark Results</a><p>A note follows each entry with what the numbers mean for the hypotheses of the <b>Benchmark Plan</b>: confirmed, refuted, or unclear.</p></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>micro-benchmarks B-01, B-02, B-04 (<b>Benchmark Plan</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a><p>the storage backend: transparent, measured (<b>Benchmark Plan</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a><p>The comparison runs the same conformance tests and the same benchmarks (<b>Benchmark Plan</b> B-03 to B-06, B-11) on each backend behind <code>sophia_store::Backend</code>.</p></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>Plans and measurements: Milestones · Semantic Boundary Experiments · Real Code Corpora · <b>Benchmark Plan</b> · Benchmark Results</p></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a><p>the benchmark suite: generators, criterion benches, report writer (<b>Benchmark Plan</b>)</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· D 10-20 · v0 · planned (<b>Benchmark Plan</b>, Database Comparison)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a><p><b>Benchmark Plan</b> B-15 (edit-to-graph latency) and B-16 (real corpora); memory and latency distributions added to the principles</p></li><li><a href="/Moonkale/sophia/experiments/b15-edit-loop/run">run</a><p>Sources: <b>Benchmark Plan</b> B-15; Moonkale <code>packages/sources/sophia/examples/edit_loop.rs</code> (Moonkale <code>26752448</code>); <code>crates/sophia-interface/examples/edit_timing.rs</code> (edit_timing), the same steps without …</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0005-SQLite-first-behind-a-store-trait">S-ADR-0005 SQLite first behind a store trait</a><p>SQLite stays the default until the comparison says otherwise. redb, DuckDB and LMDB are implemented behind the same <code>Backend</code> trait and benchmarked (Database Comparison, <b>Benchmark Plan</b>).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/sophia_bench">sophia_bench</a><p>Sources: <b>Benchmark Plan</b>. code: <code>sophia_bench.rs</code>, <code>benches/micro.rs</code> (criterion: B-01, B-02, B-04), sophia-bench-report</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-mcp">sophia-bench-mcp</a><p>Sources: <b>Benchmark Plan</b> B-11; bounded; sophia_mcp. code: <code>sophia-bench-mcp.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-report">sophia-bench-report</a><p>Sources: <b>Benchmark Plan</b> B-03, B-04, B-05, B-07. code: <code>sophia-bench-report.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>Whether IR is persisted or regenerated is decided by measurement (<b>Benchmark Plan</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a><p>They extend <b>Benchmark Plan</b> (B-06 compact encoding, B-09 snapshots, B-16 real code, B-17 queries).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

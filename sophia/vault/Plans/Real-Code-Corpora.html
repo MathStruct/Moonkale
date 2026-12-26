@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Real Code Corpora</title><meta name="description" content="implementation design Which real code B-16 uses, in what order, and why. Daniel, 2026-10-20: “Moonkale was meant as an editor for Lenticulum.jl."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Real Code Corpora"><meta property="og:type" content="website"><meta property="og:description" content="implementation design Which real code B-16 uses, in what order, and why. Daniel, 2026-10-20: “Moonkale was meant as an editor for Lenticulum.jl."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Plans/Real-Code-Corpora"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Plans/Real-Code-Corpora"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results">Benchmark Results</a></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a></li><li><a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora" aria-current="page">Real Code Corpora</a></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Plans/">Plans</a><span aria-current="page">Real Code Corpora</span></nav><h1 class="article-title">Real Code Corpora</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 12 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a> <a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>Which real code B-16 uses, in what order, and why. Daniel, 2026-10-20: “Moonkale was meant as an editor for Lenticulum.jl. Now Sophia is somewhat intermingled with it, so it would be a good idea to think the three things together. Having Lenticulum run in Sophia would be a goal, but a later one; there should be easier Julia packages.” He suggested BLAS-like linear algebra (“linear algebra might be quite fundamental”), Metamath, and then Lean for theorem libraries. Requirements: SR-114 to SR-118.</p>
+<p>Sources: <code>~/Code/CategoryTheory/Lenticulum.jl</code> (about 17 000 lines of Julia: <code>Lenticulum</code> plus five packages under <code>lib/</code>); Moonkale’s WP-66 normaliser (<code>packages/services/index/src/content/</code>, tree-sitter grammars for Rust, Julia and Python via <code>arborium</code>); metamath/set.mm (GitHub). code: <code>crates/sophia-ingest</code> (Metamath first).</p>
+</blockquote>
+<h2 id="1-the-three-projects-as-one-system">1. The three projects as one system<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-the-three-projects-as-one-system" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Role</th>
+<th>What it needs from the others</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lenticulum.jl</strong></td>
+<td>the ML library: the program to be edited, stored and eventually run</td>
+<td>nothing yet; later, to be <strong>stored and run from Sophia</strong></td>
+</tr>
+<tr>
+<td><strong>Moonkale</strong></td>
+<td>the editor and graph view, originally built for Lenticulum</td>
+<td>a code store with identity and queries (Sophia, SPEC-004)</td>
+</tr>
+<tr>
+<td><strong>Sophia</strong></td>
+<td>the store and, later, the language and compiler</td>
+<td>real code to store: Julia first, because of Lenticulum</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consequence for Sophia: <strong>Julia is the first foreign language that matters.</strong></p>
+<ul>
+<li>Moonkale already computes WP-66 content ids for Julia, Rust and Python definitions with tree-sitter.</li>
+<li>Sophia’s Julia ingestion should use <strong>the same normal form</strong>, ideally the same code (SR-116), so that a definition has one id in both.</li>
+</ul>
+<h2 id="2-the-ladder">2. The ladder<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-the-ladder" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each rung is a benchmark (B-16) and an experiment with a written result (SR-73).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Corpus</th>
+<th>Why</th>
+<th>What it tests</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Metamath <code>set.mm</code></strong> (≈ 45 000 theorems; also <code>iset.mm</code>)</td>
+<td>A real theorem library with a trivially parseable format and a huge, real dependency graph. Daniel named it</td>
+<td>content addressing of a real library (renaming invariance, duplicate theorems); ingest at 10⁵-scale; deep transitive queries (“which axioms does <code>2p2e4</code> use?”)</td>
+<td>a Metamath frontend (<code>sophia-ingest</code>), no external tools</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Julia <code>LinearAlgebra</code> (generic parts)</strong>, then <strong>Octavian.jl</strong> (BLAS written in Julia)</td>
+<td>“Linear algebra is fundamental”; pure Julia; multiple dispatch everywhere</td>
+<td>methods and generic functions (nominal entities, SP-006), dispatch-heavy reference graphs</td>
+<td>a Julia frontend on the WP-66 normal form</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Rust <code>matrixmultiply</code></strong> (a pure-Rust gemm)</td>
+<td>the same algorithm as rung 2 in another language</td>
+<td>cross-language comparison: does Sophia find the same structure in Rust and Julia? (SR-73, the reuse dream)</td>
+<td>a Rust frontend on WP-66</td>
+</tr>
+<tr>
+<td>4</td>
+<td><del>LuxCore.jl, then Lenticulum.jl</del> <strong>superseded (2026-10-20)</strong> by <a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a>: dispatch, macros, AD, Reactant; then full Lux.jl (E-8), then Lenticulum.jl (E-9). Daniel: LuxCore “proves relatively little as it avoids the AD and Reactant or other backend libraries that full Lux.jl brings with it”</td>
+<td>the goal (SR-115)</td>
+<td>a real project of the user’s own, edited in Moonkale through Sophia</td>
+<td>rung 2’s frontend, plus macros and modules</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Lean 4 / Mathlib</strong> (via <code>lean4export</code>)</td>
+<td>a dependently typed theorem library</td>
+<td>terms with real dependent types; Mathlib’s scale</td>
+<td>a Lean toolchain (not installed here) and an export reader</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rung 1 does not contradict <a href="/Moonkale/sophia/vault/Decisions/S-ADR-0008-Sophialang-before-Metamath-or-Lisp" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0008-Sophialang-before-Metamath-or-Lisp">S-ADR-0008 Sophialang before Metamath or Lisp</a>. That decision is about which <strong>language Sophia implements</strong> first. Here Metamath is <strong>data to store and query</strong>, through a small frontend.</p>
+<h2 id="3-rung-1-metamath-into-sophia">3. Rung 1: Metamath into Sophia<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-rung-1-metamath-into-sophia" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each assertion becomes one record of the language <code>metamath</code>:</p>
+<ul>
+<li><code>$a</code> statements: syntax, axiom or definition;</li>
+<li><code>$p</code> statements: theorems.</li>
+</ul>
+<p>The design, as built after four corrections (§4):</p>
+<ul>
+<li><strong>A statement is the identity:</strong> mandatory hypotheses in order, disjoint-variable pairs, typecode and math string. Variables are numbered by first occurrence; labels and variable names are display data. Its kind is <code>statement</code> or <code>syntax</code>. Statements are named <code>mm.&#x3C;db>.&#x3C;label></code>.</li>
+<li><strong>A proof is evidence:</strong> a separate record named <code>mmproof.&#x3C;db>.&#x3C;label></code>. It references the <strong>proofs</strong> of the theorems it uses (the justification the author chose) and the <strong>statements</strong> of the axioms and definitions it uses. A <code>proof</code> annotation joins it to the statement it proves.</li>
+<li><strong>A library is a world</strong> (SPEC-006 §1): three nominal collections, <code>mmlib.&#x3C;db>.proofs</code>, <code>.axioms</code> and <code>.definitions</code>.</li>
+</ul>
+<p>“Which axioms does <code>2p2e4</code> rest on, in set.mm” is then a plain walk:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="julia" data-theme="github-light github-dark"><code data-language="julia" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">query </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">rests_on</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(proof</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Id</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, axioms</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Text</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">    below</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(x) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> refs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(proof, x)</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">    below</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(y) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> below</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(x) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> def</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(x, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">:proof</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> refs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(x, y)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    select n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> below</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(s) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> def</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(s, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">:statement</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> member</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c, s) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> name</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(axioms, c) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> name</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(n, s)</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span></code></pre></figure>
+<h2 id="4-rung-1-results-2026-10-20">4. Rung 1: results (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-rung-1-results-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>What the real library taught, in order.</strong> Each point was found by running a real query, and each changed the design:</p>
+<ol>
+<li><strong>Proofs are not identity.</strong> The first normal form hashed each theorem’s proof into its id. Then 12 059 of the 13 138 labels that set.mm and iset.mm share looked different, although the statements are equal: iset.mm proves them intuitionistically. Sophia’s own principle (SPEC-002 §3) says a proof is evidence, not identity. With statements as identity, <strong>12 927 of 13 138 are shared</strong>, and the other 211 really differ.</li>
+<li><strong>“Proves” is not “uses”.</strong> A proof referenced both the statement it proves and the statements it uses, as plain references. The query “the proof of s” then matched every proof that <em>uses</em> s: tens of thousands for <code>ax-mp</code>, and over the memory budget. Now a <code>proof</code> annotation carries “proves” (SPEC-001 §8). This is the review’s point about typed relations (TypeQL’s roles), met in real data.</li>
+<li><strong>Being an axiom belongs to the library, not to the statement.</strong> The record kind (axiom, theorem) was first-writer-wins, so set.mm theorems that state exactly what an axiom states were labelled axioms. Kinds now follow from content; roles are library collections.</li>
+<li><strong>A step must name its justification.</strong> With statements as identity, a proof step that referenced a statement lost <em>which</em> justification the author used. set.mm’s personal sections prove <code>ax-1</code> from other axiom systems, and the walk followed those proofs. Now a step references the used theorem’s <strong>proof</strong>, so a proof’s identity covers its whole chain. Identical proofs between the libraries drop to 121, which is honest: their foundations differ.</li>
+</ol>
+<p><strong>The answers.</strong></p>
+<ul>
+<li>
+<p>In set.mm, 2 + 2 = 4 rests on 15 axioms:</p>
+<ul>
+<li>logic: <code>ax-mp</code>, <code>ax-1</code> to <code>ax-9</code> and <code>ax-gen</code>, including classical <code>ax-3</code>;</li>
+<li>set theory: <code>ax-ext</code>;</li>
+<li>complex numbers: <code>ax-1cn</code>, <code>ax-addcl</code>, <code>ax-addass</code>.</li>
+</ul>
+<p><strong>Checked against <code>metamath.exe</code> (2026-10-20, SR-128):</strong> the same 15 axioms and 29 definitions. See below.</p>
+</li>
+<li>
+<p>In iset.mm, the same statement rests on intuitionistic axioms (<code>ax-ia1</code>, <code>ax-io</code>, …) and <strong>not on <code>ax-3</code></strong>.</p>
+</li>
+<li>
+<p>The fundamental theorem of algebra rests on 46 set.mm axioms.</p>
+</li>
+</ul>
+<p><strong>B-16 on set.mm</strong> (51 159 assertions, 48 083 proofs, 98 136 records; median of 5):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>assertions</th>
+<th>proofs</th>
+<th>records</th>
+<th>parse</th>
+<th>ingest (parse + store)</th>
+<th>size</th>
+<th>queries (median of 5)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.25s</td>
+<td>15.26s</td>
+<td>564 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 3.87 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 79.34 ms; proofs using ax-mp directly: 5361 rows, 14.53 ms; count by kind: 3 rows, 97.06 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.17s</td>
+<td>10.91s</td>
+<td>1028 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 2.42 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 46.53 ms; proofs using ax-mp directly: 5361 rows, 13.53 ms; count by kind: 3 rows, 66.98 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.17s</td>
+<td>6.21s</td>
+<td>791 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 1.85 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 37.14 ms; proofs using ax-mp directly: 5361 rows, 10.04 ms; count by kind: 3 rows, 52.63 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Two weaknesses found</strong> (<a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code" class="internal alias" data-slug="sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a>):</p>
+<ul>
+<li><strong>The store is large:</strong> 564 MiB on SQLite for a 52 MB source. About 1.5 M reference edges (about 31 per proof, against 3 in the synthetic generator) take 42 % of the database, stored twice with 32-byte ids, plus a third copy on each record. H3 (“local ids save little”) was refuted on synthetic code; on real code it is the main cost.</li>
+<li><strong>The planner guessed selectivity wrongly</strong> twice: a lookup by kind, and by collection, is wide. It now knows that, and magic sets also apply to negated calls (SPEC-007 §6). Cost-based planning is the real fix.</li>
+</ul>
+<p><strong>Cross-check against metamath.exe (2026-10-20).</strong> The external review asked for it before trusting the dependency analysis. <code>sophia-mm-check</code> (<a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-check" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-mm-check">sophia-mm-check</a>) builds no shared code with metamath.exe (built from source, commit <code>9898f5d</code>) and compares “which axioms and definitions does T rest on”, by statement id:</p>
+<ul>
+<li>set.mm, 302 theorems (incl. <code>2p2e4</code>, <code>fta</code>): <strong>all agree</strong> (8 503 axiom and 24 471 definition dependencies);</li>
+<li>set.mm, 3 000 theorems: <strong>all agree</strong> (83 671 and 242 975);</li>
+<li>iset.mm, 1 001 theorems: <strong>all agree</strong> (35 676 and 48 995);</li>
+<li><strong>all theorems of both libraries: all agree</strong> — set.mm 48 083 of 48 083 (1 346 571 axiom and 3 934 015 definition dependencies), iset.mm 16 483 of 16 483 (587 185 and 802 318). Sophia 1 139 s and 184 s for the 96 166 and 32 966 queries; metamath.exe 913 s and 142 s. Six theorems prove syntax rather than <code>|-</code> statements (<code>weq</code>, <code>wel</code>, <code>bj-0</code>, <code>sn-wcdeq</code>; <code>weq</code>, <code>wel</code> in iset.mm); for those metamath.exe also lists the syntax constructor they are built from, which the checker now counts separately.</li>
+</ul>
+<p>This checks the dependency walk, not the proofs: Sophia does not verify proof steps. metamath.exe verifies all 48 083 set.mm proofs in 2.85 s, which makes it the obvious first checker for trust records (<a href="/Moonkale/sophia/vault/Languages/Metamath/Metamath-Overview" class="internal alias" data-slug="sophia/vault/Languages/Metamath/Metamath-Overview">Metamath Overview</a>).</p>
+<p><strong>Next rungs:</strong> a Julia frontend on Moonkale’s WP-66 normal form (rung 2).</p>
+<p><strong>Agreed with the Moonkale agent (2026-10-20, SR-116).</strong> Moonkale extracts its normaliser into a small public crate, <code>moonkale-content-id</code> (<code>packages/services/content-id</code> in MathStruct/Moonkale):</p>
+<ul>
+<li><strong>contents:</strong> the per-language normal forms, the SCC canonicalisation and hashing, the limits and <code>NORMALIZER_VERSION</code>;</li>
+<li><strong>dependencies:</strong> only the arborium tree-sitter grammars and blake3;</li>
+<li><strong>output:</strong> <code>[u8; 32]</code> digests, byte-identical to Moonkale’s ids today;</li>
+<li><strong>input:</strong> a parsed definition, plus a map from byte ranges to opaque target keys and their digests.</li>
+</ul>
+<h2 id="5-rung-2-julia-linearalgebra-2026-10-20">5. Rung 2: Julia LinearAlgebra (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-rung-2-julia-linearalgebra-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Update, normaliser v4 (Moonkale <code>f09b3c40</code>).</strong> Moonkale fixed both reported points:</p>
+<ul>
+<li>the self-edge is gone (v3);</li>
+<li>Rust struct expressions are uses (v3);</li>
+<li>every Julia local scope now has its own frame, and loops, varargs, destructuring and anonymous parameters are supported (v4).</li>
+</ul>
+<p>Sophia’s resolver matches Moonkale’s on all golden fixtures, including the new <code>scopes.jl</code>, with no exceptions left. <strong>LinearAlgebra: 3 947 of about 3 983 definitions get ids (99 %)</strong>, with 36 refused (nested named functions, a few syntax errors). 894 generic functions with 3 484 methods, and 2 012 same-file references. The numbers below are from v2 and are kept as the record of why v4 was needed.</p>
+<p><code>sophia ingest-code julia LinearAlgebra &#x3C;stdlib>/LinearAlgebra/src</code>, through the shared crate (<code>crates/sophia-ingest/src/code.rs</code>).</p>
+<p><strong>Same ids as Moonkale.</strong></p>
+<ul>
+<li>On Moonkale’s golden fixtures, with Moonkale’s reference spans, every digest is identical in Julia, Rust and Python.</li>
+<li>With Sophia’s own resolver, one difference remains: Rust <code>Point { … }</code> is a use for Sophia, not for Moonkale.</li>
+<li>Moonkale’s Julia struct self-edge turned out to enter the id (the agent had thought not). Sophia mirrors it.</li>
+<li>Both points are reported to the Moonkale agent.</li>
+</ul>
+<p><strong>Coverage of real Julia.</strong> Of about 3 980 definitions in 34 files:</p>
+<ul>
+<li>
+<p><strong>2 758 get an id</strong> (69 %);</p>
+</li>
+<li>
+<p><strong>1 225 are refused</strong> by the WP-66 v2 normal form, which conservatively rejects constructs whose scoping it does not model:</p>
+<ul>
+<li><code>for</code> loops (399) and anonymous functions (64);</li>
+<li>about 729 for binding forms: varargs (<code>f(A...)</code>), tuple and named-tuple destructuring (<code>m, n = size(A)</code>), anonymous typed parameters (<code>::Type{T}</code>);</li>
+<li>a few <code>do</code>, <code>let</code>, <code>catch</code> and comprehensions.</li>
+</ul>
+<p>Most numerical Julia uses these, so <strong>the shared normal form is the bottleneck for Lenticulum</strong> (SR-115). Reported to Moonkale with the categories.</p>
+</li>
+</ul>
+<p><strong>What is stored.</strong></p>
+<ul>
+<li><strong>Records:</strong> 2 300 distinct ones. 458 definitions are exact duplicates of others: the same forwarding method written for several types.</li>
+<li><strong>Generic functions:</strong> functions are grouped by name into 597 generic functions with 2 303 methods. <code>*</code> has 103 methods, <code>/</code> 71, <code>\</code> 54. This is SP-006’s model, with the method table as a nominal relation.</li>
+<li><strong>Shared bodies:</strong> 134 method bodies are members of two or more generic functions (for example <code>hpmv!</code> and <code>spmv!</code>). The function’s own name is not part of the content, so identical bodies under different names are one record, the Unison idea.</li>
+<li><strong>References:</strong> 913 same-file references. Cross-file references (one package spread over <code>include</code>d files) are not resolved yet, as in Moonkale.</li>
+</ul>
+<p><strong>v5 in both tools (2026-10-20).</strong> Sophia now uses the crate’s module resolver and reproduces Moonkale’s golden module data exactly. On LinearAlgebra both tools report 3 435 ids and 2 199 references (867 across files). Methods record their calls to generic functions as nominal uses (1 187), after filtering three kinds of false generic calls found here (SPEC-008 §6).</p>
+<p><strong>Module-level resolution (2026-10-20, <a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a>).</strong></p>
+<ul>
+<li>Per-file resolution is not only incomplete for Julia; it is partly wrong. About 1 940 per-file references in LinearAlgebra link a call to one method of a generic function, or a field <code>x.name</code> to a definition of that name.</li>
+<li>The module resolver makes 2 301 references, 880 of them across files.</li>
+<li>Proposed to Moonkale as normaliser v5.</li>
+</ul>
+<p><strong>Generic functions keyed by module (2026-10-20).</strong> Methods were grouped by bare name, which merged <code>LinearAlgebra.dot</code> with <code>BLAS.dot</code> and filed 898 methods of Base’s functions as LinearAlgebra’s own. Now a generic function is (module path, name), and methods written <code>Base.show(…)</code> or after <code>import Base: show</code> join the function they extend. Against Julia’s own method table, the right owner for 94.5 % of methods (53.7 % before): <a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>. The check also found units inside macro calls; Moonkale fixed that in <strong>v7</strong>, which Sophia now pins: 3 416 identical ids, 798 generic functions (123 of them other modules’ functions it extends) with 2 907 methods, 95.1 % agreement.</p>
+<p><strong>The caveat:</strong> ids also depend on <strong>reference resolution</strong>. So “one id in both” needs the same resolver too. The plan has two steps:</p>
+<ol>
+<li>Sophia uses the shared normaliser with its own resolver. Golden fixtures from Moonkale show where the two diverge, and the differences get recorded.</li>
+<li>Moonkale moves its Julia resolver into the crate behind a plain-data interface, once Sophia ingests Julia.</li>
+</ol></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-the-three-projects-as-one-system">1. The three projects as one system</a></li><li><a href="#2-the-ladder">2. The ladder</a></li><li><a href="#3-rung-1-metamath-into-sophia">3. Rung 1: Metamath into Sophia</a></li><li><a href="#4-rung-1-results-2026-10-20">4. Rung 1: results (2026-10-20)</a></li><li><a href="#5-rung-2-julia-linearalgebra-2026-10-20">5. Rung 2: Julia LinearAlgebra (2026-10-20)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results">Benchmark Results</a><p>What the library taught the design: <b>Real Code Corpora</b> §4.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/code">code</a><p>Sources: Moonkale <code>packages/services/content-id</code> (rev <code>f09b3c40</code>, normaliser v4); <b>Real Code Corpora</b> rung 2. code: <code>code.rs</code>, <code>tests/code.rs</code>, <code>tests/golden-moonkale/</code></p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a><p>Sources: <code>crates/sophia-store/src/sqlite.rs</code> (schema), <code>kv.rs</code> (the key-value layout of redb and LMDB); SQLite’s <code>dbstat</code> virtual table; corpora as in <b>Real Code Corpora</b>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a><p>Sources: SPEC-008 Module-Level Julia Resolution; <b>Real Code Corpora</b> §5; Moonkale’s <code>moonkale-content-id</code> (rev <code>06fd112c</code>, normaliser 8; rev <code>dacef2e6</code>, v7, until 2026-11-08); <code>crates/sophia-ingest</code>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a><p>… Moonkale <code>packages/services/content-id</code> (<code>lib.rs</code>, <code>julia.rs</code>; normaliser v7, rev <code>dacef2e6</code>); SPEC-008 Module-Level Julia Resolution; <b>Real Code Corpora</b> §5; <code>crates/sophia-ingest/src/code.rs</code>, <code>module.rs</code>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a><p>Sources: the language pages below; SPEC-008 Module-Level Julia Resolution; <b>Real Code Corpora</b>; Cross-Language Semantic Hazards.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a><p>Sources: <b>Real Code Corpora</b> §2; <code>lean4export</code> (the kernel-term export format used by independent checkers such as lean4lean and nanoda); de Moura and Ullrich, The Lean 4 Theorem Prover and Programming …</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>Plans and measurements: Milestones · Semantic Boundary Experiments · <b>Real Code Corpora</b> · Benchmark Plan · Benchmark Results</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/metamath">metamath</a><p>Sources: Megill and Wheeler, Metamath: A Computer Language for Mathematical Proofs (2019), ch. 4 (the language, compressed proofs); <b>Real Code Corpora</b> §3. code: <code>metamath.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Languages/Metamath/Metamath-Overview">Metamath Overview</a><p>… metamath-exe (github.com/metamath/metamath-exe, commit <code>9898f5d</code>, built from source); <code>crates/sophia-ingest/src/metamath.rs</code> (metamath); <b>Real Code Corpora</b> §3–§4; <code>sophia-mm-check</code> (sophia-mm-check).</p></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a><p>2026-10-20: B-16 rung 1, Metamath: <code>sophia-ingest</code>, set.mm and iset.mm stored and queried (<b>Real Code Corpora</b> §4).</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· Daniel · now · plan (<b>Real Code Corpora</b> §1)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p>Semantic Boundary Experiments replaces rung 4 of <b>Real Code Corpora</b>; Lux comes after the AD and Reactant experiments</p></li><li><a href="/Moonkale/sophia/vault/Languages/Rust/Rust-Overview">Rust Overview</a><p>… <code>moonkale-content-id</code> (Rust normal form); <code>crates/sophia-ingest/src/code.rs</code>; <code>tests/code.rs</code> (Moonkale’s golden fixtures); the Rust Reference (name resolution, traits, macros); <b>Real Code Corpora</b> §2.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>It replaces the “bigger packages next” order of <b>Real Code Corpora</b> rung 4 (LuxCore, then Lenticulum).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>◐ Semantic experiments: scripts and their results are in Semantic Boundary Experiments and <b>Real Code Corpora</b>; they are measurements, not features.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>… 1 done (2026-10-20): Metamath set.mm and iset.mm in Sophia, with real queries (the axioms behind 2 + 2 = 4, per library) and four design corrections learned from real data (<b>Real Code Corpora</b> §4).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/sophia_ingest">sophia_ingest</a><p>Frontends that bring real code into Sophia (B-16, <b>Real Code Corpora</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-check">sophia-mm-check</a><p>Results: Metamath Overview and <b>Real Code Corpora</b> §4.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a><p>Related: Block Size and Hash Overhead, Benchmark Results (B-16), <b>Real Code Corpora</b>, SPEC-001 §12.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-012-Record-kinds-must-follow-from-content">SP-012 Record kinds must follow from content</a><p>Related: <b>Real Code Corpora</b> §4, <code>crates/sophia-ingest/src/metamath.md</code>, SPEC-001 §4.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a><p>… (module-global scope; <code>include</code> evaluates into the including module; <code>using</code>/<code>import</code>); Moonkale <code>packages/services/content-id</code> v4 (<code>f09b3c40</code>); <b>Real Code Corpora</b> §5. code: <code>crates/sophia-ingest/src/module.rs</code>.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

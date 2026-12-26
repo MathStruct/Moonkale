@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recoco and Thread — requirements and fit for Moonkale</title><meta name="description" content="What two neighbouring code-intelligence projects require and propose, how that fits Moonkale, and whether it would help, as requirements prior art only (Thread is AGPL-licensed, so no code is reused)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Recoco and Thread — requirements and fit for Moonkale"><meta property="og:type" content="website"><meta property="og:description" content="What two neighbouring code-intelligence projects require and propose, how that fits Moonkale, and whether it would help, as requirements prior art only (Thread is AGPL-licensed, so no code is reused)."><meta property="og:url" content="https://mathstruct.org/Moonkale/research/External-Code-Intelligence-Projects"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/callouts.D6OSpqZm.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="research/External-Code-Intelligence-Projects"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/research/">research</a></summary><ul><li><a href="/Moonkale/research/Database-Backends">Database Backends — driver survey (2026-09-17)</a></li><li><a href="/Moonkale/research/Debugger-Requirements">Debugger — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/dioxus-flow">dioxus-flow — evaluation</a></li><li><a href="/Moonkale/research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)">Editor prior art — Obsidian, VS Code, Zed: what to take, what holds us back</a></li><li><a href="/Moonkale/research/egui-and-Dioxus">egui and Dioxus — what egui would bring, what it would cost, and how to compare them cheaply</a></li><li><a href="/Moonkale/research/Frontend-Graph-Engine-Mapping">Frontend Graph Engine — mapping onto graph-render</a></li><li><a href="/Moonkale/research/Graph-Rendering-Options">Graph Rendering Options</a></li><li><a href="/Moonkale/research/Plotting-Requirements">Plotting — requirements from Plots.jl and Makie up to Tableau</a></li><li><a href="/Moonkale/research/External-Code-Intelligence-Projects" aria-current="page">Recoco and Thread — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a></li><li><a href="/Moonkale/research/Scrutiny">Scrutiny — what we did not take from prior art, and why</a></li><li><a href="/Moonkale/research/State-Store-Comparison">State store comparison — redb, SQLite, Turso, RocksDB, HelixDB</a></li><li><a href="/Moonkale/research/Trading-with-Databento">Trading with Databento — requirements for an editor</a></li><li><a href="/Moonkale/research/Use-Cases">Use cases — a collection</a></li><li><a href="/Moonkale/research/Versioning-Prior-Art">Versioning Prior Art</a></li><li><a href="/Moonkale/research/WASM-Extension-Runtimes">WASM Extension Runtimes</a></li><li><a href="/Moonkale/research/Workflow-Automation-(n8n,-Windmill)">Workflow automation — requirements from n8n and Windmill, under scrutiny</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/research/">research</a><span aria-current="page">Recoco and Thread — requirements and fit for Moonkale</span></nav><h1 class="article-title">Recoco and Thread — requirements and fit for Moonkale</h1><p class="content-meta"><time datetime="2026-10-23">Oct 23, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/research">research</a></li><li><a class="tag-link" href="/Moonkale/tags/indexing">indexing</a></li><li><a class="tag-link" href="/Moonkale/tags/graph">graph</a></li><li><a class="tag-link" href="/Moonkale/tags/requirements">requirements</a></li></ul></header><article class="popover-hint"><p>First draft by Codex (2026-10-11) from the local checkouts <code>../recoco-main/</code> and <code>../thread-main/</code>; trimmed by Claude to requirements and fit (2026-10-12). This is a <strong>research inventory</strong>, not a commitment to build anything. Both projects describe themselves as unmaintained or incomplete, so every status below is what their documents claim, not what was tested.</p>
+<p><strong>2026-10-23:</strong> <a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph" class="internal alias" data-slug="decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 Sophia stores the code graph</a> drops the plan for a persisted index of Moonkale’s own. The persisted, incremental store is a Sophia store per folder. The requirements below stay as WP-21’s checklist for it.</p>
+<blockquote class="callout warning" data-callout="warning">
+<div class="callout-title"><div class="callout-icon"></div><div class="callout-title-inner"><p>Licences: ideas and requirements only, no code </p></div></div>
+<div class="callout-content">
+<p><strong>Thread is AGPL-3.0-or-later.</strong> Moonkale is MIT. No Thread code, schema or text may be copied into Moonkale, and nothing here depends on doing so. The note records <em>requirements and design ideas</em>, which licences do not cover, so that Moonkale can write its own specs. <strong>Recoco is Apache-2.0</strong>, which is compatible with MIT, but nothing below proposes reusing its code either; if that ever changes, it needs its own decision and attribution.</p>
+</div>
+</blockquote>
+<h2 id="verdict-would-it-help-moonkale">Verdict: would it help Moonkale?<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#verdict-would-it-help-moonkale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Yes, as requirements; no, as software.</strong></p>
+<ul>
+<li>
+<p><strong>What Moonkale gains:</strong> a checklist for the part it lacks most. The index is in memory and rebuilt on every open (<a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>, as built). Thread and Recoco are both about <strong>incremental, provenance-tracked derived data</strong>:</p>
+<ul>
+<li>re-analyse only what changed;</li>
+<li>know where each fact came from and whether it is stale;</li>
+<li>bound every query;</li>
+<li>fail visibly, with partial results instead of empty ones.</li>
+</ul>
+<p>Those requirements transfer directly to the index, the graph view and the agent tools.</p>
+</li>
+<li>
+<p><strong>What Moonkale should not take:</strong> either project’s architecture or stack (Postgres/D1/Qdrant/Vectorize, a dataflow engine in the core, a multi-tenant streaming service, conflict prediction). Moonkale runs local-first on desktop, web and Android, with SQLite for its own state (<a href="/Moonkale/decisions/ADR-0014-One-store-for-internal-state" class="internal alias" data-slug="decisions/ADR-0014-One-store-for-internal-state">ADR-0014 One store for internal state</a>).</p>
+</li>
+<li>
+<p><strong>The precondition is already in place:</strong> derived facts need ids that survive edits. Since 2026-10-11 symbol ids no longer change when lines move (path keys, see the index crate note), and <a href="/Moonkale/decisions/ADR-0019-Extension-coordinates-and-block-addressing" class="internal alias" data-slug="decisions/ADR-0019-Extension-coordinates-and-block-addressing">ADR-0019 Extension coordinates and block addressing</a> (proposed) defines how sub-file blocks are named.</p>
+</li>
+</ul>
+<h2 id="recoco-what-it-is-and-requires">Recoco: what it is and requires<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#recoco-what-it-is-and-requires" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Recoco is an incremental data-processing (ETL) engine: sources → transformations → targets, with lineage and memoisation, so that only work downstream of a change re-runs. Its documented requirements:</p>
+<ul>
+<li>Compose sources, transforms and targets as a dataflow; track lineage; re-run only affected work.</li>
+<li>An async Rust API, with every connector and transform behind its own Cargo feature; no mandatory Python or heavy dependencies.</li>
+<li>Both <strong>transient</strong> (in-memory) and <strong>persisted, incremental</strong> execution. Transient use must not need a database.</li>
+<li>Backpressure: bounded rows and bytes in flight per source.</li>
+<li>Typed configuration and explicit context instead of global setup (the v1 proposal criticises its own <code>init_lib_context</code>).</li>
+</ul>
+<p>Its v1 proposal (<code>docs/v1-way-ahead.md</code>, a draft) leaves the hard parts open, and these are exactly the questions an incremental index has to answer too:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>open requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Invalidation</td>
+<td>How a change to a function’s code invalidates cached results; explicit invalidation (<code>version = N</code>); never re-run unchanged inputs.</td>
+</tr>
+<tr>
+<td>Row identity</td>
+<td>Stable keys for outputs, so the engine can reconcile inserts, updates and deletes with what it produced before.</td>
+</tr>
+<tr>
+<td>Change detection</td>
+<td>Stable-key diffs for files, change data capture for databases, debounced file watching that propagates into dependent work.</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>Public error types; user versus backend errors; retry propagation.</td>
+</tr>
+<tr>
+<td>Concurrency</td>
+<td>Shared resources across parallel work without unsafe code or excessive cloning.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="thread-what-it-is-and-requires">Thread: what it is and requires<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#thread-what-it-is-and-requires" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Thread is a code-intelligence system. It parses repositories into an incremental, content-addressed graph, answers dependency and semantic queries, streams progressive results, and later predicts merge conflicts. Its main spec (<code>specs/001-realtime-code-graph/spec.md</code>, a draft) has four user stories:</p>
+<ol>
+<li><strong>Graph queries:</strong> callers, callees, data flow and semantic relations, each with confidence and provenance.</li>
+<li><strong>Conflict prediction:</strong> watch saves, find affected callers, report likely conflicts.</li>
+<li><strong>Multi-source:</strong> local, Git-hosted and S3 repositories in one graph, with attributed and incrementally updated cross-repository links.</li>
+<li><strong>AI conflict assistance:</strong> explain conflicts and propose a merge order; the developer decides.</li>
+</ol>
+<p>The requirements worth knowing, condensed (FR numbers are Thread’s):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>topic</th>
+<th>requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extraction (FR-001–002, FR-010)</td>
+<td>Parse supported languages and derive calls, types, data flow, imports and exports into a multi-level graph; detect language by extension, then by parse fingerprint.</td>
+</tr>
+<tr>
+<td>Incremental work (FR-008, FR-012)</td>
+<td>Re-analyse changed files and their affected dependents only; skip unchanged content by hash.</td>
+</tr>
+<tr>
+<td>Identity (FR-004)</td>
+<td>Graph data stored by content address: equal hash means equal data.</td>
+</tr>
+<tr>
+<td>Provenance (FR-014)</td>
+<td>Every fact keeps its source, version and timestamp.</td>
+</tr>
+<tr>
+<td>Latency (FR-005–007, FR-013)</td>
+<td>Dependency queries under 1 s at 100 000 files; progressive results (syntactic &#x3C; 100 ms, structural &#x3C; 1 s, semantic &#x3C; 5 s); a change reaches clients in &#x3C; 100 ms locally. Even on timeout, send the last known result, never silence.</td>
+</tr>
+<tr>
+<td>Honest degradation (FR-015, FR-024)</td>
+<td>If vector search is unavailable, say so (<code>search_mode</code>) instead of silently falling back to keywords; <code>allow_partial</code> returns the available subgraph plus what is missing.</td>
+</tr>
+<tr>
+<td>Bounded traversal (FR-025, streaming contract)</td>
+<td>Cycle detection and depth limits; lazy, paginated, iterative traversal; never load the whole graph on a constrained runtime.</td>
+</tr>
+<tr>
+<td>Committed vs local (FR-017–018)</td>
+<td>Query the committed base plus local edits by default, committed-only on request; stay consistent during edits.</td>
+</tr>
+<tr>
+<td>Operations (FR-021, FR-026–027)</td>
+<td>Health and metrics endpoints; structured logs with timing and context.</td>
+</tr>
+<tr>
+<td>Classification (FR-CLASSIFY, FR-LANGQUERY)</td>
+<td>Map syntax nodes to ~22 language-independent semantic classes, so callers can ask for “callable definitions” without knowing each grammar’s node names.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Its knowledge-layer design (<code>docs/architecture/AI_KNOWLEDGE_LAYER_DESIGN.md</code>, options analysis) adds requirements for <strong>agent context</strong>:</p>
+<ul>
+<li>deliver a manifest first and fetch details on demand, instead of one large context pack;</li>
+<li>a small tool set: status, locate, changed-since, pagination;</li>
+<li>a graph → parser → text-search fallback that labels each answer’s source and confidence;</li>
+<li>tree-sitter <code>tags.scm</code> for definitions instead of a bespoke extractor per language;</li>
+<li>reconstruct syntax trees on demand rather than storing them (its storage estimate for keeping them grew from 1.5× to 5–15× the raw code).</li>
+</ul>
+<p>Its own status documents disagree with each other about what is implemented: the README says production-ready, while compliance reports say incremental updates are missing. So none of its numbers are evidence; they are targets.</p>
+<h2 id="fit-with-moonkale">Fit with Moonkale<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#fit-with-moonkale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>requirement</th>
+<th>Moonkale today</th>
+<th>fit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graph of code and derived relations</td>
+<td><code>Node</code>/<code>Edge</code>/<code>Query</code>, <code>moonkale-index</code>, tree-sitter symbols, wiki-links, graph view</td>
+<td><strong>Strong.</strong> Calls, imports and data flow fit the model; precision and provenance must become explicit.</td>
+</tr>
+<tr>
+<td>Stable identity for derived facts</td>
+<td>Path keys for symbols (2026-10-11), <code>NodeId::from_content</code> (<a href="/Moonkale/decisions/ADR-0015-The-core-model" class="internal alias" data-slug="decisions/ADR-0015-The-core-model">ADR-0015 The core model</a>), block anchors (ADR-0019, proposed)</td>
+<td><strong>Strong now.</strong> It was the missing precondition until the symbol-id fix.</td>
+</tr>
+<tr>
+<td>Incremental, persisted index</td>
+<td>In memory, rebuilt on open; <code>changes_since</code> and file watching exist as inputs</td>
+<td><strong>Gap, and the most valuable transfer.</strong></td>
+</tr>
+<tr>
+<td>Provenance and staleness</td>
+<td>Entity log for edits; nothing per derived fact</td>
+<td><strong>Gap.</strong> Source, version or digest, extractor version and confidence per fact.</td>
+</tr>
+<tr>
+<td>Bounded, partial queries</td>
+<td><code>Query</code> with caps in places, LLM row and byte caps</td>
+<td><strong>Partial.</strong> Needs one stated contract: page size, budgets, cursors, cancellation, partial results.</td>
+</tr>
+<tr>
+<td>Honest degradation</td>
+<td>Source errors, policy gate; search mode not labelled</td>
+<td><strong>Partial.</strong> Label keyword versus semantic search, and stale versus current results.</td>
+</tr>
+<tr>
+<td>Language-independent queries</td>
+<td>Per-language extractors (Rust, Julia, Python)</td>
+<td><strong>Partial.</strong> <code>tags.scm</code> and semantic classes would widen coverage cheaply.</td>
+</tr>
+<tr>
+<td>Agent tools on the same graph</td>
+<td>Agent tools over query, fetch and search, with policy and audit</td>
+<td><strong>Strong.</strong> Add status, locate, changed-since and pagination with source/confidence labels.</td>
+</tr>
+<tr>
+<td>Multi-source graph</td>
+<td>Several folders, sources registry; projects designed (<a href="/Moonkale/architecture/Projects-and-Sources" class="internal alias" data-slug="architecture/Projects-and-Sources">Projects and Sources</a>)</td>
+<td><strong>Direction matches.</strong> Thread’s scenarios are useful acceptance tests.</td>
+</tr>
+<tr>
+<td>Committed vs local, conflict prediction</td>
+<td>Git extension, entity log; collaboration is future work (<a href="/Moonkale/architecture/Collaboration" class="internal" data-slug="architecture/Collaboration">Collaboration</a>)</td>
+<td><strong>Not now.</strong> Only with a concrete multi-user requirement.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-would-help-in-order">What would help, in order<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-would-help-in-order" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Incremental, persisted index.</strong> A changed source node invalidates the facts extracted from it. Unchanged content (by hash) is skipped. Derived data is stored with the parser and extractor versions, so a version bump invalidates it, and paid embeddings are never recomputed. Keep this separate from Moonkale’s own state store unless a measurement says otherwise.</li>
+<li><strong>Provenance per fact,</strong> and a visible <em>stale</em> or <em>pending</em> state while an update runs or after it fails.</li>
+<li><strong>One bounded-query contract</strong> for the graph view, the agent tools and remote sources, tested on a large fixture and on the phone.</li>
+<li><strong>Agent tools:</strong> index status, locate symbol, changed-since, paginated traversal, all carrying source and confidence.</li>
+<li><strong>Visible failure:</strong> not indexed / indexing / current / stale / partial / failed; never an empty graph that looks like success.</li>
+<li><strong>Measurements first:</strong> cold open, one-file change, fan-out, index size and memory per platform. Set Moonkale’s own targets; Thread’s numbers are for other runtimes.</li>
+</ol>
+<h2 id="what-should-not-transfer">What should not transfer<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-should-not-transfer" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>A dataflow engine in <code>moonkale-core</code>.</strong> Incremental scheduling, if built, is an internal part of the index, replaceable and dependency-light.</li>
+<li><strong>Thread’s storage stack</strong> (Postgres, D1, Qdrant, Vectorize) or a second database chosen by analogy. Any index store is evaluated on Moonkale’s platforms first.</li>
+<li><strong>Base + local-delta overlays and conflict prediction</strong> before there is a multi-user requirement.</li>
+<li><strong>Their targets as promises.</strong> Their own reports disagree, and they measure different runtimes.</li>
+<li><strong>Any code from Thread</strong> (AGPL, see above).</li>
+</ul>
+<h2 id="next-steps-recommendations-not-roadmap">Next steps (recommendations, not roadmap)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next-steps-recommendations-not-roadmap" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>A small Moonkale spec for incremental index invalidation and persistence. Acceptance tests:
+<ul>
+<li>a one-file change touches only its own facts;</li>
+<li>reopening a folder reuses the stored index;</li>
+<li>unchanged content is a no-op;</li>
+<li>an extractor version bump invalidates its facts;</li>
+<li>a failure leaves visible stale state.</li>
+</ul>
+</li>
+<li>A prototype on <code>Source::changes_since</code> and the existing <code>IndexSource</code>, with scheduling, extraction and persistence separated.</li>
+<li>Provenance and the bounded-query envelope specified before new graph facts or agent tools are exposed.</li>
+</ol>
+<h2 id="sources">Sources<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sources" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Recoco: <code>../recoco-main/README.md</code>, <code>docs/v1-way-ahead.md</code>, <code>site/src/content/docs/guides/architecture.md</code>, <code>reference/configuration.md</code>, <code>reference/core-crate.md</code>.</li>
+<li>Thread: <code>../thread-main/specs/001-realtime-code-graph/</code> (<code>spec.md</code>, <code>tasks.md</code>, <code>data-model.md</code>, <code>contracts/streaming-graph.md</code>, <code>contracts/websocket-protocol.md</code>), <code>docs/architecture/AI_KNOWLEDGE_LAYER_DESIGN.md</code>, <code>docs/architecture/SEMANTIC_CLASSIFICATION_SPEC.md</code>, <code>README.md</code>.</li>
+<li>Moonkale: <a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>, <a href="/Moonkale/architecture/Graph-Native-Model" class="internal alias" data-slug="architecture/Graph-Native-Model">Graph-Native Model</a>, <a href="/Moonkale/architecture/LLM-and-RAG" class="internal alias" data-slug="architecture/LLM-and-RAG">LLM and RAG</a>, <a href="/Moonkale/architecture/Internal-State" class="internal alias" data-slug="architecture/Internal-State">Internal State</a>, <a href="/Moonkale/architecture/Projects-and-Sources" class="internal alias" data-slug="architecture/Projects-and-Sources">Projects and Sources</a>, <a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a>.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#verdict-would-it-help-moonkale">Verdict: would it help Moonkale?</a></li><li><a href="#recoco-what-it-is-and-requires">Recoco: what it is and requires</a></li><li><a href="#thread-what-it-is-and-requires">Thread: what it is and requires</a></li><li><a href="#fit-with-moonkale">Fit with Moonkale</a></li><li><a href="#what-would-help-in-order">What would help, in order</a></li><li><a href="#what-should-not-transfer">What should not transfer</a></li><li><a href="#next-steps-recommendations-not-roadmap">Next steps (recommendations, not roadmap)</a></li><li><a href="#sources">Sources</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a><p>WP-21 planned to make it persisted and incremental, based on the Recoco and Thread findings (<b>External Code Intelligence Projects</b>).</p></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>External Code Intelligence Projects</b> — Recoco and Thread: requirements and fit for Moonkale (prior art only; Thread is AGPL)</p></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a><p>Most of it is derived data, recomputed incrementally when a definition changes (the requirement found in <b>External Code Intelligence Projects</b>).</p></li><li><a href="/Moonkale/research/Scrutiny">Scrutiny — what we did not take from prior art, and why</a><p>The study is <b>External Code Intelligence Projects</b>; its section “What should not transfer” is the list.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

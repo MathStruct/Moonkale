@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared work — several people and agents in one session, on one graph</title><meta name="description" content="Requirements for sessions with many participants (people and agents), output that renders as rich text, concurrent work on the same graph (what the database guarantees and what Moonkale must add), and comments on anything. From Daniel, 2026-10-14. Partly built (Markdown output and versioned text proposals); accounts, tasks and general conflict metadata remain planned."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Shared work — several people and agents in one session, on one graph"><meta property="og:type" content="website"><meta property="og:description" content="Requirements for sessions with many participants (people and agents), output that renders as rich text, concurrent work on the same graph (what the database guarantees and what Moonkale must add), and comments on anything. From Daniel, 2026-10-14. Partly built (Markdown output and versioned text proposals); accounts, tasks and general conflict metadata remain planned."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/Shared-Work"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/Shared-Work"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work" aria-current="page">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">Shared work — several people and agents in one session, on one graph</span></nav><h1 class="article-title">Shared work — several people and agents in one session, on one graph</h1><p class="content-meta"><time datetime="2026-10-30">Oct 30, 2026</time>, 13 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/collaboration">collaboration</a></li><li><a class="tag-link" href="/Moonkale/tags/sessions">sessions</a></li><li><a class="tag-link" href="/Moonkale/tags/agents">agents</a></li><li><a class="tag-link" href="/Moonkale/tags/comments">comments</a></li><li><a class="tag-link" href="/Moonkale/tags/requirements">requirements</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong></p>
+<ul>
+<li>Assume several people and agents work in one session, and that needs management.</li>
+<li>What agents and people output should render in rich mode.</li>
+<li>Several agents and people work on the same graph. He doesn’t know the requirements exactly, nor how far that is Moonkale’s concern as the frontend versus the database’s.</li>
+<li>Annotating things with comments would be nice.</li>
+</ul>
+<p>Builds on <a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state" class="internal alias" data-slug="decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 Sessions are the outermost state</a>, <a href="/Moonkale/architecture/Collaboration" class="internal" data-slug="architecture/Collaboration">Collaboration</a> (presence today, CRDT editing later), <a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a> (comments, designed), <a href="/Moonkale/architecture/Agent-Sessions-and-Profiles" class="internal alias" data-slug="architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a> (now <em>conversations</em>) and the <a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a> rules.</p>
+<p>What agents may show in the UI, what working on the graph adds, the share buttons and private terminal input are in <a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph" class="internal alias" data-slug="architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the Graph</a> (2026-10-29).</p>
+<h2 id="1-participants-people-and-agents-in-a-session">1. Participants: people and agents in a session<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-participants-people-and-agents-in-a-session" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>SW-nn</code>.</p>
+<ul>
+<li><strong>SW-01 Participants with roles.</strong> A session lists who takes part:
+<ul>
+<li><strong>people</strong>, as owner, editor, commenter or viewer;</li>
+<li><strong>agents</strong>, each a saved agent (model and profile) with a <strong>sponsor</strong>: the person on whose behalf it acts, and whose permissions it can never exceed.</li>
+</ul>
+</li>
+<li><strong>SW-02 Identity needs accounts.</strong> A shared session needs to know who is who, which a single server token can’t say. Accounts and roles on the server (<a href="/Moonkale/architecture/Remote-and-Server-Modes" class="internal alias" data-slug="architecture/Remote-and-Server-Modes">Remote and Server Modes</a>, not built) come first. On one desktop with one person, every participant but the agents is that person.</li>
+<li><strong>SW-03 Presence includes agents.</strong> Who is here, what they have open, where their cursor is (it exists for people), extended to agents: what an agent is reading or editing now, shown like a person’s cursor, with its sponsor’s colour.</li>
+<li><strong>SW-04 Tasks for agents.</strong> An agent gets a task inside the session, <strong>scoped</strong> (these sources, this subgraph, read-only or with proposals). Tasks queue visibly with their state (waiting, working, needs approval, done), and a person can pause, redirect or stop one.</li>
+<li><strong>SW-05 Approvals have an inbox.</strong> An agent’s writes wait for approval (the policy gate). With several agents, they collect in one place per session: what each wants to change, as a reviewable <strong>proposal</strong> (SW-23), approved or rejected whole or in part, by anyone whose role allows it.</li>
+<li><strong>SW-06 Every change is attributed:</strong> who did it, and for an agent also on whose behalf and under which task. The entity log already records who, when and what; it gains the agent-and-sponsor pair.</li>
+<li><strong>SW-07 An activity feed per session:</strong> what happened while you were away (edits, approvals, finished tasks, new comments), each linking to its place.</li>
+<li><strong>SW-08 Budgets per agent:</strong> tokens, time, number of writes, sources it may touch. Over budget, it stops and asks.</li>
+</ul>
+<h2 id="2-output-that-renders-as-rich-text">2. Output that renders as rich text<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-output-that-renders-as-rich-text" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Built (2026-10-14):</strong> conversation messages, from people and agents alike, render as Markdown (<code>editors/agent/src/markdown.rs</code>): headings, lists, tables, code blocks, emphasis, task lists, links. It is safe by construction:</p>
+<ul>
+<li>raw HTML is shown as text;</li>
+<li>links keep their target only for http(s), mailto and relative paths;</li>
+<li><strong>images are never loaded</strong>, because a remote image URL can carry data out (prompt injection, <a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a>), so they show as links the user can open;</li>
+<li>math is kept as styled source.</li>
+</ul>
+<p><strong>Next (SW-11 to SW-15):</strong></p>
+<ul>
+<li><strong>SW-11</strong> math through the shared renderer (<a href="/Moonkale/editors/Math-Delimiters-and-Renderers" class="internal alias" data-slug="editors/Math-Delimiters-and-Renderers">Math Delimiters and Renderers</a>);</li>
+<li><strong>SW-12</strong> wiki-links in messages open their node;</li>
+<li><strong>SW-13</strong> code blocks highlighted with the code view’s grammars;</li>
+<li><strong>SW-14</strong> a proposed change renders as a diff;</li>
+<li><strong>SW-15</strong> the same renderer for comments (§4), run outputs and task summaries, so everything people and agents write reads alike.</li>
+</ul>
+<h2 id="wp-49-first-slice-validated-2026-10-30">WP-49 first slice (validated 2026-10-30)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-49-first-slice-validated-2026-10-30" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>SW-05/SW-14/SW-20/SW-21/SW-23 now have a local-agent text slice.
+<code>graph.fetch</code> returns an opaque decimal version string. <code>editor.propose</code> takes
+1–64 existing files with those versions and their proposed text; <code>editor.replace</code>
+is the single-file compatibility path and also requires the read version.
+Submission never edits a buffer, including in sessions that allow other writes.
+The session’s Proposals inbox holds all conversations’ requests, original/proposed
+text and file checkboxes. Approve/reject operates on the selected subset.
+File creation remains one absence-checked proposal; shell/extension calls retain
+the existing explicit policy reviews in the same inbox.</p>
+<p>Selected file-backed buffers apply together through the existing coordinated
+multi-document proposal/history API. Files persist in order with a per-file
+report because a filesystem offers no cross-file transaction. Sources advertising
+<code>atomic_text</code> apply a source’s text changes in one checked transaction. Existing,
+normal Sophia store-truth folders preview with <code>propose_files</code> and apply with
+<code>replace_files_checked</code>; generated filesystem text is never written. No migration
+is implied by opening a folder. Unreadable/missing/derived authoritative stores
+keep the read-only fallback; the cache writer remains disabled.</p>
+<p>A stale source version or editor lease found in preflight refuses the selected
+buffer batch before mutation and opens the shared WP-51 three-way editor. Late
+conflicts at source commit or view preparation open that same review immediately.
+Ordered-save conflicts retain earlier results, mark successful files finished and
+review only the failed file. Missing view acknowledgements retain the approved
+unsaved buffers and report that persistence was unavailable. Busy reviews reject
+late selection, rejection and dismissal events. Choosing a side or editing
+its result reopens the proposal for a second approval against a newly captured
+version. The proposing agent and submission time are shown; current authors and
+modification times are explicitly unavailable until sources provide them.</p>
+<p>Validation: eight proposal-model and four Sophia adapter tests, all AGENTS gates,
+64 browser matrix runs (including ten consecutive 6× CPU-throttled Git journeys),
+and three final affected-suite regressions pass. The final proposal screenshot was inspected.
+Authoritative writes refuse syntax or normalization failures rather than losing
+unparsed definitions; derived views refresh after successful store writes.</p>
+<p>The inbox is bounded, in-memory, per outer session and shared across its local
+conversations. Account roles, durable multi-agent tasks/inbox synchronization,
+property/structural writes remain later adapters. WP-14 extends this inbox with typed SQL row batches (below).</p>
+<h2 id="3-many-people-and-agents-on-one-graph-the-databases-job-and-moonkales">3. Many people and agents on one graph: the database’s job and Moonkale’s<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-many-people-and-agents-on-one-graph-the-databases-job-and-moonkales" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The short answer to “how far is it Moonkale’s concern”: <strong>the database guarantees that each write is correct; Moonkale makes sure people see each other, see conflicts, and can review what agents do. For sources with no database behind them (files, flow documents), Moonkale supplies the guarantees itself.</strong></p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>The database (when there is one)</th>
+<th>Moonkale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A write is all or nothing</td>
+<td>transactions</td>
+<td>groups a proposal’s edits into one transaction; for files, writes atomically (temp file and rename, the jail)</td>
+</tr>
+<tr>
+<td>Two writers don’t corrupt each other</td>
+<td>isolation (locks, MVCC)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Rules hold (types, keys, cardinality, shapes)</td>
+<td>constraints, triggers, SHACL (oxilite), predicate schemas (tiramemsu)</td>
+<td>shows the refusal at the place it applies</td>
+</tr>
+<tr>
+<td>Someone changed it since I read it</td>
+<td>row versions, or conflict errors</td>
+<td><strong>optimistic writes:</strong> every write names the version it read (SW-20); a mismatch is shown, never silently overwritten</td>
+</tr>
+<tr>
+<td>History of every change</td>
+<td>only some keep one (tiramemsu never forgets; oxilite has versioning; Postgres doesn’t)</td>
+<td>the entity log for every source, with attribution (SW-06)</td>
+</tr>
+<tr>
+<td>Who is working on what, right now</td>
+<td>—</td>
+<td>presence, soft claims (SW-22)</td>
+</tr>
+<tr>
+<td>Seeing a conflict and choosing</td>
+<td>—</td>
+<td>a conflict view: both sides, who and when, keep one, merge, or reopen (SW-21)</td>
+</tr>
+<tr>
+<td>Reviewing an agent’s changes before they land</td>
+<td>—</td>
+<td>proposals (SW-23)</td>
+</tr>
+<tr>
+<td>Undo <em>my</em> change, not yours</td>
+<td>—</td>
+<td>per-actor undo through the entity log or CRDT (SW-24)</td>
+</tr>
+<tr>
+<td>Working on a copy, merging later</td>
+<td>branching where the store has it (git for files, some databases)</td>
+<td>scenario copies (LT-14) and proposals where it doesn’t</td>
+</tr>
+<tr>
+<td>Text and flow documents edited at once</td>
+<td>—</td>
+<td>a CRDT per document (<a href="/Moonkale/architecture/Collaboration" class="internal" data-slug="architecture/Collaboration">Collaboration</a>, Phase 4–5)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Requirements:</strong></p>
+<ul>
+<li><strong>SW-20 Optimistic writes.</strong> Every write through the <code>Source</code> write API (text and typed SQL row writes built) carries the version it was based on. The source refuses a stale one, and Moonkale shows why. Last-writer-wins is never silent.</li>
+<li><strong>SW-21 A conflict view</strong> with both sides, their authors and times, and the choices. It is the same view for a cell, a node’s property, a flow block’s parameter and a file.</li>
+<li><strong>SW-22 Soft claims, not locks.</strong> “Daniel is editing this subgraph” or “agent X works on these files” is shown to everyone, and others are warned before editing there, never blocked. Hard locks are left to the database when it has them.</li>
+<li><strong>SW-23 Proposals (changesets):</strong> a set of edits across sources, made by an agent (always) or a person (optionally), reviewed as a whole with a diff per source, commented on (§4), and applied atomically where the source can (one transaction), or in order with a report where it can’t. An agent’s work is a proposal by default.</li>
+<li><strong>SW-24 Per-actor undo:</strong> undo the last change <em>I</em> made, even after others changed things elsewhere, through the entity log (structure) or the CRDT (text).</li>
+<li><strong>SW-25 Remote changes arrive live:</strong> <code>changes_since</code> already exists for folders; it extends to every source that can report changes, so a session never works on a stale picture without saying so.</li>
+</ul>
+<h2 id="4-comments-on-anything">4. Comments on anything<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-comments-on-anything" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a> already designs comments: anchored to a node and an optional range, in threads, resolvable, labelled, imported from GitHub issues, and stored as nodes in the graph. What this request adds:</p>
+<ul>
+<li>
+<p><strong>SW-30 Anchors everywhere people work:</strong> text ranges, graph nodes and edges, flow blocks, table cells and rows, plot points, a proposal’s hunk, a run’s step.</p>
+</li>
+<li>
+<p><strong>SW-31 Comments render rich</strong>, with the renderer of §2.</p>
+</li>
+<li>
+<p><strong>SW-32 Mentions:</strong> <code>@person</code> notifies, and <strong><code>@agent</code> asks that agent to act</strong> on the thread, as a task (SW-04) scoped to the anchor, under the gate, answering in the thread. It’s the same pattern as replying to a review comment.</p>
+</li>
+<li>
+<p><strong>SW-33 Comments drive review:</strong> a proposal is approved with its comments resolved, or sent back with them.</p>
+</li>
+<li>
+<p><strong>SW-34 Where comments live (decided by Daniel, 2026-10-14: both, by setting).</strong> Comments always live in the <strong>state store</strong> of the source’s host, the database, at least as their working home. Two settings decide the rest:</p>
+<ul>
+<li><strong><code>comments.permanent</code></strong> (default <strong>off</strong>): while off, the database holds comments as an <strong>intermediary</strong>. Open threads stay; a resolved thread is removed after a retention period (default 30 days) unless it has been exported. Turned on, the database keeps every comment for good, as it keeps the entity log.</li>
+<li><strong><code>comments.git</code></strong> (default <strong>off</strong>): <code>off</code>; <code>on-demand</code> (Export comments and Import comments commands write and read <code>.moonkale/comments.jsonl</code> in the folder, one thread per line, merged by id, so they travel through git); or <code>sync</code> (the file is written on every change and read after a pull, so the repository carries them).</li>
+</ul>
+<p>The settings are per source in the session, with a user default. Comments on database and graph sources live in the store only (there is no repository to export into), and the export command offers a file anywhere.</p>
+</li>
+</ul>
+<h2 id="5-tools-act-on-the-graph-too-compilers-parsers-checkers">5. Tools act on the graph too: compilers, parsers, checkers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-tools-act-on-the-graph-too-compilers-parsers-checkers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Daniel (2026-10-14):</strong> compilers and parsers also act on the graph, beside agents and people. They do, more than either:</p>
+<ul>
+<li>the index’s parsers create nodes and edges for every symbol;</li>
+<li>language servers attach diagnostics and types;</li>
+<li>reasoners infer triples (KG-15);</li>
+<li>type systems and provers attach proofs (<a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> §7);</li>
+<li>compilers lower a definition into IR and machine code (§3 there);</li>
+<li>formatters and code actions rewrite text;</li>
+<li>codegen writes files (the flow libraries);</li>
+<li>Lenticulum runs write beliefs (LT-10).</li>
+</ul>
+<p>So <strong>tools are a third kind of actor</strong>, with rules of their own:</p>
+<ul>
+<li><strong>SW-40 Tools are actors, with identity:</strong> a tool’s output names the tool, its version and its configuration, and the versions of the inputs it read (content hashes). This is the provenance a proof annotation needs anyway.</li>
+<li><strong>SW-41 Derived data is marked as derived:</strong> a parser’s symbol, a reasoner’s inference and a compiler’s IR are <em>derived</em>, never mixed with what a person or an agent authored. They show as such, can be hidden as a layer, and are never edited in place. You edit the input, and the tool reruns.</li>
+<li><strong>SW-42 Derived data goes stale, visibly:</strong> when an input changes, what was derived from it is marked stale until the tool reruns, never silently kept as current. That is the incremental index of WP-21 (a one-file change touches only its facts), generalised to every tool.</li>
+<li><strong>SW-43 Tools that write go through the same doors as people:</strong> a formatter, a code action, codegen or a migration that changes authored content is attributed (SW-06), undoable (SW-24), and, when not run by the person themselves, a proposal (SW-23). “Format on save” is the person’s own action; a codegen run an agent triggers is the agent’s proposal.</li>
+<li><strong>SW-44 Derived data never conflicts with authored data:</strong> it is recomputed, not merged. Two tools deriving the same fact differently (two type checkers, two reasoners) is a <em>disagreement</em>, shown side by side like tiramemsu’s conflict review (KG-31), not a write conflict.</li>
+<li><strong>SW-45 Humans first:</strong> tool runs yield to interactive work. They are scheduled with priorities, cancellable, and budgeted, so a recompile never blocks the frame that shows a keystroke (CED-R22).</li>
+</ul>
+<h2 id="order-proposal">Order (proposal)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#order-proposal" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Comments</strong> (WP-50): the <a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a> steps with SW-30, SW-31 and SW-34; useful alone, even single-user.</li>
+<li><strong>Proposals and optimistic writes</strong> (WP-49): SW-20, 21 and 23, together with writes to database sources (R-41); they make agents’ work reviewable.</li>
+<li><strong>Participants, roles and agent tasks</strong> (WP-48): SW-01 to 08. It needs accounts on the server first.</li>
+</ol>
+<p>Per-actor undo and claims come with the CRDT phase of <a href="/Moonkale/architecture/Collaboration" class="internal" data-slug="architecture/Collaboration">Collaboration</a>.</p>
+<h2 id="sql-rows-wp-14-2026-10-30">SQL rows (WP-14, 2026-10-30)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sql-rows-wp-14-2026-10-30" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>SW-20 applies to rows as well as text. <code>source.read_rows</code> returns source-checked
+keys, typed values and opaque row versions. <code>editor.propose</code> accepts optional
+<code>rows: [{source, batch: {ops: [...]}}]</code> alongside <code>files</code>. Each operation names
+its table, key, expected version and typed update/insert/delete. Inserts assert
+absence. Submission never writes authored data, including trusted sessions.</p>
+<p>The same session inbox shows table diffs and file diffs, with per-source row
+batch selection. It preflights every selected database before applying buffers;
+source commit rechecks all versions in the transaction. SQL batches are atomic
+within one database. Different databases and filesystem files persist in order,
+with earlier successes retained and reported after a later refusal. There is no
+claim of a transaction spanning unrelated sources. A stale row has a comparison
+of its read, proposed and current values; choosing mine prepares a new review,
+and choosing current discards that operation. Reopen reads current values again.
+Direct person edits use the same typed write API, and undo is a checked write.</p>
+<p>SQLite and Turso accept usable primary keys or an unshadowed rowid; DuckDB
+requires a primary key. Views, generated columns, unusable identity, read-only
+sources/attachments and lossy value projections refuse. SQL text remains
+read-only. Source-provided current author/time metadata, accounts and durable
+multi-agent inboxes remain later work.</p>
+<p>WP-14 validation: four SQL engine/identity tests (shared multi-case acceptance
+for each engine), eleven proposal-model tests, all AGENTS gates and the complete
+59-suite smoke/structural/Sophia/default-graph browser set pass. The mixed review
+and both cell conflict screenshots were inspected. Existing-file persistence
+still reports ordered results across independent sources; no cross-source atomic
+commit is claimed.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-participants-people-and-agents-in-a-session">1. Participants: people and agents in a session</a></li><li><a href="#2-output-that-renders-as-rich-text">2. Output that renders as rich text</a></li><li><a href="#wp-49-first-slice-validated-2026-10-30">WP-49 first slice (validated 2026-10-30)</a></li><li><a href="#3-many-people-and-agents-on-one-graph-the-databases-job-and-moonkales">3. Many people and agents on one graph: the database’s job and Moonkale’s</a></li><li><a href="#4-comments-on-anything">4. Comments on anything</a></li><li><a href="#5-tools-act-on-the-graph-too-compilers-parsers-checkers">5. Tools act on the graph too: compilers, parsers, checkers</a></li><li><a href="#order-proposal">Order (proposal)</a></li><li><a href="#sql-rows-wp-14-2026-10-30">SQL rows (WP-14, 2026-10-30)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 — Sessions are the outermost state, kept in the state store</a></li><li><a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store">ADR-0026 — What lives in memory, what goes to the store, and when</a><p>What tools derive: the index, search and embeddings, layouts, rendered math, IR, inferences (<b>Shared Work</b> §5).</p></li><li><a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph">ADR-0028 — Files or the graph: what is the truth for code</a><p>File-backed: the file wins, the graph re-derives, and an unsaved graph-side edit that no longer applies becomes a conflict shown to the user (<b>Shared Work</b>’s proposal model).</p></li><li><a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives">ADR-0030 — Where the truth lives: legacy folders keep files, everything else is Sophia</a></li><li><a href="/Moonkale/decisions/ADR-0031-Where-annotations-live">ADR-0031 — Where annotations live: Sophia annotations in store-truth folders, the folder&#39;s jsonl elsewhere</a><p>… North Star §5 and §7, ADR-0030 Where the truth lives, ADR-0029 Sophia stores the code graph, <b>Shared Work</b> (comments, SW-30 to SW-34), Sophia SPEC-001 §8, SPEC-004, SPEC-009, SPEC-010 and SPEC-006 §5.</p></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a><p>This page extends <b>Shared Work</b> (SW-01 to SW-08 for participants and tasks, SW-40 to SW-45 for tools) and Collaboration (presence).</p></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a><p>2026-10-14: <b>Shared Work</b> §4 extends this, and storage is decided</p></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a><p>SW-40 to 45 (<b>Shared Work</b> §5)</p></li><li><a href="/Moonkale/Backlog/Backlog-Collaboration">Backlog Collaboration</a><p>Annotations; SW-30, 31, 34 (<b>Shared Work</b>)</p></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a><p>Annotations and <b>Shared Work</b> §5: tools as actors, provenance.</p></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a><p>Several people and agents in one session, and what the database guarantees versus what Moonkale adds when they edit the same graph, are in <b>Shared Work</b> (2026-10-14).</p></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a><p>See Table Editor, <b>Shared Work</b> and Status for validation and limits.</p></li><li><a href="/Moonkale/platform/Input-Layouts">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a><p>Approve the selected agent proposal (<b>Shared Work</b>; it still shows the diff first)</p></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#39;s content and its context, together and marked as belonging together</a><p>a proposal and its diff panels (<b>Shared Work</b> SW-23);</p></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a><p>A tool’s output is derived, carries its provenance, and goes stale with its inputs (<b>Shared Work</b> §5).</p></li><li><a href="/Moonkale/problems/P-242-Sharing-announcement-test-outruns-remote-position">P-242 — Sharing announcement test outruns remote position</a><p>Status: resolved · Related: <b>Shared Work</b>, Agents in the UI and on the Graph</p></li><li><a href="/Moonkale/problems/Problem-Log">Problem Log</a><p>Status: fixed and validated in contributor worktree (workspace gates and flow browser journey) · Related: <b>Shared Work</b>, SW-20, WP-49</p></li><li><a href="/Moonkale/specifications/README">Specifications — small requests and bugs</a><p>In <b>Shared Work</b>, WP-48 to WP-50.</p></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a><p>The component is available for <b>Shared Work</b> SW-21; its proposal adapter remains WP-49.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

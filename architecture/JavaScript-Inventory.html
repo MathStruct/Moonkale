@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>JavaScript inventory — what is left, and how far from zero</title><meta name="description" content="Every place JavaScript/TypeScript still exists in Moonkale (four bundled packages, ~200 lines of inline eval scripts, Dioxus's own interpreter, dev-only tooling), what each would take to replace with Rust, and why node vs deno vs bun makes no difference to the shipped app."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="JavaScript inventory — what is left, and how far from zero"><meta property="og:type" content="website"><meta property="og:description" content="Every place JavaScript/TypeScript still exists in Moonkale (four bundled packages, ~200 lines of inline eval scripts, Dioxus's own interpreter, dev-only tooling), what each would take to replace with Rust, and why node vs deno vs bun makes no difference to the shipped app."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/JavaScript-Inventory"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/JavaScript-Inventory"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory" aria-current="page">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">JavaScript inventory — what is left, and how far from zero</span></nav><h1 class="article-title">JavaScript inventory — what is left, and how far from zero</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 9 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/interop">interop</a></li><li><a class="tag-link" href="/Moonkale/tags/javascript">javascript</a></li><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li></ul></header><article class="popover-hint"><p>From <code>Prompt12</code> (2026-09-19). The Tauri-era frontend was Deno + Vite; this project is Rust with Dioxus, and JavaScript survives only where a Rust replacement does not exist yet. Principle: <a href="/Moonkale/decisions/ADR-0002-Rust-first,-TypeScript-behind-traits" class="internal alias" data-slug="decisions/ADR-0002-Rust-first,-TypeScript-behind-traits">ADR-0002 Rust first, TypeScript behind traits</a>; mechanism: <a href="/Moonkale/architecture/JS-Interop-Boundary" class="internal alias" data-slug="architecture/JS-Interop-Boundary">JS Interop Boundary</a>; candidates: <a href="/Moonkale/research/Rust-native-Editor-Candidates" class="internal alias" data-slug="research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a>. <strong>Keep this page current when a bundle is added or removed.</strong></p>
+<h2 id="how-dioxus-uses-javascript-so-the-rest-makes-sense">How Dioxus uses JavaScript (so the rest makes sense)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-dioxus-uses-javascript-so-the-rest-makes-sense" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Web build</strong>: the app is Rust compiled to <strong>wasm</strong> and runs in the browser’s engine. Dioxus does not render through a JS framework: Rust produces a binary stream of DOM mutations that a small JS shim (<code>dioxus-interpreter-js</code>, a few KB, part of Dioxus 0.7.10) applies; DOM events go back into wasm. That shim is the <em>only</em> JavaScript Dioxus itself needs.</li>
+<li><strong>Desktop and mobile builds</strong>: the app is a <strong>native Rust process</strong>; the UI is the platform’s <strong>webview</strong> (WebKitGTK on Linux, WebView2 on Windows, WKWebView on macOS, the Android WebView) with the same interpreter shim loaded into the page and an IPC channel (<code>wry</code> 0.53) between them. <code>document::eval</code> runs a JS string in that page — that is how our bundles are mounted.</li>
+<li><strong>Server build</strong>: no JavaScript at all (server-side rendering produces HTML; the client’s wasm hydrates it).</li>
+<li><strong>No Node, Deno or Bun ships with Moonkale on any platform.</strong> The JS engine at runtime is always the browser’s or the webview’s (JavaScriptCore on Linux/macOS/iOS, V8/Blink on Windows and Android).</li>
+</ul>
+<h2 id="the-inventory-2026-09-19">The inventory (2026-09-19)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-inventory-2026-09-19" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>where</th>
+<th>what</th>
+<th>size (built)</th>
+<th>why it exists</th>
+<th>Rust replacement — status and distance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>packages/js/codemirror</code> → <code>code-view/assets/codemirror.js</code></td>
+<td>CodeMirror 6 (state, view, commands, search, autocomplete, lint, one-dark theme) + <strong>grammars</strong> for highlighting (P-093, spec <a href="/Moonkale/specifications/010" class="internal" data-slug="specifications/010">010</a>); ≈ 400 lines of our TypeScript</td>
+<td>1 023 KB (368 KB before the grammars; +2 KB for the line-separator mapping, P-164)</td>
+<td>the code editor’s text view: cursor, selection, IME, scrolling, gutters, search panel, completion popup</td>
+<td><strong>medium.</strong> Rust owns the saved text and versions (<a href="/Moonkale/decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view" class="internal alias" data-slug="decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view">ADR-0008 Rust owns the document, JS is a view</a> — as built: two strings, no rope) and LSP; undo is still CodeMirror’s own history. JS is a view. Candidate: a virtualised Dioxus text view (rows as DOM lines, own cursor/selection). Hard parts: IME composition, accessibility, bidi, mobile soft-keyboard behaviour — the reasons CodeMirror is 300 KB. Highlighting does not depend on it (none exists yet — <a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">Core Languages</a>)</td>
+</tr>
+<tr>
+<td><code>packages/js/milkdown</code> → <code>editors/markdown/assets/milkdown.js</code></td>
+<td>Milkdown (Crepe + Kit) on ProseMirror + KaTeX; ≈ 300 lines of ours (wrapper + the wiki-link plugin)</td>
+<td>2 750 KB + shared <code>ext-api/assets/katex/</code> (css + 20 fonts) — the largest asset in every build</td>
+<td>the WYSIWYG markdown editor</td>
+<td><strong>far.</strong> No Rust WYSIWYG markdown editor exists; the path is a Dioxus block renderer with per-block text editing (the code editor view reused inside blocks). Realistically the last to go</td>
+</tr>
+<tr>
+<td><code>packages/js/xterm</code> → <code>editors/terminal/assets/xterm.js</code> (+ <code>xterm.css</code>)</td>
+<td>xterm.js 6 + fit addon; 94 lines of ours</td>
+<td>339 KB</td>
+<td>terminal grid rendering, keyboard, selection</td>
+<td><strong>near.</strong> <code>alacritty_terminal</code> gives the grid/parser in Rust; drawing it as a virtualised Dioxus grid is bounded work. First to replace (as <a href="/Moonkale/research/Rust-native-Editor-Candidates" class="internal alias" data-slug="research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a> says)</td>
+</tr>
+<tr>
+<td><code>packages/js/wasm-host</code> → <code>shell/assets/wasm_host.js</code></td>
+<td>our own 104 lines, no dependencies</td>
+<td>3 KB</td>
+<td>runs wasm extensions <strong>in the browser</strong> (Worker + <code>SharedArrayBuffer</code> mailbox) — there is no Rust on the web client that could host them</td>
+<td><strong>not replaceable on the web</strong> by definition (the browser <em>is</em> JS + wasm); <strong>not needed on desktop/server</strong> (wasmtime). Stays as long as web extensions exist</td>
+</tr>
+<tr>
+<td><code>graph-assets/assets/graph_render.js</code></td>
+<td>wasm-bindgen glue for our Rust renderer (generated, not written)</td>
+<td>128 KB (+ 2.4 MB wasm)</td>
+<td>a <code>&#x3C;canvas></code> inside a webview can only be reached through JS; the renderer itself is Rust/wgpu</td>
+<td><strong>goes away only with <code>dioxus-native</code></strong> (a native wgpu surface instead of a webview canvas) — <a href="/Moonkale/decisions/ADR-0011-Desktop-graph-surface-strategy" class="internal alias" data-slug="decisions/ADR-0011-Desktop-graph-surface-strategy">ADR-0011 Desktop graph surface strategy</a></td>
+</tr>
+<tr>
+<td>inline eval scripts in Rust (<code>r#"…"#</code> strings)</td>
+<td>≈ 200 lines across <code>graph/panel.rs</code> (66), <code>code/backend/codemirror.rs</code> (32), <code>terminal/panel.rs</code> (24), <code>markdown/rich.rs</code> (22), <code>shell/frame.rs</code> (31), <code>ext-api/workspace.rs</code> (15), <code>shell/shell.rs</code> (8), <code>web/main.rs</code> (5)</td>
+<td>—</td>
+<td>mounting the bundles, <code>ResizeObserver</code>s, focus/scroll, the stylesheet insertion (P-087), key routing, the login page</td>
+<td>each disappears with its bundle; the shell ones (focus, scroll-into-view, resize) become Dioxus APIs as they land</td>
+</tr>
+<tr>
+<td><code>dioxus-interpreter-js</code> (inside Dioxus)</td>
+<td>Dioxus’s DOM shim</td>
+<td>a few KB</td>
+<td>see above</td>
+<td><strong>only with <code>dioxus-native</code></strong> (Blitz: Dioxus rendering to wgpu without a DOM)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Not JavaScript</strong>: Typst preview (the <code>typst</code> crate, SVG from Rust), the flow editor (<code>dioxus-flow</code>, Rust), the graph layout and renderer (Rust → wasm), LSP, terminal PTY, index, search, git, history, presence, the agent, DuckDB/SQLite/LadybugDB. Everything that <em>thinks</em> is Rust; JavaScript only <em>draws</em> text and terminals.</p>
+<p><strong>Development-only</strong> (never shipped): esbuild + TypeScript to build the four bundles (<code>npm run build</code>, output committed so <code>dx</code> needs no Node); Playwright E2E (29 suites, ≈ 2 100 lines of <code>.mjs</code>); the site (Node, icosahedrite and its npm packages — it is the documentation, not the product); the <code>cdp.mjs</code> helper for the Android WebView.</p>
+<h2 id="how-far-from-zero">How far from zero<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-far-from-zero" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Counted in <em>what the desktop would still need a JS engine for</em>:</p>
+<ol>
+<li><strong>Terminal</strong> — bounded; <code>alacritty_terminal</code> + a Dioxus grid. Removes 339 KB + <code>xterm.css</code>.</li>
+<li><strong>Code editor</strong> — the virtualised view; the design problems are IME and accessibility, not text. Removes 367 KB. Do highlighting (tree-sitter decorations) first, it is needed either way.</li>
+<li><strong>Rich markdown</strong> — the long one; until then Milkdown stays and is 2.7 MB of the 3 MB of JS.</li>
+<li>After 1–3, the desktop still loads Dioxus’s interpreter shim and the wasm-bindgen glue for the graph canvas — i.e. it is still a <strong>webview app</strong>. Zero JS on desktop means <strong><code>dioxus-native</code></strong> (Blitz), which also gives the graph a real surface. That is a platform move, not an editor rewrite; the web build keeps the browser’s JS engine forever by definition (and <code>wasm_host.js</code> with it).</li>
+</ol>
+<p>So: three replacements in the order terminal → code → rich text, then a renderer switch. None is scheduled; the boundary rules (no state, no language knowledge in JS, <code>PROTOCOL.md</code> per package) are what keep each one a bounded job.</p>
+<h2 id="node-deno-or-bun">node, deno or bun?<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#node-deno-or-bun" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Used today: Node (v26.9) with npm.</strong> Deno is installed on this machine and unused; Bun is not installed.</p>
+<p>For <strong>the shipped app</strong> the choice makes <strong>no difference whatsoever</strong> — none of them is part of it. Speed, memory, startup time and security of Moonkale are those of the Rust binary and the platform webview; the JS bundles are static files the webview parses, and they would be byte-identical from any of the three runtimes because the bundler is <strong>esbuild</strong> (a Go binary) in every case.</p>
+<p>Where the choice does matter, it is developer tooling only:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Node + npm</th>
+<th>Deno</th>
+<th>Bun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>building the four bundles</td>
+<td>works (esbuild)</td>
+<td>works (<code>deno run -A npm:esbuild</code>, or <code>deno task</code>), same output</td>
+<td>works, same output; fastest installs</td>
+</tr>
+<tr>
+<td>Playwright E2E</td>
+<td>required — Playwright’s browser drivers target Node</td>
+<td>mostly works via npm compat, not officially supported</td>
+<td>mostly works, not officially supported</td>
+</tr>
+<tr>
+<td>icosahedrite (site)</td>
+<td>required (uses Node APIs: <code>sharp</code>, workers, fs)</td>
+<td>no</td>
+<td>partial</td>
+</tr>
+<tr>
+<td>install speed</td>
+<td>slowest</td>
+<td>fast</td>
+<td>fastest</td>
+</tr>
+<tr>
+<td>supply-chain posture</td>
+<td><code>npm install</code> runs package scripts with full user rights</td>
+<td><strong>permissions model</strong> (<code>--allow-*</code>), scripts do not run by default, lockfile with integrity</td>
+<td>scripts run by default, lockfile</td>
+</tr>
+<tr>
+<td>TypeScript without a build step</td>
+<td>no (we use esbuild anyway)</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Practical stance: <strong>keep npm</strong> because Playwright and the site’s engine need Node regardless, so a second runtime would be a second toolchain for the same four <code>npm run build</code> commands. If supply-chain safety of the <em>build</em> is the concern, the cheap improvement inside npm is <code>npm ci --ignore-scripts</code> for the bundle folders (none of our dependencies needs install scripts) — that is Deno’s main advantage without the second runtime. Nothing here changes bundle size, startup, memory or security of Moonkale itself; those come from the table above, i.e. from how much JavaScript is still loaded into the webview, and Milkdown’s 2.7 MB is the one number worth attacking.</p>
+<h2 id="milestone-14-2026-09-21-the-code-editor-has-a-rust-twin">Milestone 14 (2026-09-21): the code editor has a Rust twin<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#milestone-14-2026-09-21-the-code-editor-has-a-rust-twin" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>editors/code-native</code> keeps source, edits, selection, history, highlighting and presentation ownership in Rust (<code>packages/code-view</code> and editor-core). Small DOM adapters still supply browser-only geometry, focus, scrolling, font notifications and input/composition transport; no CodeMirror bundle is needed. The proportional-run resize adapter shares one <code>ResizeObserver</code>, skips redundant initial notifications and sends only actual dimension changes asynchronously. A removal observer releases detached/replaced nodes and disconnects both observers when the final watcher leaves. Rust validates finite dimensions and rejects stale measurements; JavaScript owns no document or editor state. Atomic preview ranges send one representative grapheme to the geometry adapter instead of redundant segment records. See <a href="/Moonkale/editors/Rust-Code-Editor-Implementation" class="internal alias" data-slug="editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a> and <a href="/Moonkale/architecture/JS-Interop-Boundary" class="internal alias" data-slug="architecture/JS-Interop-Boundary">JS Interop Boundary</a>.</p>
+<p>Native math uses <code>packages/js/katex</code> → <code>ext-api/assets/katex-renderer.js</code> (262 KB): a stateless, replaceable TeX presentation function with Rust-owned Markdown, source ranges, macro lookup and bounded caching. Its stylesheet/fonts are shared with Rich mode.</p>
+<p>WP-57 (2026-10-28): <code>shell/assets/crash.js</code> is a small standalone recovery
+overlay and startup marker, outside the failed wasm runtime. Its labels come
+from shell locales; it uses fixed diagnostics and never reads panic payloads.
+The existing wasm-host bundle adds bounded retries, timeout and worker cleanup.</p>
+<p>WP-64 (2026-10-28): <code>packages/shell/assets/key-tips.js</code> is a fixed DOM-only
+presentation adapter for delayed Ctrl/Cmd shortcut badges. Rust supplies the
+resolved shortcut attributes. It owns only a timer and temporary badge geometry;
+no editor state, command execution, dependencies or bundle build is added.</p>
+<p>WP-64 second half (2026-10-28): <code>shell/assets/discovery.js</code> forwards printable
+search text and clicked command ids to Rust and presents text-only status hints.
+<code>focus.js</code> retains DOM focus references, handles dialog focus/Tab containment and
+returns focus on closure, and focuses command-opened panels after layout. No
+JavaScript editor state, nudge history, dependency or bundle build is added;
+Rust owns registry matching, the counters and platform-state persistence.</p>
+<p>WP-52 (2026-10-29): the CodeMirror adapter adds one generic inert line-annotation
+gutter (<code>setGutterMarks</code>), sharing ext-api’s <code>GutterMark</code> data with the Rust
+editor. Git requests, blame parsing, previous-commit navigation, review and
+writes stay in Rust. The committed CodeMirror bundle is rebuilt.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#how-dioxus-uses-javascript-so-the-rest-makes-sense">How Dioxus uses JavaScript (so the rest makes sense)</a></li><li><a href="#the-inventory-2026-09-19">The inventory (2026-09-19)</a></li><li><a href="#how-far-from-zero">How far from zero</a></li><li><a href="#node-deno-or-bun">node, deno or bun?</a></li><li><a href="#milestone-14-2026-09-21-the-code-editor-has-a-rust-twin">Milestone 14 (2026-09-21): the code editor has a Rust twin</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a><p>… grid is what a wgpu text renderer would draw when the desktop moves to <code>dioxus-native</code> (<b>JavaScript Inventory</b>); in a webview, a virtualised DOM grid is the equivalent and is fluent to millions of …</p></li><li><a href="/Moonkale/extensions/Claude-Code-Extension">Claude Code extension — plan</a><p>… and server (need the binary; Node underneath — a dev-tool dependency, not shipped, <b>JavaScript Inventory</b>); the web client gets Level 3 through the server (<code>RemoteProvider</code>, as for the other …</p></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/Development">Development</a><p>… a rule: Extension Catalogue (update whenever an extension is added, moved or retiered), <b>JavaScript Inventory</b> (whenever a bundle changes), specifications (Daniel numbers them; the fixer edits the …</p></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a><p>What is still JavaScript, sizes, and the distance to zero: <b>JavaScript Inventory</b>.</p></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a><p>… he set: JavaScript for these is permitted as an extension for the desktop editor when there is no Rust engine — the one sanctioned exception beyond the three editor bundles (<b>JavaScript Inventory</b>).</p></li><li><a href="/Moonkale/milestones/Milestone-12---Agents-and-a-Native-Terminal">Milestone 12 — Agents and a native terminal: the plan</a><p>… Code Extension (three levels; this milestone is Level 3, the provider), LLM and RAG, <b>JavaScript Inventory</b> (the JS-free path), Remote and Server Modes (the phone reaches a server as a client), …</p></li><li><a href="/Moonkale/milestones/Milestone-14---Rust-Code-Editor">Milestone 14 — A Rust code editor: the plan</a><p>… editor, highlighted spans, type + save, switch back to CodeMirror and forward; <code>cursor_word</code> checked through the status bar or a data attribute), log, vault, Extension Catalogue, <b>JavaScript Inventory</b>.</p></li><li><a href="/Moonkale/milestones/Milestone-14---Implementation-Log">Milestone 14 — Implementation Log</a><p>✅ full batch 37/37; this note; Extension Catalogue, <b>JavaScript Inventory</b>, Core Languages, Problem Log P-112–P-114</p></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>JavaScript Inventory</b> — where JS still is, distance to zero, node/deno/bun</p></li><li><a href="/Moonkale/problems/Problem-Log">Problem Log</a><p>The Rust-native editor (<b>JavaScript Inventory</b>) brings its own highlighter when it comes</p></li><li><a href="/Moonkale/problems/Roadmap">Roadmap</a><p>… from the cursor, five-button mouse), spec 028 (phone vault export, Storage Access Framework), the remaining JS → Rust replacements (<b>JavaScript Inventory</b>), Postgres/Redis/TypeDB/FalkorDB sources.</p></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a><p>… renders the UI in the system webview (WebKitGTK on Linux, WebView2 on Windows, WKWebView on macOS), and CodeMirror, Milkdown and xterm are still JavaScript in that webview (<b>JavaScript Inventory</b>).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

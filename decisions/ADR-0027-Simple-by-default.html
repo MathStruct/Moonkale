@@ -1,0 +1,170 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</title><meta name="description" content="Status: accepted 2026-10-14. Daniel stated the preference; Claude wrote it up."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight"><meta property="og:type" content="website"><meta property="og:description" content="Status: accepted 2026-10-14. Daniel stated the preference; Claude wrote it up."><meta property="og:url" content="https://mathstruct.org/Moonkale/decisions/ADR-0027-Simple-by-default"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="decisions/ADR-0027-Simple-by-default"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul><li><a href="/Moonkale/decisions/ADR-0001-Dioxus-instead-of-Lumino-and-Tauri">ADR-0001 — Dioxus instead of Lumino + Tauri</a></li><li><a href="/Moonkale/decisions/ADR-0002-Rust-first,-TypeScript-behind-traits">ADR-0002 — Rust first, TypeScript behind traits</a></li><li><a href="/Moonkale/decisions/ADR-0003-wgpu-for-graph-rendering">ADR-0003 — wgpu for graph rendering</a></li><li><a href="/Moonkale/decisions/ADR-0004-WASM-components-for-extensions">ADR-0004 — WASM components for extensions</a></li><li><a href="/Moonkale/decisions/ADR-0005-Server-functions-as-the-remote-backend">ADR-0005 — Server functions as the remote backend</a></li><li><a href="/Moonkale/decisions/ADR-0006-Native-drivers-only-on-native-targets">ADR-0006 — Native drivers only on native targets</a></li><li><a href="/Moonkale/decisions/ADR-0007-Typst-via-the-native-crate">ADR-0007 — Typst via the native crate</a></li><li><a href="/Moonkale/decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view">ADR-0008 — Rust owns the document; JS is a view</a></li><li><a href="/Moonkale/decisions/ADR-0009-Patches-not-snapshots">ADR-0009 — Patches, not snapshots</a></li><li><a href="/Moonkale/decisions/ADR-0010-dioxus-workbench-for-layout">ADR-0010 — dioxus-workbench for layout</a></li><li><a href="/Moonkale/decisions/ADR-0011-Desktop-graph-surface-strategy">ADR-0011 — Desktop graph surface strategy</a></li><li><a href="/Moonkale/decisions/ADR-0012-Two-histories">ADR-0012 — Two histories: git for files, an entity log for the graph</a></li><li><a href="/Moonkale/decisions/ADR-0013-JSON-ABI-before-components">ADR-0013 — A JSON ABI over core wasm modules before components</a></li><li><a href="/Moonkale/decisions/ADR-0014-One-store-for-internal-state">ADR-0014 — One store for Moonkale&#039;s internal state</a></li><li><a href="/Moonkale/decisions/ADR-0015-The-core-model">ADR-0015 — The core model: properties, no GraphView, content ids, changes_since</a></li><li><a href="/Moonkale/decisions/ADR-0016-Freya-is-a-reference,-not-a-target">ADR-0016 — Freya is a reference, not a target</a></li><li><a href="/Moonkale/decisions/ADR-0017-Markdown-live-preview-on-the-code-editor">ADR-0017 — Markdown live preview on the code editor</a></li><li><a href="/Moonkale/decisions/ADR-0018-One-frontend-graph-engine">ADR-0018 — One frontend graph engine: the flow editor moves onto graph-render</a></li><li><a href="/Moonkale/decisions/ADR-0019-Extension-coordinates-and-block-addressing">ADR-0019 — Extension coordinates and block addressing</a></li><li><a href="/Moonkale/decisions/ADR-0020-Undirected-pins-in-the-flow-model">ADR-0020 — Undirected pins in the flow model: the ladder toward ModelingToolkit</a></li><li><a href="/Moonkale/decisions/ADR-0021-Subflows">ADR-0021 — Subflows: a subsystem is one block whose ports the subflow declares</a></li><li><a href="/Moonkale/decisions/ADR-0022-Bipartite-factor-graphs">ADR-0022 — Bipartite factor graphs: variables and factors as block roles</a></li><li><a href="/Moonkale/decisions/ADR-0023-Native-editor-frame-measurements">ADR-0023 Native editor frame measurements</a></li><li><a href="/Moonkale/decisions/ADR-0024-Block-symbols">ADR-0024 — Block symbols: a kind draws its own schematic</a></li><li><a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 — Sessions are the outermost state, kept in the state store</a></li><li><a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store">ADR-0026 — What lives in memory, what goes to the store, and when</a></li><li><a href="/Moonkale/decisions/ADR-0027-Simple-by-default" aria-current="page">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</a></li><li><a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph">ADR-0028 — Files or the graph: what is the truth for code</a></li><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a></li><li><a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives">ADR-0030 — Where the truth lives: legacy folders keep files, everything else is Sophia</a></li><li><a href="/Moonkale/decisions/ADR-0031-Where-annotations-live">ADR-0031 — Where annotations live: Sophia annotations in store-truth folders, the folder&#039;s jsonl elsewhere</a></li><li><a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 — Plates and typed spaces in the flow model</a></li><li><a href="/Moonkale/decisions/ADR-0033-Published-cards-are-rebuilt-before-they-are-shown">ADR-0033 — Reviews take the published cards, and rebuild their HTML before showing it</a></li><li><a href="/Moonkale/decisions/ADR-0034-Run-records">ADR-0034 — A run is a record of the session, in three tables</a></li><li><a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends">ADR-0035 — A running model sends one JSON line per change</a></li><li><a href="/Moonkale/decisions/ADR-0036-A-run-is-found-in-a-terminal">ADR-0036 — A run is found in the output of a Moonkale terminal</a></li><li><a href="/Moonkale/decisions/ADR-0037-Runs-are-recorded-by-an-extension">ADR-0037 — Runs are recorded by an extension that is off at first</a></li></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/decisions/">decisions</a><span aria-current="page">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</span></nav><h1 class="article-title">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</h1><p class="content-meta"><time datetime="2026-10-14">Oct 14, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/adr">adr</a></li><li><a class="tag-link" href="/Moonkale/tags/ui">ui</a></li><li><a class="tag-link" href="/Moonkale/tags/ux">ux</a></li><li><a class="tag-link" href="/Moonkale/tags/keybindings">keybindings</a></li></ul></header><article class="popover-hint"><p><strong>Status:</strong> accepted 2026-10-14. Daniel stated the preference; Claude wrote it up. Related: <a href="/Moonkale/platform/Input-Layouts" class="internal alias" data-slug="platform/Input-Layouts">Input Layouts</a>, <a href="/Moonkale/editors/Overview" class="internal alias" data-slug="editors/Overview">Overview</a>, <a href="/Moonkale/architecture/Core-and-Extensions" class="internal alias" data-slug="architecture/Core-and-Extensions">Core and Extensions</a> (the “on by default” question), <a href="/Moonkale/research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)" class="internal alias" data-slug="research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)">Editor Prior Art (Obsidian, VS Code, Zed)</a>.</p>
+<h2 id="context">Context<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#context" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Daniel:</strong> he is unsure whether the UI should be simple, GNOME-like, or complex with more menus, KDE-like. He prefers GNOME’s simplicity, but other people have other preferences. He would rather it didn’t feel like managing a spaceship, as VS Code does. And shortcuts should be presented prominently, or people won’t use them; if they’re behind too many clicks in a menu, people won’t go there.</p>
+<p>Moonkale already grows chrome quickly: a menu bar, an activity rail with about ten entries, panel toolbars, a status bar, tabs. Every extension can add to these. Without a rule, each new extension adds a button, and the spaceship arrives one reasonable button at a time.</p>
+<h2 id="decision">Decision<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#decision" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>
+<p><strong>Two densities, Simple by default.</strong></p>
+<ul>
+<li><strong>Simple</strong> (default, GNOME-like): a few clear controls; one primary action visible per panel; the rest in that panel’s <strong>⋯ menu</strong>; search as the main way in (below).</li>
+<li><strong>Detailed</strong> (KDE-like, in Settings → Appearance): the full menu bar, more toolbar buttons, a fuller status bar, more visible options.</li>
+</ul>
+<p>It’s two levels, not a slider: each is designed and tested. A keymap preset (<a href="/Moonkale/platform/Input-Layouts" class="internal alias" data-slug="platform/Input-Layouts">Input Layouts</a>) is chosen independently.</p>
+</li>
+<li>
+<p><strong>A chrome budget, enforced in review:</strong></p>
+<ul>
+<li><strong>activity rail:</strong> at most 7 entries in Simple (the rest under “More”);</li>
+<li><strong>a panel’s toolbar:</strong> at most 4 visible controls in Simple;</li>
+<li><strong>status bar:</strong> at most 5 items in Simple, each one meaningful at a glance;</li>
+<li><strong>menus:</strong> at most 2 levels deep.</li>
+</ul>
+<p><strong>Extensions don’t add chrome by default:</strong> an extension’s rail entry, status item or toolbar button is offered, and the user (or the Detailed density) turns it on. Its commands are always in the palette.</p>
+</li>
+<li>
+<p><strong>Search first.</strong></p>
+<ul>
+<li>The title bar holds <strong>one search field</strong> (“Search or run a command…”) showing its shortcut. It opens quick open, the palette and the overview (<a href="/Moonkale/editors/Overview" class="internal alias" data-slug="editors/Overview">Overview</a>) as one place.</li>
+<li>Every command is reachable <strong>within two clicks or from the palette</strong>; anything deeper is a bug.</li>
+</ul>
+</li>
+<li>
+<p><strong>Shortcuts in plain sight:</strong></p>
+<ul>
+<li><strong>Everywhere a command appears,</strong> its shortcut is shown: menu items, tooltips (always “Name (Ctrl+…)”), palette rows (already the case), context menus, and the overview’s actions.</li>
+<li><strong>The empty workbench</strong> (no tab open in a tile) shows the six most useful shortcuts for that moment, Zed- and VS Code-style: open, search, overview, palette, new note, open with context. It updates with the context and the preset.</li>
+<li><strong>Hold Ctrl</strong> (about 600 ms, nothing else pressed) and every visible button shows its shortcut as a small badge (key tips, as in Office or Vimium). Releasing hides them.</li>
+<li><strong>Gentle nudges:</strong> the third time in a day someone runs a command with the mouse that has a shortcut, a small, non-blocking hint appears once for that command (“Ctrl+Alt+Space does this”). One setting turns them off, and they never interrupt typing.</li>
+<li><strong>The cheat sheet</strong> (F1, or hold Ctrl longer) lists the focused panel’s bindings, mouse buttons included (<a href="/Moonkale/platform/Input-Layouts" class="internal alias" data-slug="platform/Input-Layouts">Input Layouts</a> §5).</li>
+<li><strong>Getting Started</strong> has one page of the ten shortcuts that matter, per preset, printable.</li>
+</ul>
+</li>
+<li>
+<p><strong>No forced switches between mouse and keyboard (Daniel, 2026-10-14):</strong> GNOME’s search, where you just type and get there, is the model. The constant back and forth between mouse and keyboard that some applications require is the thing to avoid. So:</p>
+<ul>
+<li>
+<p><strong>Type to search, anywhere.</strong> When no text field has the focus and the focused panel doesn’t use letters itself (a canvas or table in the left-hand layout does), typing a letter opens the title bar’s search with that letter in it: files, symbols, nodes, commands and open tabs in one list, as in GNOME’s overview. <strong><code>/</code></strong> does the same everywhere, even on a canvas.</p>
+</li>
+<li>
+<p><strong>Every flow can be finished from the keyboard alone:</strong></p>
+<ul>
+<li>a dialog or prompt takes the focus when it opens, Enter confirms, Escape cancels, and the focus returns where it was;</li>
+<li>a new panel takes the focus;</li>
+<li>every list, tree, grid, graph and flow has keyboard navigation.</li>
+</ul>
+<p>No step needs “now click here”.</p>
+</li>
+<li>
+<p><strong>Every frequent flow can be finished from the mouse alone,</strong> with the five buttons, context menus, the overview on a mouse button (F13), and drag and drop, so someone in a mouse-heavy session (graph, flow) never reaches for the keyboard for routine actions.</p>
+</li>
+<li>
+<p><strong>No flow forces a switch in its middle:</strong></p>
+<ul>
+<li>a keyboard-started action doesn’t end in a dialog that needs a click;</li>
+<li>a mouse-started one doesn’t end in a field that needs typing before anything else works, except where text is the point, like naming a file.</li>
+</ul>
+</li>
+<li>
+<p><strong>Checked in tests:</strong> a keyboard-only journey (<code>journey-keyboard.mjs</code>: open a folder, find a note, follow a link, open with context, run a query, switch tabs in the overview, all without the mouse) and a mouse-only journey (<code>journey-mouse.mjs</code>, the same with five buttons and menus).</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>Defaults over options:</strong> a setting is added only when a reasonable default can’t be found. Settings are searchable and grouped, so a new option doesn’t make the Settings panel the new spaceship.</p>
+</li>
+</ol>
+<h2 id="built-so-far-2026-10-28">Built so far (2026-10-28)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#built-so-far-2026-10-28" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>WP-63 implements the Simple (default) / Detailed user setting in Appearance and
+as two palette commands, independently of theme and keymap. Simple folds the
+menu bar behind ☰ (Alt reveals it), caps the rail at six entries plus More,
+and keeps source, message, cache, connection and active-document status within
+five items. Diagnostic status extras appear in Detailed. Graph/flow counts,
+live selection and image zoom remain visible content summaries. Unaccepted rail entries
+remain in More (also on phones) and all static panels remain in the palette.
+Settings and Extensions stay pinned at the bottom; the cap trims the entries
+above them. Moonkale’s own Graph and Terminal start accepted (Claude,
+2026-10-28: a graph-native editor without Graph on its rail is not “simple”);
+a decline still hides them. Agent, Links, Git and History are offered.</p>
+<p>Panel action strips share a flat, labelled ⋯ disclosure: Save for text/flow,
+Fit for images/graphs, sessions for agents and Run for queries are primary;
+other actions remain in the disclosure. Detailed lays them out inline, wrapping
+within the panel at narrow widths. The
+Rust editor uses that same disclosure. Escape returns to its trigger; buttons
+close it, while inputs and selectors stay usable. Terminal session tabs remain
+navigation, separate from their New/trace/settings actions.</p>
+<p>Core chrome always appears. Optional extensions have a user-scope chrome choice
+in Extensions and a quiet offer there until accepted or declined. Declining
+keeps actions in panel menus and rail More. Detailed shows their chrome without
+rewriting the saved choice. First startup snapshots enabled extensions for users
+with prior user settings or layouts; future extensions still need a
+choice. Choices do not enable extensions or grant permissions.</p>
+<p><code>density.mjs</code> checks chrome counts, the command registry in both densities,
+keyboard and mouse disclosure access, the shared setting and persisted offers.
+Browser helpers activate real disclosures instead of changing density in setup.</p>
+<p>WP-64 first half: command surfaces resolve shortcuts through one ext-api helper
+fed by the shell’s effective keymap. Empty tiles show Open Folder, Go to File,
+Command Palette and workspace Search with their current bindings. Holding
+Ctrl/Cmd alone for 500 ms adds temporary badges to visible command
+buttons, suppressed in text inputs/editors and cancelled by chords or release.
+The keyboard journey covers opening a folder/file, edit/save, tab switching,
+Graph and closing editors, plus rebinding and the hold screenshot.</p>
+<p>WP-64 second half: F1 (rebindable), the palette and Help open a grouped,
+searchable command cheat sheet from that same effective keymap. The title-bar
+field reuses the existing palette for files and commands. Printable keys and
+<code>/</code> enter search outside text owners; editors, inputs, IME and terminals retain
+their keys, and graph navigation keeps handled events. Flow/table letter keys
+remain local. Mouse commands receive one status hint on their third use in a
+local day, with a permanent shown flag in the platform state store (SQLite on
+desktop); Appearance can disable future hints. No second discovery overlay is
+added. Dialogs take focus and return it on dismissal; modal dialogs contain Tab,
+while inline editor bars remain nonmodal. Command-opened utility panels take
+focus without overriding a panel’s own focus request and return it on closure.
+The mouse journey follows the keyboard journey through folder/file opening,
+edit/save, document tabs, Graph and closing editors. Both journeys and the
+focus/discovery tests pass. WP-61 still owns input presets and five-button maps;
+WP-60 owns the overview and its broader journey.</p>
+<p>WP-60 overview (2026-10-29): Ctrl+Alt+Space opens the existing palette in
+Overview mode, with grouped open-tab cards above file/command results. The
+left-hand preset maps programmable mouse F13 to the same command. The search
+field takes focus; arrows and Enter select a tab, Escape cancels, Delete closes,
+and card clicks provide the mouse route. Title-bar search also includes open
+tabs. No new rail entry or visible Simple button was added. Both journeys now
+switch from Alpha to README through the overview: shortcut/filter/Enter in the
+keyboard journey, F13/card click without typing in the mouse journey. Other
+windows, drag docking, hot corner and animation remain WP-60 step 5.</p>
+<ul>
+<li><strong>Symbols, with their description on hover:</strong>
+<ul>
+<li><code>moonkale_ext_api::icons::IconButton</code> draws an icon; its tooltip is the description and shortcut (“Save (Ctrl+S)”, “Wrap long lines (Alt+Z)”); its label is hidden text, so screen readers name it and tests find it by its words.</li>
+<li>The icon set moved from the shell to <code>ext-api</code> (<code>icons::Icon</code>), so every extension can use it.</li>
+<li>Converted: the CodeMirror code editor, the Markdown rich editor, the flow editor (whose Generate keeps its words, an action in the panel menu) and the image viewer.</li>
+<li>WP-69 (2026-10-17) introduced Save, Reload, Wrap and ⋯. WP-63 now uses the shared Save/⋯ arrangement in Simple (all actions in ⋯ when optional chrome is declined). The gear is inside ⋯ to keep the complete toolbar within four controls; its popover contains shared user indentation/width and wrap settings. Less frequent commands remain in ⋯ and the palette. Escape closes ⋯ and returns focus to its trigger; Tab/Enter and touch work. The cursor word is inline and hidden below 700 px.</li>
+</ul>
+</li>
+<li><strong>An extension’s settings next to its panel.</strong> A gear (<code>icons::PanelSettingsButton</code>) in the toolbar opens the extension’s own settings (the same view as under its row in the Extensions panel) in a popover beside the panel. The popover is titled with the extension’s name, takes the focus, closes on Escape, and links to all its settings. The gear appears only for extensions that have settings: the code editor, Markdown, the agent panel and the terminal.</li>
+<li>Test: <code>toolbar-icons.mjs</code>.</li>
+</ul>
+<h2 id="consequences">Consequences<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#consequences" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The current UI gets a pass against the budget:</strong> the menu bar folds into one menu button in Simple, the rail is trimmed to seven with “More”, and toolbars are checked panel by panel.</li>
+<li><strong>Extension guidance changes:</strong> <a href="/Moonkale/extensions/Writing-an-Extension" class="internal alias" data-slug="extensions/Writing-an-Extension">Writing an Extension</a> says how to contribute a command (always), and that chrome is offered, not imposed.</li>
+<li><strong>Two densities double some UI tests,</strong> so the browser suites run in Simple; one suite (<code>density.mjs</code>) checks Detailed shows the extra chrome and both keep every command reachable.</li>
+<li><strong>Not decided:</strong> whether the phone shell has a density at all (it’s already minimal); themes stay separate from density.</li>
+</ul>
+<p>Work packages: WP-63 (densities and the chrome budget) and WP-64 (shortcuts in plain sight) in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#context">Context</a></li><li><a href="#decision">Decision</a></li><li><a href="#built-so-far-2026-10-28">Built so far (2026-10-28)</a></li><li><a href="#consequences">Consequences</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a><p>Simple by default — done 2026-10-28 (codex) (<b>ADR-0027 Simple by default</b>): the two densities, the chrome budget applied to today’s UI (menu bar folded, rail at seven, toolbars), extension chrome …</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>The Rust editor’s toolbar (<b>ADR-0027 Simple by default</b>): at most 4 visible controls (Save, Reload, Wrap, the gear), the rest in a keyboard- and touch-reachable ⋯ menu, the cursor word off its own row; …</p></li><li><a href="/Moonkale/platform/Input-Layouts">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a><p><b>ADR-0027 Simple by default</b> §4 puts shortcuts in plain sight: in every tooltip and menu, on the empty workbench, as key tips while Ctrl is held, and as once-per-command nudges.</p></li><li><a href="/Moonkale/problems/P-198-Rust-editor-accessibility-and-backend-activation">P-198 — Rust editor accessibility and backend activation</a><p>Status: resolved 2026-10-15 · Related: Rust Code Editor Roadmap, <b>ADR-0027 Simple by default</b>, Rust Code Editor Accessibility and Cutover</p></li><li><a href="/Moonkale/problems/P-235-Focus-restoration-needs-the-retained-panel">P-235 — Focus restoration needs the retained panel</a><p>Status: resolved · Related: <b>ADR-0027 Simple by default</b>, Work Packages</p></li><li><a href="/Moonkale/problems/P-236-Overview-confirmation-can-lose-focus">P-236 — Overview confirmation can lose focus</a><p>Status: resolved · Related: Overview, <b>ADR-0027 Simple by default</b></p></li><li><a href="/Moonkale/Status">Status</a><p>… dioxus-workbench for layout; Simple and Detailed densities, shortcuts shown in place (<b>ADR-0027 Simple by default</b>); keymap presets and mouse maps (Input Layouts); English, German, Chinese and themes …</p></li><li><a href="/Moonkale/extensions/Writing-an-Extension">Writing an Extension</a><p>One primary action per panel may keep its words (<b>ADR-0027 Simple by default</b>).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

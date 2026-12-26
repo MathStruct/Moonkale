@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC-004 Moonkale Interface</title><meta name="description" content="design definition Draft, 2026-10-20 (Claude). The boundary between Sophia and Moonkale. It is the first priority (SR-63)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="SPEC-004 Moonkale Interface"><meta property="og:type" content="website"><meta property="og:description" content="design definition Draft, 2026-10-20 (Claude). The boundary between Sophia and Moonkale. It is the first priority (SR-63)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" aria-current="page">SPEC-004 Moonkale Interface</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a><span aria-current="page">SPEC-004 Moonkale Interface</span></nav><h1 class="article-title">SPEC-004 Moonkale Interface</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 13 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/definition">definition</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p><strong>Draft, 2026-10-20 (Claude).</strong> The boundary between Sophia and Moonkale. It is the first priority (SR-63). It is §7, §11 and §12 of the SPEC-001 of 2026-10-17, which the Moonkale agent reviewed and corrected that day. Here they are made language-agnostic (SR-25), extended with rendering profiles read from the database (SR-28), and given a crate of their own. The Unison source (Moonkale WP-18) checks the same shape from the other side, and Daniel wants both kept (SR-23).</p>
+<p>Sources: Moonkale <code>packages/core/src/source/{mod,query,transaction,descriptor}.rs</code>, <code>markdown/architecture/Code Graph Schema.md</code> (including “WP-18 result”), <code>Annotations.md</code>, <code>Security.md</code>; the Moonkale agent’s review of 2026-10-17 (<a href="/Moonkale/sophia/vault/Requirements/Moonkale-Interface-Needs" class="internal alias" data-slug="sophia/vault/Requirements/Moonkale-Interface-Needs">Moonkale Interface Needs</a>). code: <code>crates/sophia-interface</code> (planned); Moonkale <code>sources/sophia</code> (Moonkale’s).</p>
+</blockquote>
+<h2 id="0-in-one-paragraph">0. In one paragraph<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#0-in-one-paragraph" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Moonkale sees a Sophia store as <strong>one <code>truth: Store</code> source</strong> of family <code>Graph</code>. Namespaces are <code>Directory</code> nodes, names are <code>Name</code> nodes, and definitions of every language are <code>Definition</code> nodes whose id is their content id. Text is printed through the reader’s rendering profile, which is stored in the Sophia database. Saving text parses it, stores a new definition and moves the name, so v0 needs <strong>no new <code>Op</code> variants</strong>. Queries are read-only <code>sql</code> in v0. Changes arrive through <code>changes_since</code>.</p>
+<h2 id="1-crates-and-the-descriptor">1. Crates and the descriptor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-crates-and-the-descriptor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Sophia provides <code>sophia-store</code> (the store and its backends), <code>sophialang-core</code> and <code>sophialang-syntax</code> (the language, with its printer and parser), and <strong><code>sophia-interface</code></strong>: a small crate holding everything below that is not Moonkale’s own types (node and edge mapping, the operation mapping, the profile-aware printing, the query guard). None of them depends on Moonkale.</li>
+<li>Moonkale’s adapter <code>sources/sophia</code> depends on <code>sophia-interface</code> and implements <code>moonkale_core::Source</code> as a thin translation of types. That keeps Sophia usable from its own CLI and other tools, and keeps Moonkale’s crate graph the way its <code>check-deps.py</code> wants it.</li>
+<li>The descriptor: <code>truth: Store</code>, <code>family: Graph</code>, <code>capabilities { read: true, write: true, watch: true (polling), text_query: Some(TextDialect::Sql) }</code>, <code>root</code> = the root namespace node. A separate <code>Code</code> family would be a change to <code>moonkale-core</code> and is left out of v0.</li>
+</ul>
+<h2 id="2-nodes-edges-and-reads">2. Nodes, edges and reads<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-nodes-edges-and-reads" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Moonkale node</th>
+<th>id</th>
+<th>kind / properties</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>namespace</td>
+<td><code>derive(source, "ns:" + path)</code></td>
+<td>Moonkale’s existing <code>Directory</code> kind, as the Unison source (WP-18) uses, so both store-backed sources look the same in the graph view</td>
+</tr>
+<tr>
+<td>name</td>
+<td><code>derive(source, "name:" + path)</code></td>
+<td><code>Name</code>; <code>visibility</code></td>
+</tr>
+<tr>
+<td>definition</td>
+<td><code>from_content(digest)</code></td>
+<td><code>Definition</code>; <code>def_kind</code>, <code>lang</code> (<code>sophialang</code>, later others), <code>frontend</code> (the normaliser), <code>frontend_version</code>, <code>content_id</code>, <code>status</code></td>
+</tr>
+<tr>
+<td>generic function, nominal type</td>
+<td><code>from_content(nominal id)</code></td>
+<td><code>sophialang:GenericFunction</code>, <code>type</code> or <code>interface</code>; <code>nominal = true</code></td>
+</tr>
+<tr>
+<td>lineage</td>
+<td><code>derive(source, "lineage:" + first digest)</code></td>
+<td><code>sophia:Lineage</code></td>
+</tr>
+<tr>
+<td>annotation</td>
+<td><code>from_content(annotation digest)</code></td>
+<td>Moonkale’s existing <code>NodeKind::Annotation</code>, with <code>sophia_kind</code> (<code>doc</code>, <code>equivalence</code>, …) and <code>status</code> as properties, so the annotation layer and badges work unchanged</td>
+</tr>
+<tr>
+<td>term (on demand)</td>
+<td><code>from_content(term digest)</code></td>
+<td><code>sophia:Term</code>; <code>tag</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>From → to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Contains</code></td>
+<td>namespace → namespace or name (lexical structure only)</td>
+</tr>
+<tr>
+<td><code>Names</code></td>
+<td>name → definition</td>
+</tr>
+<tr>
+<td><code>References</code> / <code>Calls</code></td>
+<td>definition → definition (<code>Calls</code> when the reference is in head position of an application)</td>
+</tr>
+<tr>
+<td><code>Tests</code></td>
+<td>test → definition</td>
+</tr>
+<tr>
+<td><code>sophia:Supersedes</code></td>
+<td>definition → definition it replaced (same lineage)</td>
+</tr>
+<tr>
+<td><code>MethodOf</code> (shared)</td>
+<td>method → generic function (current method table)</td>
+</tr>
+<tr>
+<td><code>TypeOf</code> (shared)</td>
+<td>definition → its type’s node (a <code>Definition</code> or a nominal type). One edge per typing system. The typing fact’s <code>system</code>, <code>status</code>, <code>by</code>, <code>by_version</code>, <code>inputs</code> and <code>derived_at</code> are edge properties. A type that is not itself a stored definition (an inferred compound type) is drawn as a <code>sophia:Type</code> node</td>
+</tr>
+<tr>
+<td><code>sophia:InLineage</code></td>
+<td>definition → lineage</td>
+</tr>
+<tr>
+<td><code>Annotates</code></td>
+<td>annotation → subject (Moonkale’s existing <code>EdgeKind::Annotates</code>)</td>
+</tr>
+<tr>
+<td><code>sophia:Subterm</code></td>
+<td>definition or term → child term, with a <code>position</code> property. It is <strong>not</strong> <code>Contains</code>: shared subterms make a DAG, and <code>Contains</code> would put terms in the explorer tree, which the views treat as a tree</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>Query::Node</code>, <code>Children</code> and <code>Neighbours</code> are answered from these.</li>
+<li><code>Children(namespace)</code> gives its names and sub-namespaces.</li>
+<li><code>Children(definition)</code> gives nothing by default. The root term is returned only when terms are explicitly asked for (<code>Neighbours</code> over <code>sophia:Subterm</code>). Terms are fetched lazily, because the term DAG can be large and Moonkale draws definitions first.</li>
+<li><code>All { limit, kinds }</code> lists definitions and names.</li>
+<li><strong>Checked against WP-18</strong> (Moonkale’s Unison source, merged 2026-10-17):
+<ul>
+<li>It needed no new shared kinds: <code>Definition</code>, <code>Name</code>, <code>Directory</code>, <code>Contains</code>, <code>Names</code>, <code>References</code> and <code>TypeOf</code>.</li>
+<li>A recursive group shares a component id, and each member has its own index.</li>
+<li>There are no <code>Defines</code> edges.</li>
+<li>Built-ins keep an intrinsic name identity, matching Sophia’s <code>Prim(name)</code>.</li>
+<li>Moonkale’s graph panel now draws every node kind for <code>truth: Store</code> sources and opens a definition’s text on click, so the Sophia adapter gets both for free.</li>
+</ul>
+</li>
+<li><strong>Names are primary here.</strong> For file-backed code, Moonkale’s graph panel hides <code>Name</code> nodes from its normal symbol filter, because there names are metadata. For a Sophia source the name is what you open and navigate, so the adapter or the filter has to show them. This is on Moonkale’s side, noted so that the WP-68 acceptance test doesn’t trip on it.</li>
+<li><strong>Who owns which annotations:</strong> proofs, docs and equivalences live in Sophia’s store. Review comments made in Moonkale stay in Moonkale (<code>.moonkale/annotations.jsonl</code>), anchored to the <strong>lineage</strong> id, so they survive edits and renames.</li>
+</ul>
+<h2 id="3-edits-through-the-existing-op-set">3. Edits through the existing <code>Op</code> set<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-edits-through-the-existing-op-set" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>v0 needs <strong>no new <code>Op</code> variants</strong>. The file-shaped operations map onto the store:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Moonkale <code>Op</code></th>
+<th>On Sophia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fetch_text(name or definition)</code></td>
+<td>print the definition with the <strong>reader’s rendering profile</strong> (§4). <code>Version</code> = the store <code>seq</code> at which this name last changed (for a name), or 0 for a bare definition, which is immutable</td>
+</tr>
+<tr>
+<td><code>WriteText { node: name, expected, patch }</code></td>
+<td>apply the patch to the printed text → parse → hash → store the new definition (or find that it already exists) → move the name → append to the lineage. It is refused if the name’s <code>seq</code> ≠ <code>expected</code> (an optimistic check). It returns the name’s new <code>Version</code>. The new content id is a property of the name’s target</td>
+</tr>
+<tr>
+<td><code>CreateText { parent: namespace, name, text }</code></td>
+<td>parse and store a new definition under <code>parent.name</code>. It starts a new lineage</td>
+</tr>
+<tr>
+<td><code>Rename { node: name, to }</code></td>
+<td>move the name. The result’s <code>node</code> is the new name id</td>
+</tr>
+<tr>
+<td><code>Delete { node: name }</code></td>
+<td>remove the name. The definition stays</td>
+</tr>
+<tr>
+<td><code>CreateDir { parent, name }</code></td>
+<td>create an empty namespace</td>
+</tr>
+<tr>
+<td><code>WriteText</code> on a <strong>definition</strong> (not a name)</td>
+<td>refused, because a definition is immutable. The error says to open it through a name</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>
+<p><strong>Re-ingest is a no-op.</strong> If the new text hashes to the content the name already points at, nothing is written, and the unchanged <code>Version</code> is returned. If it hashes to a <em>different</em> existing definition, the name moves there and nothing new is stored.</p>
+</li>
+<li>
+<p><strong>Opening a definition for editing goes through a name, and the editor keeps the name it came from</strong> (corrected 2026-10-20 after the external review: choosing a name automatically is unsafe when a definition has aliases in several namespaces). If the user navigated to the definition through a name, that name is the one edited. If there is no such context, the editor asks. The rule below is only a default <em>suggestion</em> for that question:</p>
+<ol>
+<li>the public name with the lowest <code>seq</code> (the oldest);</li>
+<li>if there is no public name, the private name with the lowest <code>seq</code>;</li>
+<li>ties are broken by the shortest path, then lexicographically.</li>
+</ol>
+<p>A definition with no name opens read-only, with an “add name” action, which is <code>CreateText</code> of its printed text under a chosen path. That writes nothing new and only adds the name.</p>
+</li>
+<li>
+<p><strong>Path spelling.</strong> Moonkale passes relative paths with <code>/</code>, and Sophia names use <code>.</code>. The adapter maps <code>a/b/c</code> ↔ <code>a.b.c</code>. A path segment must be non-empty, must not start with a digit, and may contain Unicode letters, digits, <code>_</code> and <code>!</code>, plus operator names in backquotes (<code>`+`</code>). It may not contain <code>/</code>, <code>.</code>, whitespace or control characters. A rejected path is a <code>SourceError</code> naming the offending segment.</p>
+</li>
+<li>
+<p>Parse failures come back as <code>SourceError</code> with diagnostics (ranges in the printed text), and the name is left unchanged.</p>
+</li>
+<li>
+<p><strong>Annotations</strong> need one new op later (<code>Annotate</code>/<code>Unannotate</code>), or a pseudo-text node per annotation. That is Moonkale’s choice (<a href="/Moonkale/sophia/vault/Problems/SP-004-Moonkale-operations-are-file-shaped" class="internal alias" data-slug="sophia/vault/Problems/SP-004-Moonkale-operations-are-file-shaped">SP-004 Moonkale operations are file-shaped</a>).</p>
+</li>
+<li>
+<p><strong>Typecheck on demand</strong> is a later <code>refresh(node)</code> that runs the configured checkers and adds <code>Typing</code> nodes.</p>
+</li>
+</ul>
+<h2 id="3a-constraints-from-moonkale-2026-10-20">3a. Constraints from Moonkale (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3a-constraints-from-moonkale-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>The <strong>reader id</strong> is given once, when the adapter is opened or configured, not on every request.</li>
+<li><strong>Shared kinds stay shared:</strong> <code>MethodOf</code>, <code>TypeOf</code>, <code>References</code>, <code>Calls</code>, <code>Tests</code>, <code>Contains</code>, <code>Names</code> and <code>Annotates</code> are Moonkale’s shared edge kinds (Code Graph Schema §6), which the Unison source (WP-18) uses too. Only concepts specific to Sophia are namespaced: the edges <code>sophia:Subterm</code>, <code>sophia:Supersedes</code> and <code>sophia:InLineage</code>, and the nodes <code>sophia:Lineage</code>, <code>sophia:Term</code>, <code>sophia:Type</code> and <code>sophia:Settings</code>. (Corrected 2026-10-20 at the Moonkale agent’s request; the first version of this item namespaced <code>MethodOf</code> and <code>TypeOf</code> by mistake.)</li>
+<li><code>sophia-interface</code>’s public types contain <strong>no async-runtime and no database-driver types</strong>, so the adapter works with every backend Sophia compares. (<code>sophia-store</code> already keeps them out: transactions are closures over object-safe traits; see <a href="/Moonkale/sophia/crates/sophia-store/src/backend" class="internal" data-slug="sophia/crates/sophia-store/src/backend">backend</a>.)</li>
+<li>Moonkale depends on <code>sophia-interface</code> by <strong>git revision</strong> at first. Sophia announces the revision when the crate is dependable.</li>
+</ol>
+<p>Moonkale holds its own changes (Code Graph Schema §4/§5/§11 and WP-68 as the <code>sources/sophia</code> adapter) until these specifications are committed.</p>
+<h2 id="3b-edit-tokens-sr-77">3b. Edit tokens (SR-77)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3b-edit-tokens-sr-77" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The <code>Version</code> returned with a name’s text is an <strong>edit token</strong>: a hash over every name the text covers, with each one’s version and target. That is the edited name, plus all names of every member of its recursive group (or the nominal entity’s relation version).</p>
+<ul>
+<li>Saving with a stale token is a conflict. So two views cannot silently overwrite each other, also not through another member of the group.</li>
+<li><strong>The rendering profile is not part of the token</strong>, by design. The parser reads every editable profile, so text fetched in one profile means the same after a switch to another. A display-only profile’s text does not parse, and is refused with diagnostics.</li>
+<li>Tokens are opaque u64s. Equal tokens mean nothing covered has changed, and they are not ordered.</li>
+</ul>
+<h2 id="4-rendering-profiles-through-the-interface">4. Rendering profiles through the interface<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-rendering-profiles-through-the-interface" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The adapter is constructed with a <strong>reader id</strong> (Moonkale’s user or profile id).</li>
+<li>Sophia looks up the reader’s <strong>active rendering profile in its own database</strong> (<a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>). There is no JSON or TOML file anywhere.</li>
+<li>The profile is exposed to Moonkale as one node, <code>sophia:Settings</code>, under the root. <code>fetch_text</code> on it prints the profile as text, and <code>WriteText</code> parses the text back into rows. The text is only a view; the rows are the truth. A parse error is a diagnostic, and the rows are unchanged.</li>
+<li>Changing the profile changes the text of every open definition and no id. The adapter reports it as a change in <code>changes_since</code>, so open editors re-fetch.</li>
+<li>Diffs, copies and published pages state the profile they were printed in (North Star §11).</li>
+</ul>
+<h2 id="5-queries-and-their-guard">5. Queries and their guard<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-queries-and-their-guard" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><code>Query::Text { dialect: "sql" }</code> runs on the views of <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> §11. The result is a <code>Table</code>, and id columns are also returned as nodes.</li>
+<li>It is <strong>enforced read-only</strong>:
+<ul>
+<li>a read-only connection, plus an authorizer that allows only <code>SELECT</code> on the documented views;</li>
+<li>no <code>ATTACH</code>, no <code>PRAGMA</code> writes, no functions that touch files;</li>
+<li>a row cap that sets <code>Table.truncated</code>;</li>
+<li>a step budget.</li>
+</ul>
+</li>
+<li><code>Source::classify(dialect, text) → Risk</code> is implemented, so Moonkale’s policy can gate queries written by agents.</li>
+<li><strong><code>Query::Text { dialect: "query" }</code></strong> (2026-10-20) runs Sophia’s own query language (<a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a>) on <strong>every backend</strong>. The result is a <code>Table</code> (ids as hex text, like the <code>sql</code> views), and every id cell that names a definition or nominal entity is also returned as a node. It is read-only by construction: the language has no writes. It is bounded by a join-step budget, a row cap and a derived-tuple cap (memory), and the parser is bounded in size. <code>classify("query")</code> is <code>ReadOnly</code>. On Moonkale’s side it needs a <code>TextDialect</code> variant (this replaces the planned <code>datalog</code>).</li>
+<li><strong>Stored queries are definitions.</strong> <code>create_text</code> with text starting with <code>query</code> or <code>select</code> stores a query under the new name. <code>fetch_text</code> prints it in the query syntax, and <code>write_text</code> re-parses it with the usual edit-token check. So Moonkale can show, edit and keep queries next to code with no new operations (SPEC-007 §8).</li>
+<li>For a non-SQLite backend, <code>sql</code> runs against the backend’s equivalent views where it has them (DuckDB). Otherwise the query is refused, and the backend’s own dialect (for example Cypher on LadybugDB) is offered as an additional dialect.</li>
+</ul>
+<h2 id="6-the-change-feed">6. The change feed<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-the-change-feed" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>Source::changes_since(seq)</code> maps to the store’s log (<a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> §7):</p>
+<ul>
+<li>a name change → the <code>Name</code> node and its <code>Names</code> edge changed;</li>
+<li>a new definition → a new <code>Definition</code> node;</li>
+<li>a method-table change → <code>MethodOf</code> edges changed;</li>
+<li>a profile change → every definition’s text changed.</li>
+</ul>
+<p>Polling only in v0.</p>
+<h2 id="7-elaboration-on-demand-later">7. Elaboration on demand (later)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-elaboration-on-demand-later" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>Source::refresh(definition)</code> runs the configured checkers and derivations, and adds derived facts: typings, dispatch resolutions, test results. Each comes with <code>by</code>, <code>by_version</code>, <code>inputs</code> and <code>derived_at</code>. Moonkale shows stale facts as stale.</p>
+<h2 id="8-many-languages-and-sophia-as-moonkales-engine-sr-74">8. Many languages, and Sophia as Moonkale’s engine (SR-74)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-many-languages-and-sophia-as-moonkales-engine-sr-74" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>A Sophia store can hold Rust, Julia or Python definitions normalised by Moonkale’s WP-66 normaliser, stored as derived data with their file occurrence. The node mapping above already carries <code>lang</code> and <code>frontend</code>.</li>
+<li>If that path is taken, Moonkale’s index could later use Sophia as its parsing and storage engine: the index would be one more client of <code>sophia-store</code>.</li>
+<li>Nothing in v0 depends on this. It is recorded so that v0 keeps it possible.</li>
+</ul>
+<h2 id="9-acceptance-moonkale-wp-68">9. Acceptance (Moonkale WP-68)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-acceptance-moonkale-wp-68" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>The sample store opens as a source. Its namespaces, names and definitions draw in the graph view. (The sample has 16 named definitions but 15 distinct records: the two relations’ signatures have identical content. Plus two nominal relations.)</li>
+<li>One definition is edited as text in the default profile, and its name moves to the new content id.</li>
+<li>A parse error during <code>WriteText</code> shows as diagnostics in the editor and leaves the name unchanged.</li>
+<li>A rename shows up through <code>changes_since</code>.</li>
+<li>Switching the reader’s profile (for example from <code>function</code> to <code>fn</code>, SPEC-005) reprints an open definition, and no id changes.</li>
+<li><code>sql</code> returns a table and a subgraph, and a write attempt is refused.</li>
+</ol>
+<h2 id="implementation-status-2026-10-20">Implementation status (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-status-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>crates/sophia-interface</code> implements §1 to §6 and the acceptance list of §9 on Sophia’s side (<a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a>). It runs on SQLite and redb, with 11 tests. The adapter maps:</p>
+<ul>
+<li><code>Key::Content(d)</code> to <code>NodeId::from_content(d)</code>;</li>
+<li><code>Key::Derived(s)</code> to <code>NodeId::derive(source, s)</code>;</li>
+<li><code>Subgraph</code>, <code>NodeView</code> and <code>EdgeView</code> to <code>QueryResult</code>;</li>
+<li><code>EditError::Diagnostics</code> to a <code>SourceError</code> with ranges.</li>
+</ul>
+<p>What it does that this page did not spell out:</p>
+<ul>
+<li><strong>The settings node</strong> edits the reader’s personal profile (<code>reader-&#x3C;id></code>: <code>based_on</code> plus overrides), and points the reader’s default at it.</li>
+<li><strong>A name in a recursive group</strong> prints the whole group, and saving re-hashes the group together.</li>
+<li><strong>Relations</strong> are nominal entities with <code>MethodOf</code> members (S-ADR-0009).</li>
+<li><strong>An edit spans several store transactions</strong> (<a href="/Moonkale/sophia/vault/Problems/SP-008-Edits-span-several-transactions" class="internal alias" data-slug="sophia/vault/Problems/SP-008-Edits-span-several-transactions">SP-008 Edits span several transactions</a>).</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a> · <a href="/Moonkale/sophia/vault/Requirements/Moonkale-Interface-Needs" class="internal alias" data-slug="sophia/vault/Requirements/Moonkale-Interface-Needs">Moonkale Interface Needs</a> · <a href="/Moonkale/sophia/vault/Decisions/S-ADR-0006-Edits-through-projections-and-the-existing-operations" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0006-Edits-through-projections-and-the-existing-operations">S-ADR-0006 Edits through projections and the existing operations</a> · <a href="/Moonkale/sophia/vault/Problems/SP-004-Moonkale-operations-are-file-shaped" class="internal alias" data-slug="sophia/vault/Problems/SP-004-Moonkale-operations-are-file-shaped">SP-004 Moonkale operations are file-shaped</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#0-in-one-paragraph">0. In one paragraph</a></li><li><a href="#1-crates-and-the-descriptor">1. Crates and the descriptor</a></li><li><a href="#2-nodes-edges-and-reads">2. Nodes, edges and reads</a></li><li><a href="#3-edits-through-the-existing-op-set">3. Edits through the existing Op set</a></li><li><a href="#3a-constraints-from-moonkale-2026-10-20">3a. Constraints from Moonkale (2026-10-20)</a></li><li><a href="#3b-edit-tokens-sr-77">3b. Edit tokens (SR-77)</a></li><li><a href="#4-rendering-profiles-through-the-interface">4. Rendering profiles through the interface</a></li><li><a href="#5-queries-and-their-guard">5. Queries and their guard</a></li><li><a href="#6-the-change-feed">6. The change feed</a></li><li><a href="#7-elaboration-on-demand-later">7. Elaboration on demand (later)</a></li><li><a href="#8-many-languages-and-sophia-as-moonkales-engine-sr-74">8. Many languages, and Sophia as Moonkale’s engine (SR-74)</a></li><li><a href="#9-acceptance-moonkale-wp-68">9. Acceptance (Moonkale WP-68)</a></li><li><a href="#implementation-status-2026-10-20">Implementation status (2026-10-20)</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-interface/src/edit">edit</a><p>Sources: <b>SPEC-004 Moonkale Interface</b> §3; S-ADR-0006 Edits through projections and the existing operations; S-ADR-0009 Relations are tracked, not content-addressed. code: <code>edit.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a><p>A Model Context Protocol server, <code>sophia-mcp</code>, gives agents the same operations Moonkale has (<b>SPEC-004 Moonkale Interface</b>).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/query">query</a><p>Sources: SPEC-001 Sophia Store v0 §11; <b>SPEC-004 Moonkale Interface</b> §5. code: <code>query.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· D 10-20 · v0 · specified (<b>SPEC-004 Moonkale Interface</b>)</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>✅ Interface to Moonkale: <code>sophia-interface</code> (<b>SPEC-004 Moonkale Interface</b>), with text edits and <code>propose_text</code> (<code>src/propose.rs</code>).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>The first priority is the Moonkale interface (<b>SPEC-004 Moonkale Interface</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a><p>Sources: <b>SPEC-004 Moonkale Interface</b>; Moonkale <code>packages/core/src/source/</code>. code: <code>sophia_interface.rs</code>, edit, profiles</p></li><li><a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a><p>… 3.11 (github.com/modelcontextprotocol/rust-sdk); LLMs and Mixed-Language Code §2; <b>SPEC-004 Moonkale Interface</b> §3; SPEC-007 Sophia Query Language §8; SR-62, SR-100, SR-108. code: <code>sophia_mcp.rs</code>, …</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-008-Edits-span-several-transactions">SP-008 Edits span several transactions</a><p>Related: <code>crates/sophia-interface/src/edit.md</code>, <b>SPEC-004 Moonkale Interface</b> §3.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>The boundary Moonkale wraps is <b>SPEC-004 Moonkale Interface</b>.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a><p>The only text form of a profile is the <code>sophia:Settings</code> view (<b>SPEC-004 Moonkale Interface</b> §4), and it is parsed back into rows.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a><p>… <code>graph.md</code> (master <code>fb6b16e5</code>), ADR-0028 (files or the graph); SPEC-001 Sophia Store v0, <b>SPEC-004 Moonkale Interface</b>, SPEC-006 Worlds, Artifacts and Evidence §1a (source records); SP-008 Edits span …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a><p>… Folder Store (the folder store, <code>replace_files</code>, the derived mode, §9 collection); <b>SPEC-004 Moonkale Interface</b> §3b (edit tokens, SR-77); SPEC-005 Rendering Profiles. code: …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a><p><b>SPEC-004 Moonkale Interface</b> · the boundary Moonkale wraps (WP-68); the first priority · draft; its 2026-10-17 form was reviewed by the Moonkale agent</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/sqlite">sqlite</a><p>Sources: SPEC-001 Sophia Store v0 §11, §12; <b>SPEC-004 Moonkale Interface</b> §5; SQLite documentation, The WITHOUT ROWID Optimization (§4: when to use it). code: <code>sqlite.rs</code></p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

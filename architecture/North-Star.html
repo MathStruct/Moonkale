@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>North Star — the code graph</title><meta name="description" content="The guiding post for Moonkale as an editor, from Daniel on 2026-10-14. Programs in many languages, parsed into one graph in a database, with proofs as annotations, intersecting a knowledge graph. What this asks of the editor, how today's pieces map onto it, and the decisions it constrains now."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="North Star — the code graph"><meta property="og:type" content="website"><meta property="og:description" content="The guiding post for Moonkale as an editor, from Daniel on 2026-10-14. Programs in many languages, parsed into one graph in a database, with proofs as annotations, intersecting a knowledge graph. What this asks of the editor, how today's pieces map onto it, and the decisions it constrains now."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/North-Star"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/North-Star"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star" aria-current="page">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">North Star — the code graph</span></nav><h1 class="article-title">North Star — the code graph</h1><p class="content-meta"><time datetime="2026-10-23">Oct 23, 2026</time>, 11 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/vision">vision</a></li><li><a class="tag-link" href="/Moonkale/tags/sophia">sophia</a></li><li><a class="tag-link" href="/Moonkale/tags/lenticulum">lenticulum</a></li><li><a class="tag-link" href="/Moonkale/tags/moc">moc</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong> the programming target is something like Unison, where the statements of the language are stored in a database. Imagine a future language in which types, functions and dataflows are all tracked, to a degree. Many e-graphs, annotations, intermediate representations and DSLs all live inside that graph. Think of a dependently typed Julia with Prolog-like elements, stored in a database like Unison’s, checked by several systems (dependent, cubical, algebraic, …), and compiling down to assembly, LLVM and MLIR. This code graph intersects a knowledge graph. That is what Moonkale, as an editor, should be able to serve. <code>MathStruct/Sophia</code> is where these ideas are being worked out (<a href="/Moonkale/architecture/Graph-Native-Model" class="internal alias" data-slug="architecture/Graph-Native-Model">Graph-Native Model</a> has the content-addressed identity it needs).</p>
+<p>This page is a direction, not a plan. Its first two specification gaps are now written up (2026-10-15): <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> (definitions, identity, names and edges for many languages; a draft) and <a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph" class="internal alias" data-slug="decisions/ADR-0028-Files-or-the-graph">ADR-0028 Files or the graph</a> (whether files or the graph are the truth for code; accepted 2026-10-15: per source, with graph edits printed back as text patches, Rust first). Concrete work comes from it through the <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>, ADRs and specs. Where a decision today would close this off, the decision changes or goes to <a href="/Moonkale/research/Scrutiny" class="internal" data-slug="research/Scrutiny">Scrutiny</a> with its reason.</p>
+<p><strong>Amended the same day (Daniel):</strong> this is planning for <strong>many programming languages on the same graph</strong>, not one future language. Existing languages (Rust, Julia, Python, C/C++, Lean, …) are <strong>parsed into the graph</strong>, so their definitions sit beside each other and beside the future language’s. <strong>Annotations can be proofs</strong>: of equivalence, implication, memory safety, safe concurrency, and more.</p>
+<h2 id="what-the-editor-has-to-do">What the editor has to do<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-the-editor-has-to-do" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Edit a graph whose text is a view.</strong> A definition is a node, keyed by the hash of its normalised structure, with names as edges to it (Unison’s model). Source text is one projection of it. Others are a tree, a dataflow diagram, a factor graph, or a proof state. Editing any projection edits the node. A diagram stays a diagram (<a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>); it is never round-tripped through text to be saved.</li>
+<li><strong>Many languages, one graph.</strong> Every language enters through a frontend that parses its source into the shared graph: definitions, types, calls, effects and dataflow, each tagged with its language and the frontend version that produced it. This is the index’s job today, grown up: tree-sitter extractors for the core languages, and real elaborators (rust-analyzer, Julia’s lowering, Lean’s environment) where structure matters. Cross-language edges are ordinary edges: an FFI call, a binding, an equivalence. A file stays the import and export format for a language that lives in files. The graph is where its structure lives once parsed, and edits to the graph can be printed back.</li>
+<li><strong>Many representations of one thing, linked.</strong> Surface syntax, the elaborated core term, e-graph classes, MLIR dialects, LLVM IR and assembly are layers of the same graph. Provenance edges run between them (“this instruction came from that expression, via that rewrite”). The editor shows one layer and lets you follow an edge down or up, the way the flow editor enters a subflow.</li>
+<li><strong>E-graphs as first-class structure.</strong> An e-class is a set of equivalent terms, and an e-node is an operator over e-classes. That is a hypergraph, not a tree. The engine’s groups, hyperedges and simplices (spec <a href="/Moonkale/specifications/031" class="internal" data-slug="specifications/031">031</a> §2) are the drawing primitives. The editor needs ways to collapse an e-class to one representative, expand it, and see which rewrite produced which member.</li>
+<li><strong>Several type systems over one term.</strong> Dependent, cubical, algebraic (effects and handlers) and others each check, annotate or reject the same node. Their results are layered annotations (<a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a>), shown and hidden like the engine’s layers, never merged into one “type” field.</li>
+<li><strong>Holes, goals and evidence.</strong> A dependently typed program is written against goals (Lean, Agda). A hole is a node with an expected type, and filling it is an edit.</li>
+<li><strong>Proofs as annotations.</strong> An annotation can carry a proof. It names what it proves and about which nodes: <strong>equivalence</strong> (two terms, possibly in different languages or IR levels, compute the same thing), <strong>implication</strong> (a property of one follows from another), <strong>memory safety</strong>, <strong>safe concurrency</strong> (data-race freedom, deadlock freedom), termination, bounds, refinement of a spec, and so on. Each proof has a checker (a type system, an SMT run, a Lean or Coq term, a model checker), the versions it was checked against, and a status. A proof whose subject changed is <strong>stale</strong>, shown as such, never silently kept. The editor shows which nodes are proven what, and lets you follow a proof to its evidence. A gap is a visible goal, not a missing badge.</li>
+<li><strong>Logic queries over the graph.</strong> Prolog/Datalog-style rules ask “every caller of this effect”, “every rewrite that fired on this term”, “every paper that cites the theorem this function relies on”. This is the query level above <code>Query::Text</code>. The table editor and the graph view show its results, as they do SQL and Cypher today.</li>
+<li><strong>The code graph meets the knowledge graph.</strong> Notes, papers, definitions in prose, datasets and the people who wrote them are nodes too. Wiki-links into code nodes and code nodes into concepts are ordinary edges (<a href="/Moonkale/architecture/Graph-Native-Model" class="internal alias" data-slug="architecture/Graph-Native-Model">Graph-Native Model</a>). The editor that holds both is the point: one navigation, one search, one history.</li>
+<li><strong>Scale and change.</strong> Millions of nodes, deeply shared subterms, a DAG more than a tree. Most of it is derived data, recomputed incrementally when a definition changes (the requirement found in <a href="/Moonkale/research/External-Code-Intelligence-Projects" class="internal alias" data-slug="research/External-Code-Intelligence-Projects">External Code Intelligence Projects</a>). History is a DAG of content hashes, not a list of file diffs.</li>
+<li><strong>Syntax is a user setting.</strong> Because the stored program is a graph and text is a projection of it, how code <em>looks</em> can be each reader’s choice, declared in their settings rather than fixed by the language. The proposal is in the next section.</li>
+</ol>
+<h2 id="proposal-declarative-rendering-settings-daniel-2026-10-14">Proposal: declarative rendering settings (Daniel, 2026-10-14)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#proposal-declarative-rendering-settings-daniel-2026-10-14" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A user says <strong>declaratively, in the settings</strong>, how code is rendered. The stored graph never changes; only its projection does. Two people can read the same definition, one in Rust-like and one in Julia-like dress.</p>
+<p><strong>What a setting can choose</strong> (examples, not a closed list):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Choices</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keywords</td>
+<td>a function as <code>fn</code> (Rust), <code>function</code> (Julia), <code>def</code> (Python); <code>let</code> / <code>local</code> / none</td>
+</tr>
+<tr>
+<td>Indexing</td>
+<td>0-based (C++, Python, Rust) or 1-based (Julia, MATLAB, Fortran)</td>
+</tr>
+<tr>
+<td>Blocks</td>
+<td>braces, <code>end</code>, indentation</td>
+</tr>
+<tr>
+<td>Type annotations</td>
+<td><code>x: T</code>, <code>x::T</code>, <code>T x</code>; shown, hidden, or inferred types shown inline</td>
+</tr>
+<tr>
+<td>Macros and decorators</td>
+<td>expanded, collapsed to a badge, or shown as written</td>
+</tr>
+<tr>
+<td>Attributes and annotations</td>
+<td>shown inline, in the gutter, or hidden (proofs, <code>#[derive]</code>, <code>@inline</code>, effects, lifetimes)</td>
+</tr>
+<tr>
+<td>Implicit arguments</td>
+<td>hidden (Lean’s <code>{α}</code>) or shown</td>
+</tr>
+<tr>
+<td>Operators</td>
+<td>Unicode (<code>∘</code>, <code>≤</code>, <code>∀</code>) or ASCII (<code>.</code>, <code>&#x3C;=</code>, <code>forall</code>)</td>
+</tr>
+<tr>
+<td>Names</td>
+<td>a name per locale or convention, since names are edges to a node, not the node</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>How it would be declared:</strong> layered like every Moonkale setting. A user default, overridden per language, per project, and per view:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="toml" data-theme="github-light github-dark"><code data-language="toml" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">render</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]                  </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># the reader's default dress</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">function   = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"fn"</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">index_base = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">0</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">blocks     = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"braces"</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">operators  = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"unicode"</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">render</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">macros</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">show = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"collapsed"</span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">        # expanded | collapsed | as-written</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">[</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">render</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">language</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">julia</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">]   </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># code that came from Julia keeps its own habits</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">function   = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"function"</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">index_base = </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">blocks     = </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"end"</span></span></code></pre></figure>
+<p><strong>The rules that keep it honest:</strong></p>
+<ul>
+<li><strong>A projection is a view, never a rewrite.</strong> Changing a setting changes no node, no hash and no history. Two readers with different settings edit the same graph.</li>
+<li><strong>It must be invertible where it is editable.</strong> Text typed in a projection parses back through the same projection into the same graph. A setting that loses information makes the affected part display-only (shown, not editable, marked).</li>
+<li><strong>Semantic, not textual.</strong> The index base is the hard example. Showing <code>a[0]</code> as <code>a[1]</code> is right only where the graph knows the expression <em>is</em> an index into a 0-based array; <code>x + 1</code> elsewhere stays as it is. A projection works on typed nodes, never on characters. Where the graph doesn’t know, the canonical form shows, with a marker.</li>
+<li><strong>Shared artefacts use a stated projection.</strong> A diff, a review comment, a copied snippet or a published page says which projection it was rendered in, and copying can choose: the reader’s projection, the source language’s own syntax, or canonical.</li>
+<li><strong>The language’s own syntax is always one of the choices.</strong> Printing back to a file (item 2) is the projection “as the language writes it”.</li>
+</ul>
+<p>A related case is a language model built as a <strong>statistical logic program</strong> (functions and relations, not a transformer). It is being developed, and its frontend requirements are LT-24 to LT-29 in <a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements" class="internal alias" data-slug="architecture/Lenticulum-Frontend-Requirements">Lenticulum Frontend Requirements</a>.</p>
+<p>Prior art to study (requirements only, <a href="/Moonkale/research/Scrutiny" class="internal" data-slug="research/Scrutiny">Scrutiny</a> rules): Unison (names as display metadata over hashes), JetBrains MPS and Hazel (projectional editing), Lamdu, and the code editor’s fold and live-preview decorations, which already replace and hide source ranges (<a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan" class="internal alias" data-slug="editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a>).</p>
+<h2 id="how-todays-pieces-map-onto-it">How today’s pieces map onto it<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-todays-pieces-map-onto-it" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Today</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Content-addressed nodes, names as edges</td>
+<td><code>NodeId::from_content</code> in the model; the schema in <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> (draft)</td>
+<td>no source uses it yet; Sophia is design-only</td>
+</tr>
+<tr>
+<td>Graph as primary, text as a view</td>
+<td>flow editor (diagram is the document), graph view</td>
+<td>no structure editor over code; the code editor edits text files</td>
+</tr>
+<tr>
+<td>Layers / IR levels</td>
+<td>engine layers; flow subflows (enter/leave a level)</td>
+<td>provenance edges between levels; a level switcher</td>
+</tr>
+<tr>
+<td>E-graphs</td>
+<td>engine groups, hyperedges, simplices (spec 031)</td>
+<td>e-class collapse/expand; rewrite provenance</td>
+</tr>
+<tr>
+<td>Many languages parsed into the graph</td>
+<td>the index: tree-sitter symbols for Rust, Julia, Python (<a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">Core Languages</a>)</td>
+<td>calls/references, types, effects; real elaborators; printing back</td>
+</tr>
+<tr>
+<td>Type systems as annotations</td>
+<td><a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a> (designed)</td>
+<td>built nowhere</td>
+</tr>
+<tr>
+<td>Proofs as annotations (equivalence, implication, memory safety, safe concurrency)</td>
+<td>—</td>
+<td>the annotation’s proof payload, checker and staleness; a proof status view</td>
+</tr>
+<tr>
+<td>Factor graphs, dataflow, typed ports</td>
+<td>flow editor: ports, roles, subflows, codegen (ADR-0020–0024)</td>
+<td>live execution; Lenticulum’s edge directions</td>
+</tr>
+<tr>
+<td>Logic queries</td>
+<td><code>Query</code> IR + <code>Query::Text</code> (SQL, Cypher, kv, helix)</td>
+<td>a Datalog/Prolog dialect; lifting rules</td>
+</tr>
+<tr>
+<td>Knowledge graph</td>
+<td>wiki-links, index, search, sources</td>
+<td>cross-source links (R-16, Projects)</td>
+</tr>
+<tr>
+<td>Scale</td>
+<td>100k nodes in the engine</td>
+<td>coarse tier (<a href="/Moonkale/editors/Case-Selector" class="internal alias" data-slug="editors/Case-Selector">Case Selector</a>); persisted, incremental index</td>
+</tr>
+<tr>
+<td>History as a hash DAG</td>
+<td>entity log per folder</td>
+<td>content-addressed versions (<a href="/Moonkale/architecture/Version-Management" class="internal alias" data-slug="architecture/Version-Management">Version Management</a>)</td>
+</tr>
+<tr>
+<td>Rendering as a user setting</td>
+<td>layered settings (user, workspace, per extension); the code editor’s replace/hide decorations</td>
+<td>projections over typed nodes; invertible parsing back</td>
+</tr>
+<tr>
+<td>Components inside the graph</td>
+<td>the flow editor’s floating parameter editor</td>
+<td>canvas components (planned, specs README)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="decisions-this-constrains-now">Decisions this constrains now<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#decisions-this-constrains-now" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> never assume a node is a file, a line or a text range. Keep <code>NodeId</code> opaque, and content addressing possible.</li>
+<li><strong>Graphs are DAGs and hypergraphs:</strong> layouts, selection, history and the engine must not assume trees or simple graphs.</li>
+<li><strong>Representations are layers, not copies:</strong> a new view of a thing links to it; it doesn’t duplicate it.</li>
+<li><strong>Queries go through the source:</strong> a new query language is a dialect on <code>Query::Text</code> plus lifting rules, not a special path.</li>
+<li><strong>Types and proofs are annotations with provenance:</strong> who or what checked it, against which version. A proof goes stale when its subject changes.</li>
+<li><strong>Syntax belongs to the reader:</strong> the stored graph must not encode one surface syntax (no keyword spelling, no index base baked into a literal), so a projection can choose them.</li>
+<li><strong>Three kinds of actor:</strong> people, agents, and tools (parsers, compilers, checkers, reasoners). A tool’s output is derived, carries its provenance, and goes stale with its inputs (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a> §5).</li>
+<li><strong>No language is privileged:</strong> the graph’s node and edge kinds must not assume one language’s concepts. A language-specific kind is namespaced by its frontend.</li>
+<li><strong>Prefer the graph store’s model over the file system’s</strong> whenever the two disagree. Files remain one source among several.</li>
+<li><strong>The proxy until Sophia exists:</strong> track the Unison language’s internals (definitions, types, dependency DAG) as a graph source. It is a real, content-addressed code database to design against.</li>
+</ul>
+<h2 id="e-graph-drawing-contract-built-wp-07-2026-10-23">E-graph drawing contract (built WP-07, 2026-10-23)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#e-graph-drawing-contract-built-wp-07-2026-10-23" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The drawing boundary is plain engine JSON, independent of any code store. An
+e-class is a <code>kind:"eclass"</code> group of e-node ids with a stable class anchor
+node sharing the group’s id. An e-node’s operator is its label; directed <code>child</code>
+edges point to <strong>class anchors</strong>, with argument positions as labels. Directed
+<code>provenance</code> edges connect the source and added e-nodes and name the rewrite
+rule. This keeps equivalent expressions shared rather than unfolding a tree.
+The complete format and synthetic equality-saturation fixture live in
+<code>packages/graph-render/graph-render.md</code> and <code>fixtures/egraph.json</code> beside it.</p>
+<p>The Graph panel can paste that JSON today. A class, or all classes, collapses
+through the existing aggregate/proxy delta path to its named representative
+(or first member); expansion restores the members. Provenance has its own
+visibility control, and selecting a term highlights incoming rewrite ancestry,
+including congruence dependencies. Producing these snapshots from Sophia or
+another live store remains that source’s work; no Sophia-specific fields or
+connection are required by the renderer.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#what-the-editor-has-to-do">What the editor has to do</a></li><li><a href="#proposal-declarative-rendering-settings-daniel-2026-10-14">Proposal: declarative rendering settings (Daniel, 2026-10-14)</a></li><li><a href="#how-todays-pieces-map-onto-it">How today’s pieces map onto it</a></li><li><a href="#decisions-this-constrains-now">Decisions this constrains now</a></li><li><a href="#e-graph-drawing-contract-built-wp-07-2026-10-23">E-graph drawing contract (built WP-07, 2026-10-23)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a><p>Depth means something: z comes from a property chosen in the view (a layer per kind, as now; a time axis for history or runs; an IR level for the code graph, <b>North Star</b> §3), never just “spread out”.</p></li><li><a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph">ADR-0028 — Files or the graph: what is the truth for code</a><p>Related: <b>North Star</b>, Code Graph Schema (the draft that depends on this), ADR-0008 Rust owns the document, JS is a view, ADR-0009 Patches not snapshots, ADR-0012 Two histories, Version Control …</p></li><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a><p>Sophia (<code>MathStruct/Sophia</code>, <b>North Star</b>) has grown into that store meanwhile: content-addressed definitions, names that move, a change feed, <code>sql</code> and <code>query</code> dialects, rendering profiles, and a code …</p></li><li><a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives">ADR-0030 — Where the truth lives: legacy folders keep files, everything else is Sophia</a></li><li><a href="/Moonkale/decisions/ADR-0031-Where-annotations-live">ADR-0031 — Where annotations live: Sophia annotations in store-truth folders, the folder&#39;s jsonl elsewhere</a><p>Related: Annotations, <b>North Star</b> §5 and §7, ADR-0030 Where the truth lives, ADR-0029 Sophia stores the code graph, Shared Work (comments, SW-30 to SW-34), Sophia SPEC-001 §8, SPEC-004, SPEC-009, …</p></li><li><a href="/Moonkale/Backlog/Backlog">Backlog</a><p>the code graph, annotations, queries, and Sophia as its store (<b>North Star</b>)</p></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a><p>… their checker, the versions checked and stale state · planned · — · M · medium · Annotations; <b>North Star</b> §7; ADR-0031 Where annotations live · <code>moonkale-core</code> ★, ext-api, graph view · annotations on …</p></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a><p>It fills the gap noted in <b>North Star</b>: “a definition is a node, keyed by the hash of its normalised structure, with names as edges to it” had no schema behind it.</p></li><li><a href="/Moonkale/research/Debugger-Requirements">Debugger — requirements and fit for Moonkale</a><p>These come out of Moonkale’s model (Graph-Native Model, <b>North Star</b>), not from DAP:</p></li><li><a href="/Moonkale/research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)">Editor prior art — Obsidian, VS Code, Zed: what to take, what holds us back</a><p>Moonkale’s own assumption is “everything is a node in a graph, from any source” (Graph-Native Model, <b>North Star</b>).</p></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a><p>For an example use <code>packages/graph-render/fixtures/egraph.json</code>; the exact mapping is documented in <code>packages/graph-render/graph-render.md</code> and <b>North Star</b>.</p></li><li><a href="/Moonkale/extensions/Knowledge-Graph-Studio">Knowledge Graph Studio — RDF stores and layered memory in Moonkale</a><p>Moonkale: a proof is an annotation (<b>North Star</b> §7); this is its first real user.</p></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a><p>They are drawn as a proof DAG on the graph and kept as an annotation on the answer (<b>North Star</b> §7, proofs as annotations; the same view as the knowledge-graph studio’s “why?”, KG-16).</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>North Star</b> — where it is heading: a code graph in a database (Unison-like, e-graphs, IRs, several type systems) that meets a knowledge graph, with its Code Graph Schema (draft) and ADR-0028 Files or …</p></li><li><a href="/Moonkale/problems/Roadmap">Roadmap</a><p>This page is the order; the open work cut into parallel packages for several agents is Work Packages, and the direction behind it is the <b>North Star</b>.</p></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a><p>type systems and provers attach proofs (<b>North Star</b> §7);</p></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a><p>VC-20 History of a node, not a path: a function’s history across renames, moves and file splits, through the index’s symbols and, later, content-addressed identity (<b>North Star</b>).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

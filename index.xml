@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Moonkale</title>
+<link>https://mathstruct.org/Moonkale/</link>
+<description>Last 10 notes on Moonkale</description>
+<generator>icosahedrite</generator>
+<item>
+<title>Status</title>
+<link>https://mathstruct.org/Moonkale/Status</link>
+<guid>https://mathstruct.org/Moonkale/Status</guid>
+<description>What Moonkale can do today, area by area — built, partly built, designed only — checked against the code on 2026-12-26, with the open problems that matter most. The one place where status is kept.</description>
+<pubDate>Sat, 26 Dec 2026 17:58:22 GMT</pubDate>
+</item>
+<item>
+<title>Backlog</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog</guid>
+<description>What Moonkale should get next, in one list: how a task is written, picked and closed, the queue the orchestrator keeps, the sections with their open rows, and what depends on what. Built like Lenticulum&amp;#039;s Feature Backlog and Sophia&amp;#039;s backlog.</description>
+<pubDate>Sat, 26 Dec 2026 17:56:28 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Status</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status</guid>
+<description>overview What Sophia is now: built, partly built, and only designed.</description>
+<pubDate>Sat, 26 Dec 2026 17:56:28 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Vault</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Backlog-Vault</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Backlog-Vault</guid>
+<description>planning Open backlog tasks: the vault and the documentation. Part of Sophia Backlog, whose rules (rows, picking, closing) apply.</description>
+<pubDate>Sat, 26 Dec 2026 17:55:44 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Backlog</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog</guid>
+<description>overview planning The open tasks of Sophia, one note per section in this folder (indexed below), how a task is picked and closed, and where finished tasks go.</description>
+<pubDate>Sat, 26 Dec 2026 17:55:44 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Backlog Done 2026-12</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12</guid>
+<description>overview planning The backlog tasks finished in December 2026, moved here from Sophia Backlog when closed. Sources: Sophia Backlog, Sophia Status.</description>
+<pubDate>Sat, 26 Dec 2026 17:55:44 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Status Log 2026-12-26</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26</guid>
+<description>overview history The history of Sophia Status up to 2026-12-26, unshortened.</description>
+<pubDate>Sat, 26 Dec 2026 17:55:44 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Flow and Julia</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog-Flow-and-Julia</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog-Flow-and-Julia</guid>
+<description>Open work packages: The flow editor, live runs and Lenticulum: the near-term driver.</description>
+<pubDate>Sat, 26 Dec 2026 17:49:02 GMT</pubDate>
+</item>
+<item>
+<title>Julia and Lenticulum.jl — the goal behind Moonkale</title>
+<link>https://mathstruct.org/Moonkale/architecture/Julia-and-Lenticulum</link>
+<guid>https://mathstruct.org/Moonkale/architecture/Julia-and-Lenticulum</guid>
+<description>Why Moonkale exists — a graphical editor for Lenticulum.jl&amp;#039;s factor graphs, where a diagram stays a diagram — and how Julia fits without touching the core - the depot as a read-only source, the Lux.jl flow editor, a Simulink-like ModelingToolkit editor, all in a separate repository and never in the standard web build.</description>
+<pubDate>Sat, 26 Dec 2026 17:49:02 GMT</pubDate>
+</item>
+<item>
+<title>Development</title>
+<link>https://mathstruct.org/Moonkale/Development</link>
+<guid>https://mathstruct.org/Moonkale/Development</guid>
+<description>How to build, run and test Moonkale, and how this vault becomes the website.</description>
+<pubDate>Sat, 26 Dec 2026 17:48:21 GMT</pubDate>
+</item>
+</channel>
+</rss>

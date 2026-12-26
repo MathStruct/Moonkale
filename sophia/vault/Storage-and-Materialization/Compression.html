@@ -1,0 +1,92 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Compression</title><meta name="description" content="design Shrinking what is kept, without touching identity. Part of Storage and Materialization. 2026-10-20."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Compression"><meta property="og:type" content="website"><meta property="og:description" content="design Shrinking what is kept, without touching identity. Part of Storage and Materialization. 2026-10-20."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Compression"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/Compression"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression" aria-current="page">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">Compression</span></nav><h1 class="article-title">Compression</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 2 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>Shrinking what is kept, without touching identity. Part of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>. 2026-10-20. The theory note is <a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form" class="internal alias" data-slug="sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a>; this page is the practical list, ordered by expected payoff on real data (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a>).</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code" class="internal alias" data-slug="sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a>; <a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead" class="internal alias" data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a>; <a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs" class="internal alias" data-slug="sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a>; zstd dictionary compression (Collet, RFC 8878).</p>
+</blockquote>
+<p>Compression is a <strong>physical encoding</strong> (SPEC-006 §6): it may change freely and never changes an id. Verification re-derives canonical bytes and re-hashes, so whatever is stored must reproduce them exactly.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Technique</th>
+<th>Applies to</th>
+<th>Expected gain</th>
+<th>Cost</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Do not store derivable bytes</strong> (rebuild from source)</td>
+<td>WP-66 canonical bytes, Metamath record bytes, display data</td>
+<td>the largest: 70 % of the LinearAlgebra store, about a quarter of set.mm’s</td>
+<td>a parse on demand</td>
+<td>proposed (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>One copy of each edge</strong> (drop the <code>refs</code> blob where an edge table exists)</td>
+<td>reference edges</td>
+<td>8 % of set.mm</td>
+<td>rebuild a record’s refs by an index scan</td>
+<td>proposed (SP-011 option 2)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Surrogate keys</strong> (8-byte local ids in edge tables)</td>
+<td>edges and indexes</td>
+<td>≈ 75 % of edge storage, 30 % of set.mm</td>
+<td>an id map; translation at the boundary</td>
+<td>proposed (SP-011 option 1)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Source blobs, zstd</strong></td>
+<td>authored source</td>
+<td>3–6× (set.mm 51.7 → 17.0 MB; LinearAlgebra 1.34 → 0.23 MB, zstd -9)</td>
+<td>decompression on read</td>
+<td>proposed</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Dictionary compression</strong> across similar small records</td>
+<td>canonical bytes if kept, proofs</td>
+<td>further 2–3× on small records (typical for zstd dictionaries)</td>
+<td>dictionary management</td>
+<td>idea</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Hash-consed subterms</strong></td>
+<td>proof terms, core terms</td>
+<td>large for proofs (Metamath’s own compressed format reuses steps)</td>
+<td>a term graph instead of trees</td>
+<td>idea; the core calculus is already a DAG by content</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Page-level compression</strong> in the backend</td>
+<td>everything</td>
+<td>modest</td>
+<td>backend support (SQLite has none built in; DuckDB compresses columns)</td>
+<td>out of scope (SR-105)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The order to try them is 2, 1, 3: cheapest and safest first, each measured before the next (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a>).</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a><p>Sources are stored uncompressed for now; compressing them is <b>Compression</b> item 4.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a><p>… (lean_layout); <code>crates/sophia-store/src/sqlite.rs</code> (the schema measured); Current Inventory (the 2026-10-20 baseline); SP-011 Reference edges dominate storage on real code; <b>Compression</b>.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>proposed (<b>Compression</b>, SP-011)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p>ordered in <b>Compression</b>: first drop the redundant refs blob, then surrogate keys</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>Compression</b> · shrinking what is kept, independent of identity</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

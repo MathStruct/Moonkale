@@ -1,0 +1,143 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Code editor implementations — CodeMirror and the Rust one</title><meta name="description" content="Two code editors behind one document model — the CodeMirror bundle and a Rust/Dioxus editor built on dioxus-code-editor — how a document picks one, how to switch, what each can and cannot do, and whether the editor knows the word under the cursor."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Code editor implementations — CodeMirror and the Rust one"><meta property="og:type" content="website"><meta property="og:description" content="Two code editors behind one document model — the CodeMirror bundle and a Rust/Dioxus editor built on dioxus-code-editor — how a document picks one, how to switch, what each can and cannot do, and whether the editor knows the word under the cursor."><meta property="og:url" content="https://mathstruct.org/Moonkale/editors/Code-Editor-Implementations"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="editors/Code-Editor-Implementations"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/editors/">editors</a></summary><ul><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a></li><li><a href="/Moonkale/editors/Code-Editor-Implementations" aria-current="page">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a></li><li><a href="/Moonkale/editors/Flow-Editor">Flow Editor</a></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#039;s content and its context, together and marked as belonging together</a></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a></li><li><a href="/Moonkale/editors/Math-Delimiters-and-Renderers">Math — any delimiter, LaTeX or Typst, error only when both fail</a></li><li><a href="/Moonkale/editors/Notebook-Editor">Notebook editor (.ipynb) — plan</a></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Engine Spike</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a></li><li><a href="/Moonkale/editors/Table-Editor">Table Editor</a></li><li><a href="/Moonkale/editors/Terminal">Terminal</a></li><li><a href="/Moonkale/editors/Unicode-Input">Unicode input — \name → symbol, everywhere</a></li></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/editors/">editors</a><span aria-current="page">Code editor implementations — CodeMirror and the Rust one</span></nav><h1 class="article-title">Code editor implementations — CodeMirror and the Rust one</h1><p class="content-meta"><time datetime="2026-12-22">Dec 22, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/editors">editors</a></li><li><a class="tag-link" href="/Moonkale/tags/code">code</a></li><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><h2 id="current-implementations--2026-10-15">Current implementations — 2026-10-15<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#current-implementations--2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>CodeMirror is still the release default. The Rust view uses editor-core and a
+virtualized Dioxus surface over the same canonical Workspace documents; the old
+textarea-only implementation below is historical.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>CodeMirror</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input/model</td>
+<td>CodeMirror state/view behind the JS bridge; Workspace canonical text</td>
+<td>Rust-owned engine/caret/selection, localized revisioned edits, Workspace history; textarea only transports input</td>
+</tr>
+<tr>
+<td>Highlighting</td>
+<td>Bundled language grammars</td>
+<td>tree-sitter through Arborium, all core languages</td>
+</tr>
+<tr>
+<td>LSP</td>
+<td>shared Rust manager</td>
+<td>shared manager; live browser/native WebKit acceptance</td>
+</tr>
+<tr>
+<td>Source context</td>
+<td>wiki, presence, search, folds, wrap</td>
+<td>wiki, presence, search/replace, folds, wrap; default-off Markdown/documentation previews</td>
+</tr>
+<tr>
+<td>Accessibility</td>
+<td>existing framework surface; no new claim here</td>
+<td>one named input, bounded canonical live context, keyboard focus mode/wiki follow, browser AX/native AT-SPI semantics checked</td>
+</tr>
+<tr>
+<td>Default</td>
+<td><strong>current default/fallback</strong></td>
+<td>opt-in; default prepared, not flipped</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>editor.implementation = "native"</code> now activates the shipped adapter unless it
+is explicitly disabled. Per-document toolbar choices remain session overrides.
+The core Code extension also honors native selection in minimal distributions.
+Canonical text/dirty state and the active UTF-16 selection survive a backend
+change; CodeMirror’s private pre-switch undo stack is not imported into Rust.
+Saved tabs restore under the selected backend when the folder reopens.</p>
+<p>See <a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover" class="internal alias" data-slug="editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a> for exact migration behavior,
+accessibility limitations, build/size evidence, the one-constant release gate and
+the conditional CodeMirror retirement plan. Daniel’s real-desktop frame matrix
+and Android acceptance still gate the default flip.</p>
+<h2 id="historical-milestone-14-record">Historical Milestone 14 record<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#historical-milestone-14-record" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The following describes the initial textarea adapter, not today’s Rust surface.</p>
+<p>From <code>Prompt22</code> (2026-09-21): build an extension around <a href="https://crates.io/crates/dioxus-code-editor" class="external"><code>dioxus-code-editor</code><svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> next to the CodeMirror one, make switching work like the terminals, and answer: <em>is the code editor aware of the word the cursor is on?</em> Design decided here, built in <a href="/Moonkale/milestones/Milestone-14---Rust-Code-Editor" class="internal alias" data-slug="milestones/Milestone-14---Rust-Code-Editor">Milestone 14 - Rust Code Editor</a>. Background: <a href="/Moonkale/decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view" class="internal alias" data-slug="decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view">ADR-0008 Rust owns the document, JS is a view</a>, <a href="/Moonkale/architecture/JS-Interop-Boundary" class="internal alias" data-slug="architecture/JS-Interop-Boundary">JS Interop Boundary</a>, <a href="/Moonkale/architecture/JavaScript-Inventory" class="internal alias" data-slug="architecture/JavaScript-Inventory">JavaScript Inventory</a>, <a href="/Moonkale/editors/Case-Selector" class="internal alias" data-slug="editors/Case-Selector">Case Selector</a>.</p>
+<h2 id="what-dioxus-code-editor-is">What <code>dioxus-code-editor</code> is<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-dioxus-code-editor-is" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>controlled</strong> Dioxus component (v0.1.2, MIT, by the Dioxus authors): a transparent <code>&#x3C;textarea></code> for input laid over a highlighted layer rendered by <code>dioxus-code</code>, whose highlighter is <strong>tree-sitter compiled to Rust/wasm through <code>arborium</code></strong> — no JavaScript, and it runs in the browser build too. Props: <code>value</code>, <code>language</code> (<code>Language::from_slug("rust")</code>), <code>theme</code> (<code>CodeTheme::system(light, dark)</code>), <code>line_numbers</code>, <code>read_only</code>, <code>oninput(String)</code>. It gives Moonkale, in Rust, grammars for every <a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">core language</a> — Rust, Julia, Python, C/C++, JavaScript/TypeScript, Go, <strong>Lean, Nix, Typst</strong>, TOML, JSON, YAML, Markdown, SQL, GraphQL — which the CodeMirror bundle only partly has (P-093: Lezer grammars, no Lean/Nix). What it is not: an editor engine. There is no cursor API, no decorations, no completion popup, no fold/gutter marks, no search, no multi-cursor; input is the browser’s textarea (undo, selection, IME come from it). Every edit arrives as the <strong>whole text</strong> (the crate diffs internally for incremental highlighting).</p>
+<h2 id="the-two-extensions">The two extensions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-two-extensions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>dev.moonkale.editor-code</code> — CodeMirror</th>
+<th><code>dev.moonkale.editor-code-native</code> — Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rendering / input</td>
+<td>CodeMirror 6 in the webview (JS bundle, 1 MB)</td>
+<td><code>dioxus-code-editor</code>: Dioxus DOM + a textarea</td>
+</tr>
+<tr>
+<td>highlighting</td>
+<td>Lezer / legacy modes for the core languages (P-093)</td>
+<td>tree-sitter via <code>arborium</code>, all core languages incl. Lean, Nix, Typst</td>
+</tr>
+<tr>
+<td>edits to Rust</td>
+<td>splices (spec 018)</td>
+<td>the whole text per input (<code>Document.text</code> replaced; dirty as before)</td>
+</tr>
+<tr>
+<td>LSP (hover, completion, rename, diagnostics, definition, references, code actions)</td>
+<td>✅</td>
+<td>❌ (no cursor/decoration API to hang them on)</td>
+</tr>
+<tr>
+<td>wiki-links, presence gutter, wrap toggle, fold</td>
+<td>✅</td>
+<td>❌ (wrap: textarea <code>wrap=off</code>)</td>
+</tr>
+<tr>
+<td>save / reload / dirty dot / Ctrl+S</td>
+<td>✅</td>
+<td>✅ (same toolbar)</td>
+</tr>
+<tr>
+<td>platforms</td>
+<td>desktop, web, phone</td>
+<td>desktop, web, phone (pure Rust/wasm)</td>
+</tr>
+<tr>
+<td>tier</td>
+<td>core (default)</td>
+<td><strong>opt-in</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The Rust editor is the JS-free path for <em>viewing and simple editing</em> everywhere, and the first place Lean/Nix/Typst highlight. It does not replace CodeMirror until an editor engine exists on the Rust side (<a href="/Moonkale/research/Rust-native-Editor-Candidates" class="internal alias" data-slug="research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a>) — that is where LSP features would move.</p>
+<h2 id="switching-like-the-terminals">Switching, like the terminals<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#switching-like-the-terminals" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><code>editor.implementation</code> (<code>codemirror</code> — default — or <code>native</code>; shown under both extensions’ rows in the Extensions panel) decides which editor a document opens in when both extensions are enabled. Only one enabled → that one, whatever the setting.</li>
+<li><strong>Per document</strong>: each editor’s toolbar has a switch (<em>Rust</em> on the CodeMirror panel, <em>CodeMirror</em> in the Rust panel’s ⋯ menu since WP-69) that moves <em>this</em> document to the other editor — the tab is replaced, the document’s canonical text, dirty state, revisioned history and selection stay open. <code>Workspace::editor_choice</code> remembers the choice per document for the window.</li>
+<li>No modal chooser: the terminal chooser is a one-off per <em>New Terminal</em>; a document open must stay instant, so the default is the setting and the switch is a click away.</li>
+<li>Markdown source mode (Source | Rich) keeps CodeMirror for now (it embeds the CodeMirror panel directly and needs the <code>[[</code> completion); Flow files are their own editor.</li>
+</ul>
+<h2 id="is-the-editor-aware-of-the-word-under-the-cursor">Is the editor aware of the word under the cursor?<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#is-the-editor-aware-of-the-word-under-the-cursor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Two cursors: the <strong>caret</strong> (where typing goes) and the <strong>mouse pointer</strong> (hover).</p>
+<p><strong>CodeMirror.</strong> The bundle knows both. What reaches Rust today: the caret’s <em>line</em> (throttled 250 ms, for presence cursors — Milestone 9) and, on hover, the position the tooltip asks the LSP about (<code>hover { line, col }</code> → <code>Workspace</code> → language server → text back). Milestone 14 adds the <strong>caret column</strong> to that report (<code>BackendEvent::Cursor { line, col }</code> was already sent; the panel only used <code>line</code>) and a <code>Workspace::cursor</code> signal + <code>Workspace::cursor_word()</code> — the identifier under the caret, computed in Rust from the document text (<code>word_at(text, line, col)</code>) so every extension can read it without asking the editor. Hover-word for the <em>mouse</em> stays on demand (the LSP path); a <code>hover_word</code> signal is a small addition if a feature needs it.</p>
+<p><strong>Rust editor.</strong> The crate exposes neither caret nor pointer. The caret lives in the textarea; Dioxus’s keyboard/mouse events do not carry <code>selectionStart</code>. Milestone 14 reads it on caret-moving events (<code>onkeyup</code>, <code>onclick</code>, <code>onselect</code>) with a one-line <code>document::eval</code> (<code>textarea.selectionStart</code>) — the one JavaScript touch in the JS-free editor, Dioxus’s own eval, no bundle — and feeds the same <code>Workspace::cursor</code>. A pure-Rust alternative would be tracking the caret from key events, which breaks on mouse clicks, IME and undo; not worth it until the Rust editor engine owns its own caret. Mouse hover: not tracked (no LSP to feed).</p>
+<p>So the answer: <strong>CodeMirror yes (and Rust now gets the word); the Rust editor knows the caret through one property read, and nothing about the pointer.</strong></p>
+<p>Why it matters (Daniel, after Milestone 14): the symbol under the cursor is the anchor for <em>go to definition</em> and <em>centre a graph view on it</em> from a menu or a double/right click — <a href="/Moonkale/specifications/024" class="internal" data-slug="specifications/024">024</a> — with a five-button mouse as the expected device — <a href="/Moonkale/specifications/025" class="internal" data-slug="specifications/025">025</a>.</p>
+<h2 id="also-in-this-milestone">Also in this milestone<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#also-in-this-milestone" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The Rust terminal cut its lower rows (Prompt22): the grid measured the container before the panel had its final size and no resize event followed on desktop — fixed by re-measuring on a timer as well as <code>onresize</code>, and by anchoring the grid to the bottom so the prompt is the last thing to vanish (P-112).</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#current-implementations--2026-10-15">Current implementations — 2026-10-15</a></li><li><a href="#historical-milestone-14-record">Historical Milestone 14 record</a></li><li><a href="#what-dioxus-code-editor-is">What dioxus-code-editor is</a></li><li><a href="#the-two-extensions">The two extensions</a></li><li><a href="#switching-like-the-terminals">Switching, like the terminals</a></li><li><a href="#is-the-editor-aware-of-the-word-under-the-cursor">Is the editor aware of the word under the cursor?</a></li><li><a href="#also-in-this-milestone">Also in this milestone</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a><p>Related notes: Code Editor, <b>Code Editor Implementations</b>, JS Interop Boundary, LSP and Terminal, Graph-Native Model, Core Languages, and specifications 009, 010, 012, 014, 016, 018, 024, 025.</p></li><li><a href="/Moonkale/platform/Core-Languages">Core languages</a><p>The Rust code editor (<b>Code Editor Implementations</b>) highlights with tree-sitter grammars compiled to Rust/wasm (<code>arborium</code>): Rust, Julia, Python, C/C++, JavaScript/TypeScript, Go, Lean, Nix, Typst, TOML, …</p></li><li><a href="/Moonkale/extensions/Extension-Catalogue">Extension catalogue — current, planned, core or separate</a><p>Milestone 14 added the Rust code editor next to CodeMirror (<b>Code Editor Implementations</b>).</p></li><li><a href="/Moonkale/milestones/Milestone-14---Rust-Code-Editor">Milestone 14 — A Rust code editor: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-14---Implementation-Log">Milestone 14 — Implementation Log</a></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a><p>Re-run full platform, fidelity, accessibility, large-file, frame, size/build and dependency gates; update Code Editor, <b>Code Editor Implementations</b>, Extension Catalogue, Status and crate notes.</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a><p>Update Code Editor, <b>Code Editor Implementations</b>, Code Editor Requirements, Status, crate implementation notes and E2E docs to reflect what is actually built; delete obsolete claims only after …</p></li><li><a href="/Moonkale/specifications/024">Spec 024 — Go to definition and graph focus from the symbol under the cursor</a><p>Follow-up to <b>Code Editor Implementations</b> (the “word under the cursor” question) — cursor tracking matters because of what should hang off it:</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

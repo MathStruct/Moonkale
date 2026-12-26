@@ -1,0 +1,403 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RQ-002 When Incremental Collection Equals a Fresh Build</title><meta name="description" content="open-problem Status: open (2026-10-25); the one known counterexample is refused since 2026-10-26."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="RQ-002 When Incremental Collection Equals a Fresh Build"><meta property="og:type" content="website"><meta property="og:description" content="open-problem Status: open (2026-10-25); the one known counterexample is refused since 2026-10-26."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research-Questions/RQ-002-When-Incremental-Collection-Equals-a-Fresh-Build"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/katex.min.Bp7BMlc0.css"><link rel="stylesheet" href="/Moonkale/static/build/math.CWahApS_.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research-Questions/RQ-002-When-Incremental-Collection-Equals-a-Fresh-Build"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research-Questions/Research-Questions">Research Questions</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity">RQ-001 Recursive Groups up to Bisimilarity</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-002-When-Incremental-Collection-Equals-a-Fresh-Build" aria-current="page">RQ-002 When Incremental Collection Equals a Fresh Build</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-003-Core-Terms-or-Surface-Syntax-for-Language-Models">RQ-003 Core Terms or Surface Syntax for Language Models</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems">RQ-004 A Language for Defining Type Systems</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-005-What-a-Lean-Statement&#039;s-Identity-Includes">RQ-005 What a Lean Statement&#039;s Identity Includes</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a><span aria-current="page">RQ-002 When Incremental Collection Equals a Fresh Build</span></nav><h1 class="article-title">RQ-002 When Incremental Collection Equals a Fresh Build</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 4 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/open-problem">open-problem</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/open-problem" class="tag-link internal alias" data-slug="tags/open-problem">open-problem</a></p>
+<blockquote>
+<p><strong>Status: open (2026-10-25); the one known counterexample is refused since 2026-10-26.</strong> Area: garbage collection, incremental computation · Prerequisites: reference counting, reachability, strongly connected components · Related: <a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>, <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a>, <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a>, <a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a>, SR-146.</p>
+<p>Sources: Bacon, Cheng &#x26; Rajan, <em>A Unified Theory of Garbage Collection</em>, OOPSLA 2004 (tracing and reference counting as duals); the question is original to this vault. code: <code>crates/sophia-store/src/folder.rs</code> (<code>replace_files</code>, <code>collect</code>, <code>collect_folder</code>), <code>crates/sophia-store/tests/folder.rs</code>.</p>
+</blockquote>
+<h2 id="question">Question<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#question" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A folder store in derived mode is a cache of a folder’s files. Each batch replaces some files, then
+removes what the batch’s old file manifests reached and nothing reaches any more. The intended
+invariant is that <strong>after every batch, the store holds exactly the records a store built fresh from
+the current files would hold.</strong> Under which conditions on the files does this hold for every history,
+and can it be proved rather than tested?</p>
+<h2 id="setting">Setting<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#setting" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>A <strong>file</strong> <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 9.000 19.000" width="0.8181818181818182em" height="1.7272727272727273em" data-width="9.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="F"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1fMK" class="outline_glyph" d="M 199 656 C 199 646 210 641 231 641 C 271 641 291 637 291 628 C 291 625 289 618 286 605 L 156 82 C 150 60 140 47 126 42 C 119 40 101 39 70 39 C 48 39 38 37 38 16 C 38 5 44 0 57 0 L 187 3 L 335 0 C 351 0 359 8 359 23 C 359 40 348 39 322 39 C 278 39 253 41 247 46 C 244 47 243 51 243 56 L 307 321 L 400 321 C 446 321 478 319 478 281 C 478 268 476 252 471 233 C 470 230 469 226 468 222 C 468 211 473 206 484 206 C 489 207 496 214 503 229 L 557 444 C 559 452 560 458 560 461 C 557 470 551 475 544 475 C 536 475 530 467 526 452 C 516 414 502 390 486 378 C 470 366 442 360 402 360 L 317 360 L 379 606 C 387 640 387 641 429 641 L 559 641 C 656 641 700 626 700 537 C 700 517 699 499 697 484 C 696 473 695 467 695 466 C 695 455 700 450 710 450 C 720 450 726 459 728 478 L 748 649 C 751 677 744 680 717 680 L 233 680 C 210 680 199 679 199 656 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pfYuO/I4ML6gp+Pfj8BIfWo" data-page-width="9" data-page-height="19"><g data-tid="gfYuO/I4ML6gp+Pfj8BIfWo" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pTFuT2fZJoHAQsbOz+SOZs0"><g data-tid="gTFuT2fZJoHAQsbOz+SOZs0" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pa6QsrZCnT14h2035U0vH9s"><g data-tid="ga6QsrZCnT14h2035U0vH9s" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pdZYYdHyv6qcAwDrD9juP0w"><g data-tid="gdZYYdHyv6qcAwDrD9juP0w" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1fMK"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝐹</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> provides records <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 26.000 19.000" width="2.3636363636363638em" height="1.7272727272727273em" data-width="26.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="R(F)"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Qk" class="outline_glyph" d="M 318 -248 C 327 -248 332 -243 332 -234 C 332 -231 330 -227 327 -223 C 275 -183 233 -117 202 -26 C 175 53 161 131 161 208 L 161 292 C 161 369 175 447 202 526 C 233 617 275 683 327 723 C 330 726 332 730 332 734 C 332 743 327 748 318 748 C 317 748 314 747 311 745 C 251 699 201 631 160 540 C 121 453 101 371 101 292 L 101 208 C 101 129 121 47 160 -40 C 201 -131 251 -199 311 -245 C 314 -247 317 -248 318 -248 Z "></path><path id="g6wLp1Qo" class="outline_glyph" d="M 78 -245 C 138 -199 188 -131 229 -40 C 268 47 288 129 288 208 L 288 292 C 288 371 268 453 229 540 C 188 631 138 699 78 745 C 75 747 72 748 71 748 C 62 748 57 743 57 734 C 57 730 59 726 62 723 C 114 683 156 617 187 526 C 214 447 228 369 228 292 L 228 208 C 228 131 214 53 187 -26 C 156 -117 114 -183 62 -223 C 59 -227 57 -231 57 -234 C 57 -243 62 -248 71 -248 C 72 -248 75 -247 78 -245 Z "></path><path id="g6wLp1fMK" class="outline_glyph" d="M 199 656 C 199 646 210 641 231 641 C 271 641 291 637 291 628 C 291 625 289 618 286 605 L 156 82 C 150 60 140 47 126 42 C 119 40 101 39 70 39 C 48 39 38 37 38 16 C 38 5 44 0 57 0 L 187 3 L 335 0 C 351 0 359 8 359 23 C 359 40 348 39 322 39 C 278 39 253 41 247 46 C 244 47 243 51 243 56 L 307 321 L 400 321 C 446 321 478 319 478 281 C 478 268 476 252 471 233 C 470 230 469 226 468 222 C 468 211 473 206 484 206 C 489 207 496 214 503 229 L 557 444 C 559 452 560 458 560 461 C 557 470 551 475 544 475 C 536 475 530 467 526 452 C 516 414 502 390 486 378 C 470 366 442 360 402 360 L 317 360 L 379 606 C 387 640 387 641 429 641 L 559 641 C 656 641 700 626 700 537 C 700 517 699 499 697 484 C 696 473 695 467 695 466 C 695 455 700 450 710 450 C 720 450 726 459 728 478 L 748 649 C 751 677 744 680 717 680 L 233 680 C 210 680 199 679 199 656 Z "></path><path id="g6wLp1f8K" class="outline_glyph" d="M 739 531 C 739 582 713 621 662 649 C 621 672 572 683 517 683 L 235 683 C 212 683 202 682 202 659 C 202 652 205 647 211 646 C 221 645 229 644 234 644 C 264 643 281 641 286 640 C 291 639 294 636 294 631 C 294 629 293 623 290 613 L 158 82 C 153 60 143 46 128 41 C 121 39 103 38 72 38 C 50 38 41 37 41 15 C 41 4 47 -1 59 0 L 183 3 L 309 0 C 325 -1 333 8 333 23 C 333 33 322 38 301 38 C 261 38 241 43 241 52 C 241 52 242 54 244 68 L 308 327 L 423 327 C 492 327 527 298 527 241 C 527 232 522 210 513 174 C 502 132 497 104 497 89 C 497 13 556 -22 632 -22 C 660 -22 687 -9 714 16 C 741 41 755 68 755 96 C 755 106 750 111 739 111 C 732 111 726 106 723 95 C 712 64 698 41 682 28 C 666 15 651 8 636 8 C 613 8 601 27 601 64 C 601 88 604 125 611 176 C 614 197 615 212 615 223 C 615 276 587 315 531 339 C 625 362 739 429 739 531 Z M 609 616 C 629 603 639 581 639 550 C 639 530 635 507 626 480 C 599 398 531 357 422 357 L 316 357 L 379 610 C 384 631 392 642 403 643 C 408 644 428 644 463 644 C 528 644 566 642 609 616 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pzhRH5PvCn+8YEIZ7d63oWQ" data-page-width="26" data-page-height="19"><g data-tid="gzhRH5PvCn+8YEIZ7d63oWQ" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pkbW1a5QwbIUjXGoWlqHSlU"><g data-tid="gkbW1a5QwbIUjXGoWlqHSlU" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pL8s09A4kel0IKDsRKIaa9c"><g data-tid="gL8s09A4kel0IKDsRKIaa9c" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pLYVweDf2fREV1vq0UsPkXA"><g data-tid="gLYVweDf2fREV1vq0UsPkXA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1f8K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.94" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑅</h5:div></foreignObject></g></g></g><g transform="translate(8.613,13.013)" data-tid="pB2Qb/dYHn4coZ64IgkcfIo"><g data-tid="gB2Qb/dYHn4coZ64IgkcfIo" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qk"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size: 62px">(</h5:div></foreignObject></g></g></g><g transform="translate(12.892,13.013)" data-tid="pdZYYdHyv6qcAwDrD9juP0w"><g data-tid="gdZYYdHyv6qcAwDrD9juP0w" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1fMK"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝐹</h5:div></foreignObject></g></g></g><g transform="translate(21.439,13.013)" data-tid="pNF1JwA06IyUr99HhvK/Evw"><g data-tid="gNF1JwA06IyUr99HhvK/Evw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qo"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size: 62px">)</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>, with names, generic-function members and spans, each pointing
+at records in <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 26.000 19.000" width="2.3636363636363638em" height="1.7272727272727273em" data-width="26.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="R(F)"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Qk" class="outline_glyph" d="M 318 -248 C 327 -248 332 -243 332 -234 C 332 -231 330 -227 327 -223 C 275 -183 233 -117 202 -26 C 175 53 161 131 161 208 L 161 292 C 161 369 175 447 202 526 C 233 617 275 683 327 723 C 330 726 332 730 332 734 C 332 743 327 748 318 748 C 317 748 314 747 311 745 C 251 699 201 631 160 540 C 121 453 101 371 101 292 L 101 208 C 101 129 121 47 160 -40 C 201 -131 251 -199 311 -245 C 314 -247 317 -248 318 -248 Z "></path><path id="g6wLp1Qo" class="outline_glyph" d="M 78 -245 C 138 -199 188 -131 229 -40 C 268 47 288 129 288 208 L 288 292 C 288 371 268 453 229 540 C 188 631 138 699 78 745 C 75 747 72 748 71 748 C 62 748 57 743 57 734 C 57 730 59 726 62 723 C 114 683 156 617 187 526 C 214 447 228 369 228 292 L 228 208 C 228 131 214 53 187 -26 C 156 -117 114 -183 62 -223 C 59 -227 57 -231 57 -234 C 57 -243 62 -248 71 -248 C 72 -248 75 -247 78 -245 Z "></path><path id="g6wLp1fMK" class="outline_glyph" d="M 199 656 C 199 646 210 641 231 641 C 271 641 291 637 291 628 C 291 625 289 618 286 605 L 156 82 C 150 60 140 47 126 42 C 119 40 101 39 70 39 C 48 39 38 37 38 16 C 38 5 44 0 57 0 L 187 3 L 335 0 C 351 0 359 8 359 23 C 359 40 348 39 322 39 C 278 39 253 41 247 46 C 244 47 243 51 243 56 L 307 321 L 400 321 C 446 321 478 319 478 281 C 478 268 476 252 471 233 C 470 230 469 226 468 222 C 468 211 473 206 484 206 C 489 207 496 214 503 229 L 557 444 C 559 452 560 458 560 461 C 557 470 551 475 544 475 C 536 475 530 467 526 452 C 516 414 502 390 486 378 C 470 366 442 360 402 360 L 317 360 L 379 606 C 387 640 387 641 429 641 L 559 641 C 656 641 700 626 700 537 C 700 517 699 499 697 484 C 696 473 695 467 695 466 C 695 455 700 450 710 450 C 720 450 726 459 728 478 L 748 649 C 751 677 744 680 717 680 L 233 680 C 210 680 199 679 199 656 Z "></path><path id="g6wLp1f8K" class="outline_glyph" d="M 739 531 C 739 582 713 621 662 649 C 621 672 572 683 517 683 L 235 683 C 212 683 202 682 202 659 C 202 652 205 647 211 646 C 221 645 229 644 234 644 C 264 643 281 641 286 640 C 291 639 294 636 294 631 C 294 629 293 623 290 613 L 158 82 C 153 60 143 46 128 41 C 121 39 103 38 72 38 C 50 38 41 37 41 15 C 41 4 47 -1 59 0 L 183 3 L 309 0 C 325 -1 333 8 333 23 C 333 33 322 38 301 38 C 261 38 241 43 241 52 C 241 52 242 54 244 68 L 308 327 L 423 327 C 492 327 527 298 527 241 C 527 232 522 210 513 174 C 502 132 497 104 497 89 C 497 13 556 -22 632 -22 C 660 -22 687 -9 714 16 C 741 41 755 68 755 96 C 755 106 750 111 739 111 C 732 111 726 106 723 95 C 712 64 698 41 682 28 C 666 15 651 8 636 8 C 613 8 601 27 601 64 C 601 88 604 125 611 176 C 614 197 615 212 615 223 C 615 276 587 315 531 339 C 625 362 739 429 739 531 Z M 609 616 C 629 603 639 581 639 550 C 639 530 635 507 626 480 C 599 398 531 357 422 357 L 316 357 L 379 610 C 384 631 392 642 403 643 C 408 644 428 644 463 644 C 528 644 566 642 609 616 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pzhRH5PvCn+8YEIZ7d63oWQ" data-page-width="26" data-page-height="19"><g data-tid="gzhRH5PvCn+8YEIZ7d63oWQ" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pkbW1a5QwbIUjXGoWlqHSlU"><g data-tid="gkbW1a5QwbIUjXGoWlqHSlU" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pL8s09A4kel0IKDsRKIaa9c"><g data-tid="gL8s09A4kel0IKDsRKIaa9c" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pLYVweDf2fREV1vq0UsPkXA"><g data-tid="gLYVweDf2fREV1vq0UsPkXA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1f8K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.94" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑅</h5:div></foreignObject></g></g></g><g transform="translate(8.613,13.013)" data-tid="pB2Qb/dYHn4coZ64IgkcfIo"><g data-tid="gB2Qb/dYHn4coZ64IgkcfIo" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qk"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size: 62px">(</h5:div></foreignObject></g></g></g><g transform="translate(12.892,13.013)" data-tid="pdZYYdHyv6qcAwDrD9juP0w"><g data-tid="gdZYYdHyv6qcAwDrD9juP0w" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1fMK"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝐹</h5:div></foreignObject></g></g></g><g transform="translate(21.439,13.013)" data-tid="pNF1JwA06IyUr99HhvK/Evw"><g data-tid="gNF1JwA06IyUr99HhvK/Evw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Qo"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="24.31" height="62.50"><h5:div class="tsel" style="font-size: 62px">)</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>. Its <strong>manifest</strong> is a record that references the named records, the members,
+the spanned records and the source text.</li>
+<li>A store’s <strong>roots</strong> are the current manifests, the targets of names, and the current members of
+generic functions. A record is <strong>reachable</strong> if a root reaches it along references.</li>
+<li>A <strong>batch</strong> replaces a set of files. The collector starts from the records the replaced manifests
+referenced, together with the manifests themselves. It removes a strongly connected component when
+none of its members is a root and no record outside it references one of them. Removed records’
+references are considered next.</li>
+<li><span class="katex" data-tex="\mathrm{fresh}(T)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathrm">fresh</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.13889em;">T</span><span class="mclose">)</span></span></span></span> is the record set after one batch writes the tree <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 9.000 19.000" width="0.8181818181818182em" height="1.7272727272727273em" data-width="9.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="T"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QEL" class="outline_glyph" d="M 344 631 C 344 628 343 621 340 611 L 208 83 C 204 68 200 59 197 55 C 188 44 154 39 94 39 C 63 39 49 42 49 16 C 49 5 56 0 69 0 C 120 0 192 4 235 3 L 317 2 C 331 2 386 0 403 0 C 420 0 428 8 428 24 C 428 34 416 39 391 39 C 339 39 309 41 300 46 C 297 48 295 52 295 58 L 430 603 C 433 617 436 626 439 629 C 443 635 467 638 511 638 C 566 638 604 634 623 625 C 642 616 652 595 652 561 C 652 543 649 517 644 483 C 642 475 641 469 641 464 C 641 453 646 447 657 447 C 666 447 672 456 675 473 L 702 645 C 703 650 704 656 704 662 C 704 672 694 677 673 677 L 125 677 C 99 677 97 674 89 655 L 30 481 C 27 472 25 466 24 462 C 24 452 29 447 40 447 C 48 447 55 455 60 470 C 85 543 110 588 133 607 C 159 628 209 638 282 638 L 321 638 C 332 638 344 639 344 631 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pUQCpwL5baQM09IosAqSrMU" data-page-width="9" data-page-height="19"><g data-tid="gUQCpwL5baQM09IosAqSrMU" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pwhjiQ0zfxxg2MtggM2RSGM"><g data-tid="gwhjiQ0zfxxg2MtggM2RSGM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="psaXdazAwV/Q1Skbn6MoNQI"><g data-tid="gsaXdazAwV/Q1Skbn6MoNQI" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="p2wMfZRyiwI4JpeYPUrWpo0"><g data-tid="g2wMfZRyiwI4JpeYPUrWpo0" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QEL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="45.75" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑇</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> into an empty store.</li>
+</ul>
+<h2 id="what-is-known">What is known<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-is-known" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Tested:</strong> <code>files_truth_collects_what_files_no_longer_reach</code>, a six-commit history with edits, a
+move, a replaced method, a two-member component and deletions, on all four backends. After every
+commit the record set equals the fresh build’s. Further tests cover membership counting and names
+that change kind (P-231). <code>cargo test -p sophia-store --test folder</code>.</li>
+<li><strong>Measured:</strong> Moonkale’s replay of its own history (471 commits) and of Lenticulum.jl’s (130),
+with collection: 0 differences from a fresh build at every checkpoint (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a>).</li>
+<li><strong>Counterexample (2026-10-25, a scratch test, not kept):</strong> a file that provides a record with no
+name, no span, no generic membership and no record referencing it. The fresh build stores the record.
+When the file is replaced without it, the record is never a seed, because the manifest did not
+reference it. So it stays, and the store differs from the fresh build. The test appended to
+<code>tests/folder.rs</code>:
+<code>a.records.push(rec("hidden", …)); replay_records(&#x26;s, &#x26;fresh, vec![vec![a], vec![file("a.jl", &#x26;[("a", "1")])]])</code>
+fails after commit 1. A fresh build is not stable under <code>collect_folder</code> either: the sweep would
+remove the record.</li>
+<li><strong>An earlier version was wrong too:</strong> Codex’s review found that letting facts keep records broke
+the invariant (<a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>, review triage). Facts no longer keep records.</li>
+<li><strong>Expected:</strong> with the hypothesis “every record a file provides is reachable from its manifest”,
+the invariant holds. Cross-component references form a DAG, so reference counting by components
+misses no garbage cycle.</li>
+</ul>
+<h2 id="what-would-count-as-an-answer">What would count as an answer<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-would-count-as-an-answer" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A proof of the invariant under stated hypotheses, by induction on batches, with the root sets
+(names, memberships) included and not only the records. Or a further counterexample that satisfies
+the hypotheses. The proof should name what each index (<code>dependants</code>, member counts, <code>defined-in</code>)
+must satisfy for the induction step.</p>
+<ul>
+<li><strong>The counterexample is refused (2026-10-26, Daniel’s choice):</strong> <code>replace_files</code> rejects a file with
+a record its names, spans and generic memberships do not reach, directly or through references
+(<code>StoreError::UnreachedRecord</code>, test <code>unreached_records_are_refused</code>). So the hypothesis above is
+now enforced, not assumed. A manifest that references every record is the alternative, kept for
+later; it would need a new manifest version.</li>
+</ul>
+<h2 id="why-it-matters-here">Why it matters here<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#why-it-matters-here" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>SR-146 makes the files the truth in derived mode. If the store can diverge from its files, Moonkale
+sees definitions that no file has.</p>
+<h2 id="leads">Leads<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#leads" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>An invariant of the form “store = fresh(T) ∪ G, where G is unreachable and contained in the
+closure of the seeds”, proved per batch.</li>
+<li>Model checking small histories (two files, three records, all operations) against the fresh build,
+as a property test.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#question">Question</a></li><li><a href="#setting">Setting</a></li><li><a href="#what-is-known">What is known</a></li><li><a href="#what-would-count-as-an-answer">What would count as an answer</a></li><li><a href="#why-it-matters-here">Why it matters here</a></li><li><a href="#leads">Leads</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-store/src/error">error</a><p>… <code>}</code> (2026-10-26): <code>replace_files</code> given a record that no name, span or generic membership of its file reaches; collection could never remove it (<b>RQ-002 When Incremental Collection Equals a Fresh Build</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/folder">folder</a><p>When its file drops it, it is never a seed and stays, so the store differs from a fresh build (found while writing <b>RQ-002 When Incremental Collection Equals a Fresh Build</b>, by a scratch test).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/Research-Questions">Research Questions</a><p><b>RQ-002 When Incremental Collection Equals a Fresh Build</b> · Under which conditions on the files does collecting after each batch leave exactly the records of a store built fresh from the current files?</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-source" data-label="Copy the source"></template><script type="module" src="/Moonkale/static/build/CopySource.astro_astro_type_script_index_0_lang.Bowk6bWJ.js"></script></body></html>

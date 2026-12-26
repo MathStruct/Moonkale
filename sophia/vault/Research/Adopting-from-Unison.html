@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Adopting from Unison</title><meta name="description" content="comparison reference Unison is the closest existing system: a language whose definitions are stored in a database by the hash of their syntax tree."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Adopting from Unison"><meta property="og:type" content="website"><meta property="og:description" content="comparison reference Unison is the closest existing system: a language whose definitions are stored in a database by the hash of their syntax tree."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Adopting-from-Unison"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Adopting-from-Unison"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison" aria-current="page">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Adopting from Unison</span></nav><h1 class="article-title">Adopting from Unison</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 4 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/comparison">comparison</a></li><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/comparison" class="tag-link internal alias" data-slug="tags/comparison">comparison</a> <a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a></p>
+<blockquote>
+<p>Unison is the closest existing system: a language whose definitions are stored in a database by the hash of their syntax tree. Daniel asked to look at its specifications and adopt what applies (SR-70). This note goes through Unison’s design point by point: <strong>adopted</strong>, <strong>adopted with changes</strong>, <strong>later</strong>, or <strong>not adopted</strong>, each with the reason.</p>
+<p>Sources: Unison language reference, <em>Hashes</em> (unison-lang.org/docs/language-reference/hashes); Unison codebase format v2 (SQLite) and Arya Irani’s object-model design notes (hackmd.io/@aryairani/Sykk2jUo8); Chiusano and Bjarnason’s talks; <a href="/Moonkale/sophia/vault/Background/Unison/Unison" class="internal" data-slug="sophia/vault/Background/Unison/Unison">Unison</a>, <a href="/Moonkale/sophia/vault/Background/Unison/Unison-Codebase" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Codebase">Unison Codebase</a>, <a href="/Moonkale/sophia/vault/Background/Unison/Unison-Abilities" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Abilities">Unison Abilities</a>, <a href="/Moonkale/sophia/vault/Background/Unison/Content-Addressed-Code" class="internal alias" data-slug="sophia/vault/Background/Unison/Content-Addressed-Code">Content-Addressed Code</a> in this vault; Moonkale WP-18 (<code>packages/sources/unison/sources-unison.md</code>), which reads real Unison codebases. code: <code>crates/sophia-hash</code>, <code>crates/sophia-store</code>.</p>
+</blockquote>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Unison’s design</th>
+<th>Decision</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Each definition is identified by the hash of its syntax tree, <strong>excluding all names</strong>. Names are metadata</td>
+<td><strong>adopted</strong> (SPEC-001 §4)</td>
+<td>the core of the idea</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>SHA3-512</strong>, shown in base32hex, with <strong>short hash prefixes</strong> accepted when unambiguous</td>
+<td><strong>adopted with changes</strong>: BLAKE3-256; prefixes in display and input, as Unison does</td>
+<td>256 bits is enough, half the size, and much faster (<a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead" class="internal alias" data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a> §4)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Cycles</strong>: a mutually recursive group gets one hash; a member is <code>#x.n</code></td>
+<td><strong>adopted</strong> (component digest plus index)</td>
+<td>same structure</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Canonical order of a cycle</strong>: “sorting all the members of the cycle by their individual hashes, with the cycle removed”</td>
+<td><strong>adopted with changes</strong>: Moonkale’s WP-66 v1 order (the minimal serialisation over roots)</td>
+<td>WP-66 is already implemented and reviewed on the Moonkale side, and sharing the algorithm keeps the two systems consistent. Both orderings are name-independent. To record when Sophia ingests Unison code: the orders differ, so Sophia ids for Unison code would be computed by Sophia’s rule, and Unison’s own hash kept as an attribute</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Constructors</strong> are <code>#x.n#c</code>: the type’s hash plus the constructor index</td>
+<td><strong>adopted</strong> (<code>Con(type, j)</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Built-ins</strong> have intrinsic names (<code>##Nat</code>), not digests</td>
+<td><strong>adopted</strong> (<code>Prim(name)</code> and built-in nominal types); confirmed by Moonkale’s WP-18</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Structural vs <code>unique</code> types</strong>: structural types are identified by their structure; <code>unique</code> types are generative</td>
+<td><strong>adopted</strong> (<code>data</code> vs <code>struct</code>/<code>abstract</code>, nominal entities in the store)</td>
+<td>exactly the classification/identity split of <a href="/Moonkale/sophia/vault/Theory/Type-Taxonomy" class="internal alias" data-slug="sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a> §3</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>The codebase is a SQLite database</strong> (v2 format). The stored form may differ from the canonical form that is hashed (“an object can be rewritten from one format to another without affecting its hash”)</td>
+<td><strong>adopted</strong> (S-ADR-0005; canonical vs compact storage encoding, <a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead" class="internal alias" data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a> §2)</td>
+<td>an independent confirmation of both choices</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Names in namespaces</strong>, aliases allowed, rename only moves a name</td>
+<td><strong>adopted</strong> (SPEC-001 §5)</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Namespaces with causal history</strong> (a hash-linked history of namespace states), branches, projects</td>
+<td><strong>later</strong> (SPEC-001 §5.2)</td>
+<td>v0 has one append-only log. The Merkle namespace snapshot is planned</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong><code>update</code> propagates</strong> a change to dependants that still typecheck, and leaves the rest as a <code>todo</code> list</td>
+<td><strong>later</strong> (<a href="/Moonkale/sophia/vault/Problems/SP-002-Propagating-an-update-to-dependants" class="internal alias" data-slug="sophia/vault/Problems/SP-002-Propagating-an-update-to-dependants">SP-002 Propagating an update to dependants</a>)</td>
+<td>needs a type checker</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Scratch files</strong>: you edit text in an ordinary file, and <code>ucm</code> adds or updates the definitions it contains</td>
+<td><strong>adopted with changes</strong>: the editor buffer of a projection is the scratch (<a href="/Moonkale/sophia/vault/Decisions/S-ADR-0006-Edits-through-projections-and-the-existing-operations" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0006-Edits-through-projections-and-the-existing-operations">S-ADR-0006 Edits through projections and the existing operations</a>)</td>
+<td>same idea, without a file on disk</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Typed documentation</strong> (<code>Doc</code> values are Unison terms and can embed live code)</td>
+<td><strong>adopted with changes</strong>: docs are annotations, and a doc may embed references to definitions</td>
+<td>docs must not change a definition’s id; Unison links docs by a name convention, Sophia by annotation</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Abilities</strong> (algebraic effects and handlers)</td>
+<td><strong>later</strong>, as sophialang’s effect system (<a href="/Moonkale/sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a> §4.4)</td>
+<td>v0 core has no effects yet</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>No type classes; no multiple dispatch</strong></td>
+<td><strong>not adopted</strong></td>
+<td>sophialang uses multiple dispatch (SR-59). That needs nominal generic functions (<a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a>), which Unison avoids by not having open method tables</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>Distributed computing by hash</strong>: send a computation to another node, which fetches only the definitions it lacks (Unison Cloud)</td>
+<td><strong>later</strong>: Merkle sync of stores (“which of these hashes do you have?”)</td>
+<td>a natural consequence of content addressing</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Unison Share</strong>: publishing and pulling namespaces</td>
+<td><strong>later</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>No dependent types; a Hindley–Milner-style type system with abilities</strong></td>
+<td><strong>not adopted</strong></td>
+<td>sophialang wants dependent types as an exchangeable checker (SR-53)</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>No files, its own tooling for everything</strong></td>
+<td><strong>adopted for sophialang only</strong></td>
+<td>other languages keep their files (Moonkale ADR-0028 option B); Sophia stores their normal forms beside them</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What Unison shows that matters most:</strong> a content-addressed codebase is practical. Its rough edges were tooling (editor integration, version-control interop) and ecosystem size, not the identity scheme. Sophia’s bet is that Moonkale fixes the first, and that ingesting existing languages (SR-03) fixes the second.</p>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a> · <a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---Content-Addressable-Code-Systems" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Content-Addressable-Code-Systems">State of the Art - Content-Addressable Code Systems</a> · <a href="/Moonkale/sophia/vault/Requirements/Moonkale-Interface-Needs" class="internal alias" data-slug="sophia/vault/Requirements/Moonkale-Interface-Needs">Moonkale Interface Needs</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a><p>This note goes through them as <b>Adopting from Unison</b> did: what is adopted, later, or not, and the backlog row that carries it.</p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/component">component</a><p>1972; Moonkale Code Graph Schema, “WP-66 normalizer v1 → Recursive components” (the ordering rule, adopted unchanged); <b>Adopting from Unison</b> row 4 (Unison’s different ordering). code: <code>component.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· D 10-20 · v0 · done (<b>Adopting from Unison</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity">RQ-001 Recursive Groups up to Bisimilarity</a><p>Unison orders groups by their members’ hashes with the cycle removed (<b>Adopting from Unison</b>).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/sophia_hash">sophia_hash</a><p>Sources: SPEC-001 Sophia Store v0 §4; Moonkale Code Graph Schema, “WP-66 normalizer v1”; <b>Adopting from Unison</b>. code: <code>sophia_hash.rs</code>, canonical, component, merkle, digest</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>Sources: Unison’s codebase format and hashing (<b>Adopting from Unison</b>); Moonkale <code>markdown/architecture/Code Graph Schema.md</code> (WP-65/66/67, and the WP-18 result), <code>ADR-0028</code>. code: <code>crates/sophia-hash</code>, …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a><p>Sources: Daniel’s messages of 2026-12-26; Unison’s scratch files and codebase (<b>Adopting from Unison</b>, 9, 12); SPEC-001 Sophia Store v0 §4.3, §4.5, §5; SPEC-005 Rendering Profiles; SPEC-010 Store-Truth …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

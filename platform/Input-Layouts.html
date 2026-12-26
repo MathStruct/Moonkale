@@ -1,0 +1,330 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Input layouts — the five-button mouse, keymap presets, and keyboards other than US</title><meta name="description" content="Developers using Moonkale are assumed to have at least a five-button mouse, for full functionality (Daniel, 2026-10-14; spec 025 becomes a requirement). The default mouse map, an extended map for gamer mice with more buttons (through F13–F24), keymap presets to choose from (Moonkale, VS Code, JetBrains, Vim, Emacs, Obsidian, and a left-hand layout for mouse-heavy graph work), and correct shortcuts on QWERTZ, AZERTY, Dvorak and other layouts."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Input layouts — the five-button mouse, keymap presets, and keyboards other than US"><meta property="og:type" content="website"><meta property="og:description" content="Developers using Moonkale are assumed to have at least a five-button mouse, for full functionality (Daniel, 2026-10-14; spec 025 becomes a requirement). The default mouse map, an extended map for gamer mice with more buttons (through F13–F24), keymap presets to choose from (Moonkale, VS Code, JetBrains, Vim, Emacs, Obsidian, and a left-hand layout for mouse-heavy graph work), and correct shortcuts on QWERTZ, AZERTY, Dvorak and other layouts."><meta property="og:url" content="https://mathstruct.org/Moonkale/platform/Input-Layouts"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="platform/Input-Layouts"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/platform/">platform</a></summary><ul><li><a href="/Moonkale/platform/Core-Languages">Core languages</a></li><li><a href="/Moonkale/platform/Input-Layouts" aria-current="page">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a></li><li><a href="/Moonkale/platform/Languages-and-Themes">Languages and Themes</a></li><li><a href="/Moonkale/platform/Licensing">Licensing</a></li><li><a href="/Moonkale/platform/Linux-Desktop-Setup">Linux Desktop Setup</a></li></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/platform/">platform</a><span aria-current="page">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</span></nav><h1 class="article-title">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</h1><p class="content-meta"><time datetime="2026-12-22">Dec 22, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/platform">platform</a></li><li><a class="tag-link" href="/Moonkale/tags/input">input</a></li><li><a class="tag-link" href="/Moonkale/tags/keybindings">keybindings</a></li><li><a class="tag-link" href="/Moonkale/tags/mouse">mouse</a></li><li><a class="tag-link" href="/Moonkale/tags/spec">spec</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong> assume developers in Moonkale have at least a five-key gamer mouse for full functionality, and suggest multiple key layouts. Spec <a href="/Moonkale/specifications/025" class="internal" data-slug="specifications/025">025</a> (documented 2026-09-22) described the five-button mouse; this page makes it a requirement and adds the layouts.</p>
+<p><strong>Two-button users keep everything reachable:</strong> every mouse action has a keyboard shortcut and a menu entry. Five buttons make Moonkale <em>faster</em>, never <em>possible</em>.</p>
+<h2 id="built-scope-wp-61-2026-10-28">Built scope (WP-61, 2026-10-28)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#built-scope-wp-61-2026-10-28" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The shipped presets are <strong>Moonkale, VS Code, Obsidian and Left hand + mouse</strong>.
+Settings → Keybindings has one chooser; explicit command overrides and empty
+unbinds remain above the preset, across changes. Presets are bundled JSON base
+layers in <code>packages/shell/keymaps</code>; extension defaults fill commands a preset
+does not change. Duplicate effective bindings are marked in the editor;
+explicit overrides resolve before base bindings. The command registry feeds
+menus, tooltips, key tips and the cheat sheet from the same effective bindings.
+Obsidian includes Ctrl+O for Go to File, Ctrl+P for the palette, Ctrl+E for
+Source/Rich Markdown and Ctrl+Shift+F for search.</p>
+<p>The <code>mouse</code> settings object maps <code>back</code>, <code>forward</code> and <code>middle</code> to command ids.
+The defaults are <code>navigation.back</code>, <code>navigation.forward</code> and <code>contextual</code>.
+Empty strings disable a button; left/right selection and context gestures remain
+owned by each surface. Thumb events are captured before the browser/webview’s
+page-history handlers. Visits are window-local, capped at 256 and shared by
+foreground documents and committed graph-camera gestures. They are separate
+from edit/undo history and are not persisted or shared across windows. Link-group
+subjects remain WP-59.</p>
+<p>Middle-click loads Explorer files, quick-open results, Links-panel files, graph
+files/symbol owners and table references in background tabs. It closes a tab
+and pans either canvas, including when the drag starts over a node. Go to File’s
+<strong>Alt+Enter</strong> and the Explorer context menu offer background opening without a
+middle button. Inline links inside rich/text editors retain their existing
+editor-owned behaviour. Table rows without a node/reference have no document
+to open. Background attachment preserves each tile’s selected tab.</p>
+<p>F13–F24 are bindable. Shipped extra defaults cover existing commands: F14
+palette, F16 graph Local/Whole, F17 definition, F18 references, F19 active table
+query/flow generation and F22 split right. F13 (overview), F15 (link-group
+context), F20 (proposal approval), F21 (comments) await their owning packages;
+F23/F24 are unbound. Settings includes a dedicated key/button test field and
+remapper setup guidance; Tab/Shift+Tab leave the test field normally. It does
+not record typing in documents or secret fields.</p>
+<p>Punctuation bindings match US physical codes; letters match logical keys.
+Chromium’s layout map supplies labels when permitted, with US labels and an
+explicit Settings hint as the fallback. AltGraph and composition are excluded;
+ordinary registered Ctrl+Alt chords still dispatch. Native OS layout-map wiring,
+real OS keyboard/IME runs, and desktop WebKit/Android mouse verification remain
+platform acceptance work. Browser cases simulate German/French/Dvorak key/code
+pairs and composition; they do not switch the OS layout or prove a live IME.</p>
+<p>The left-hand preset enables WASD pan, Q/E zoom, F fit, held Space+drag and
+Tab along graph edges on focused canvases; flow keeps R/M rotate/mirror. Graph
+also has G for Local/Whole. Tables use WASD cell movement, Q/E page movement,
+F filter and Tab/Shift+Tab cells. Text inputs retain their letters. Link-group
+1–8, Vim, Emacs and JetBrains remain planned. Existing canvas wheel zoom is
+unchanged; editor font zoom, wheel tilt and per-surface wheel remapping remain
+future work. Canvas context menus and some inline symbol/link actions are
+still owned by their respective editor work packages.</p>
+<p><code>mouse.mjs</code> and <code>keymaps.mjs</code> are registered in run-all, its README and CI smoke.
+See <a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a> and the handoff for validation; the tables below retain the broader
+target, including actions whose owning feature does not exist yet.</p>
+<h2 id="1-the-mouse">1. The mouse<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-the-mouse" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="five-buttons-the-default-map">Five buttons: the default map<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#five-buttons-the-default-map" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Default</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left</td>
+<td>select, drag, open</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td>Right</td>
+<td>context menu (it lists the double-click actions of spec <a href="/Moonkale/specifications/024" class="internal" data-slug="specifications/024">024</a>, so nothing hides behind a double-click)</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td><strong>Middle</strong> (wheel click)</td>
+<td><strong>open beside</strong> (a new tab without switching focus) on a file, symbol, link, graph node or table row; <strong>close</strong> on a tab; <strong>pan</strong> while held on a canvas (graph, flow)</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td><strong>Back</strong> (thumb, button 4)</td>
+<td><strong>back</strong> through the session’s navigation history: documents visited, the graph camera, a link group’s subject (<a href="/Moonkale/editors/Linked-Panels" class="internal alias" data-slug="editors/Linked-Panels">Linked Panels</a>)</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td><strong>Forward</strong> (thumb, button 5)</td>
+<td><strong>forward</strong> through the same history</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td>Wheel</td>
+<td>scroll; with <strong>Ctrl</strong> zoom (graph, flow, editor font); with <strong>Shift</strong> scroll sideways</td>
+<td>everywhere</td>
+</tr>
+<tr>
+<td>Wheel tilt (left/right)</td>
+<td>scroll sideways; on the tab bar, the previous or next tab</td>
+<td>where the mouse has it</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The webview’s own handling</strong> of buttons 4 and 5 is page-history navigation, which would navigate out of the app. A shared capture guard prevents the default; <code>mouse.mjs</code> exercises Chromium. Desktop WebKitGTK and Android verification remains manual.</p>
+<h3 id="more-buttons-the-extended-map">More buttons: the extended map<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#more-buttons-the-extended-map" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Browsers and webviews receive only the five standard buttons. Extra buttons on gamer mice (6 to 12, the DPI-shift button, side panels) reach Moonkale only as <strong>keys</strong>, mapped by the mouse’s own software. So Moonkale binds the <strong>F13–F24</strong> keys, which no keyboard has, by default:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F13</td>
+<td>Overview (<a href="/Moonkale/editors/Overview" class="internal alias" data-slug="editors/Overview">Overview</a>)</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>Command palette</td>
+</tr>
+<tr>
+<td>F15</td>
+<td>Open with context (<a href="/Moonkale/editors/Linked-Panels" class="internal alias" data-slug="editors/Linked-Panels">Linked Panels</a>)</td>
+</tr>
+<tr>
+<td>F16</td>
+<td>Graph: Local ↔ Whole</td>
+</tr>
+<tr>
+<td>F17</td>
+<td>Go to definition / centre the graph on the symbol (spec <a href="/Moonkale/specifications/024" class="internal" data-slug="specifications/024">024</a>)</td>
+</tr>
+<tr>
+<td>F18</td>
+<td>Find references</td>
+</tr>
+<tr>
+<td>F19</td>
+<td>Run / Generate (the active document’s main action: run a query, generate a flow’s code, start a run)</td>
+</tr>
+<tr>
+<td>F20</td>
+<td>Approve the selected agent proposal (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a>; it still shows the diff first)</td>
+</tr>
+<tr>
+<td>F21</td>
+<td>Toggle comments panel</td>
+</tr>
+<tr>
+<td>F22</td>
+<td>Split the editor</td>
+</tr>
+<tr>
+<td>F23, F24</td>
+<td>unbound, for the user</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The setup guide</strong> (Settings → Input → Mouse, and a page in Getting Started) says how to map extra buttons to F13–F24:</p>
+<ul>
+<li>on <strong>Linux</strong>: Piper/libratbag for supported mice, input-remapper for any;</li>
+<li>on <strong>Windows and macOS</strong>: the vendor’s software (Logitech Options+, Razer Synapse, Steelseries GG) or a general remapper.</li>
+</ul>
+<p>It also explains how to check a mapping (Settings → Input shows the last key or button it received).</p>
+<h2 id="2-keymap-presets">2. Keymap presets<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-keymap-presets" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>preset</strong> is a whole keymap shipped as a data file. The user picks one in Settings → Keybindings, sees its table before choosing, and their own overrides stay on top of whichever preset is active. Conflicts are listed, never silent.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>For whom</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Moonkale</strong> (default)</td>
+<td>everyone</td>
+<td>today’s bindings, plus the mouse maps above</td>
+</tr>
+<tr>
+<td><strong>VS Code</strong></td>
+<td>most developers</td>
+<td>its well-known bindings for the commands Moonkale shares (Ctrl+P, Ctrl+Shift+P, F12, Shift+F12, Ctrl+/, Ctrl+B, Ctrl+J, Ctrl+`, Alt+Z)</td>
+</tr>
+<tr>
+<td><strong>JetBrains</strong></td>
+<td>IntelliJ, CLion, RustRover users</td>
+<td>Double-Shift for search everywhere, Ctrl+B for definition, Alt+Enter for actions</td>
+</tr>
+<tr>
+<td><strong>Obsidian</strong></td>
+<td>note-takers</td>
+<td>Ctrl+O quick switcher, Ctrl+E reading/editing, Ctrl+Shift+F search</td>
+</tr>
+<tr>
+<td><strong>Vim</strong></td>
+<td>modal editing</td>
+<td>a modal layer for the code editor (normal, insert, visual) as a keymap extension; the rest of the app keeps the base preset</td>
+</tr>
+<tr>
+<td><strong>Emacs</strong></td>
+<td>Emacs users</td>
+<td>chords (C-x C-f) and text movement; on macOS the system text keys stay as they are (spec <a href="/Moonkale/specifications/027" class="internal" data-slug="specifications/027">027</a>)</td>
+</tr>
+<tr>
+<td><strong>Left hand + mouse</strong></td>
+<td>graph, flow and table work with the right hand on the mouse</td>
+<td>commands on the keys under the left hand (below)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>macOS</strong> needs no separate preset: <code>Ctrl</code> in a binding means Cmd on a Mac (spec <a href="/Moonkale/specifications/027" class="internal" data-slug="specifications/027">027</a>), so every preset works there.</p>
+<h3 id="the-left-hand-layout">The left-hand layout<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-left-hand-layout" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>For long sessions on the graph, the flow editor or a table, the left hand stays on the keyboard and the right on the mouse, as in games and in CAD.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>On a canvas (graph, flow)</th>
+<th>In a table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W / A / S / D</td>
+<td>pan up, left, down, right</td>
+<td>move the cell cursor</td>
+</tr>
+<tr>
+<td>Q / E</td>
+<td>zoom out / in</td>
+<td>previous / next page</td>
+</tr>
+<tr>
+<td>R / M</td>
+<td>rotate / mirror the selected block (ADR-0024)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>F</td>
+<td>fit the view</td>
+<td>filter box</td>
+</tr>
+<tr>
+<td>G</td>
+<td>Local ↔ Whole</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Space (held)</td>
+<td>pan with the mouse</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>next node along edges (spec 031’s keyboard navigation)</td>
+<td>next cell</td>
+</tr>
+<tr>
+<td>1–8</td>
+<td>jump to link group 1–8</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Shift / Ctrl + click</td>
+<td>add to selection / box select</td>
+<td>extend selection</td>
+</tr>
+</tbody>
+</table></div>
+<p>These keys act only while a canvas or table has the focus. A text field always gets its letters.</p>
+<h2 id="3-keyboards-other-than-us">3. Keyboards other than US<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-keyboards-other-than-us" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Letters follow the letter.</strong> <code>Ctrl+Z</code> means the key that types <em>z</em>, wherever it is (on QWERTZ it’s where US has <em>y</em>). Moonkale matches the logical key today (<code>KeyboardEvent.key</code>), which is right for letters.</li>
+<li><strong>Punctuation follows the position.</strong> <code>Ctrl+/</code>, <code>Ctrl+[</code>, <code>Ctrl+\</code>, <code>Ctrl+`` </code> and similar bindings are defined by the US <em>position</em> of the key (<code>KeyboardEvent.code</code>). Otherwise they are unreachable or need AltGr on QWERTZ and AZERTY: on a German keyboard <code>/</code> is Shift+7, and <code>[</code> is AltGr+8.</li>
+<li><strong>Labels show what’s printed on the user’s key:</strong> a binding defined as the US <code>Slash</code> position shows as <code>Ctrl+-</code> on a German keyboard. Chromium’s <code>navigator.keyboard.getLayoutMap()</code> gives the labels on the web. On the desktop the layout comes from the OS; until that’s wired, the label falls back to the US name with a hint.</li>
+<li><strong>AltGr is never a modifier for bindings.</strong> It types characters (<code>@</code>, <code>{</code>, <code>|</code> on QWERTZ), and a binding on it would swallow them.</li>
+<li><strong>Browser-covered layouts:</strong> US plus simulated German/French/Dvorak physical-key events; composition exclusion is covered. Real OS layout and Chinese IME sessions remain manual.</li>
+<li><strong>The IME’s own keys win:</strong> Ctrl+Space and Shift switch input methods in fcitx and IBus. An IME-aware conflict indicator and automatic completion fallback remain planned; these are not supplied by WP-61.</li>
+</ul>
+<h2 id="4-conflicts-the-presets-must-avoid">4. Conflicts the presets must avoid<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-conflicts-the-presets-must-avoid" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Desktop environments:</strong>
+<ul>
+<li>GNOME uses <strong>Super</strong> for its overview, which is why Moonkale’s is Ctrl+Alt+Space;</li>
+<li>GNOME and KDE switch workspaces with <strong>Ctrl+Alt+arrows</strong>, so presets don’t bind those;</li>
+<li>KDE uses Ctrl+F1–F4.</li>
+</ul>
+</li>
+<li><strong>Browsers (the web build):</strong> Ctrl+W, Ctrl+T, Ctrl+N, Ctrl+Tab and Ctrl+Shift+T can’t be taken from the browser. Presets name an alternative for each in the web build, and the table shows which bindings the browser keeps.</li>
+<li><strong>Text fields:</strong> a binding never steals a character a text field needs (the rule that put AltGr out of bindings).</li>
+</ul>
+<h2 id="5-seeing-whats-bound">5. Seeing what’s bound<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-seeing-whats-bound" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/decisions/ADR-0027-Simple-by-default" class="internal alias" data-slug="decisions/ADR-0027-Simple-by-default">ADR-0027 Simple by default</a> §4 puts shortcuts in plain sight: in every tooltip and menu, on the empty workbench, as key tips while Ctrl is held, and as once-per-command nudges. Then:</p>
+<ul>
+<li><strong>A cheat sheet:</strong> press F1 (holding Ctrl currently shows key tips). It’s an overlay with the active preset’s bindings for the focused panel, mouse buttons and F13–F24 included, and it can be printed per preset.</li>
+<li><strong>Settings → Input:</strong> the preset, the overrides, the mouse maps, the last key or button received, and the conflicts.</li>
+</ul>
+<h2 id="steps">Steps<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#steps" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>The five-button map (spec 025’s items, with the webview guard) and the cheat sheet.</li>
+<li>Presets as data files, Settings → Keybindings with preset choice and conflicts; the VS Code and Obsidian presets first.</li>
+<li>Positional punctuation bindings and layout labels; QWERTZ, AZERTY and Dvorak in tests.</li>
+<li>F13–F24 defaults and the setup guide.</li>
+<li>The left-hand layout on graph, flow and table.</li>
+<li>JetBrains and Emacs presets; Vim as a keymap extension.</li>
+</ol>
+<p>Acceptance (<code>mouse.mjs</code>, <code>keymaps.mjs</code>):</p>
+<ul>
+<li>the thumb buttons go back and forward through two documents and a graph camera move without leaving the app;</li>
+<li>middle-click on a tree file opens it beside;</li>
+<li>with a German layout, the comment toggle’s binding (US <code>Ctrl+/</code>) works on <code>Ctrl+-</code> and is labelled so;</li>
+<li>switching to the VS Code preset makes <code>Ctrl+Shift+P</code> the palette and keeps the user’s overrides.</li>
+</ul>
+<p>Work package: WP-61 in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#built-scope-wp-61-2026-10-28">Built scope (WP-61, 2026-10-28)</a></li><li><a href="#1-the-mouse">1. The mouse</a></li><li style="padding-left:1rem"><a href="#five-buttons-the-default-map">Five buttons: the default map</a></li><li style="padding-left:1rem"><a href="#more-buttons-the-extended-map">More buttons: the extended map</a></li><li><a href="#2-keymap-presets">2. Keymap presets</a></li><li style="padding-left:1rem"><a href="#the-left-hand-layout">The left-hand layout</a></li><li><a href="#3-keyboards-other-than-us">3. Keyboards other than US</a></li><li><a href="#4-conflicts-the-presets-must-avoid">4. Conflicts the presets must avoid</a></li><li><a href="#5-seeing-whats-bound">5. Seeing what’s bound</a></li><li><a href="#steps">Steps</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a><p>… orbit, pan and dolly with the mouse (middle-drag pans, as in 2D); click to fly to a node (smooth, short); “reset view”; and the left-hand layout (WASD + Q/E, <b>Input Layouts</b>) moves the camera.</p></li><li><a href="/Moonkale/decisions/ADR-0027-Simple-by-default">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</a><p>Related: <b>Input Layouts</b>, Overview, Core and Extensions (the “on by default” question), Editor Prior Art (Obsidian, VS Code, Zed).</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a><p>Input layouts — done 2026-10-28 (codex), shipped scope and platform follow-ups in <b>Input Layouts</b>: the five-button mouse map, F13–F24 for gamer mice, keymap presets (VS Code, Obsidian first), positional …</p></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/specifications/025">Spec 025 — A five-button mouse is the expected input device</a><p>See <b>Input Layouts</b> for exact scope.</p></li><li><a href="/Moonkale/specifications/README">Specifications — small requests and bugs</a><p>Plan in <b>Input Layouts</b> · required, planned</p></li><li><a href="/Moonkale/Status">Status</a><p>… densities, shortcuts shown in place (ADR-0027 Simple by default); keymap presets and mouse maps (<b>Input Layouts</b>); English, German, Chinese and themes (German and Chinese await a native review)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

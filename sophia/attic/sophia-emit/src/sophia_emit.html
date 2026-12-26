@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>sophia_emit</title><meta name="description" content="implementation Sources: code: sophia_emit.rs Theory (CT-ML wiki): Compiler Correctness Lowering core terms into MLIR and LLVM IR."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="sophia_emit"><meta property="og:type" content="website"><meta property="og:description" content="implementation Sources: code: sophia_emit.rs Theory (CT-ML wiki): Compiler Correctness Lowering core terms into MLIR and LLVM IR."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/attic/sophia-emit/src/sophia_emit"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/math.CWahApS_.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/attic/sophia-emit/src/sophia_emit"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details open><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/sophia-core/">sophia-core</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/attic/sophia-emit/">sophia-emit</a></summary><ul><li><details open><summary><a href="/Moonkale/sophia/attic/sophia-emit/src/">src</a></summary><ul><li><a href="/Moonkale/sophia/attic/sophia-emit/src/sophia_emit" aria-current="page">sophia_emit</a></li></ul></details></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/attic/sophia-equiv/">sophia-equiv</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/attic/sophia-frontend-metamath/">sophia-frontend-metamath</a></summary><ul></ul></details></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/attic/">attic</a><a href="/Moonkale/sophia/attic/sophia-emit/">sophia emit</a><a href="/Moonkale/sophia/attic/sophia-emit/src/">src</a><span aria-current="page">sophia_emit</span></nav><h1 class="article-title">sophia_emit</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 3 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a></p>
+<blockquote>
+<p>Sources: code: <code>sophia_emit.rs</code></p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Compiler-Correctness" class="external">Compiler Correctness<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<p>Lowering core terms into <a href="/Moonkale/sophia/vault/Background/MLIR/MLIR" class="internal" data-slug="sophia/vault/Background/MLIR/MLIR">MLIR</a> and <a href="/Moonkale/sophia/vault/Background/LLVM/LLVM-IR" class="internal alias" data-slug="sophia/vault/Background/LLVM/LLVM-IR">LLVM IR</a>. Source: <code>sophia_emit.rs</code> (comments only).</p>
+<h2 id="a-translator-not-a-compiler">A translator, not a compiler<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#a-translator-not-a-compiler" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/The-Original-Idea" class="internal alias" data-slug="sophia/vault/The-Original-Idea">The Original Idea</a> is explicit: “the compilation goal should be LLVM/MLIR as I do not want to get into the weeds of writing a compiler backend.” That is the right call and this crate honours it — it gets <a href="/Moonkale/sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a> terms into a form someone else optimises and codegens, and writes the result back into the store.</p>
+<h2 id="why-a-sophia-dialect-first">Why a <code>sophia</code> dialect first<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#why-a-sophia-dialect-first" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Lowering goes SC → a <code>sophia</code> <a href="/Moonkale/sophia/vault/Background/MLIR/MLIR-Dialect" class="internal alias" data-slug="sophia/vault/Background/MLIR/MLIR-Dialect">dialect</a> that renders SC 1:1 → standard dialects (<code>func</code>, <code>arith</code>, <code>scf</code>, <code>cf</code>) → <code>memref</code>/<code>llvm</code> → <a href="/Moonkale/sophia/vault/Background/LLVM/LLVM-IR" class="internal alias" data-slug="sophia/vault/Background/LLVM/LLVM-IR">LLVM IR</a>. The extra step earns its keep: it makes the SC→MLIR boundary a mechanical, auditable translation and pushes every semantic decision into ordinary MLIR conversion patterns, where existing tooling can inspect them. See <a href="/Moonkale/sophia/vault/Background/MLIR/MLIR-Lowering" class="internal alias" data-slug="sophia/vault/Background/MLIR/MLIR-Lowering">MLIR Lowering</a>.</p>
+<h2 id="recording-the-pipeline">Recording the pipeline<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#recording-the-pipeline" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>LoweringResult</code> carries the pass pipeline that ran. This is what turns “why did the optimiser do that?” from a rerun with <code>-print-after-all</code> into a query over stored <code>LOWERS_TO</code> edges — a capability that is useful on day one, independently of whether anything else in the project works out. See <a href="/Moonkale/sophia/vault/Design/Compilation-as-Query" class="internal alias" data-slug="sophia/vault/Design/Compilation-as-Query">Compilation as Query</a>.</p>
+<h2 id="the-decision-this-crate-has-to-make-with-numbers">The decision this crate has to make with numbers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-decision-this-crate-has-to-make-with-numbers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Design/Graph-Schema" class="internal alias" data-slug="sophia/vault/Design/Graph-Schema">Graph Schema</a> estimates <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 17.000 19.000" width="1.5454545454545454em" height="1.7272727272727273em" data-width="17.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="10^7"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RE" class="outline_glyph" d="M 249 -22 C 390 -22 460 92 460 320 C 460 473 428 575 365 625 C 330 652 291 666 250 666 C 109 666 39 551 39 320 C 39 136 88 -22 249 -22 Z M 361 524 C 368 489 371 425 371 332 C 371 240 367 172 360 128 C 347 48 310 8 249 8 C 226 8 203 17 182 34 C 155 57 139 104 132 176 C 129 201 128 253 128 332 C 128 419 131 480 136 513 C 145 568 163 603 191 618 C 213 630 232 636 249 636 C 314 636 350 583 361 524 Z "></path><path id="g6wLp1RI" class="outline_glyph" d="M 269 666 C 228 624 168 603 89 603 L 89 564 C 141 564 184 572 217 588 L 217 82 C 217 64 213 52 204 47 C 195 42 170 39 130 39 L 95 39 L 95 0 C 120 2 174 3 257 3 C 340 3 394 2 419 0 L 419 39 L 384 39 C 343 39 318 42 310 47 C 302 52 297 64 297 82 L 297 636 C 297 660 295 666 269 666 Z "></path><path id="g6wLp1W8S" class="outline_glyph" d="M 545 644 L 283 644 C 201 644 157 649 150 660 C 148 663 146 668 145 676 L 105 676 L 69 457 L 111 457 C 118 510 127 540 137 547 C 142 550 176 552 237 552 L 443 552 L 346 428 C 252 308 205 179 205 40 C 205 0 222 -20 255 -20 C 289 -20 306 0 306 41 L 306 81 C 306 233 333 343 387 412 L 534 598 C 546 614 545 613 545 644 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pK83DxXUjLrMq2JE/Kvi2VQ" data-page-width="17" data-page-height="19"><g data-tid="gK83DxXUjLrMq2JE/Kvi2VQ" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pUmzxKZhoR94w6PNP/6ChGk"><g data-tid="gUmzxKZhoR94w6PNP/6ChGk" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pw0R7j27m1OY9uzrP8qAS6A"><g data-tid="gw0R7j27m1OY9uzrP8qAS6A" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pirzxTVe90yAAAFahd5ZdNA"><g data-tid="girzxTVe90yAAAFahd5ZdNA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">1</h5:div></foreignObject></g></g></g><g transform="translate(5.500,13.013)" data-tid="pMztC62tkrfY7FXH+NTHQiQ"><g data-tid="gMztC62tkrfY7FXH+NTHQiQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">0</h5:div></foreignObject></g></g></g><g transform="translate(11.000,9.020)" data-tid="pblQYCzyZYPMTV31U4SPM94"><g data-tid="gblQYCzyZYPMTV31U4SPM94" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1W8S"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="35.81" height="62.50"><h5:div class="tsel" style="font-size: 62px">7</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>–<svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 16.000 19.000" width="1.4545454545454546em" height="1.7272727272727273em" data-width="16.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="10^8"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RE" class="outline_glyph" d="M 249 -22 C 390 -22 460 92 460 320 C 460 473 428 575 365 625 C 330 652 291 666 250 666 C 109 666 39 551 39 320 C 39 136 88 -22 249 -22 Z M 361 524 C 368 489 371 425 371 332 C 371 240 367 172 360 128 C 347 48 310 8 249 8 C 226 8 203 17 182 34 C 155 57 139 104 132 176 C 129 201 128 253 128 332 C 128 419 131 480 136 513 C 145 568 163 603 191 618 C 213 630 232 636 249 636 C 314 636 350 583 361 524 Z "></path><path id="g6wLp1RI" class="outline_glyph" d="M 269 666 C 228 624 168 603 89 603 L 89 564 C 141 564 184 572 217 588 L 217 82 C 217 64 213 52 204 47 C 195 42 170 39 130 39 L 95 39 L 95 0 C 120 2 174 3 257 3 C 340 3 394 2 419 0 L 419 39 L 384 39 C 343 39 318 42 310 47 C 302 52 297 64 297 82 L 297 636 C 297 660 295 666 269 666 Z "></path><path id="g6wLp1QwS" class="outline_glyph" d="M 285 664 C 232 664 187 649 148 620 C 105 587 84 546 84 495 C 84 439 119 389 161 361 C 165 358 179 350 202 336 C 103 292 54 232 54 155 C 54 99 79 55 129 22 C 173 -6 224 -20 283 -20 C 343 -20 395 -4 440 29 C 489 66 514 113 514 171 C 514 238 476 288 432 319 C 426 323 403 337 362 360 C 443 401 484 452 484 513 C 484 608 387 664 285 664 Z M 424 513 C 424 497 420 482 413 467 C 401 443 382 422 357 405 C 346 397 338 392 333 389 L 323 385 L 196 458 C 161 478 144 503 144 533 C 144 594 216 627 283 627 C 356 627 424 581 424 513 Z M 121 155 C 121 222 161 275 242 313 C 291 284 335 259 374 236 C 423 207 447 174 447 136 C 447 99 429 69 392 47 C 361 29 325 20 285 20 C 200 20 121 75 121 155 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p1qb6dRNpoYoHxuOFnwIifU" data-page-width="16" data-page-height="19"><g data-tid="g1qb6dRNpoYoHxuOFnwIifU" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p9ustEcBeeRw9fuLeR4DPZs"><g data-tid="g9ustEcBeeRw9fuLeR4DPZs" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p6/hOgbiPuEYiXM8TVWRVU4"><g data-tid="g6/hOgbiPuEYiXM8TVWRVU4" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pirzxTVe90yAAAFahd5ZdNA"><g data-tid="girzxTVe90yAAAFahd5ZdNA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">1</h5:div></foreignObject></g></g></g><g transform="translate(5.500,13.013)" data-tid="pMztC62tkrfY7FXH+NTHQiQ"><g data-tid="gMztC62tkrfY7FXH+NTHQiQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">0</h5:div></foreignObject></g></g></g><g transform="translate(11.000,9.020)" data-tid="p1h1yGilMUmgbn44LzBhDec"><g data-tid="g1h1yGilMUmgbn44LzBhDec" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1QwS"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="35.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">8</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> nodes per package if every IR layer is persisted. Three options — persist everything, persist chunked per-function blobs, or regenerate on demand — and <a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap" class="internal alias" data-slug="sophia/vault/Design/Sophia-Roadmap">M2</a> should pick between them empirically rather than by preference.</p>
+<p>Going-in assumption: chunked blobs for MLIR, regenerate for LLVM IR. LLVM IR is the largest layer and the cheapest to reproduce from MLIR.</p>
+<h2 id="everything-below-this-crate-is-untrusted">Everything below this crate is untrusted<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#everything-below-this-crate-is-untrusted" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>MLIR and LLVM are enormous and will not be verified. Consequently all guarantees are stated about core terms, not about the binary; per-instance translation validation is the realistic mitigation (<a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---Program-Equivalence-Checking" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Program-Equivalence-Checking">State of the Art - Program Equivalence Checking</a>); and a lowering with no validation <a href="/Moonkale/sophia/attic/sophia-equiv/src/witness" class="internal" data-slug="sophia/attic/sophia-equiv/src/witness">witness</a> must <em>lower</em> the artifact’s trust label rather than silently inheriting the core term’s. See <a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base" class="internal alias" data-slug="sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a>.</p>
+<p>Alive2-style validation fits this architecture unusually well: it is per-instance, it produces a citable artifact, and that artifact is exactly the shape of a node.</p>
+<h2 id="targets-are-nodes-not-flags">Targets are nodes, not flags<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#targets-are-nodes-not-flags" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Triple, datalayout, CPU features, ABI choices and float environment all hash into <code>h_target</code>, which is part of the codegen cache key (<a href="/Moonkale/sophia/vault/Design/Content-Addressed-Precompilation" class="internal alias" data-slug="sophia/vault/Design/Content-Addressed-Precompilation">Content-Addressed Precompilation</a>). Two builds differing only in <code>-mcpu</code> must not share compiled code; making the target a node is what enforces that. The toolchain version belongs in the pipeline hash for the same reason — otherwise the cache is unsound across an LLVM upgrade.</p>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="/Moonkale/sophia/vault/Background/MLIR/MLIR" class="internal" data-slug="sophia/vault/Background/MLIR/MLIR">MLIR</a> · <a href="/Moonkale/sophia/vault/Background/MLIR/MLIR-Dialect" class="internal alias" data-slug="sophia/vault/Background/MLIR/MLIR-Dialect">MLIR Dialect</a> · <a href="/Moonkale/sophia/vault/Background/MLIR/MLIR-Lowering" class="internal alias" data-slug="sophia/vault/Background/MLIR/MLIR-Lowering">MLIR Lowering</a> · <a href="/Moonkale/sophia/vault/Background/LLVM/LLVM-IR" class="internal alias" data-slug="sophia/vault/Background/LLVM/LLVM-IR">LLVM IR</a> · <a href="/Moonkale/sophia/vault/Background/LLVM/LLVM-Bitcode" class="internal alias" data-slug="sophia/vault/Background/LLVM/LLVM-Bitcode">LLVM Bitcode</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Compilation-as-Query" class="internal alias" data-slug="sophia/vault/Design/Compilation-as-Query">Compilation as Query</a> · <a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base" class="internal alias" data-slug="sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li>
+<li><a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---IR-Interchange-Formats" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---IR-Interchange-Formats">State of the Art - IR Interchange Formats</a></li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#a-translator-not-a-compiler">A translator, not a compiler</a></li><li><a href="#why-a-sophia-dialect-first">Why a sophia dialect first</a></li><li><a href="#recording-the-pipeline">Recording the pipeline</a></li><li><a href="#the-decision-this-crate-has-to-make-with-numbers">The decision this crate has to make with numbers</a></li><li><a href="#everything-below-this-crate-is-untrusted">Everything below this crate is untrusted</a></li><li><a href="#targets-are-nodes-not-flags">Targets are nodes, not flags</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>… vault (<code>sophia-core</code>, <code>sophia-equiv</code>, <code>sophia-emit</code>, <code>sophia-frontend-metamath</code>) are kept as ideas in <code>attic/</code>: sophia_core, elaborate, effects, sophia_equiv, egraph, witness, <b>sophia_emit</b>, attic_metamath.</p></li><li><a href="/Moonkale/sophia/vault/Design/Compilation-as-Query">Compilation as Query</a><p>egraph and <b>sophia_emit</b> — the Rust modules that would implement this</p></li><li><a href="/Moonkale/sophia/attic/sophia-core/src/sophia_core">sophia_core</a><p>Everything else in the workspace is downstream: sophia_hash hashes core terms, sophia_store stores them, sophia_equiv relates them, <b>sophia_emit</b> lowers them.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-source" data-label="Copy the source"></template><script type="module" src="/Moonkale/static/build/CopySource.astro_astro_type_script_index_0_lang.Bowk6bWJ.js"></script></body></html>

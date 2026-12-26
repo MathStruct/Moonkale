@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Milestone 9 — Second Halves: the plan</title><meta name="description" content="Finishing what Milestone 8 opened — history you can act on (snapshots, restore), presence with cursors on desktop too, node dragging in 3D, DuckDB as the first data-file engine — and the Android build once the SDK is here."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Milestone 9 — Second Halves: the plan"><meta property="og:type" content="website"><meta property="og:description" content="Finishing what Milestone 8 opened — history you can act on (snapshots, restore), presence with cursors on desktop too, node dragging in 3D, DuckDB as the first data-file engine — and the Android build once the SDK is here."><meta property="og:url" content="https://mathstruct.org/Moonkale/milestones/Milestone-9---Second-Halves"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="milestones/Milestone-9---Second-Halves"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul><li><a href="/Moonkale/milestones/Milestone-1---Implementation-Log">Milestone 1 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-1---Walking-Skeleton">Milestone 1 — Walking Skeleton: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-2---Graph-Appears">Milestone 2 — Graph Appears: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-2---Implementation-Log">Milestone 2 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-3---Databases-and-Tools">Milestone 3 — Databases &amp; Tools: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-3---Implementation-Log">Milestone 3 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-4---Agents">Milestone 4 — Agents: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-4---Implementation-Log">Milestone 4 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-5---Implementation-Log">Milestone 5 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-5---Settings-and-Writing">Milestone 5 — Settings &amp; Writing: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-6---Implementation-Log">Milestone 6 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-6---Scale-and-Extend">Milestone 6 — Scale &amp; Extend: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-7---Daily-Driver">Milestone 7 — Daily Driver: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-7---Implementation-Log">Milestone 7 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-8---Implementation-Log">Milestone 8 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-8---Research">Milestone 8 — Research: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-9---Implementation-Log">Milestone 9 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-9---Second-Halves" aria-current="page">Milestone 9 — Second Halves: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-10---Daily-Use">Milestone 10 — Daily use: the specifications</a></li><li><a href="/Moonkale/milestones/Milestone-11---Implementation-Log">Milestone 11 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-11---Remote">Milestone 11 — Remote: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-12---Agents-and-a-Native-Terminal">Milestone 12 — Agents and a native terminal: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-12---Implementation-Log">Milestone 12 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-13---Implementation-Log">Milestone 13 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-13---Packaging">Milestone 13 — Packaging: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-14---Rust-Code-Editor">Milestone 14 — A Rust code editor: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-14---Implementation-Log">Milestone 14 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-15---Agents,-Profiles-and-Connections">Milestone 15 — Agents, profiles and connections: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-15---Implementation-Log">Milestone 15 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-16---Implementation-Log">Milestone 16 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-16---Sources-Follow-the-Disk">Milestone 16 — Sources follow the disk: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-17---Embedded-Stores">Milestone 17 — Embedded stores: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-17---Implementation-Log">Milestone 17 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-18---Implementation-Log">Milestone 18 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-18---Library-Refactor">Milestone 18 — Library refactor (plan)</a></li></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/milestones/">milestones</a><span aria-current="page">Milestone 9 — Second Halves: the plan</span></nav><h1 class="article-title">Milestone 9 — Second Halves: the plan</h1><p class="content-meta"><time datetime="2026-09-19">Sep 19, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/milestone">milestone</a></li><li><a class="tag-link" href="/Moonkale/tags/planning">planning</a></li></ul></header><article class="popover-hint"><p><strong>Goal</strong> (from <a href="/Moonkale/problems/Roadmap" class="internal" data-slug="problems/Roadmap">Roadmap</a> Phase 9): the follow-ups Milestone 8 named, plus the one driver that needs no server (DuckDB), plus the Android build as soon as Daniel’s toolchain installation lands (he is installing the SDK/NDK now, 2026-09-19). Record: <a href="/Moonkale/milestones/Milestone-9---Implementation-Log" class="internal alias" data-slug="milestones/Milestone-9---Implementation-Log">Milestone 9 - Implementation Log</a>.</p>
+<h2 id="starting-point-after-milestone-8">Starting point (after Milestone 8)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#starting-point-after-milestone-8" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>History: every event is logged, <code>text_at</code> replays from a base; nothing restores; the log grows without bound (rewritten whole on each append).</li>
+<li>Presence: web only, active document only; the desktop has no hub client.</li>
+<li>3D graph: z by layer, orbit camera; node dragging is 2D-only.</li>
+<li>Data: SQLite and LadybugDB embedded; DuckDB (<code>sources-sql/duckdb.rs</code>) and Postgres/Turso are stubs. No docker daemon, no Postgres here.</li>
+<li>Android: <code>mobile</code> builds, no SDK on the machine (being installed).</li>
+</ul>
+<h2 id="scope-what-done-means">Scope: what “done” means<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#scope-what-done-means" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>History you can act on</strong> — <code>EventKind::Snapshot { live, texts }</code> written by <code>EntityLog::compact(keep)</code> (everything older than the last <code>keep</code> events folds into one snapshot; checkpoints are kept); <code>text_at</code> starts from the latest snapshot; the History panel gets <strong>Compact</strong> (with the count it would fold) and every text view gets <strong>Restore</strong> (the old text becomes an unsaved edit of the open document — the user saves — with <code>cause</code> set to the event restored). Checkpoints show the commit; the history file stays under a size the Settings panel shows.</li>
+<li><strong>Presence with cursors, on desktop too</strong> — the code editor reports the cursor line (throttled) → <code>Member.line</code>; badges say “at line N” and the editor draws a small marker in the gutter for each other person in the file (CodeMirror gutter markers). The desktop joins a hub given by <code>MOONKALE_HUB=&#x3C;http(s)://host:port></code> (+ <code>MOONKALE_TOKEN</code> for the bearer): a native websocket client speaking the same <code>PresenceMessage</code> frames as the web client.</li>
+<li><strong>3D node dragging</strong> — dragging a node in 3D moves it in the camera plane (unproject along the view ray at the node’s depth); the layout pins it as in 2D. Small but it completes the 3D mode.</li>
+<li><strong>DuckDB source</strong> — <code>sources-sql::duckdb</code> behind the <code>duckdb</code> feature (bundled build, native only): <code>.duckdb</code> files open as a source like SQLite (schema, read-only queries, classification), and a <strong>data folder</strong> mode: CSV/Parquet/JSON files in the open folder appear as tables of a virtual DuckDB source (<code>read_csv_auto</code> / <code>read_parquet</code> views). Desktop and server builds enable it; the web client gets it through <code>RemoteSource</code> as with SQLite.</li>
+<li><strong>Android build</strong> — when the SDK/NDK/JDK and a device or emulator are available: <code>dx serve --platform android</code> on the <code>mobile</code> crate, fix what breaks (asset paths, WebView WebGL2, keyboard, storage location), and record the result. Until then this step is blocked and says so.</li>
+<li>Verify, log, vault.</li>
+</ol>
+<p><strong>Deferred</strong>: Postgres/Turso (still need a server), TypeDB/Helix, JS-free desktop, CRDT, a 3D force layout (z by layer stays the design), time travel that rewrites the working tree from a checkpoint (Restore is per file).</p>
+<h2 id="architecture-decisions">Architecture decisions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#architecture-decisions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Snapshots are events</strong> so the log remains one ordered file; a snapshot is the fold at that point plus the texts the log has bases for. Compaction never drops a checkpoint.</li>
+<li><strong>Restore never writes to disk</strong>: it puts the old text into the document (or opens the document first) — the usual save path records a new <code>Content</code> event whose <code>cause</code> is the restored event.</li>
+<li><strong>Cursor presence is throttled on the client</strong> (≤ 4 updates/s) and carried in the same <code>Member</code>; the gutter marker is a CodeMirror gutter extension driven by <code>setPresence(el, [{line, label}])</code>.</li>
+<li><strong>The desktop hub client is <code>tokio-tungstenite</code></strong> speaking JSON text frames — the wire format dioxus’s <code>Websocket&#x3C;PresenceMessage, PresenceMessage></code> uses — with the bearer header when a token is set.</li>
+<li><strong>DuckDB is the embedded analytics engine</strong>, not a replacement for SQLite: same <code>Source</code> shape; data files are views on the fly, so nothing is copied.</li>
+</ul>
+<h2 id="steps">Steps<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#steps" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>step</th>
+<th>crates</th>
+<th>verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>snapshot/compact/restore; History panel buttons; size in Settings</td>
+<td>core, ext-api, ui</td>
+<td>unit: compact keeps text_at answers and checkpoints; E2E: restore makes the document dirty with the old text</td>
+</tr>
+<tr>
+<td>2</td>
+<td>cursor lines, gutter markers, desktop hub client</td>
+<td>js/codemirror, editors/code, ext-api, api, desktop</td>
+<td>E2E: two browsers see each other’s line; native: desktop client unit test against the hub</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3D drag</td>
+<td>graph-render</td>
+<td>unit: unproject round trip; E2E (Chromium): drag moves a node in 3D</td>
+</tr>
+<tr>
+<td>4</td>
+<td>DuckDB source + data-folder views</td>
+<td>sources-sql, desktop, api, ui</td>
+<td>unit: query a <code>.duckdb</code> and a CSV; E2E: CSV appears as a table</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Android</td>
+<td>mobile</td>
+<td>on the device/emulator, when available</td>
+</tr>
+<tr>
+<td>6</td>
+<td>verify, log, vault</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="risks">Risks<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#risks" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>risk</th>
+<th>mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DuckDB bundled build time (C++)</td>
+<td>measured before committing to it; the feature stays off for the web client and optional elsewhere</td>
+</tr>
+<tr>
+<td>Websocket framing of dioxus server-fn sockets</td>
+<td>verified against the running hub with the native client’s own test before wiring the desktop</td>
+</tr>
+<tr>
+<td>Compaction losing a base</td>
+<td>a snapshot carries every text the log could replay; a test compares <code>text_at</code> before and after</td>
+</tr>
+<tr>
+<td>Android tooling arrives late</td>
+<td>step 5 is last and independent; the log records “blocked” honestly if it does not</td>
+</tr>
+</tbody>
+</table></div></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#starting-point-after-milestone-8">Starting point (after Milestone 8)</a></li><li><a href="#scope-what-done-means">Scope: what “done” means</a></li><li><a href="#architecture-decisions">Architecture decisions</a></li><li><a href="#steps">Steps</a></li><li><a href="#risks">Risks</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/milestones/Milestone-9---Implementation-Log">Milestone 9 — Implementation Log</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Milestone 9 - Second Halves</b> (plan) → Milestone 9 - Implementation Log (what happened) ✅ — incl. the first Android build on a phone</p></li><li><a href="/Moonkale/problems/Roadmap">Roadmap</a><p>… on a Galaxy S10e (phone shell, Explorer, editor with the soft keyboard, save + history, graph on WebGL2) after five Android-only fixes — <b>Milestone 9 - Second Halves</b> / Milestone 9 - Implementation Log</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

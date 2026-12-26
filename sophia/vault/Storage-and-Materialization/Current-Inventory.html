@@ -1,0 +1,268 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Current Inventory</title><meta name="description" content="implementation measurement What Sophia physically stores today (80f71ee and after), table by table, classified by Object Categories: authoritative, redundant (an index), derivable (a materialised view), or cache."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Current Inventory"><meta property="og:type" content="website"><meta property="og:description" content="implementation measurement What Sophia physically stores today (80f71ee and after), table by table, classified by Object Categories: authoritative, redundant (an index), derivable (a materialised view), or cache."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" aria-current="page">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">Current Inventory</span></nav><h1 class="article-title">Current Inventory</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a> <a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a></p>
+<blockquote>
+<p>What Sophia physically stores today (<code>80f71ee</code> and after), table by table, classified by <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a>: authoritative, redundant (an index), derivable (a materialised view), or cache. Measured 2026-10-20 on SQLite. Part of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>.</p>
+<p>Sources: <code>crates/sophia-store/src/sqlite.rs</code> (schema), <code>kv.rs</code> (the key-value layout of redb and LMDB); SQLite’s <code>dbstat</code> virtual table; corpora as in <a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a>.</p>
+</blockquote>
+<h2 id="the-tables">The tables<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-tables" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>SQLite table (KV table)</th>
+<th>Holds</th>
+<th>Category</th>
+<th>Classification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>t_definition</code> (<code>Rec</code>)</td>
+<td>per record: id, language, normaliser, kind, component, index, size, <strong>canonical bytes</strong>, <strong>display</strong>, status, <strong>refs</strong>, nominal refs</td>
+<td>2 (and 1 for sophialang)</td>
+<td>id, kind, status: <strong>needed</strong>. Canonical bytes: <strong>derivable</strong> for ingested code. Display: <strong>derivable</strong> (labels, variable names: from source). <code>refs</code> blob: <strong>redundant</strong> with <code>t_ref</code></td>
+</tr>
+<tr>
+<td><code>t_definition_component</code>, <code>_kind</code> (<code>Comp</code>, <code>Kind</code>)</td>
+<td>indexes</td>
+<td>5</td>
+<td>redundant (indexes)</td>
+</tr>
+<tr>
+<td><code>t_ref</code> + <code>t_ref_dst</code> (<code>RefRev</code>)</td>
+<td>reference edges, both directions</td>
+<td>2 / 5</td>
+<td>forward: needed by queries (or derivable from the <code>refs</code> blob); reverse: <strong>index</strong></td>
+</tr>
+<tr>
+<td><code>t_nominal_ref</code></td>
+<td>uses of nominal entities (generic calls)</td>
+<td>2</td>
+<td>needed; derivable for ingested code</td>
+</tr>
+<tr>
+<td><code>t_nominal</code>, <code>t_relation</code> (+ <code>_member</code>)</td>
+<td>nominal entities and their members (method tables, library roles)</td>
+<td>3</td>
+<td><strong>authoritative</strong> for authored code; derivable for an ingested library (it is the ingest’s grouping)</td>
+</tr>
+<tr>
+<td><code>t_name</code> (+ <code>_target</code>)</td>
+<td>names</td>
+<td>3</td>
+<td><strong>authoritative</strong> (for ingested code: derivable)</td>
+</tr>
+<tr>
+<td><code>t_lineage</code> (+ <code>_id</code>)</td>
+<td>lineages</td>
+<td>3</td>
+<td>authoritative</td>
+</tr>
+<tr>
+<td><code>t_annotation</code> (+ <code>_subject</code>)</td>
+<td>annotations (<code>proof</code> links, roles)</td>
+<td>3 / 4</td>
+<td>authoritative when authored; for Metamath derivable</td>
+</tr>
+<tr>
+<td><code>t_fact</code> (+ <code>_subject</code>)</td>
+<td>derived facts with provenance</td>
+<td>4 / 5</td>
+<td>per fact</td>
+</tr>
+<tr>
+<td><code>t_log</code></td>
+<td>the change log</td>
+<td>3</td>
+<td><strong>authoritative</strong> (the history)</td>
+</tr>
+<tr>
+<td><code>t_meta</code></td>
+<td>settings, rendering profiles, <strong>cached query results</strong> (<code>query-result/&#x3C;id></code>), saved queries</td>
+<td>3 / 5</td>
+<td>profiles and saved queries authoritative; <strong>query results a cache with no eviction</strong> (<a href="/Moonkale/sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted" class="internal alias" data-slug="sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted">SP-014 The query result cache is never evicted</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Source text</strong> of ingested files was not stored before 2026-10-20 (see below). For ingested code it is the authoritative object, and everything Sophia stores about it is derived from it.</p>
+<h2 id="measured-julia-linearalgebra-module-mode-v6">Measured: Julia LinearAlgebra (module mode, v6)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#measured-julia-linearalgebra-module-mode-v6" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Source: 34 files, <strong>1.34 MB</strong> (0.23 MB with zstd -9). Store: <strong>17.7 MB</strong> SQLite, 3 288 records.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>KiB</th>
+<th>Share</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>canonical bytes (in <code>t_definition</code>)</td>
+<td>12 036</td>
+<td>70 %</td>
+<td>derivable from source (WP-66 parts, about 9× the source)</td>
+</tr>
+<tr>
+<td>rest of <code>t_definition</code> (ids, kinds, display 25, refs 63)</td>
+<td>≈ 2 670</td>
+<td>15 %</td>
+<td>ids needed; rest derivable or redundant</td>
+</tr>
+<tr>
+<td><code>t_log</code></td>
+<td>900</td>
+<td>5 %</td>
+<td>history of the ingest itself</td>
+</tr>
+<tr>
+<td>method tables (<code>t_relation</code> + index)</td>
+<td>468</td>
+<td>3 %</td>
+<td>derivable (ingest grouping)</td>
+</tr>
+<tr>
+<td>reference edges (<code>t_ref</code> + <code>t_ref_dst</code>)</td>
+<td>324</td>
+<td>2 %</td>
+<td>needed / index</td>
+</tr>
+<tr>
+<td>indexes (component, kind, autoindex)</td>
+<td>376</td>
+<td>2 %</td>
+<td>redundant</td>
+</tr>
+<tr>
+<td>names, nominal, nominal refs, meta, lineage</td>
+<td>≈ 490</td>
+<td>3 %</td>
+<td>mixed</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="measured-metamath-setmm">Measured: Metamath set.mm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#measured-metamath-setmm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Source: <strong>51.7 MB</strong> (17.0 MB with zstd -9). Store: <strong>567 MiB</strong> SQLite, 98 136 records (48 618 statements, 48 035 proofs, 1 483 syntax).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>MiB</th>
+<th>Share</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>proof canonical bytes</td>
+<td>82</td>
+<td>14 %</td>
+<td>derivable from source (the proofs are authored in the <code>.mm</code>)</td>
+</tr>
+<tr>
+<td>statement canonical bytes</td>
+<td>49</td>
+<td>9 %</td>
+<td>derivable from source</td>
+</tr>
+<tr>
+<td><code>refs</code> blobs on records</td>
+<td>46</td>
+<td>8 %</td>
+<td>redundant with <code>t_ref</code></td>
+</tr>
+<tr>
+<td>rest of <code>t_definition</code> (ids, components, display, kinds)</td>
+<td>≈ 61</td>
+<td>11 %</td>
+<td>ids needed; rest derivable</td>
+</tr>
+<tr>
+<td><code>t_ref</code></td>
+<td>124</td>
+<td>22 %</td>
+<td>needed (or derivable from the blobs)</td>
+</tr>
+<tr>
+<td><code>t_ref_dst</code></td>
+<td>115</td>
+<td>20 %</td>
+<td>index</td>
+</tr>
+<tr>
+<td><code>t_log</code></td>
+<td>27</td>
+<td>5 %</td>
+<td>ingest history</td>
+</tr>
+<tr>
+<td>names, lineage, annotations, relations, indexes</td>
+<td>≈ 63</td>
+<td>11 %</td>
+<td>derivable for an ingested library</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-this-says">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>For ingested code, the whole store is a materialised view of the source.</strong> set.mm: 567 MiB derived from 17 MB of compressed authority. A store that kept only the source blobs, the ids, the kinds and one copy of the edges would hold everything a query needs and could rebuild the rest. Rough estimate for set.mm: 17 MB of source, 98 136 × 32 B ids ≈ 3 MB, 1.5 M edges as 8-byte surrogate pairs (SP-011 option 1) ≈ 24 MB and a reverse index of the same size: <strong>under 70 MB, against 567 MiB.</strong> To be measured, not assumed (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a> M-1, M-2).</li>
+<li><strong>References are stored three times</strong> (blob, forward table, reverse index). One copy plus an index is enough (SP-011 options 2 and 4).</li>
+<li><strong>The canonical form of WP-66 is large.</strong> 9× the source for Julia. It is fine as a hashing input and wasteful as storage. If it is kept at all, it should be compressed or rebuilt.</li>
+<li><strong>The log records the ingest itself.</strong> For a deterministic ingest (source, frontend version) one log entry naming the source blob and the frontend would replace thousands of entries: the ingest is a <strong>transformation record</strong> (SPEC-006 §6a), not a series of edits.</li>
+<li><strong>Query results accumulate forever</strong> in <code>t_meta</code> (<a href="/Moonkale/sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted" class="internal alias" data-slug="sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted">SP-014 The query result cache is never evicted</a>).</li>
+<li><strong>Not all of this is waste.</strong> Rebuilding the canonical bytes of one definition requires parsing its file. If Moonkale shows a definition’s canonical form often, keeping it (compressed) may be right. That is a measured decision, per <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a>.</li>
+</ol>
+<h2 id="sources-and-manifests-and-reconstruction-2026-10-20">Sources and manifests, and reconstruction (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sources-and-manifests-and-reconstruction-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The external review (<a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a>) made the precondition explicit: before any derived bytes are dropped, the store must hold an immutable source and everything needed to rebuild and verify each record from it. Now it does, for module-mode Julia and for Metamath (<a href="/Moonkale/sophia/crates/sophia-ingest/src/source" class="internal" data-slug="sophia/crates/sophia-ingest/src/source">source</a>):</p>
+<ul>
+<li>each source file is a content-addressed record (language <code>source</code>);</li>
+<li>an <strong>ingest manifest</strong> records the frontend and its version, the normaliser, the package, and per file its path, source id and include module, in reading order;</li>
+<li><code>sophia reconstruct NAME</code> rebuilds every record from the store alone and compares it field by field.</li>
+</ul>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Corpus</th>
+<th>Sources</th>
+<th>Records rebuilt</th>
+<th>Identical</th>
+<th>Time</th>
+<th>Store growth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Julia LinearAlgebra</td>
+<td>34 files, 1.34 MB</td>
+<td>3 284</td>
+<td><strong>3 284</strong></td>
+<td>2.0 s</td>
+<td>17.7 → 19.1 MB</td>
+</tr>
+<tr>
+<td>Metamath set.mm</td>
+<td>1 file, 51.7 MB</td>
+<td>98 136</td>
+<td><strong>98 136</strong></td>
+<td>17.5 s</td>
+<td>567 → 617 MiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tested on all four backends (<code>crates/sophia-ingest/tests/reconstruct.rs</code>), including that a changed source is detected and that every stored Julia record is among the rebuilt ones. Sources are stored uncompressed for now; compressing them is <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression" class="internal" data-slug="sophia/vault/Storage-and-Materialization/Compression">Compression</a> item 4.</p>
+<p>This makes items 1 and 2 of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression" class="internal" data-slug="sophia/vault/Storage-and-Materialization/Compression">Compression</a> <strong>safe to try</strong>, as measurements on a copy, each followed by <code>reconstruct</code>. Nothing has been dropped yet.</p>
+<h2 id="what-is-not-changed-yet">What is not changed yet<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-is-not-changed-yet" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Nothing in the storage layout has been changed on the strength of this page (SR-126). M-1 and M-2 were measured on fresh stores on 2026-11-20. The results and a layout proposal are in <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a>. The first change, when Daniel agrees, would be the cheapest and least risky one: drop the <code>refs</code> blob where an edge table exists (SP-011 option 2), then measure the rest.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#the-tables">The tables</a></li><li><a href="#measured-julia-linearalgebra-module-mode-v6">Measured: Julia LinearAlgebra (module mode, v6)</a></li><li><a href="#measured-metamath-setmm">Measured: Metamath set.mm</a></li><li><a href="#what-this-says">What this says</a></li><li><a href="#sources-and-manifests-and-reconstruction-2026-10-20">Sources and manifests, and reconstruction (2026-10-20)</a></li><li><a href="#what-is-not-changed-yet">What is not changed yet</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a><p>The theory note is Compression and Canonical Form; this page is the practical list, ordered by expected payoff on real data (<b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a><p>Ingest entries collapse to one transformation record: “frontend F version v ingested source blob B” (<b>Current Inventory</b>, point 4).</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a><p>It is a fine hashing input and a poor storage format; the source is the authority (<b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a><p>… (lean_layout); <code>crates/sophia-store/src/sqlite.rs</code> (the schema measured); <b>Current Inventory</b> (the 2026-10-20 baseline); SP-011 Reference edges dominate storage on real code; …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a><p>The same source-versus-derived question as <b>Current Inventory</b>.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>… (what is kept, what is recomputed): Storage and Materialization · Object Categories · <b>Current Inventory</b> · Object Lifecycle · Materialization Policy · Garbage Collection · Compression · AD as a …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Metamath/Metamath-Overview">Metamath Overview</a><p>The store is about 11× the source (<b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a><p>Sources: SPEC-001 Sophia Store v0 §4–§8; SPEC-006 Worlds, Artifacts and Evidence; <b>Current Inventory</b>; the external review of 2026-10-20 (Review 2026-10-20 Real Code (external)), whose four categories …</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a><p>cached (rebuild from source), see <b>Current Inventory</b></p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a><p>… package, and per file path, source id and include module. <code>sophia reconstruct</code> rebuilds all 3 284 LinearAlgebra and all 98 136 set.mm records identically from the store alone (<b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>… imports) | | S-0 | reconstruction before compaction | all 3 284 LinearAlgebra and 98 136 set.mm records rebuilt identically from stored sources + manifest; four backends tested (<b>Current Inventory</b>) |</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/source">source</a><p>The precondition for ever dropping derived bytes (<b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted">SP-014 The query result cache is never evicted</a><p>Found while writing <b>Current Inventory</b> (2026-10-20).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a><p>… and <code>fetch_text</code> needs them; (b) rebuilding and checking needs them (above); (c) the cost is the size of the folder’s code, small next to the derived records (about 10× source, <b>Current Inventory</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a><p>… Sophia Store v0 (records, names, nominal entities, lineages, annotations, facts, the log); <b>Current Inventory</b> (which tables are authoritative and which derivable); Storage and Materialization. git: …</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>Current Inventory</b> · what Sophia actually stores today, table by table, and which of it is authoritative, redundant or derivable; measured on LinearAlgebra and set.mm</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a><p>Sources: <b>Current Inventory</b> (the baseline numbers); Materialization Policy.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

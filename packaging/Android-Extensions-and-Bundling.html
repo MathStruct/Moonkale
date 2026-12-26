@@ -1,0 +1,157 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Android — extensions and bundling</title><meta name="description" content="What an Android build of Moonkale contains, what can be added to it after install (and from where), how small the app could get, and what Google Play and F-Droid would say about each of those."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Android — extensions and bundling"><meta property="og:type" content="website"><meta property="og:description" content="What an Android build of Moonkale contains, what can be added to it after install (and from where), how small the app could get, and what Google Play and F-Droid would say about each of those."><meta property="og:url" content="https://mathstruct.org/Moonkale/packaging/Android-Extensions-and-Bundling"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="packaging/Android-Extensions-and-Bundling"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul><li><a href="/Moonkale/packaging/Android">Android</a></li><li><a href="/Moonkale/packaging/Android-Extensions-and-Bundling" aria-current="page">Android — extensions and bundling</a></li><li><a href="/Moonkale/packaging/Arch-Linux">Arch Linux</a></li><li><a href="/Moonkale/packaging/Install">Install</a></li><li><a href="/Moonkale/packaging/Two-Binaries">moonkale and moonkale-server — which is which</a></li><li><a href="/Moonkale/packaging/NixOS">NixOS</a></li><li><a href="/Moonkale/packaging/Packaging-Overview">Packaging Overview</a></li></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/packaging/">packaging</a><span aria-current="page">Android — extensions and bundling</span></nav><h1 class="article-title">Android — extensions and bundling</h1><p class="content-meta"><time datetime="2026-12-22">Dec 22, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/packaging">packaging</a></li><li><a class="tag-link" href="/Moonkale/tags/android">android</a></li><li><a class="tag-link" href="/Moonkale/tags/extensions">extensions</a></li></ul></header><article class="popover-hint"><p>Answers to three questions (<code>Prompt8</code>): can an extension come from a GitHub repository and work on Android without being bundled; can the app be small and extended; what do the stores allow. Background: <a href="/Moonkale/packaging/Android" class="internal" data-slug="packaging/Android">Android</a> (building), <a href="/Moonkale/architecture/Extension-System" class="internal alias" data-slug="architecture/Extension-System">Extension System</a>, <a href="/Moonkale/extensions/Publishing-and-Platforms" class="internal alias" data-slug="extensions/Publishing-and-Platforms">Publishing and Platforms</a>. Numbers below are from the Milestone 9 build on the Galaxy S10e (2026-09-19).</p>
+<h2 id="1-what-bundled-means-on-android">1. What “bundled” means on Android<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-what-bundled-means-on-android" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>An APK is a zip. Ours holds three kinds of things, and only the first two are fixed at build time:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>part</th>
+<th>in the 2026-09-19 APK (compressed)</th>
+<th>can change after install?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lib/arm64-v8a/libmain.so</code> — the whole Rust program: shell, every built-in editor and panel, the index, the static extensions (<code>moonkale_shell::default_extensions()</code>: git, wordcount, …), SQLite/LadybugDB drivers</td>
+<td>14.9 MB (46 MB unpacked, <strong>unstripped</strong>)</td>
+<td><strong>no</strong> — new native code means a new APK</td>
+</tr>
+<tr>
+<td><code>assets/</code> — the JS packages (<code>milkdown.js</code> 1.0 MB, <code>codemirror.js</code> 0.14 MB, <code>xterm.js</code> 0.10 MB), the graph renderer wasm (0.97 MB), CSS, <code>wasm_host.js</code></td>
+<td>≈ 3 MB, plus stale copies (see P-092)</td>
+<td>no — the WebView loads them from the APK</td>
+</tr>
+<tr>
+<td><code>classes.dex</code> etc. — dx’s Kotlin activity + AndroidX</td>
+<td>4.6 MB</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>data the app downloads or the user puts in <code>files/</code></strong> — vault, settings, and <em>wasm extension modules</em></td>
+<td>0</td>
+<td><strong>yes</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>So the honest split is: <strong>Rust built-ins are static, wasm extensions are dynamic.</strong> That is the same on every platform (<a href="/Moonkale/architecture/Extension-System" class="internal alias" data-slug="architecture/Extension-System">Extension System</a> “Runtimes by platform”); Android only makes it more visible because there is no <code>cargo build</code> on the phone.</p>
+<h2 id="2-an-extension-from-github-on-android-without-rebuilding">2. An extension from GitHub, on Android, without rebuilding<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-an-extension-from-github-on-android-without-rebuilding" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Yes, for wasm extensions (JSON ABI v1)</strong> — with two pieces of work that are not done yet:</p>
+<ol>
+<li><strong>A runtime on the phone.</strong> Today <code>moonkale-ext-host</code> runs modules with wasmtime on desktop and the web server, and the browser runtime (<code>wasm_host.js</code>, a Worker + <code>SharedArrayBuffer</code> mailbox) runs them in the web client. The mobile crate passes <code>wasm: None, wasm_module_url: None</code>, so nothing runs on Android yet. Two ways to close that:
+<ul>
+<li><strong>The browser runtime inside the WebView</strong> (preferred: it exists, and it is what the stores treat as “script in a WebView”). Needs the page to be <em>cross-origin isolated</em> for <code>SharedArrayBuffer</code> — on desktop/mobile the page comes from dioxus’s custom protocol, whose responses we control, so COOP/COEP headers can be set there like <code>moonkale_server::auth::protect</code> sets them on the server — and a way to hand the bytes to the page: a <code>use_asset_handler</code> route (<code>moonkale-ext://module/&#x3C;id></code>) that reads <code>files/extensions/&#x3C;id>/&#x3C;name>.wasm</code>. <code>Workspace::run_wasm_in_browser</code> already takes <code>wasm_module_url</code> from the config; the mobile crate would set it to that route.</li>
+<li><strong>A native runtime</strong>: wasmtime <em>can</em> target <code>aarch64-linux-android</code> (Cranelift has the backend) but it is not a tier the wasmtime project tests, and it is a JIT — which matters for Play (below). <code>wasmi</code> (a pure-Rust interpreter) is the safer choice for a phone: small, no JIT, no_std-friendly; it would be a second feature on <code>ext-host</code> behind the same <code>Runtime</code> API. Slower, but wordcount-sized tools do not care.</li>
+</ul>
+</li>
+<li><strong>An installer.</strong> <code>discover(config_dir, folder)</code> already lists <code>&#x3C;config>/extensions/*.wasm</code> and <code>&#x3C;folder>/.moonkale/extensions/*.wasm</code>; on Android <code>config_dir</code> is the app’s <code>files/</code>. “Install from GitHub” is then: fetch a release asset (<code>https://github.com/&#x3C;owner>/&#x3C;repo>/releases/download/&#x3C;tag>/&#x3C;id>.wasm</code> + <code>moonkale.toml</code>) over the <code>INTERNET</code> permission the manifest already grants, verify the hash the manifest carries (or a signature once the registry exists — <a href="/Moonkale/extensions/Publishing-and-Platforms" class="internal alias" data-slug="extensions/Publishing-and-Platforms">Publishing and Platforms</a> says that decision is pending), write it under <code>files/extensions/&#x3C;id>/</code>, and rescan. The Settings → Extensions panel gets an “Install from URL” field; the same code serves desktop (<code>moonkale ext install &#x3C;url></code> is already the documented mechanism there, not yet implemented either).</li>
+</ol>
+<p>What such an extension can do is bounded by <strong>ABI v1</strong>: commands and agent tools with <code>list_sources</code> / <code>query</code> / <code>fetch_text</code> under per-call permissions. It cannot contribute a panel, an editor, a language or a data source — those are static Rust contributions. A GitHub-hosted “Typst preview” or “Julia flow blocks” extension is therefore <strong>not</strong> possible without either (a) growing the wasm ABI to UI contributions (the <code>moonkale_shell::Tree</code> panels planned since <a href="/Moonkale/decisions/ADR-0004-WASM-components-for-extensions" class="internal alias" data-slug="decisions/ADR-0004-WASM-components-for-extensions">ADR-0004 WASM components for extensions</a>), or (b) shipping it in the APK.</p>
+<p><strong>No, for anything native.</strong> A <code>.so</code> downloaded from GitHub is technically loadable (Android allows <code>dlopen</code> from app-private storage; only <code>exec</code> of downloaded files is blocked since API 29) but Google Play forbids it outright and F-Droid would not build it; we should not design for it.</p>
+<h2 id="3-a-small-app-that-is-extended">3. A small app that is extended<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-a-small-app-that-is-extended" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Where the size goes and what would move it, in order of payoff:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>lever</th>
+<th>effect</th>
+<th>cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Strip and size-optimise the Android build</strong> — <code>strip = true</code> (<code>llvm-strip</code> alone takes <code>libmain.so</code> from 46 MB to 27 MB, 10 MB gzipped), <code>opt-level = "s"</code>, <code>lto = "fat"</code>, <code>codegen-units = 1</code>, <code>panic = "abort"</code> in a mobile profile</td>
+<td>APK ≈ 23 MB → ≈ 15 MB, nothing removed</td>
+<td>one <code>[profile.mobile-release]</code>; symbols gone from panic backtraces on the phone (log the panic message, P-032 style)</td>
+</tr>
+<tr>
+<td><strong>Clean the dx Android project before a release build</strong> (P-092: every rebuild leaves the previous hashed asset in <code>app/src/main/assets</code>, five renderer wasm copies = 4 MB compressed)</td>
+<td>−4 MB today, unbounded otherwise</td>
+<td><code>rm -rf target/dx/mobile/release/android/app/app/src/main/assets</code> or <code>dx clean</code> first</td>
+</tr>
+<tr>
+<td><strong>Per-platform cargo features for built-in panels</strong> — the editors are already separate crates registered in <code>moonkale_shell::default_extensions()</code>; a <code>mobile</code> build could drop the terminal (no PTY on Android anyway), Typst, LSP, flow, the SQL drivers</td>
+<td>a few MB each, and their JS assets</td>
+<td>feature flags in <code>ui</code> and the catalog; the phone shell must not show tiles for absent panels</td>
+</tr>
+<tr>
+<td><strong>JS packages off the APK</strong> (<code>milkdown.js</code> is the largest asset) — lazy-load them from a CDN or the user’s own server</td>
+<td>−1.3 MB</td>
+<td>offline first launch breaks; Play is fine with it, F-Droid flags network-loaded code</td>
+</tr>
+<tr>
+<td><strong>Google Play feature delivery</strong> — on-demand modules in an AAB</td>
+<td>any built-in can become an install-time or on-demand module</td>
+<td>Play-only; dx does not generate dynamic-feature modules, so this is a Gradle project we maintain by hand</td>
+</tr>
+<tr>
+<td><strong>Everything optional as wasm extensions</strong></td>
+<td>the only <em>store-neutral</em> way to a small core</td>
+<td>needs ABI v2 with UI contributions first (see §2)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A realistic “small core” after the first three rows is <strong>≈ 12 MB</strong>: shell, Explorer, code and markdown editors, graph, index, search, agent — with git, wordcount and LadybugDB compiled in because they are Rust. Below that, the APK is mostly the WebView bridge (<code>classes.dex</code>, 4.6 MB) and the JS editors.</p>
+<h2 id="4-play-store-and-f-droid">4. Play Store and F-Droid<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-play-store-and-f-droid" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Google Play</th>
+<th>F-Droid</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>package</td>
+<td>AAB (<code>dx bundle --package-types aab</code>), signed with an upload key, <code>target_sdk</code> per current policy</td>
+<td>they build the APK themselves from a git tag, reproducibly, with a <code>metadata/io.github.mathstruct.moonkale.yml</code> recipe</td>
+</tr>
+<tr>
+<td><strong>downloaded wasm extensions</strong></td>
+<td>allowed if they run “in a virtual machine or interpreter that provides indirect access to Android APIs (such as JavaScript in a WebView or browser)” — the policy’s own exemption. The WebView runtime is exactly that; <code>wasmi</code> fits the wording; a wasmtime JIT is arguable. The app must not download <code>.so</code>/dex, and must not update <em>itself</em> outside Play</td>
+<td>no policy against it, but they add an anti-feature note if the extensions themselves could be non-free; hashes/signatures make reviewers happier</td>
+</tr>
+<tr>
+<td><strong>bundled JS packages</strong> (<code>codemirror.js</code>, <code>milkdown.js</code>, <code>xterm.js</code> are prebuilt files in the repo)</td>
+<td>fine</td>
+<td>the recipe must <strong>build them from source</strong> (<code>npm ci &#x26;&#x26; npm run build</code> in <code>packages/js/*</code> is allowed in <code>build:</code> steps) — prebuilt blobs in the repo are a review question, not a blocker, as long as they are rebuilt</td>
+</tr>
+<tr>
+<td><strong>git dependencies</strong> (a future embedded Helix, <a href="/Moonkale/specifications/002" class="internal" data-slug="specifications/002">002</a>)</td>
+<td>fine</td>
+<td>fine if the source is public; pinned revs preferred</td>
+</tr>
+<tr>
+<td><strong>NDK build</strong></td>
+<td>dx does it</td>
+<td>supported via <code>ndk:</code> in the recipe; <code>rustup</code> targets via <code>srclibs</code></td>
+</tr>
+<tr>
+<td>what is missing today</td>
+<td>signing config in <code>Dioxus.toml</code> (keys never committed), an AAB, a privacy declaration (the app talks to the LLM provider the user configures — must be disclosed), <code>target_sdk</code> bump</td>
+<td>a signed release tag, the recipe, an icon (have it), a changelog (<code>fastlane/metadata</code> layout), no proprietary dependency (none today)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Neither store restricts the <em>vault</em> or <em>settings</em> — data the user creates is never the store’s concern.</p>
+<h2 id="recommendation">Recommendation<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#recommendation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>Now: the two size rows that cost nothing (mobile release profile with <code>strip</code>, clean assets before a release build) → P-092 and a <code>[profile.mobile-release]</code>.</li>
+<li>When extensions on the phone are wanted: the WebView runtime with a <code>use_asset_handler</code> module route and an “Install from URL” installer with hash verification — desktop gets the installer too. That is a Milestone 10 step, not a spec-sized change.</li>
+<li>Keep native contributions static everywhere; grow the wasm ABI (UI contributions) before promising “small app + extensions from GitHub”, because until then only commands and agent tools can come from outside the APK.</li>
+<li>Stores: F-Droid first (no account, no policy review of the extension mechanism, and it forces the reproducible-build discipline we want anyway); Play when there is a signed AAB and a privacy text.</li>
+</ol></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-what-bundled-means-on-android">1. What “bundled” means on Android</a></li><li><a href="#2-an-extension-from-github-on-android-without-rebuilding">2. An extension from GitHub, on Android, without rebuilding</a></li><li><a href="#3-a-small-app-that-is-extended">3. A small app that is extended</a></li><li><a href="#4-play-store-and-f-droid">4. Play Store and F-Droid</a></li><li><a href="#recommendation">Recommendation</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/packaging/Android">Android</a><p><b>Android Extensions and Bundling</b> answers what can be added after install (wasm extensions from a URL, once the phone has a runtime and an installer — never native code), how small the APK can get …</p></li><li><a href="/Moonkale/platform/Core-Languages">Core languages</a><p>Bundling all sixteen costs grammar size only (≈ 0.2–1 MB each as wasm); on Android that argues for the lazy asset loading in <b>Android Extensions and Bundling</b>.</p></li><li><a href="/Moonkale/extensions/Extension-Catalogue">Extension catalogue — current, planned, core or separate</a><p>Mechanism: Extension System; writing one: Writing an Extension; where they come from after install: Publishing and Platforms, <b>Android Extensions and Bundling</b>.</p></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a><p>planned: the same Worker runtime inside the WebView, see <b>Android Extensions and Bundling</b></p></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p>Arch Linux (PKGBUILD) · NixOS (flake) · Android (APK/AAB) · <b>Android Extensions and Bundling</b> (what can be added after install, app size, Play/F-Droid)</p></li><li><a href="/Moonkale/extensions/Publishing-and-Platforms">Publishing and Platforms</a><p>static only in v1; wasm modules from <code>files/extensions/&lt;id&gt;/</code> once the WebView runtime and an installer exist — <b>Android Extensions and Bundling</b></p></li><li><a href="/Moonkale/specifications/013">Spec 013 — Formulas (KaTeX) in the rich markdown editor</a><p>… KaTeX’s CSS at them, instead of <code>--loader:.woff2=empty</code>; on Android that is more APK bytes (<b>Android Extensions and Bundling</b>), so the fonts could be a separate <code>dx</code> asset group loaded on first formula.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Overview — every open tab at a glance, then switch</title><meta name="description" content="A GNOME-Activities-like overview for Moonkale. One shortcut zooms out to every open tab across tiles and windows, each shown as a live-looking preview of its content (a schematic, not a screenshot), grouped by link group and window, with type-to-search that also reaches quick open. Requested 2026-10-14; the plan with decided defaults."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Overview — every open tab at a glance, then switch"><meta property="og:type" content="website"><meta property="og:description" content="A GNOME-Activities-like overview for Moonkale. One shortcut zooms out to every open tab across tiles and windows, each shown as a live-looking preview of its content (a schematic, not a screenshot), grouped by link group and window, with type-to-search that also reaches quick open. Requested 2026-10-14; the plan with decided defaults."><meta property="og:url" content="https://mathstruct.org/Moonkale/editors/Overview"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="editors/Overview"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/editors/">editors</a></summary><ul><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a></li><li><a href="/Moonkale/editors/Flow-Editor">Flow Editor</a></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#039;s content and its context, together and marked as belonging together</a></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a></li><li><a href="/Moonkale/editors/Math-Delimiters-and-Renderers">Math — any delimiter, LaTeX or Typst, error only when both fail</a></li><li><a href="/Moonkale/editors/Notebook-Editor">Notebook editor (.ipynb) — plan</a></li><li><a href="/Moonkale/editors/Overview" aria-current="page">Overview — every open tab at a glance, then switch</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Engine Spike</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a></li><li><a href="/Moonkale/editors/Table-Editor">Table Editor</a></li><li><a href="/Moonkale/editors/Terminal">Terminal</a></li><li><a href="/Moonkale/editors/Unicode-Input">Unicode input — \name → symbol, everywhere</a></li></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/editors/">editors</a><span aria-current="page">Overview — every open tab at a glance, then switch</span></nav><h1 class="article-title">Overview — every open tab at a glance, then switch</h1><p class="content-meta"><time datetime="2026-10-30">Oct 30, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/editors">editors</a></li><li><a class="tag-link" href="/Moonkale/tags/workbench">workbench</a></li><li><a class="tag-link" href="/Moonkale/tags/shell">shell</a></li><li><a class="tag-link" href="/Moonkale/tags/spec">spec</a></li><li><a class="tag-link" href="/Moonkale/tags/implemented">implemented</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong> GNOME has a feature where one key shows all open windows of the desktop at once, and you switch between them from there. Moonkale can’t use the Windows key, but similar behaviour, where you immediately see what each open tab holds (or schemas or symbols standing for it), would be good.</p>
+<h2 id="what-it-is">What it is<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-it-is" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>The overview</strong> is a full-window layer above the workbench. It shows a card for <strong>every open tab</strong>, in every tile and every window of the session, and a search field that already has the focus. Choosing a card switches to that tab and closes the overview. It complements quick open (Ctrl+P), which finds files you have <em>not</em> opened, and the tab bar, which shows names, not content.</p>
+<h2 id="opening-it-decided">Opening it (decided)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#opening-it-decided" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong><code>Ctrl+Alt+Space</code></strong> on desktop and web. It is free in Moonkale’s keymap and rarely taken by desktop environments or browsers; Ctrl+Tab is not possible in the web build, where the browser owns it. Configurable like every keybinding.</li>
+<li><strong>The command palette and title-bar search</strong>, sharing the same command. No new rail entry or visible Simple-density button (ADR-0027).</li>
+<li><strong>Optional hot corner</strong> (off by default): moving the pointer into the window’s top-left corner.</li>
+<li><strong>Escape</strong>, the same shortcut, or a click on the background closes it without switching.</li>
+</ul>
+<h2 id="the-cards">The cards<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-cards" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each card is a <strong>preview drawn by the extension that owns the tab</strong>: a small, cheap schematic of its content, not a screenshot (screenshots of webview panels are expensive and stale). Examples:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>Preview</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Markdown note</td>
+<td>its title, the first lines rendered (headings, a formula, a list), its tags</td>
+</tr>
+<tr>
+<td>Code file</td>
+<td>file name, language, the outline of its symbols as a minimap-like column, the cursor’s line marked</td>
+</tr>
+<tr>
+<td>Graph view</td>
+<td>a miniature drawing of its current layout (dots and lines from the engine’s positions, in the nodes’ colours), node and edge counts</td>
+</tr>
+<tr>
+<td>Flow</td>
+<td>the blocks as their symbols at thumbnail size, the issue count</td>
+</tr>
+<tr>
+<td>Table</td>
+<td>its columns and the first rows, the row count</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>the image itself, scaled</td>
+</tr>
+<tr>
+<td>Terminal</td>
+<td>its last lines</td>
+</tr>
+<tr>
+<td>Conversation</td>
+<td>the last exchange, and a dot when the agent is working or waiting for approval</td>
+</tr>
+<tr>
+<td>Plot, run</td>
+<td>the plot at thumbnail size; a run’s state and progress</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>On each card:</strong></p>
+<ul>
+<li>the tab’s title;</li>
+<li>its unsaved dot;</li>
+<li>its git status letter;</li>
+<li>its <strong>link group’s colour and marker</strong> (<a href="/Moonkale/editors/Linked-Panels" class="internal alias" data-slug="editors/Linked-Panels">Linked Panels</a>);</li>
+<li>who else is looking at it (presence);</li>
+<li>the source’s colour.</li>
+</ul>
+<p>A tab whose extension has no preview yet shows its icon, title and path.</p>
+<h2 id="layout-and-finding">Layout and finding<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#layout-and-finding" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Grouped:</strong> by <strong>link group</strong> first (a note and its local graph side by side as one cluster), then the ungrouped tabs; each window of the session is a labelled section. The order inside each is most recently used first.</li>
+<li><strong>Typing filters at once:</strong> by title, path, kind and the preview’s text. A lone match is preselected, so Enter switches.</li>
+<li><strong>Below the open tabs</strong>, the same query runs through <strong>quick open</strong> (files, symbols, nodes) and the <strong>command palette</strong>, so one shortcut and a few letters reach anything. This is what GNOME’s overview does with apps and files.</li>
+<li><strong>Keyboard:</strong> arrows move between cards, Enter switches, Shift+Enter opens the card in the tile beside, Delete closes the tab (with the usual unsaved-changes prompt), and Tab moves to the next group.</li>
+<li><strong>Mouse:</strong> click switches, middle-click closes, and dragging a card onto a tile’s edge in the overview docks it there.</li>
+</ul>
+<h2 id="performance-and-behaviour-decided">Performance and behaviour (decided)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#performance-and-behaviour-decided" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>It opens in under 100 ms, with 50 tabs open.</strong> Previews are rendered lazily at card size, cached per document revision, and only for cards on screen (virtualised like the table grid). Measured as a benchmark (BM-01’s family, <a href="/Moonkale/testing/Benchmarks" class="internal" data-slug="testing/Benchmarks">Benchmarks</a>).</li>
+<li><strong>It is a snapshot.</strong> Previews don’t update live while the overview is open, except the conversation’s working dot and a run’s progress, which are cheap.</li>
+<li><strong>Animation:</strong> a 150 ms zoom-out from the current layout to the cards, off when the system or the user asks for reduced motion.</li>
+<li><strong>Other windows:</strong> on the desktop, choosing a card from another window focuses that window. On the web, a card from another browser tab says “open in another tab” (a page can’t focus another tab) and offers to move the tab here.</li>
+<li><strong>Accessibility:</strong> the overview is a grid of named items, each card’s accessible name is its title plus kind plus state, and it’s fully usable from the keyboard.</li>
+</ul>
+<h2 id="extension-api">Extension API<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#extension-api" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>Extension::preview(panel_id, ws, size) -> Option&#x3C;Element></code> is a new, optional method that draws a small, static preview. Its rules:</p>
+<ul>
+<li>no subscriptions, no I/O beyond what the panel already holds;</li>
+<li>a time budget, beyond which the card falls back to icon and title.</li>
+</ul>
+<p>The graph engine gains a <code>snapshot(width, height)</code> that draws its current positions into a small canvas, so graph and flow previews don’t need a second view.</p>
+<h2 id="steps">Steps<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#steps" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>The overview layer with icon-and-title cards, grouping by window and link group, typing to filter, the keyboard, and the shortcut. It is useful at once.</li>
+<li><code>Extension::preview</code> and previews for Markdown, code, table, image, terminal and conversation.</li>
+<li>The engine’s <code>snapshot</code>, giving graph and flow previews.</li>
+<li>Quick open and the command palette below the open tabs.</li>
+<li>Other windows, drag-to-dock, the hot corner, the animation.</li>
+</ol>
+<p>Acceptance (<code>overview.mjs</code>):</p>
+<ul>
+<li>with twelve tabs open in two tiles, Ctrl+Alt+Space shows twelve cards in under 100 ms;</li>
+<li>typing “alp” leaves Alpha.md alone and Enter switches to it;</li>
+<li>a linked note and its graph appear side by side with their group’s marker;</li>
+<li>Delete on a card closes that tab.</li>
+</ul>
+<p>Work package: WP-60 in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>.</p>
+<h2 id="implementation-notes-wp-60-2026-10-29">Implementation notes (WP-60, 2026-10-29)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-notes-wp-60-2026-10-29" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Steps 1–4 are implemented on the contributor branch. The existing palette owns
+one query, selection and result list: open panels first, then its existing
+ranked command/file results. Ctrl+Alt+Space and the left-hand preset’s F13 use
+the effective registry. The title-bar search includes the same open-tab cards.
+The current window is labelled, cards retain most-recently-used order, and
+linked cards precede ungrouped cards with
+WP-59’s colour and numbered markers. Title, path, kind and bounded held text
+participate in filtering. Arrows, Home/End, Enter, Shift+Enter, group Tab,
+Escape, Delete, middle-click and visible close controls cover keyboard/mouse
+switching and closure. Dirty documents require explicit discard confirmation.</p>
+<p><code>Extension::preview</code> is optional and crash guarded. No preview fetches a source
+or executes document content. Text schematics scan at most 2,048 characters,
+show eight lines of at most 100 characters, and exclude recovery’s hidden and
+credential paths. Table schematics inspect six columns/four rows. Images copy the image
+already decoded by their panel into a bounded canvas, without another source
+read, URL allocation or decode.
+Terminal previews read bounded retained output without consuming the stream;
+conversations show the last held exchange with a live working/approval marker.
+Markdown and code use escaped text schematics, without math/HTML execution.</p>
+<p>IntersectionObserver defers extension calls until their card is visible. The
+host discards results exceeding a cooperative 4 ms synchronous call budget;
+compiled-in code cannot be forcibly interrupted. Revisioned document previews
+reuse a window-local cache of at most 64 elements, keyed by session, language,
+extension, panel and document revision. Other previews are snapshots per opening.
+Nothing is persisted. Graph/flow previews call the existing engine’s
+<code>snapshot(width,height)</code>: a small canvas from at most 256 existing nodes and
+512 edges, dimensions capped at 512×256, without layout or GPU readback. Large
+graphs are a bounded sample. A newly mounted renderer gets a 750 ms readiness
+deadline; unavailable/unmounted panels fall back to their icon.</p>
+<p>Step 5’s other-window collection, activation and source-backed moves are implemented
+and validated (2026-10-30). Local drag-to-dock, hot corner and animation
+remain later work. Full rich note rendering, symbol-aware minimaps,
+richer image metadata and flow symbol/issue overlays can refine these initial
+schematics without changing the API. The performance suite checks both twelve tabs in two tiles and the broader
+50-tab target.</p>
+<p>Validation complete on 2026-10-29: all AGENTS gates, all 52 browser matrix
+cases (with targeted reruns), the additional image regression and a private
+WebKitGTK desktop check pass. <code>overview.mjs</code> also checks F13, arrow/group
+navigation, Shift+Enter splitting, middle-click, dirty-close confirmation and
+offscreen unmounting. The image test checks real thumbnail pixels and no second
+content read. Desktop screenshots of overview → filter → switch were inspected;
+the display was stopped and source files stayed unchanged.</p>
+<p>The final Chromium run at 1800×1100 measured <strong>14.63 ms for twelve tabs in two
+tiles</strong> and <strong>23.25 ms for fifty tabs</strong>, from captured shortcut keydown to the
+animation frame containing the cards (debug build, software GPU). This is a
+browser frame-readiness measurement, not a hardware compositor benchmark.
+Raw measurements and reconciled validation live in
+<code>target/next20-e2e/shots/overview-measurements.log</code> and
+<code>target/next35-validation-final.json</code>; see the contributor handoff for commands.</p>
+<p>Follow-up (2026-10-29): both interaction journeys switch retained tabs through
+the overview (Ctrl+Alt+Space/filter/Enter and programmable mouse F13/card click).
+Terminal relay previews strip ANSI/control sequences before text bounding,
+keeping parser state across chunks and a 2,048-byte plain tail; replay/live
+bytes are unchanged. The native terminal already previews its parsed screen.</p>
+<p>P-236 (2026-10-29): the dirty-close confirmation explicitly focuses its mounted
+button. Escape in the search field cancels a pending confirmation first; both
+cancellation routes return to search. The browser regression waits for actual
+confirmation focus, then checks that Escape retains the overview and dirty tab.</p>
+<h2 id="other-windows-2026-10-30">Other windows (2026-10-30)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#other-windows-2026-10-30" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Same-session windows advertise bounded metadata catalogues, refreshed every two
+seconds and removed after eight seconds without a heartbeat. The overview shows
+a labelled section per window and retains link-group markers and colours. Enter
+or click asks the owning window to activate its actual tab; desktop also requests
+that window be raised. The compositor controls focus prevention. The private
+Wayland check uses Sway <code>focus_on_window_activation focus</code>; its default policy
+can retain the requesting window even after the target tab activates. Browser focus is best effort under browser restrictions, and those
+cards explicitly say they are open in another browser tab.</p>
+<p>The Move it here control and a remote card’s drag/drop onto the current-window
+move target use the same request/offer/acknowledgement path. Only a source-backed
+document or retained graph instance is movable; static panels can be activated
+in their window. Dirty documents disable move and the origin checks its current
+buffer again. Remote cards show title/path/type/status and an icon fallback;
+preview text, terminal tails, image buffers and agent conversations are never
+broadcast. Delete and middle-click close only local tabs.</p>
+<p>Catalogues cap 512 tabs per window and 64 peers. Paths excluded by the existing
+preview privacy filter are omitted. Group bounds and the browser’s 4 MiB JSON
+boundary apply before state changes. <code>window-panels.mjs</code> covers real browser
+windows sharing a session, wiki-link following after a graph move, labelled
+remote cards, Enter activation, drag-to-move, graph return and session isolation.</p>
+<p>The current-window drop target stays in the layout while movable remote cards
+are present. Inserting it at dragstart moved the source card and cancelled
+Chromium’s native drag. The browser regression now drives actual mouse
+down/move/up and verifies that the moved document becomes active. Both the
+button and drop route preserve instance ownership and dirty-buffer refusal.</p>
+<p>Validation is complete for this slice: all AGENTS gates, the reconciled 62-case
+browser matrix, six post-fix affected suites and inspected two-window desktop
+screenshots pass. The desktop check confirms wiki navigation across a moved
+graph and overview activation of another window’s tab; window focus remains
+subject to the compositor policy described above. Hot corner, animation and
+local drag-to-dock are still outside this slice.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#what-it-is">What it is</a></li><li><a href="#opening-it-decided">Opening it (decided)</a></li><li><a href="#the-cards">The cards</a></li><li><a href="#layout-and-finding">Layout and finding</a></li><li><a href="#performance-and-behaviour-decided">Performance and behaviour (decided)</a></li><li><a href="#extension-api">Extension API</a></li><li><a href="#steps">Steps</a></li><li><a href="#implementation-notes-wp-60-2026-10-29">Implementation notes (WP-60, 2026-10-29)</a></li><li><a href="#other-windows-2026-10-30">Other windows (2026-10-30)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0027-Simple-by-default">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</a><p>Related: Input Layouts, <b>Overview</b>, Core and Extensions (the “on by default” question), Editor Prior Art (Obsidian, VS Code, Zed).</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a><p>… 2026-10-30 (gates, real browser drag and inspected desktop; compositor focus policy applies) (<b>Overview</b>): every open tab as a card (Ctrl+Alt+Space), grouped by link group and window, type-to-search …</p></li><li><a href="/Moonkale/platform/Input-Layouts">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a></li><li><a href="/Moonkale/problems/P-236-Overview-confirmation-can-lose-focus">P-236 — Overview confirmation can lose focus</a><p>Status: resolved · Related: <b>Overview</b>, ADR-0027 Simple by default</p></li><li><a href="/Moonkale/specifications/README">Specifications — small requests and bugs</a><p>Plan in <b>Overview</b>, WP-60.</p></li><li><a href="/Moonkale/Status">Status</a><p>tab cards across windows (<b>Overview</b>), link groups (Linked Panels); drag-to-dock and other follower kinds are later work</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

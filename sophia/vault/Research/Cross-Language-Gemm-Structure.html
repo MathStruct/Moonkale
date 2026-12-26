@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cross-Language Gemm Structure</title><meta name="description" content="experiment measurement rust julia E-2 (B-023, 2026-11-19): do Rust matrixmultiply and Julia’s matmul share structure a query can find without names? No, beyond a trivial shape."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Cross-Language Gemm Structure"><meta property="og:type" content="website"><meta property="og:description" content="experiment measurement rust julia E-2 (B-023, 2026-11-19): do Rust matrixmultiply and Julia’s matmul share structure a query can find without names? No, beyond a trivial shape."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Cross-Language-Gemm-Structure"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure" aria-current="page">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Cross-Language Gemm Structure</span></nav><h1 class="article-title">Cross-Language Gemm Structure</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 7 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/experiment">experiment</a></li><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li><li><a class="tag-link" href="/Moonkale/tags/rust">rust</a></li><li><a class="tag-link" href="/Moonkale/tags/julia">julia</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/experiment" class="tag-link internal alias" data-slug="tags/experiment">experiment</a> <a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a> <a href="/Moonkale/tags/rust" class="tag-link internal alias" data-slug="tags/rust">rust</a> <a href="/Moonkale/tags/julia" class="tag-link internal alias" data-slug="tags/julia">julia</a></p>
+<blockquote>
+<p><strong>E-2 (B-023, 2026-11-19): do Rust <code>matrixmultiply</code> and Julia’s matmul share structure a query can find without names?</strong> No, beyond a trivial shape. <strong>In the store</strong>, the comparison cannot be made at all: none of the 18 <code>matrixmultiply</code> functions that contain a loop has an id, because the shared normaliser (WP-66 v8) refuses Rust <code>for</code>, <code>match</code> and closures, so its driver, packing, macro-kernel and micro-kernels are all missing (0 of 11 labelled definitions). <strong>On the source</strong>, every definition counted, the only name-free shape both share is “a loop nest of depth ≥ 2 over a callee that loops”, which finds the blocking driver in both (Octavian 3 of 3, matrixmultiply 1 of 1) but also tests and splitters; packing and kernels fall into one class with every other loop nest, and matrixmultiply’s micro-kernel loops are macro calls (<code>loop4!</code>) and its macro-kernel’s loops iterator closures, which no syntax-level feature sees. Structural reuse across languages (SR-73) needs L4 (macros expanded, iterators lowered) and data-flow facts, as the experiment’s failure clause foresaw. Julia’s own generic matmul (LinearAlgebra 1.13) has no blocking or packing to compare: it is a plain loop nest; Octavian.jl is the BLIS-shaped counterpart. Found on the way: Sophia explained these Rust refusals only as <code>UnsupportedSyntax</code> (fixed); the refusals reported to Moonkale.</p>
+<p>Sources: Goto and van de Geijn, “Anatomy of High-Performance Matrix Multiplication” (2008), and Van Zee and van de Geijn, “BLIS” (2015), for the roles; <a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-2; <a href="/Moonkale/sophia/vault/Languages/Rust/Rust-Overview" class="internal alias" data-slug="sophia/vault/Languages/Rust/Rust-Overview">Rust Overview</a>; <a href="/Moonkale/sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a>. code: <code>crates/sophia-ingest/examples/gemm_structure.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/gemm_structure" class="internal" data-slug="sophia/crates/sophia-ingest/examples/gemm_structure">gemm_structure</a>), <code>examples/gemm_structure.tsv</code> (labels), <code>src/code.rs</code> (<code>REFUSED</code>), <code>tests/code.rs</code> (<code>refusals_name_the_refused_rust_construct</code>).</p>
+</blockquote>
+<h2 id="corpora">Corpora<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#corpora" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>corpus</th>
+<th>version</th>
+<th>files</th>
+<th>definitions found per file</th>
+<th>stored</th>
+<th>refused</th>
+<th>no id in module mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>matrixmultiply (Rust)</td>
+<td>0.3.10, crates.io</td>
+<td>23</td>
+<td>516</td>
+<td>419</td>
+<td>97</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Octavian.jl</td>
+<td><code>83f70f1b</code> (2025-10-21), with its two <code>ext/</code> files it includes</td>
+<td>14</td>
+<td>214</td>
+<td>189</td>
+<td>13</td>
+<td>12</td>
+</tr>
+<tr>
+<td>LinearAlgebra <code>matmul.jl</code></td>
+<td>Julia 1.13.1 stdlib</td>
+<td>1</td>
+<td>185</td>
+<td>166</td>
+<td>1</td>
+<td>18</td>
+</tr>
+</tbody>
+</table></div>
+<p>“Found per file” is <code>code::definitions</code> on each file; Julia module mode does not identify some of them (mostly assignments it does not count as definitions, and the module itself), and they are no candidates in the store.</p>
+<p>Rust is ingested per file and Julia in module mode, as <code>sophia ingest-code</code> does. Octavian’s 6 “syntax error” refusals are tree-sitter-julia failures in <code>complex_matmul.jl</code> (an <code>@eval</code> loop over methods using operators <code>+ᶻ</code>, <code>-ᶻ</code>); not followed further.</p>
+<h2 id="roles-the-oracle">Roles (the oracle)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#roles-the-oracle" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Labelled by hand before any predicate ran (<code>gemm_structure.tsv</code>), after the BLIS decomposition:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>role</th>
+<th>matrixmultiply</th>
+<th>Octavian</th>
+<th>LinearAlgebra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>driver (nc, kc, mc blocking)</td>
+<td><code>gemm_loop</code></td>
+<td><code>matmul_st_pack_A_and_B!</code>, <code>matmul_st_only_pack_A!</code>, <code>sync_mul!</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>pack</td>
+<td><code>pack_impl</code>, <code>pack_complex</code></td>
+<td><code>unsafe_copyto_turbo!</code>, <code>packamul!</code> (packs A while multiplying)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>macro-kernel (nr, mr tiles)</td>
+<td><code>gemm_packed</code></td>
+<td><code>loopmul!</code>, <code>ploopmul!</code>, <code>packamul!</code>, <code>packaloopmul!</code>, <code>inlineloopmul!</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>micro-kernel</td>
+<td><code>kernel_fallback_impl</code>, <code>kernel_x86_avx</code>, <code>kernel_target_neon</code> (s and d), <code>kernel_fallback_impl_complex</code></td>
+<td>none in source: LoopVectorization generates it from <code>@turbo</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>naive loop nest</td>
+<td>none</td>
+<td>none</td>
+<td><code>_generic_matmatmul_nonadjtrans!</code>, <code>_generic_matmatmul_generic!</code>, <code>_generic_matmatmul_adjtrans!</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result-1-rust-loops-get-no-id">Result 1: Rust loops get no id<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#result-1-rust-loops-get-no-id" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Functions (Rust <code>fn</code> items, Julia <code>function … end</code> forms; Julia short forms <code>f(x) = …</code> are not counted, since their kind, <code>assignment</code>, also covers constants) by whether they contain a loop, and their status (<code>definitions.tsv</code>, run of 2026-11-19; the reason is the first refused construct in source order):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>corpus</th>
+<th>with a loop: stored / all</th>
+<th>without: stored / all</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>matrixmultiply</td>
+<td><strong>0 / 18</strong> (first refused construct: 13 <code>for_expression</code>, 3 a <code>use</code> inside the body, 1 <code>closure_expression</code>, 1 <code>match_expression</code>)</td>
+<td>210 / 220</td>
+</tr>
+<tr>
+<td>Octavian</td>
+<td>31 / 38 (6 syntax errors, 1 refused)</td>
+<td>58 / 60</td>
+</tr>
+<tr>
+<td>LinearAlgebra matmul</td>
+<td>9 / 9</td>
+<td>61 / 61</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every labelled Rust definition is among the refused: <code>gemm_loop</code> (<code>for</code>), <code>gemm_packed</code> (closure), <code>pack_impl</code> and <code>pack_complex</code> (<code>for</code>), the micro-kernels (an inner <code>macro_rules!</code> or <code>use</code>, or a macro definition themselves). So the in-store predicates match nothing in matrixmultiply, and the cross-language comparison cannot be run on the store. The normaliser’s list is in Moonkale’s <code>normalize.rs</code> (v8, <code>06fd112c</code>): Rust <code>for_expression</code>, <code>match_expression</code>, <code>closure_expression</code>, <code>let</code>-<code>else</code> and <code>while let</code> are refused outright, while Julia loops are scopes since v4. <strong>Reported to Moonkale</strong> (handoff of 2026-11-19).</p>
+<p><a href="/Moonkale/sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a> claimed Rust at L2 “yes”; it is L2 only for loop-free, match-free, closure-free definitions, and the matrix now says so.</p>
+<h2 id="result-2-the-shared-shape-is-trivial">Result 2: the shared shape is trivial<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#result-2-the-shared-shape-is-trivial" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The two predicates, on the source (all definitions, calls by name) and in the store (facts on stored definitions, calls as <code>refs</code> or <code>uses</code>+<code>member</code>; query time on the 774-definition store: 7.2 ms and 2.1 ms):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>predicate</th>
+<th>corpus</th>
+<th>source: matched / labelled among them / recall</th>
+<th>store: matched / labelled / recall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nest-over-nest (driver)</td>
+<td>Octavian</td>
+<td>4 / 3 / 3 of 3</td>
+<td>4 / 3 / 3 of 3</td>
+</tr>
+<tr>
+<td></td>
+<td>matrixmultiply</td>
+<td>3 / 1 / 1 of 1</td>
+<td>0 / 0 / 0 of 1</td>
+</tr>
+<tr>
+<td></td>
+<td>LinearAlgebra</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>leaf-nest (pack, kernels, naive)</td>
+<td>Octavian</td>
+<td>25 / 5 / 5 of 6</td>
+<td>19 / 5 / 5 of 6</td>
+</tr>
+<tr>
+<td></td>
+<td>matrixmultiply</td>
+<td>6 / 2 / 2 of 10</td>
+<td>0 / 0 / 0 of 10</td>
+</tr>
+<tr>
+<td></td>
+<td>LinearAlgebra</td>
+<td>6 / 2 / 2 of 3</td>
+<td>6 / 2 / 2 of 3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Where the store holds a definition, the store and the source agree exactly (Octavian’s nest-over-nest; LinearAlgebra); the 6 fewer leaf nests in Octavian’s store are its 6 syntax errors. So the query language and the facts express these predicates faithfully; what fails is what they can say.</p>
+<p><strong>What the predicates find.</strong></p>
+<ul>
+<li><strong>The driver shape is found in both languages</strong>, with no names: Octavian’s three drivers plus <code>matmulsplitn!</code> (it splits N across threads and calls the kernels: a driver in all but name); matrixmultiply’s <code>gemm_loop</code> plus two tests (<code>test_a_kernel</code>, <code>test_complex_packed_kernel</code>, loop nests that call kernels). LinearAlgebra has none, correctly: its matmul does not block.</li>
+<li><strong>Leaf nests do not separate roles.</strong> Octavian’s 20 unlabelled leaf nests are the complex and dual-number <code>_matmul!</code>/<code>_matmul_serial!</code> methods (<code>complex_matmul.jl</code>, <code>ext/</code>): genuine <code>@tturbo</code> multiply loops, kernels in all but label. Packing (<code>unsafe_copyto_turbo!</code>) and multiplying (<code>loopmul!</code>) look the same; LinearAlgebra’s leaf nests include <code>generic_syrk!</code>, <code>copytri!</code> and the matrix-vector kernels. Telling a copy loop from a multiply-accumulate loop needs data flow, which no stored fact has.</li>
+<li><strong>The shapes do not line up in depth.</strong> Octavian’s driver nests 2 to 4 deep and its kernels 3 (<code>@turbo for n, m</code> + <code>for k</code>); matrixmultiply’s driver is 2 deep (<code>l5</code>, <code>l4</code>; <code>l3</code> is a <code>range_chunk(…).for_each(closure)</code>), its macro-kernel 1 (<code>l1</code>; <code>l2</code> is again a closure), its micro-kernel 0, because its three loops are <code>unroll_by!</code>, <code>loop8!</code> and <code>loop4!</code>, whose expansion is a <code>for</code> loop or an unrolled <code>let</code> sequence depending on <code>cfg</code>. The 5-loop BLIS nest exists in both, but in Rust only after macro expansion and iterator inlining.</li>
+</ul>
+<h2 id="what-it-teaches-sr-73">What it teaches (SR-73)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-it-teaches-sr-73" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Cross-language structural reuse is <strong>not reachable at L3</strong> on these two implementations:</p>
+<ol>
+<li>at L2 the Rust half is missing (normaliser coverage, Moonkale’s to fix);</li>
+<li>with every definition in hand, syntax-level shape (loop depth, call reachability) recovers only “a nest over a nest”, and recovers it with tests and splitters;</li>
+<li>the corresponding parts are written with different means (Julia <code>@turbo</code> loops; Rust macros, closures, iterator adapters), so a matching shape exists only in a lowered form: macros expanded (<code>cargo expand</code>, Julia’s <code>macroexpand</code>), closures and iterator adapters inlined, plus data-flow facts (reads, writes, multiply-accumulate) to tell packing from kernels.</li>
+</ol>
+<p>This is L4 (<a href="/Moonkale/sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a>): a lowered IR per language with common loop and memory-access facts. The next step, if pursued, is a small one: take the lowered loop nests from each language’s own tool (rustc MIR or LLVM IR for Rust, Julia’s <code>code_typed</code>/LLVM for Julia) for the labelled definitions and compare their loop trees and access patterns, before any ingest work (SR-126). A proposal, not done: backlog B-086 (<em>proposed</em>, waiting on Daniel).</p>
+<h2 id="not-checked">Not checked<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#not-checked" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Rust name resolution is by spelling; calls to <code>kernel</code> reach every <code>kernel</code> impl. With rustc’s resolution the driver predicate could only lose matches, not gain them (the over-approximation adds edges).</li>
+<li>The labels are one person’s reading (Claude’s) of the two code bases; <code>packaloopmul!</code> is labelled a macro-kernel although it only combines <code>packamul!</code> and <code>loopmul!</code> (depth 0), which costs Octavian’s leaf-nest recall one.</li>
+<li>Octavian’s 6 syntax errors were not reported to tree-sitter-julia.</li>
+<li>Two ways the store and the source could differ that these corpora do not trigger (Mistral’s review, F4 and F5): a call between members of one recursive component is in no base relation (<code>refs</code> holds only edges out of the component), and a Julia file included into two modules would be read twice with one id; the store and the source agree on every stored definition here, and no Octavian file is included twice.</li>
+<li>Reviewed by Mistral: <a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a>.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#corpora">Corpora</a></li><li><a href="#roles-the-oracle">Roles (the oracle)</a></li><li><a href="#result-1-rust-loops-get-no-id">Result 1: Rust loops get no id</a></li><li><a href="#result-2-the-shared-shape-is-trivial">Result 2: the shared shape is trivial</a></li><li><a href="#what-it-teaches-sr-73">What it teaches (SR-73)</a></li><li><a href="#not-checked">Not checked</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Semantic-Experiments">Backlog Semantic Experiments</a><p>… rows for matrixmultiply then become comparable · planned · Moonkale · S · B-023; <b>Cross-Language Gemm Structure</b> · matrixmultiply’s labelled definitions have ids, and the in-store predicates are …</p></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>E-2: name-free loop predicates on Rust and Julia gemm code, on the source and in the store, against role labels (<b>Cross-Language Gemm Structure</b>)</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/gemm_structure">gemm_structure</a></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a><p>partly (WP-66 v9): definitions without <code>for</code>, <code>match</code>, closures, <code>while let</code> or <code>let</code>-<code>else</code>; matrixmultiply: 0 of 18 functions with a loop (<b>Cross-Language Gemm Structure</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a><p>… answer copied to <code>~/.cache/agent-usage/vibe/*-review-b023/ANSWER.md</code>. code: <code>crates/sophia-ingest/src/code.rs</code>, <code>tests/code.rs</code>, <code>examples/gemm_structure.rs</code>; <b>Cross-Language Gemm Structure</b>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Rust/Rust-Overview">Rust Overview</a><p>The cross-language comparison with <code>matrixmultiply</code> (E-2, 2026-11-19) found that the normal form refuses every Rust function with a loop: <b>Cross-Language Gemm Structure</b>. 2026-10-20, updated 2026-11-19.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>cross-language structure: Rust <code>matrixmultiply</code> 0.3.10 against Octavian.jl and LinearAlgebra’s matmul, name-free loop predicates against hand labels (2026-11-19, B-023, <b>Cross-Language Gemm Structure</b>)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Result written up: <b>Cross-Language Gemm Structure</b>. matrixmultiply 0.3.10, Octavian.jl <code>83f70f1b</code> and Julia 1.13.1’s <code>matmul.jl</code> ingested into one store by <code>examples/gemm_structure.rs</code> (run command in …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

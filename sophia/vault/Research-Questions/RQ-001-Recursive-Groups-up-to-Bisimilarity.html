@@ -1,0 +1,1049 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RQ-001 Recursive Groups up to Bisimilarity</title><meta name="description" content="open-problem Status: open (2026-10-25)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="RQ-001 Recursive Groups up to Bisimilarity"><meta property="og:type" content="website"><meta property="og:description" content="open-problem Status: open (2026-10-25)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/katex.min.Bp7BMlc0.css"><link rel="stylesheet" href="/Moonkale/static/build/math.CWahApS_.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research-Questions/Research-Questions">Research Questions</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity" aria-current="page">RQ-001 Recursive Groups up to Bisimilarity</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-002-When-Incremental-Collection-Equals-a-Fresh-Build">RQ-002 When Incremental Collection Equals a Fresh Build</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-003-Core-Terms-or-Surface-Syntax-for-Language-Models">RQ-003 Core Terms or Surface Syntax for Language Models</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems">RQ-004 A Language for Defining Type Systems</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-005-What-a-Lean-Statement&#039;s-Identity-Includes">RQ-005 What a Lean Statement&#039;s Identity Includes</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a><span aria-current="page">RQ-001 Recursive Groups up to Bisimilarity</span></nav><h1 class="article-title">RQ-001 Recursive Groups up to Bisimilarity</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/open-problem">open-problem</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/open-problem" class="tag-link internal alias" data-slug="tags/open-problem">open-problem</a></p>
+<blockquote>
+<p><strong>Status: open (2026-10-25).</strong> Area: coalgebra, graph canonisation, hashing · Prerequisites: strongly connected components, bisimulation, DFA minimisation · Related: <a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a> §1, <a href="/Moonkale/sophia/crates/sophia-hash/src/component" class="internal" data-slug="sophia/crates/sophia-hash/src/component">component</a>, <a href="/Moonkale/sophia/vault/Background/Hashing/Cycle-Hashing" class="internal alias" data-slug="sophia/vault/Background/Hashing/Cycle-Hashing">Cycle Hashing</a>, <a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity" class="internal alias" data-slug="sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a>.</p>
+<p>Sources: Hopcroft, <em>An n log n algorithm for minimizing states in a finite automaton</em>, 1971; Paige &#x26; Tarjan, <em>Three partition refinement algorithms</em>, SIAM J. Comput. 16 (1987); Moonkale Code Graph Schema, “WP-66 normalizer v1 → Recursive components” (the ordering rule Sophia uses); the question is original to this vault. code: <code>crates/sophia-hash/src/component.rs</code>.</p>
+</blockquote>
+<h2 id="question">Question<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#question" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Mutually recursive definitions are hashed as one group: the members are put in a canonical order,
+and each gets an id from the group’s digest and its position. Today the order quotients the group
+by its <strong>automorphisms</strong>: members that a symmetry of the group swaps get one id. Members that
+behave identically without being related by a symmetry keep different ids. <strong>Which equivalence
+should ids respect: automorphism, bisimilarity within a group, or equality of infinite unfoldings
+across the whole store? For each, is there a canonical form that is computable in near-linear time
+and that keeps the store a Merkle DAG, so that adding a definition never changes an existing id?</strong></p>
+<h2 id="setting">Setting<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#setting" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>group</strong> is a strongly connected set of members <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 38.000 19.000" width="3.4545454545454546em" height="1.7272727272727273em" data-width="38.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="0..n-1"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Q8" class="outline_glyph" d="M 192 53 C 192 82 168 106 139 106 C 110 106 86 82 86 53 C 86 24 110 0 139 0 C 168 0 192 24 192 53 Z "></path><path id="g6wLp1RE" class="outline_glyph" d="M 249 -22 C 390 -22 460 92 460 320 C 460 473 428 575 365 625 C 330 652 291 666 250 666 C 109 666 39 551 39 320 C 39 136 88 -22 249 -22 Z M 361 524 C 368 489 371 425 371 332 C 371 240 367 172 360 128 C 347 48 310 8 249 8 C 226 8 203 17 182 34 C 155 57 139 104 132 176 C 129 201 128 253 128 332 C 128 419 131 480 136 513 C 145 568 163 603 191 618 C 213 630 232 636 249 636 C 314 636 350 583 361 524 Z "></path><path id="g6wLp1RI" class="outline_glyph" d="M 269 666 C 228 624 168 603 89 603 L 89 564 C 141 564 184 572 217 588 L 217 82 C 217 64 213 52 204 47 C 195 42 170 39 130 39 L 95 39 L 95 0 C 120 2 174 3 257 3 C 340 3 394 2 419 0 L 419 39 L 384 39 C 343 39 318 42 310 47 C 302 52 297 64 297 82 L 297 636 C 297 660 295 666 269 666 Z "></path><path id="g6wLp1dUD" class="outline_glyph" d="M 698 270 L 80 270 C 64 270 56 263 56 250 C 56 237 64 230 80 230 L 698 230 C 714 230 722 237 722 250 C 722 262 710 270 698 270 Z "></path><path id="g6wLp1RQL" class="outline_glyph" d="M 537 137 C 514 58 481 18 440 18 C 427 18 420 28 420 47 C 420 61 426 84 438 115 C 478 224 498 296 498 333 C 498 403 451 442 381 442 C 322 442 271 416 230 363 C 222 407 187 442 136 442 C 80 442 58 390 44 345 C 34 313 29 294 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 65 299 C 83 375 106 413 133 413 C 151 413 160 399 160 371 C 160 358 155 331 144 290 L 87 63 C 84 50 78 24 78 19 C 78 -1 89 -11 111 -11 C 130 -11 144 -1 151 19 C 153 24 159 49 170 92 L 191 181 L 221 295 C 232 318 249 341 270 365 C 299 397 335 413 378 413 C 411 413 427 391 427 348 C 427 310 406 234 363 120 C 356 102 353 87 353 74 C 353 25 390 -11 438 -11 C 482 -11 517 14 542 64 C 561 104 571 131 571 144 C 571 153 566 158 555 158 C 552 158 537 149 537 137 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pv/pNEUOJ7Ywt243y5rZYcI" data-page-width="38" data-page-height="19"><g data-tid="gv/pNEUOJ7Ywt243y5rZYcI" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pBHL9k6zPtG0mIkYpIlPLcc"><g data-tid="gBHL9k6zPtG0mIkYpIlPLcc" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p6zDrEKm4z+MwKNLwroRU2s"><g data-tid="g6zDrEKm4z+MwKNLwroRU2s" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pMztC62tkrfY7FXH+NTHQiQ"><g data-tid="gMztC62tkrfY7FXH+NTHQiQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">0</h5:div></foreignObject></g></g></g><g transform="translate(5.500,13.013)" data-tid="pHuwiaOFCdeIwi+Z29M3V3U"><g data-tid="gHuwiaOFCdeIwi+Z29M3V3U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q8"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">.</h5:div></foreignObject></g></g></g><g transform="translate(8.558,13.013)" data-tid="pHuwiaOFCdeIwi+Z29M3V3U"><g data-tid="gHuwiaOFCdeIwi+Z29M3V3U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q8"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">.</h5:div></foreignObject></g></g></g><g transform="translate(11.616,13.013)" data-tid="pClPKpzUVAcg+1XMvxst8cA"><g data-tid="gClPKpzUVAcg+1XMvxst8cA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RQL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="37.50" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑛</h5:div></foreignObject></g></g></g><g transform="translate(20.660,13.013)" data-tid="pko80X/W0oTIKkOjAhN+r9M"><g data-tid="gko80X/W0oTIKkOjAhN+r9M" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1dUD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.62" height="62.50"><h5:div class="tsel" style="font-size: 62px">−</h5:div></foreignObject></g></g></g><g transform="translate(31.663,13.013)" data-tid="pirzxTVe90yAAAFahd5ZdNA"><g data-tid="girzxTVe90yAAAFahd5ZdNA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">1</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>. Member <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 10.000 19.000" width="0.9090909090909091em" height="1.7272727272727273em" data-width="10.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RML" class="outline_glyph" d="M 657 442 C 596 442 543 412 498 353 C 489 412 451 442 383 442 C 324 442 273 416 231 363 C 223 407 188 442 137 442 C 96 442 66 409 45 344 C 34 312 29 293 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 66 299 C 84 375 107 413 134 413 C 152 413 161 399 161 371 C 161 358 156 331 145 290 L 88 63 C 84 51 79 25 79 19 C 79 -1 90 -11 111 -11 C 131 -11 145 -1 152 19 C 153 24 160 49 171 92 L 192 181 L 222 295 C 233 318 250 341 272 365 C 301 397 337 413 380 413 C 413 413 429 391 429 348 C 429 335 424 308 414 267 L 387 153 C 380 124 364 64 356 32 C 355 25 354 21 354 19 C 354 -1 365 -11 387 -11 C 398 -11 406 -8 413 -1 C 428 14 429 21 435 48 L 494 285 C 497 298 511 321 535 353 C 565 393 605 413 654 413 C 687 413 703 391 703 348 C 703 309 683 236 642 129 C 633 106 629 87 629 74 C 629 25 666 -11 714 -11 C 759 -11 793 14 818 64 C 838 104 848 131 848 144 C 848 153 843 158 832 158 C 825 157 818 148 813 137 C 791 58 759 18 716 18 C 703 18 696 28 696 47 C 696 62 702 84 714 115 C 755 222 775 295 775 333 C 775 404 728 442 657 442 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pGJv9a95UfiI/iCsCDN/LVk" data-page-width="10" data-page-height="19"><g data-tid="gGJv9a95UfiI/iCsCDN/LVk" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pe2hKfHy/qxAvtT+cDJzU2A"><g data-tid="ge2hKfHy/qxAvtT+cDJzU2A" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pgnDJrgnIh38m8WZ9kT0e6Y"><g data-tid="ggnDJrgnIh38m8WZ9kT0e6Y" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pey6OJv3KbjMSXYACsR2BhM"><g data-tid="gey6OJv3KbjMSXYACsR2BhM" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RML"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="54.88" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> has a body <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 14.000 19.000" width="1.2727272727272727em" height="1.7272727272727273em" data-width="14.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="b_m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QkL" class="outline_glyph" d="M 281 445 C 245 445 209 428 174 394 L 243 679 C 241 688 238 694 226 694 C 193 694 120 685 107 684 C 92 682 84 675 84 660 C 84 650 93 645 112 645 C 131 645 157 646 157 632 C 157 628 152 608 143 571 L 63 249 C 52 207 47 173 47 148 C 47 62 93 -11 175 -11 C 240 -11 297 22 347 89 C 392 151 415 216 415 283 C 415 370 364 445 281 445 Z M 279 415 C 318 415 337 385 337 326 C 337 299 331 263 319 218 C 297 133 268 75 233 44 C 213 27 194 19 175 19 C 134 19 114 51 114 115 C 114 137 119 170 129 214 L 151 304 C 154 319 159 330 165 338 C 204 389 242 415 279 415 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p8N2+CpZGCkU+JZSGz3HRi8" data-page-width="14" data-page-height="19"><g data-tid="g8N2+CpZGCkU+JZSGz3HRi8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pIXbWoL00XXMzm7mnOdF7rA"><g data-tid="gIXbWoL00XXMzm7mnOdF7rA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="ptsj0EZx7CXEdctXqDJRmBw"><g data-tid="gtsj0EZx7CXEdctXqDJRmBw" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pDgRjzaMGEy4dcAZHwFTwXk"><g data-tid="gDgRjzaMGEy4dcAZHwFTwXk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QkL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑏</h5:div></foreignObject></g></g></g><g transform="translate(4.719,15.730)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>: its
+canonical bytes with every reference to a member left as a hole, and its references to members
+<svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 123.000 19.000" width="11.181818181818182em" height="1.7272727272727273em" data-width="123.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="r_m = (r_{m,1}, …, r_{m,k_m})"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Q0" class="outline_glyph" d="M 139 106 C 107 106 86 82 86 50 C 86 20 109 -5 139 -5 C 153 -5 165 -1 174 8 L 175 0 C 175 -63 154 -117 112 -160 C 105 -168 101 -174 101 -178 C 101 -188 105 -193 114 -193 C 123 -193 135 -181 152 -158 C 186 -110 203 -57 203 0 C 203 53 185 106 139 106 Z "></path><path id="g6wLp1R4" class="outline_glyph" d="M 698 367 L 80 367 C 64 367 56 359 56 344 C 56 329 64 321 80 321 L 698 321 C 714 321 722 329 722 344 C 722 356 711 367 698 367 Z M 698 179 L 80 179 C 64 179 56 171 56 156 C 56 141 64 133 80 133 L 698 133 C 714 133 722 141 722 156 C 722 169 711 179 698 179 Z "></path><path id="g6wLp1Vw" class="outline_glyph" d="M 286 -122 L 286 126 C 286 183 251 225 182 250 C 251 275 286 317 286 374 L 286 622 C 286 680 348 718 409 718 C 420 718 425 723 425 734 C 425 745 420 750 409 750 C 363 750 321 740 284 721 C 237 697 214 664 214 622 L 214 374 C 214 311 154 266 91 266 C 80 266 75 261 75 250 C 75 239 80 234 91 234 C 155 234 214 188 214 126 L 214 -122 C 214 -164 237 -197 284 -221 C 321 -240 363 -250 409 -250 C 420 -250 425 -245 425 -234 C 425 -223 420 -218 409 -218 C 348 -218 286 -180 286 -122 Z "></path><path id="g6wLp1V4" class="outline_glyph" d="M 286 374 L 286 622 C 286 664 263 697 216 721 C 179 740 137 750 91 750 C 80 750 75 745 75 734 C 75 723 80 718 91 718 C 152 718 214 680 214 622 L 214 374 C 214 317 249 275 318 250 C 249 225 214 183 214 126 L 214 -122 C 214 -180 152 -218 91 -218 C 80 -218 75 -223 75 -234 C 75 -245 80 -250 91 -250 C 137 -250 179 -240 216 -221 C 263 -197 286 -164 286 -122 L 286 126 C 286 188 345 234 409 234 C 420 234 425 239 425 250 C 425 261 420 266 409 266 C 345 266 286 312 286 374 Z "></path><path id="g6wLp1a0C" class="outline_glyph" d="M 751 53 C 751 83 725 106 695 106 C 664 106 638 83 638 53 C 638 23 664 0 695 0 C 725 0 751 23 751 53 Z M 475 53 C 475 83 449 106 419 106 C 388 106 363 83 363 53 C 363 23 388 0 419 0 C 449 0 475 23 475 53 Z M 200 53 C 200 83 174 106 143 106 C 113 106 87 83 87 53 C 87 23 113 0 143 0 C 173 0 200 23 200 53 Z "></path><path id="g6wLp1RgL" class="outline_glyph" d="M 436 374 C 436 416 395 442 351 442 C 302 442 261 419 227 372 C 217 411 183 442 136 442 C 95 442 65 410 44 345 C 34 312 29 293 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 65 299 C 83 375 106 413 133 413 C 150 413 159 399 159 371 C 159 358 154 331 144 290 L 87 63 C 84 50 78 24 78 19 C 78 -1 89 -11 110 -11 C 130 -11 143 -1 150 19 L 169 91 C 180 134 187 162 190 175 L 221 303 C 223 311 231 324 244 343 C 271 381 302 413 351 413 C 363 413 373 411 382 406 C 352 397 337 378 337 351 C 337 325 351 312 378 312 C 411 312 436 341 436 374 Z "></path><path id="g6wLp1U0S" class="outline_glyph" d="M 303 664 C 260 622 196 601 109 601 L 109 557 C 168 557 215 566 251 583 L 251 85 C 251 72 250 64 247 60 C 242 49 212 43 157 43 L 116 43 L 116 0 L 294 4 L 473 0 L 473 43 L 432 43 C 377 43 347 49 341 60 C 339 64 338 72 338 85 L 338 632 C 338 659 334 664 303 664 Z "></path><path id="g6wLp1XoT" class="outline_glyph" d="M 169 115 C 137 115 112 89 112 56 C 112 21 136 -5 170 -5 C 183 -5 195 -1 205 6 C 203 -60 179 -116 133 -161 C 128 -166 125 -170 125 -175 C 125 -187 131 -193 142 -193 C 149 -193 159 -185 174 -169 C 207 -133 239 -60 239 5 C 239 60 219 115 169 115 Z "></path><path id="g6wLp1aIT" class="outline_glyph" d="M 876 442 C 801 442 737 408 682 340 C 672 408 622 442 532 442 C 447 442 392 396 346 350 C 343 387 325 413 292 426 C 265 437 242 442 223 442 C 196 442 172 431 150 410 C 128 389 112 358 99 317 C 96 304 93 293 91 286 C 91 274 99 268 116 268 C 130 268 139 275 142 290 C 162 364 187 401 218 401 C 243 401 255 385 255 353 C 255 345 250 320 239 277 C 225 218 210 159 194 101 C 183 58 177 33 177 27 C 177 2 191 -11 218 -11 C 241 -11 258 1 269 24 C 281 73 293 121 306 169 C 313 198 319 219 322 234 C 378 345 446 401 527 401 C 570 401 592 379 592 334 C 592 321 586 290 574 243 L 536 90 C 527 53 522 32 522 27 C 522 2 535 -11 562 -11 C 586 -11 603 1 614 24 L 633 101 C 649 166 661 212 668 239 C 681 266 702 295 729 328 C 768 377 815 401 870 401 C 914 401 936 379 936 334 C 936 297 914 227 871 122 C 864 105 861 91 861 79 C 861 24 916 -11 973 -11 C 1006 -11 1036 1 1063 24 C 1113 67 1138 107 1138 145 C 1138 157 1130 163 1113 163 C 1101 163 1094 160 1091 153 C 1075 110 1058 79 1040 61 C 1020 40 999 30 977 30 C 960 30 951 41 951 64 C 951 78 955 95 964 114 C 1006 213 1027 282 1027 321 C 1027 403 963 442 876 442 Z "></path><path id="g6wLp1dYT" class="outline_glyph" d="M 567 371 C 567 415 531 444 487 444 C 442 444 389 415 327 356 C 282 313 246 285 221 273 L 317 659 C 318 661 319 667 321 676 C 321 688 314 694 301 694 L 175 684 C 158 683 150 674 150 657 C 150 646 160 640 179 640 C 196 640 223 640 223 629 C 223 625 222 618 219 608 C 171 417 125 224 76 34 C 75 30 75 27 75 26 C 75 2 87 -10 112 -10 C 137 -10 153 5 161 34 C 177 95 200 186 209 223 C 288 214 328 189 328 146 C 328 137 322 105 322 96 C 322 34 369 -10 430 -10 C 466 -10 496 8 519 44 C 540 77 553 110 559 145 C 559 156 552 162 539 162 C 533 162 529 161 526 159 C 521 150 517 142 516 135 C 496 62 468 26 433 26 C 413 26 403 42 403 73 C 403 85 405 99 408 116 C 411 127 413 137 413 148 C 413 191 391 221 346 236 C 318 246 290 253 262 256 C 281 269 305 289 334 315 C 381 357 425 408 486 408 C 497 408 505 406 511 402 C 480 394 464 375 464 344 C 464 320 483 303 507 303 C 543 303 567 335 567 371 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path><path id="g6wLp1Z0W" class="outline_glyph" d="M 444 -472 C 455 -472 461 -466 461 -455 C 461 -449 459 -445 454 -442 C 382 -387 325 -294 282 -164 C 245 -53 226 57 226 164 L 226 336 C 226 443 245 552 282 664 C 325 793 382 886 454 942 C 459 945 461 949 461 955 C 461 966 455 972 444 972 C 440 972 437 971 434 968 C 353 905 285 809 232 681 C 181 560 156 445 156 336 L 156 164 C 156 55 181 -60 232 -181 C 285 -310 353 -405 434 -468 C 437 -471 440 -472 444 -472 Z "></path><path id="g6wLp1Z4W" class="outline_glyph" d="M 89 -468 C 170 -405 238 -310 291 -181 C 342 -60 367 55 367 164 L 367 336 C 367 445 342 560 291 681 C 238 810 170 905 89 968 C 85 971 82 972 79 972 C 68 972 62 966 62 955 C 62 950 64 945 68 942 C 140 887 198 795 241 664 C 278 552 297 443 297 336 L 297 164 C 297 57 278 -52 241 -164 C 198 -295 140 -387 68 -442 C 64 -445 62 -450 62 -455 C 62 -466 68 -472 79 -472 C 82 -472 86 -471 89 -468 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pf6+HBK8BkXA1A6e4GwnrJc" data-page-width="123" data-page-height="19"><g data-tid="gf6+HBK8BkXA1A6e4GwnrJc" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pgByazauxZhkOIPHY75KipA"><g data-tid="ggByazauxZhkOIPHY75KipA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="piEXbaPtY5kUC2lOLr9x6Kc"><g data-tid="giEXbaPtY5kUC2lOLr9x6Kc" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pmCfzHklBibkUfne9DENlnw"><g data-tid="gmCfzHklBibkUfne9DENlnw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RgL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.00" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑟</h5:div></foreignObject></g></g></g><g transform="translate(4.961,15.730)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g><g transform="translate(16.440,13.013)" data-tid="pNLD4MX9IMAYAsYfpAJWQuA"><g data-tid="gNLD4MX9IMAYAsYfpAJWQuA" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1R4"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="48.62" height="62.50"><h5:div class="tsel" style="font-size: 62px">=</h5:div></foreignObject></g></g></g><g transform="translate(28.054,5.500)" data-tid="pOgH2ZNkuN3crKj53dUCuhA"><g data-tid="gOgH2ZNkuN3crKj53dUCuhA" class="typst-group"><g transform="translate(0.000,7.513)" data-tid="pHzoHMIFK1icBvCZ/lwZY+w"><g data-tid="gHzoHMIFK1icBvCZ/lwZY+w" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Z0W"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="32.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">(</h5:div></foreignObject></g></g></g><g transform="translate(5.753,2.651)" data-tid="pQKckcKpFCIQq0D4MFG/gXY"><g data-tid="gQKckcKpFCIQq0D4MFG/gXY" class="typst-group"><g transform="translate(0.000,4.862)" data-tid="pmCfzHklBibkUfne9DENlnw"><g data-tid="gmCfzHklBibkUfne9DENlnw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RgL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.00" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑟</h5:div></foreignObject></g></g></g><g transform="translate(4.961,7.579)" data-tid="p2IIdLNFDexsZhsL99Yqx8s"><g data-tid="g2IIdLNFDexsZhsL99Yqx8s" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1Vw"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">{</h5:div></foreignObject></g></g></g><g transform="translate(8.811,7.579)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g><g transform="translate(16.619,7.579)" data-tid="pq7QQrs/T1jsmNL+zlqou1w"><g data-tid="gq7QQrs/T1jsmNL+zlqou1w" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1XoT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="21.19" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(19.229,7.579)" data-tid="pBeOXAPtxWGsEYDIYFGSK2E"><g data-tid="gBeOXAPtxWGsEYDIYFGSK2E" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1U0S"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="35.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">1</h5:div></foreignObject></g></g></g><g transform="translate(23.610,7.579)" data-tid="pXBkwrnAfdlQiQDA/h7i4L0"><g data-tid="gXBkwrnAfdlQiQDA/h7i4L0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1V4"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">}</h5:div></foreignObject></g></g></g></g></g><g transform="translate(33.829,7.513)" data-tid="pTHisZG3cVrA3+PvHxzTjcw"><g data-tid="gTHisZG3cVrA3+PvHxzTjcw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(38.721,7.513)" data-tid="pLCjpTnhjPaMT63iwLCdAqs"><g data-tid="gLCjpTnhjPaMT63iwLCdAqs" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1a0C"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="52.31" height="62.50"><h5:div class="tsel" style="font-size: 62px">…</h5:div></foreignObject></g></g></g><g transform="translate(47.928,7.513)" data-tid="pTHisZG3cVrA3+PvHxzTjcw"><g data-tid="gTHisZG3cVrA3+PvHxzTjcw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(52.819,7.513)" data-tid="pmCfzHklBibkUfne9DENlnw"><g data-tid="gmCfzHklBibkUfne9DENlnw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RgL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.00" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑟</h5:div></foreignObject></g></g></g><g transform="translate(57.780,4.455)" data-tid="pRdGCj1TireIczst4NJ59+g"><g data-tid="gRdGCj1TireIczst4NJ59+g" class="typst-group"><g transform="translate(0.000,5.775)" data-tid="p2IIdLNFDexsZhsL99Yqx8s"><g data-tid="g2IIdLNFDexsZhsL99Yqx8s" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1Vw"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">{</h5:div></foreignObject></g></g></g><g transform="translate(3.850,5.775)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g><g transform="translate(11.658,5.775)" data-tid="pq7QQrs/T1jsmNL+zlqou1w"><g data-tid="gq7QQrs/T1jsmNL+zlqou1w" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1XoT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="21.19" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(14.268,5.775)" data-tid="peXBQRU37QGsN2Y34KDDiNE"><g data-tid="geXBQRU37QGsN2Y34KDDiNE" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dYT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="37.94" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑘</h5:div></foreignObject></g></g></g><g transform="translate(18.942,7.677)" data-tid="pKq7z6+Lr9VcRBOM8hzmkMM"><g data-tid="gKq7z6+Lr9VcRBOM8hzmkMM" class="typst-text" fill="#000" transform="scale(0.0055,-0.0055)"><use x="0" href="#g6wLp1aIT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="76.75" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g><g transform="translate(26.127,5.775)" data-tid="pXBkwrnAfdlQiQDA/h7i4L0"><g data-tid="gXBkwrnAfdlQiQDA/h7i4L0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1V4"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">}</h5:div></foreignObject></g></g></g></g></g><g transform="translate(88.373,7.513)" data-tid="pbeIdtyHn314a+tdyqVnWDU"><g data-tid="gbeIdtyHn314a+tdyqVnWDU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Z4W"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="32.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">)</h5:div></foreignObject></g></g></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> in stream order. References outside the group are already digests
+and belong to <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 14.000 19.000" width="1.2727272727272727em" height="1.7272727272727273em" data-width="14.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="b_m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QkL" class="outline_glyph" d="M 281 445 C 245 445 209 428 174 394 L 243 679 C 241 688 238 694 226 694 C 193 694 120 685 107 684 C 92 682 84 675 84 660 C 84 650 93 645 112 645 C 131 645 157 646 157 632 C 157 628 152 608 143 571 L 63 249 C 52 207 47 173 47 148 C 47 62 93 -11 175 -11 C 240 -11 297 22 347 89 C 392 151 415 216 415 283 C 415 370 364 445 281 445 Z M 279 415 C 318 415 337 385 337 326 C 337 299 331 263 319 218 C 297 133 268 75 233 44 C 213 27 194 19 175 19 C 134 19 114 51 114 115 C 114 137 119 170 129 214 L 151 304 C 154 319 159 330 165 338 C 204 389 242 415 279 415 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p8N2+CpZGCkU+JZSGz3HRi8" data-page-width="14" data-page-height="19"><g data-tid="g8N2+CpZGCkU+JZSGz3HRi8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pIXbWoL00XXMzm7mnOdF7rA"><g data-tid="gIXbWoL00XXMzm7mnOdF7rA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="ptsj0EZx7CXEdctXqDJRmBw"><g data-tid="gtsj0EZx7CXEdctXqDJRmBw" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pDgRjzaMGEy4dcAZHwFTwXk"><g data-tid="gDgRjzaMGEy4dcAZHwFTwXk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QkL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑏</h5:div></foreignObject></g></g></g><g transform="translate(4.719,15.730)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>. So a group is a deterministic transition system: state <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 10.000 19.000" width="0.9090909090909091em" height="1.7272727272727273em" data-width="10.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RML" class="outline_glyph" d="M 657 442 C 596 442 543 412 498 353 C 489 412 451 442 383 442 C 324 442 273 416 231 363 C 223 407 188 442 137 442 C 96 442 66 409 45 344 C 34 312 29 293 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 66 299 C 84 375 107 413 134 413 C 152 413 161 399 161 371 C 161 358 156 331 145 290 L 88 63 C 84 51 79 25 79 19 C 79 -1 90 -11 111 -11 C 131 -11 145 -1 152 19 C 153 24 160 49 171 92 L 192 181 L 222 295 C 233 318 250 341 272 365 C 301 397 337 413 380 413 C 413 413 429 391 429 348 C 429 335 424 308 414 267 L 387 153 C 380 124 364 64 356 32 C 355 25 354 21 354 19 C 354 -1 365 -11 387 -11 C 398 -11 406 -8 413 -1 C 428 14 429 21 435 48 L 494 285 C 497 298 511 321 535 353 C 565 393 605 413 654 413 C 687 413 703 391 703 348 C 703 309 683 236 642 129 C 633 106 629 87 629 74 C 629 25 666 -11 714 -11 C 759 -11 793 14 818 64 C 838 104 848 131 848 144 C 848 153 843 158 832 158 C 825 157 818 148 813 137 C 791 58 759 18 716 18 C 703 18 696 28 696 47 C 696 62 702 84 714 115 C 755 222 775 295 775 333 C 775 404 728 442 657 442 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pGJv9a95UfiI/iCsCDN/LVk" data-page-width="10" data-page-height="19"><g data-tid="gGJv9a95UfiI/iCsCDN/LVk" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pe2hKfHy/qxAvtT+cDJzU2A"><g data-tid="ge2hKfHy/qxAvtT+cDJzU2A" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pgnDJrgnIh38m8WZ9kT0e6Y"><g data-tid="ggnDJrgnIh38m8WZ9kT0e6Y" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pey6OJv3KbjMSXYACsR2BhM"><g data-tid="gey6OJv3KbjMSXYACsR2BhM" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RML"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="54.88" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> outputs <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 14.000 19.000" width="1.2727272727272727em" height="1.7272727272727273em" data-width="14.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="b_m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QkL" class="outline_glyph" d="M 281 445 C 245 445 209 428 174 394 L 243 679 C 241 688 238 694 226 694 C 193 694 120 685 107 684 C 92 682 84 675 84 660 C 84 650 93 645 112 645 C 131 645 157 646 157 632 C 157 628 152 608 143 571 L 63 249 C 52 207 47 173 47 148 C 47 62 93 -11 175 -11 C 240 -11 297 22 347 89 C 392 151 415 216 415 283 C 415 370 364 445 281 445 Z M 279 415 C 318 415 337 385 337 326 C 337 299 331 263 319 218 C 297 133 268 75 233 44 C 213 27 194 19 175 19 C 134 19 114 51 114 115 C 114 137 119 170 129 214 L 151 304 C 154 319 159 330 165 338 C 204 389 242 415 279 415 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p8N2+CpZGCkU+JZSGz3HRi8" data-page-width="14" data-page-height="19"><g data-tid="g8N2+CpZGCkU+JZSGz3HRi8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pIXbWoL00XXMzm7mnOdF7rA"><g data-tid="gIXbWoL00XXMzm7mnOdF7rA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="ptsj0EZx7CXEdctXqDJRmBw"><g data-tid="gtsj0EZx7CXEdctXqDJRmBw" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pDgRjzaMGEy4dcAZHwFTwXk"><g data-tid="gDgRjzaMGEy4dcAZHwFTwXk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QkL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑏</h5:div></foreignObject></g></g></g><g transform="translate(4.719,15.730)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>, and
+transition <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 5.000 19.000" width="0.45454545454545453em" height="1.7272727272727273em" data-width="5.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="j"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RAL" class="outline_glyph" d="M 397 621 C 397 648 383 661 356 661 C 328 661 300 633 300 605 C 300 578 313 565 340 565 C 368 565 397 593 397 621 Z M 267 444 C 214 444 169 404 147 369 C 120 326 107 299 107 287 C 107 278 112 274 122 274 C 127 274 130 275 133 276 C 138 284 141 291 144 296 C 176 375 216 414 264 414 C 282 414 291 400 291 373 C 291 358 289 341 284 323 L 192 -46 C 178 -104 138 -175 75 -175 C 66 -175 57 -174 48 -171 C 73 -161 85 -143 85 -118 C 85 -92 71 -79 44 -79 C 12 -79 -13 -108 -13 -140 C -13 -184 30 -205 77 -205 C 120 -205 160 -190 197 -160 C 232 -131 254 -94 265 -51 L 356 311 C 359 324 361 337 361 349 C 361 404 322 444 267 444 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pqW3PWDuLJ3keWVv0RQCP7A" data-page-width="5" data-page-height="19"><g data-tid="gqW3PWDuLJ3keWVv0RQCP7A" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p+YcVie5OTAceu/ejaEA9N0"><g data-tid="g+YcVie5OTAceu/ejaEA9N0" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pCDSwWF2ih6Ime5+VbT9Z2Y"><g data-tid="gCDSwWF2ih6Ime5+VbT9Z2Y" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="ph6JPbJqdl7onfy5ktqllyc"><g data-tid="gh6JPbJqdl7onfy5ktqllyc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RAL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="26.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑗</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> goes to <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 28.000 19.000" width="2.5454545454545454em" height="1.7272727272727273em" data-width="28.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="r_{m,j}"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Vw" class="outline_glyph" d="M 286 -122 L 286 126 C 286 183 251 225 182 250 C 251 275 286 317 286 374 L 286 622 C 286 680 348 718 409 718 C 420 718 425 723 425 734 C 425 745 420 750 409 750 C 363 750 321 740 284 721 C 237 697 214 664 214 622 L 214 374 C 214 311 154 266 91 266 C 80 266 75 261 75 250 C 75 239 80 234 91 234 C 155 234 214 188 214 126 L 214 -122 C 214 -164 237 -197 284 -221 C 321 -240 363 -250 409 -250 C 420 -250 425 -245 425 -234 C 425 -223 420 -218 409 -218 C 348 -218 286 -180 286 -122 Z "></path><path id="g6wLp1V4" class="outline_glyph" d="M 286 374 L 286 622 C 286 664 263 697 216 721 C 179 740 137 750 91 750 C 80 750 75 745 75 734 C 75 723 80 718 91 718 C 152 718 214 680 214 622 L 214 374 C 214 317 249 275 318 250 C 249 225 214 183 214 126 L 214 -122 C 214 -180 152 -218 91 -218 C 80 -218 75 -223 75 -234 C 75 -245 80 -250 91 -250 C 137 -250 179 -240 216 -221 C 263 -197 286 -164 286 -122 L 286 126 C 286 188 345 234 409 234 C 420 234 425 239 425 250 C 425 261 420 266 409 266 C 345 266 286 312 286 374 Z "></path><path id="g6wLp1RgL" class="outline_glyph" d="M 436 374 C 436 416 395 442 351 442 C 302 442 261 419 227 372 C 217 411 183 442 136 442 C 95 442 65 410 44 345 C 34 312 29 293 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 65 299 C 83 375 106 413 133 413 C 150 413 159 399 159 371 C 159 358 154 331 144 290 L 87 63 C 84 50 78 24 78 19 C 78 -1 89 -11 110 -11 C 130 -11 143 -1 150 19 L 169 91 C 180 134 187 162 190 175 L 221 303 C 223 311 231 324 244 343 C 271 381 302 413 351 413 C 363 413 373 411 382 406 C 352 397 337 378 337 351 C 337 325 351 312 378 312 C 411 312 436 341 436 374 Z "></path><path id="g6wLp1XoT" class="outline_glyph" d="M 169 115 C 137 115 112 89 112 56 C 112 21 136 -5 170 -5 C 183 -5 195 -1 205 6 C 203 -60 179 -116 133 -161 C 128 -166 125 -170 125 -175 C 125 -187 131 -193 142 -193 C 149 -193 159 -185 174 -169 C 207 -133 239 -60 239 5 C 239 60 219 115 169 115 Z "></path><path id="g6wLp1dUT" class="outline_glyph" d="M 439 621 C 439 645 420 663 396 663 C 367 663 337 634 337 605 C 337 581 356 563 380 563 C 410 563 439 591 439 621 Z M 294 443 C 238 443 189 406 163 371 C 133 328 118 300 118 287 C 118 276 125 271 138 271 C 148 271 156 278 162 291 C 173 315 186 336 201 355 C 230 390 260 407 291 407 C 310 407 320 392 320 363 C 320 351 319 341 317 334 L 223 -45 C 209 -102 164 -168 100 -168 C 91 -168 83 -167 75 -165 C 93 -154 102 -137 102 -116 C 102 -89 88 -75 60 -75 C 26 -75 0 -104 0 -138 C 0 -184 50 -204 101 -204 C 124 -204 149 -200 175 -191 C 237 -170 293 -111 309 -44 L 398 310 C 401 323 403 335 403 346 C 403 404 352 443 294 443 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pGjHKZ4rhzP4w9Gn/0yMZc4" data-page-width="28" data-page-height="19"><g data-tid="gGjHKZ4rhzP4w9Gn/0yMZc4" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pOuG8fR2nUyogr9QHzUIO3I"><g data-tid="gOuG8fR2nUyogr9QHzUIO3I" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pibHYcXfoqsAMalfNL9vABk"><g data-tid="gibHYcXfoqsAMalfNL9vABk" class="typst-group"><g transform="translate(0.000,8.151)" data-tid="pheJKhS4v9JgrTb41LQ0T+A"><g data-tid="gheJKhS4v9JgrTb41LQ0T+A" class="typst-group"><g transform="translate(0.000,4.862)" data-tid="pmCfzHklBibkUfne9DENlnw"><g data-tid="gmCfzHklBibkUfne9DENlnw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RgL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.00" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑟</h5:div></foreignObject></g></g></g><g transform="translate(4.961,7.579)" data-tid="p2IIdLNFDexsZhsL99Yqx8s"><g data-tid="g2IIdLNFDexsZhsL99Yqx8s" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1Vw"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">{</h5:div></foreignObject></g></g></g><g transform="translate(8.811,7.579)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g><g transform="translate(16.619,7.579)" data-tid="pq7QQrs/T1jsmNL+zlqou1w"><g data-tid="gq7QQrs/T1jsmNL+zlqou1w" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1XoT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="21.19" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(19.229,7.579)" data-tid="pewjO5EiFr5siUrXFAMSYDo"><g data-tid="gewjO5EiFr5siUrXFAMSYDo" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dUT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑗</h5:div></foreignObject></g></g></g><g transform="translate(22.871,7.579)" data-tid="pXBkwrnAfdlQiQDA/h7i4L0"><g data-tid="gXBkwrnAfdlQiQDA/h7i4L0" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1V4"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">}</h5:div></foreignObject></g></g></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>.</p>
+<ul>
+<li><strong>Automorphism:</strong> a permutation <span class="katex" data-tex="\sigma"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">σ</span></span></span></span> with <span class="katex" data-tex="b_{\sigma m} = b_m"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">σm</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> and <span class="katex" data-tex="r_{\sigma m, j} = \sigma(r_{m,j})"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">σm</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord mathnormal" style="margin-right:0.03588em;">σ</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>.</li>
+<li><strong>Bisimilarity:</strong> the largest relation <span class="katex" data-tex="\sim"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">∼</span></span></span></span> with <span class="katex" data-tex="m \sim m&#x27; \Rightarrow b_m = b_{m&#x27;}"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7519em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⇒</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">m</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">b</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.328em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6828em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> and
+<span class="katex" data-tex="r_{m,j} \sim r_{m&#x27;,j}"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∼</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7167em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.328em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight">m</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6828em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span><span class="mpunct mtight">,</span><span class="mord mathnormal mtight" style="margin-right:0.05724em;">j</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span></span></span></span> for all <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 5.000 19.000" width="0.45454545454545453em" height="1.7272727272727273em" data-width="5.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="j"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RAL" class="outline_glyph" d="M 397 621 C 397 648 383 661 356 661 C 328 661 300 633 300 605 C 300 578 313 565 340 565 C 368 565 397 593 397 621 Z M 267 444 C 214 444 169 404 147 369 C 120 326 107 299 107 287 C 107 278 112 274 122 274 C 127 274 130 275 133 276 C 138 284 141 291 144 296 C 176 375 216 414 264 414 C 282 414 291 400 291 373 C 291 358 289 341 284 323 L 192 -46 C 178 -104 138 -175 75 -175 C 66 -175 57 -174 48 -171 C 73 -161 85 -143 85 -118 C 85 -92 71 -79 44 -79 C 12 -79 -13 -108 -13 -140 C -13 -184 30 -205 77 -205 C 120 -205 160 -190 197 -160 C 232 -131 254 -94 265 -51 L 356 311 C 359 324 361 337 361 349 C 361 404 322 444 267 444 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pqW3PWDuLJ3keWVv0RQCP7A" data-page-width="5" data-page-height="19"><g data-tid="gqW3PWDuLJ3keWVv0RQCP7A" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p+YcVie5OTAceu/ejaEA9N0"><g data-tid="g+YcVie5OTAceu/ejaEA9N0" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pCDSwWF2ih6Ime5+VbT9Z2Y"><g data-tid="gCDSwWF2ih6Ime5+VbT9Z2Y" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="ph6JPbJqdl7onfy5ktqllyc"><g data-tid="gh6JPbJqdl7onfy5ktqllyc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RAL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="26.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑗</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>. For deterministic systems this is equality of the infinite
+unfoldings (regular trees).</li>
+<li><strong>The current rule</strong> (<code>canonical_order</code>): for each member as root, number the members by
+breadth-first first visit along <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 6.000 19.000" width="0.5454545454545454em" height="1.7272727272727273em" data-width="6.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="r"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1RgL" class="outline_glyph" d="M 436 374 C 436 416 395 442 351 442 C 302 442 261 419 227 372 C 217 411 183 442 136 442 C 95 442 65 410 44 345 C 34 312 29 293 29 287 C 29 278 34 273 45 273 C 50 273 53 274 56 276 C 61 285 64 292 65 299 C 83 375 106 413 133 413 C 150 413 159 399 159 371 C 159 358 154 331 144 290 L 87 63 C 84 50 78 24 78 19 C 78 -1 89 -11 110 -11 C 130 -11 143 -1 150 19 L 169 91 C 180 134 187 162 190 175 L 221 303 C 223 311 231 324 244 343 C 271 381 302 413 351 413 C 363 413 373 411 382 406 C 352 397 337 378 337 351 C 337 325 351 312 378 312 C 411 312 436 341 436 374 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pJoqyHv3x61w8zuPxizZoA" data-page-width="6" data-page-height="19"><g data-tid="gJoqyHv3x61w8zuPxizZoA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p/e7sKu/ZgmM1IgnU8+iPqM"><g data-tid="g/e7sKu/ZgmM1IgnU8+iPqM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pYpv9eWuYylEVsWNcHHv2fY"><g data-tid="gYpv9eWuYylEVsWNcHHv2fY" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pmCfzHklBibkUfne9DENlnw"><g data-tid="gmCfzHklBibkUfne9DENlnw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RgL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.00" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑟</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg>, encode, concatenate; the smallest serialisation wins. Roots
+that tie are related by an automorphism, and their members are merged into one class.</li>
+</ul>
+<h2 id="what-is-known">What is known<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-is-known" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Measured (tests):</strong> automorphic members are merged: <code>f() = g(); g() = f()</code> gets the bytes of
+<code>h() = h()</code>. Bisimilar members that no automorphism relates are not:
+<code>a = s(b, c); b = s(a, a); c = s(a, a)</code> unfolds like <code>h = s(h, h)</code> but keeps 3 classes against 1.
+<code>cargo test -p sophia-hash --lib component</code> (tests <code>automorphic_members_form_one_class</code>,
+<code>bisimilar_members_that_are_not_automorphic_stay_apart</code>, and <code>partial_symmetry_keeps_the_rest_distinct</code>,
+whose <code>a</code> and <code>b</code> are bisimilar too).</li>
+<li><strong>Proved, by construction:</strong> the current rule costs <span class="katex" data-tex="O(n \cdot |group|)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.03588em;">g</span><span class="mord mathnormal">ro</span><span class="mord mathnormal">u</span><span class="mord mathnormal">p</span><span class="mord">∣</span><span class="mclose">)</span></span></span></span> bytes (one serialisation per
+root), bounded by a <code>Budget</code>.</li>
+<li><strong>By construction, not tested:</strong> across groups nothing is merged. <code>x = s(y)</code> with <code>y = s(y)</code> unfolds
+like <code>y</code>, but <code>x</code> is a separate record whose bytes reference <code>y</code>’s digest.</li>
+<li><strong>Stale notes:</strong> <a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity" class="internal alias" data-slug="sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a> and <a href="/Moonkale/sophia/vault/Background/Hashing/Cycle-Hashing" class="internal alias" data-slug="sophia/vault/Background/Hashing/Cycle-Hashing">Cycle Hashing</a> describe colour refinement and say
+that it computes bisimilarity. The code does not refine colours. 1-dimensional Weisfeiler–Leman with
+neighbour <em>multisets</em> would not compute bisimilarity for ordered references anyway.</li>
+<li><strong>Expected, to be proved:</strong> minimise the group first (Hopcroft’s partition refinement over the
+outputs <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 14.000 19.000" width="1.2727272727272727em" height="1.7272727272727273em" data-width="14.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="b_m"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QkL" class="outline_glyph" d="M 281 445 C 245 445 209 428 174 394 L 243 679 C 241 688 238 694 226 694 C 193 694 120 685 107 684 C 92 682 84 675 84 660 C 84 650 93 645 112 645 C 131 645 157 646 157 632 C 157 628 152 608 143 571 L 63 249 C 52 207 47 173 47 148 C 47 62 93 -11 175 -11 C 240 -11 297 22 347 89 C 392 151 415 216 415 283 C 415 370 364 445 281 445 Z M 279 415 C 318 415 337 385 337 326 C 337 299 331 263 319 218 C 297 133 268 75 233 44 C 213 27 194 19 175 19 C 134 19 114 51 114 115 C 114 137 119 170 129 214 L 151 304 C 154 319 159 330 165 338 C 204 389 242 415 279 415 Z "></path><path id="g6wLp1dgT" class="outline_glyph" d="M 165 441 C 132 441 104 423 83 386 C 69 361 58 335 51 306 C 48 295 47 289 47 287 C 47 276 54 270 68 270 C 87 270 88 281 93 302 C 110 371 133 406 162 406 C 181 406 191 391 191 361 C 191 350 186 324 175 281 L 121 67 C 114 40 111 26 111 25 C 111 2 124 -10 149 -10 C 168 -10 182 -2 191 14 C 194 20 200 41 209 76 L 231 164 C 243 211 250 237 252 243 C 260 269 272 294 289 317 C 331 376 380 406 435 406 C 471 406 489 384 489 341 C 489 324 483 294 472 249 L 431 84 C 422 47 417 28 417 25 C 417 2 429 -10 454 -10 C 473 -10 488 -2 497 14 C 500 20 506 41 515 76 L 537 164 C 553 226 556 263 584 303 C 629 372 680 406 739 406 C 775 406 793 384 793 341 C 793 302 774 233 735 133 C 725 107 720 89 720 78 C 720 24 764 -10 818 -10 C 866 -10 904 14 931 62 C 954 103 965 130 965 144 C 965 155 958 161 945 161 C 938 160 928 152 922 141 C 899 64 866 25 821 25 C 807 25 800 35 800 56 C 800 70 808 96 823 134 C 858 223 876 287 876 325 C 876 402 832 441 743 441 C 678 441 621 410 570 348 C 560 410 516 441 439 441 C 374 441 319 413 274 357 C 265 406 222 441 165 441 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="p8N2+CpZGCkU+JZSGz3HRi8" data-page-width="14" data-page-height="19"><g data-tid="g8N2+CpZGCkU+JZSGz3HRi8" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pIXbWoL00XXMzm7mnOdF7rA"><g data-tid="gIXbWoL00XXMzm7mnOdF7rA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="ptsj0EZx7CXEdctXqDJRmBw"><g data-tid="gtsj0EZx7CXEdctXqDJRmBw" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pDgRjzaMGEy4dcAZHwFTwXk"><g data-tid="gDgRjzaMGEy4dcAZHwFTwXk" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QkL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="27.69" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑏</h5:div></foreignObject></g></g></g><g transform="translate(4.719,15.730)" data-tid="pAAOReHxD1sc+NWo3ho6jmg"><g data-tid="gAAOReHxD1sc+NWo3ho6jmg" class="typst-text" fill="#000" transform="scale(0.0077,-0.0077)"><use x="0" href="#g6wLp1dgT"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="63.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑚</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> and the numbered transitions, <span class="katex" data-tex="O(n \log n)"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.02778em;">O</span><span class="mopen">(</span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">lo<span style="margin-right:0.01389em;">g</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mclose">)</span></span></span></span>), then apply the current rule to the
+quotient. In a minimal deterministic system, two roots with equal serialisations are bisimilar and
+therefore equal, so no ties remain. The result would be a complete invariant for bisimilarity
+within a group.</li>
+</ul>
+<h2 id="what-would-count-as-an-answer">What would count as an answer<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-would-count-as-an-answer" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>A proof that minimise-then-order gives equal serialisations exactly for bisimilar groups, with its
+cost.</li>
+<li>For the store-wide level: either a construction whose ids are invariant under equal unfoldings
+while every existing id stays unchanged when a definition is added, or a proof that none exists.
+For example, <code>x</code>’s id would have to equal <code>y</code>’s, so it could no longer be a Merkle hash of <code>x</code>’s own
+bytes.</li>
+<li>A measurement: how many groups in real code (LinearAlgebra, Moonkale, Lenticulum.jl) have bisimilar
+members that are not automorphic. The expectation is very few, which would make this a question of
+principle, not of storage.</li>
+</ol>
+<h2 id="why-it-matters-here">Why it matters here<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#why-it-matters-here" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Identity is the store’s foundation (SR-01). The rule is shared with Moonkale (SR-116), so changing it
+is a migration in both tools (SPEC-006 §6) and a decision for Daniel and Moonkale. <a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a>
+argues that merging automorphic members is correct because they are interchangeable. Bisimilar
+members are interchangeable too, so the same argument asks for more than the code does.</p>
+<h2 id="leads">Leads<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#leads" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Moore-machine minimisation, then breadth-first numbering from the least root.</li>
+<li>Unique representations of regular trees and hash-consing of cyclic terms. Mauborgne’s incremental
+representation of regular trees (Nordic J. Computing, 2000) is a lead to check, not yet read.</li>
+<li>Unison orders groups by their members’ hashes with the cycle removed (<a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a>).
+That is a different trade-off, and also not bisimulation-invariant.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#question">Question</a></li><li><a href="#setting">Setting</a></li><li><a href="#what-is-known">What is known</a></li><li><a href="#what-would-count-as-an-answer">What would count as an answer</a></li><li><a href="#why-it-matters-here">Why it matters here</a></li><li><a href="#leads">Leads</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-hash/src/component">component</a><p>Whether ids should respect bisimilarity is <b>RQ-001 Recursive Groups up to Bisimilarity</b>.</p></li><li><a href="/Moonkale/sophia/vault/Background/Hashing/Cycle-Hashing">Cycle Hashing</a><p>… least serialisation over all roots and merges members related by an automorphism; bisimilar members that no automorphism relates stay apart (component, <b>RQ-001 Recursive Groups up to Bisimilarity</b>).</p></li><li><a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a><p>… least serialisation over all roots and merges members related by an automorphism; bisimilar members that no automorphism relates stay apart (component, <b>RQ-001 Recursive Groups up to Bisimilarity</b>).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Research-Questions/Research-Questions">Research Questions</a><p><b>RQ-001 Recursive Groups up to Bisimilarity</b> · Should a recursive group’s ids respect behavioural equivalence (bisimilarity), and is there a canonical form that does, cheaply and compatibly with Merkle …</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a><p>That is right, and it is the content of <b>RQ-001 Recursive Groups up to Bisimilarity</b>.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-source" data-label="Copy the source"></template><script type="module" src="/Moonkale/static/build/CopySource.astro_astro_type_script_index_0_lang.Bowk6bWJ.js"></script></body></html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Code Graph Schema — definitions, identity and edges for many languages on one graph</title><meta name="description" content="Draft spec (2026-10-15) for the North Star's code graph: what a definition is in each language, the two ids (where it is, and what it is: a content hash of its normalised structure), names as edges, the edge kinds code needs, layers from text to IR, and provenance on everything derived. Rust, Julia and Python are worked out as the first cases; a Unison codebase (WP-18) checks the model. ADR-0028 (accepted: B) lets graph views edit file-backed code through text patches."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Code Graph Schema — definitions, identity and edges for many languages on one graph"><meta property="og:type" content="website"><meta property="og:description" content="Draft spec (2026-10-15) for the North Star's code graph: what a definition is in each language, the two ids (where it is, and what it is: a content hash of its normalised structure), names as edges, the edge kinds code needs, layers from text to IR, and provenance on everything derived. Rust, Julia and Python are worked out as the first cases; a Unison codebase (WP-18) checks the model. ADR-0028 (accepted: B) lets graph views edit file-backed code through text patches."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/Code-Graph-Schema"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/Code-Graph-Schema"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema" aria-current="page">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">Code Graph Schema — definitions, identity and edges for many languages on one graph</span></nav><h1 class="article-title">Code Graph Schema — definitions, identity and edges for many languages on one graph</h1><p class="content-meta"><time datetime="2026-12-07">Dec 07, 2026</time>, 25 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/code-graph">code-graph</a></li><li><a class="tag-link" href="/Moonkale/tags/spec">spec</a></li><li><a class="tag-link" href="/Moonkale/tags/draft">draft</a></li><li><a class="tag-link" href="/Moonkale/tags/north-star">north-star</a></li></ul></header><article class="popover-hint"><p><strong>Status:</strong> draft, 2026-10-15 (Claude). It fills the gap noted in <a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a>: “a definition is a node, keyed by the hash of its normalised structure, with names as edges to it” had no schema behind it.</p>
+<ul>
+<li><strong>Identity, kinds, edges, layers and provenance</strong> are Claude’s to decide, under the North Star’s constraints. They’re reviewed like any spec.</li>
+<li><strong>Where the truth lives</strong> is <a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph" class="internal alias" data-slug="decisions/ADR-0028-Files-or-the-graph">ADR-0028 Files or the graph</a>, accepted 2026-10-15 as option B: files stay the truth for file-backed code, graph-side edits print back as text patches (Rust first), and store-backed sources hold their own truth.</li>
+</ul>
+<p>It builds on:</p>
+<ul>
+<li><a href="/Moonkale/architecture/Graph-Native-Model" class="internal alias" data-slug="architecture/Graph-Native-Model">Graph-Native Model</a>: nodes, edges, open kinds, properties;</li>
+<li><a href="/Moonkale/decisions/ADR-0015-The-core-model" class="internal alias" data-slug="decisions/ADR-0015-The-core-model">ADR-0015 The core model</a>: <code>NodeId::from_content</code>;</li>
+<li><a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>: tree-sitter symbols today;</li>
+<li><a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a> and <a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a> §5: tools as actors, provenance.</li>
+</ul>
+<h2 id="1-principles-from-the-north-stars-constraints">1. Principles (from the North Star’s constraints)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-principles-from-the-north-stars-constraints" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>No language is privileged.</strong> The shared kinds describe what every language has (a definition, a reference, a type). What only one language has is namespaced by its frontend (<code>rust:Impl</code>, <code>julia:Method</code>).</li>
+<li><strong>A definition is the unit.</strong> Not a file, not a line, not a text range. A file <em>contains</em> definitions, and the text range is a property of the occurrence, not of the definition.</li>
+<li><strong>Two identities:</strong>
+<ul>
+<li><strong>where a definition is</strong>, a location id: stable across edits while it stays put;</li>
+<li><strong>what it is</strong>, a content id: stable across moves, renames and reformatting, and changed by any change in meaning.</li>
+</ul>
+</li>
+<li><strong>Names are edges, not identity.</strong> Two names can point at one definition, and a rename changes an edge, not the node.</li>
+<li><strong>Everything derived carries provenance:</strong> which frontend, which version, and from which input hash. It goes stale with its input (<a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store" class="internal alias" data-slug="decisions/ADR-0026-Memory-and-the-store">ADR-0026 Memory and the store</a>).</li>
+<li><strong>Layers, not copies.</strong> Syntax, definitions, elaborated core, IRs and machine code are layers linked by provenance edges. A view shows one layer and follows edges between them.</li>
+<li><strong>Graphs, not trees.</strong> Mutual recursion, generic instantiation, e-classes and shared subterms make it a DAG with cycles in places. Nothing may assume a tree.</li>
+</ol>
+<h2 id="2-layers">2. Layers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-layers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What</th>
+<th>Stored?</th>
+<th>Built by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0 Text</strong></td>
+<td>the file (<code>File</code> node, <code>ContentRef::Text</code>)</td>
+<td>the source (folder, git)</td>
+<td>today</td>
+</tr>
+<tr>
+<td><strong>L1 Syntax</strong></td>
+<td>a lossless syntax tree: tree-sitter nodes plus trivia (comments and whitespace attached to tokens)</td>
+<td>derived, on demand, cached by file hash; never persisted wholesale</td>
+<td>the frontend. Required for printing edits back (ADR-0028 option B)</td>
+</tr>
+<tr>
+<td><strong>L2 Definitions</strong></td>
+<td>definitions, names, references, the shared edge kinds below</td>
+<td>derived and <strong>persisted</strong> (the incremental index, WP-21)</td>
+<td>the frontend’s extractor</td>
+</tr>
+<tr>
+<td><strong>L3 Elaborated</strong></td>
+<td>what an elaborator knows: resolved types, trait and method dispatch, macro expansions, effects</td>
+<td>derived, on demand</td>
+<td>real elaborators (rust-analyzer, Julia’s lowering and inference, Lean’s environment)</td>
+</tr>
+<tr>
+<td><strong>L4+ IR</strong></td>
+<td>MIR or Julia’s typed IR, MLIR dialects, LLVM IR, assembly</td>
+<td>derived, on demand</td>
+<td>compilers, as tools (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a> §5)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Provenance edges (<code>LoweredTo</code> / <code>LoweredFrom</code>) connect a node in one layer to the nodes it became in the next. Today L0 exists, the index emits L2 <code>Definition</code>/<code>Name</code> nodes and syntactic references for Rust, Julia and Python (WP-65/WP-22), and a default-off Rust L1 snapshot/patch planner with revision-aware document integration and graph previews exists (WP-67 slices 1–5); the other derived layers remain unbuilt.</p>
+<h2 id="3-definitions">3. Definitions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>definition</strong> is a node of kind <code>Definition</code>, with:</p>
+<ul>
+<li><code>def_kind</code>: one of the shared values below, or a namespaced one;</li>
+<li><code>lang</code>: the language id;</li>
+<li><code>frontend</code> and <code>frontend_version</code>;</li>
+<li><code>content_id</code>: §4, once computed;</li>
+<li><code>doc</code>: a reference to its doc comment, an annotation rather than part of the hash (§4).</li>
+</ul>
+<p><strong>Shared <code>def_kind</code> values:</strong></p>
+<ul>
+<li><code>function</code>: free functions, Julia methods, Python functions;</li>
+<li><code>method</code>: one bound to a type;</li>
+<li><code>type</code>: struct, enum, class, record, Julia <code>struct</code>, type alias;</li>
+<li><code>interface</code>: trait, protocol, abstract type, Python ABC;</li>
+<li><code>constant</code>: const, static, module-level binding;</li>
+<li><code>module</code>: module, Julia <code>module</code>, Python module;</li>
+<li><code>macro</code>;</li>
+<li><code>test</code>;</li>
+<li><code>field</code>: of a type;</li>
+<li><code>variant</code>: of an enum or sum type.</li>
+</ul>
+<h3 id="the-first-three-languages">The first three languages<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-first-three-languages" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Rust</th>
+<th>Julia</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The unit</td>
+<td>each <code>fn</code>, <code>struct</code>, <code>enum</code>, <code>trait</code>, <code>const</code>, <code>static</code>, <code>type</code>, <code>macro_rules!</code>, <code>mod</code></td>
+<td>each <strong>method</strong> (one signature) is a <code>Definition{function}</code>; the generic function is <code>julia:GenericFunction</code>, with <code>MethodOf</code> edges from its methods</td>
+<td>each <code>def</code>, <code>class</code>, module-level assignment to a name</td>
+</tr>
+<tr>
+<td>Containers</td>
+<td><code>impl</code> blocks are <strong>not</strong> definitions: <code>rust:Impl</code> nodes group their items. An item in <code>impl Trait for T</code> gets <code>Implements(T → Trait)</code> on the impl and <code>MethodOf(item → T)</code></td>
+<td><code>module</code> is a <code>Definition{module}</code>; <code>struct</code> fields are <code>field</code> definitions</td>
+<td><code>class</code> is a <code>Definition{type}</code>; its <code>def</code>s are <code>method</code> definitions with <code>MethodOf</code></td>
+</tr>
+<tr>
+<td>Code that isn’t a definition</td>
+<td>—</td>
+<td>top-level statements other than definitions: a <code>julia:ModuleBody</code> node per module, so they’re not lost</td>
+<td>module-level statements other than definitions: one <code>python:ModuleBody</code> node per module (imports, side effects, <code>if __name__ == …</code>)</td>
+</tr>
+<tr>
+<td>Generics</td>
+<td>one definition per item; instantiations exist only in L3/L4 (<code>InstanceOf</code> edges)</td>
+<td>one definition per method; specialisations exist only in L3/L4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Conditional code</td>
+<td><code>#[cfg(...)]</code>: the definition exists once and carries <code>cfg</code> as a property, not one node per configuration</td>
+<td>—</td>
+<td><code>if TYPE_CHECKING:</code> and similar: definitions keep a <code>condition</code> property</td>
+</tr>
+<tr>
+<td>Macros</td>
+<td>the call site is a reference to the macro definition; expansions are L3</td>
+<td>the same (<code>@macro</code>)</td>
+<td>decorators: a <code>Decorates</code> edge from the decorator to the definition</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>An occurrence</strong> (where a definition’s text sits) is an edge, <code>Defines(File → Definition)</code>, with the byte range, line range and the L1 node path as properties. A definition with no file (store-backed, ADR-0028) has no <code>Defines</code> edge.</p>
+<h2 id="4-identity">4. Identity<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-identity" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="the-location-id-where">The location id (where)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-location-id-where" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>NodeId::derive(source, "&#x3C;relative path>#&#x3C;symbol path>")</code>. The symbol path is the chain of containing definitions plus a disambiguator:</p>
+<ul>
+<li>an impl’s self type and trait;</li>
+<li>a Julia method’s signature;</li>
+<li>an index for duplicates.</li>
+</ul>
+<p>This is today’s derived id, extended past files. It stays stable while the definition stays put, even if its body changes. Editors, selections, comments and links use it.</p>
+<h3 id="the-content-id-what">The content id (what)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-content-id-what" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>NodeId::from_content(BLAKE3(canonical bytes))</code>. The canonical bytes are a serialisation of the definition’s <strong>normalised</strong> structure:</p>
+<ol>
+<li><strong>Tagged:</strong> the language id and the normaliser’s version are part of the input. A normaliser change gives new ids rather than silently equal ones.</li>
+<li><strong>Trivia dropped:</strong> comments, whitespace, formatting and doc comments. Docs are annotations on the definition, so editing a doc doesn’t change what the code is.</li>
+<li><strong>Locals renamed:</strong> parameters and local bindings get de Bruijn-style positions, so <code>fn f(x) { x }</code> and <code>fn f(y) { y }</code> hash the same.</li>
+<li><strong>The definition’s own name excluded:</strong> names are edges (§5), so a rename doesn’t change the content id.</li>
+<li><strong>References to other definitions</strong> are replaced by the referenced definition’s content id where it’s resolved (Unison’s rule: a change to a dependency gives a dependant a new id). Where it isn’t resolved, a stable placeholder is used: the reference’s name path plus <code>unresolved</code>, so it is never the empty string.</li>
+<li><strong>Mutual recursion:</strong> a strongly connected group of definitions is hashed together as one component. Each member’s id is the component hash plus its index, ordered canonically, as Unison does.</li>
+<li><strong>Language-meaningful spelling kept:</strong> a Rust lifetime name, a Python keyword argument’s name, and anything the language observes. The frontend decides, per language, what is observable. That list is the normaliser’s specification and is versioned with it.</li>
+</ol>
+<p><strong>When it’s computed:</strong> lazily, for the definitions a feature needs (history across moves, equivalence proofs, “is this the same function”). It’s cached by the L1 input hash, and isn’t eagerly computed for a million nodes.</p>
+<p><strong>What it’s used for:</strong></p>
+<ul>
+<li><strong>file-backed code</strong> (ADR-0028 A or B): a derived identity that finds a definition again after moves and renames;</li>
+<li><strong>store-backed code</strong> (Sophia, Unison): <em>the</em> identity.</li>
+</ul>
+<h3 id="sophias-ids-2026-10-20">Sophia’s ids (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sophias-ids-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Sophia’s specs (in its own repository, <code>vault/Specifications/</code>, drafts of 2026-10-20) fill in the store-backed case. Its store is language-agnostic (SPEC-001 Sophia Store v0 there), and the Moonkale side is SPEC-004 Moonkale Interface.</p>
+<ul>
+<li><strong>A definition’s id is <code>from_content(digest)</code></strong>, with Sophia’s digest. Each definition row carries <code>lang</code> and its normaliser (<code>frontend</code>, <code>frontend_version</code>), which is rule 1 above. So a Rust or Julia definition normalised by WP-66 can live in the same store.</li>
+<li><strong>Every definition is a component member.</strong> A non-recursive definition is a component of size 1, so rule 6 has no special case.</li>
+<li><strong>Nominal entities</strong> are the one exception to content addressing: generic functions (with their method tables) and nominal types get a <em>fresh</em> id when they are created, and Moonkale shows them as <code>from_content(nominal id)</code>. What changes over time are their versioned relations (methods added or removed), not the id. That’s how a Julia generic function keeps one identity while its methods change.</li>
+<li><strong>Lineage</strong> (<code>sophia:Lineage</code>, <code>derive(source, "lineage:" + first digest)</code>) links a definition to the definitions it replaced. Moonkale’s own review comments on Sophia code anchor to the lineage id, so they survive edits and renames.</li>
+</ul>
+<h2 id="5-names">5. Names<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-names" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>name</strong> is a <code>Name</code> node: a namespace path, for example <code>crate::graph::layout</code> plus <code>relax</code> (Rust), <code>Lenticulum.Nodes.factor</code> (Julia), or <code>pkg.mod.fn</code> (Python). It has a <code>Names(Name → Definition)</code> edge to the <em>location</em> id. Store-backed sources point names at the content id.</p>
+<ul>
+<li>A rename moves or recreates the <code>Name</code>. For file-backed code the location id also changes because the symbol path includes the name; only the future content id is rename-invariant.</li>
+<li>Re-exports (<code>pub use</code>, Julia <code>export</code>, Python <code>__all__</code> or <code>from x import y</code>) are further <code>Names</code> edges into the same definition, with a <code>visibility</code> property.</li>
+<li>Two names for one definition is normal.</li>
+<li><strong>For store-backed sources the name is primary</strong> (SPEC-004 §2–§3). It’s what you open, edit and navigate: <code>WriteText</code> on a name parses the text, stores a new definition and moves the name, while a definition itself is immutable and opens read-only. The graph panel hides <code>Name</code> nodes for file-backed code, where they’re metadata, and has to show them for a Sophia source.</li>
+<li><strong>Path spelling:</strong> Moonkale paths use <code>/</code>, Sophia names use <code>.</code>; the adapter maps <code>a/b/c</code> ↔ <code>a.b.c</code> and rejects segments with <code>/</code>, <code>.</code>, whitespace or control characters.</li>
+<li><strong>Shared source naming (SPEC-009 §8, implemented 2026-10-23):</strong> <code>moonkale-content-id</code> owns <code>Definition</code>, <code>binding</code>, <code>entity_path</code> and method grouping, independently of content identity. Rust uses <code>rs.&#x3C;crate>.&#x3C;module>.&#x3C;item></code>, with type and optional backquoted trait segments for impl members; Python uses <code>py.&#x3C;package>.&#x3C;module>.&#x3C;Class>.&#x3C;member></code>; Julia uses its owning generic function’s absolute module path. Caller-supplied roots/module trees require no file I/O in the crate. Unknown roots are path-derived and flagged; unspellable names are reported, never sanitized. Repeated methods form one group, named collisions are explicit, and constructor methods coexist at <code>&#x3C;Type>.new</code>. This dotted entity-name contract allows quoted operator/trait segments; it does not widen the source adapter’s slash-path mapping above. See <code>packages/services/content-id/content-id.md</code> and <code>golden/bindings.tsv</code>. The additive naming API changes neither existing ids nor normalizer v7.</li>
+</ul>
+<h2 id="6-edge-kinds">6. Edge kinds<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-edge-kinds" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Shared kinds, which every frontend uses where its language has the concept:</strong></p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>From → to</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Contains</code></td>
+<td>module, type or impl → member</td>
+<td>the lexical structure</td>
+</tr>
+<tr>
+<td><code>Defines</code></td>
+<td><code>File</code> → <code>Definition</code></td>
+<td>the occurrence, with ranges (§3)</td>
+</tr>
+<tr>
+<td><code>Names</code></td>
+<td><code>Name</code> → <code>Definition</code></td>
+<td>§5</td>
+</tr>
+<tr>
+<td><code>References</code></td>
+<td>definition → definition</td>
+<td>any use; the base kind the others refine</td>
+</tr>
+<tr>
+<td><code>Calls</code></td>
+<td>definition → definition</td>
+<td>a call site; the count and the ranges are properties (WP-22)</td>
+</tr>
+<tr>
+<td><code>TypeOf</code></td>
+<td>definition → type definition</td>
+<td>a declared type, or an inferred one (L3, with provenance)</td>
+</tr>
+<tr>
+<td><code>Implements</code></td>
+<td>type or impl → interface</td>
+<td>trait impl, subtype of an abstract type, ABC registration</td>
+</tr>
+<tr>
+<td><code>MethodOf</code></td>
+<td>method → type, or method → generic function</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Imports</code></td>
+<td>module → module or definition</td>
+<td><code>use</code>, <code>using</code>/<code>import</code>, <code>import</code>/<code>from</code></td>
+</tr>
+<tr>
+<td><code>Decorates</code></td>
+<td>decorator → definition</td>
+<td>Python decorators, Rust attribute macros, Julia macros on a definition</td>
+</tr>
+<tr>
+<td><code>Overrides</code></td>
+<td>method → method</td>
+<td>an override of a base or default method</td>
+</tr>
+<tr>
+<td><code>InstanceOf</code></td>
+<td>L3 instance → generic definition</td>
+<td>monomorphisation, specialisation</td>
+</tr>
+<tr>
+<td><code>LoweredTo</code></td>
+<td>node in layer n → node in layer n+1</td>
+<td>provenance between layers (§2)</td>
+</tr>
+<tr>
+<td><code>Tests</code></td>
+<td>test → definition</td>
+<td>from naming conventions, or the test calling it directly</td>
+</tr>
+<tr>
+<td><code>Unresolved</code></td>
+<td>definition → an <code>Unresolved</code> node holding the name path</td>
+<td>references the frontend couldn’t resolve, kept so they’re visible and can be resolved later</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Namespaced kinds,</strong> for a concept only one language has: <code>rust:Lifetime</code>, <code>julia:Specializes</code>, <code>python:Monkeypatches</code>. Views treat an unknown kind as <code>References</code> for layout and filters.</p>
+<p><strong>Equivalence and other proofs</strong> aren’t edges of the code graph. They’re annotations with a proof payload (<a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a>, WP-19) that name their subjects by content id, so a proof survives moves and goes stale when the content changes.</p>
+<h2 id="7-provenance">7. Provenance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-provenance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Every node and edge a frontend or tool produces carries:</p>
+<ul>
+<li><code>by</code>: the frontend or tool id;</li>
+<li><code>by_version</code>;</li>
+<li><code>input</code>: the hash of the input it was derived from (the L1 file hash, or a definition’s content id);</li>
+<li><code>derived_at</code>.</li>
+</ul>
+<p>A node is <strong>stale</strong> when its input hash no longer matches. Views show stale results as stale (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a> §5, WP-54) and never mix them silently with fresh ones.</p>
+<h2 id="8-scale">8. Scale<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-scale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>L2 for a large workspace:</strong> about 10⁵ to 10⁶ definitions and a few times as many edges. It’s persisted incrementally (WP-21): a change to one file re-derives that file’s definitions and the edges into them, and nothing else.</li>
+<li><strong>L1, L3 and L4</strong> are computed for what’s on screen or asked for, and dropped by the cache budgets of ADR-0026.</li>
+<li><strong>Content ids</strong> are computed lazily (§4).</li>
+</ul>
+<h2 id="9-how-its-checked">9. How it’s checked<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-how-its-checked" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Fixtures</strong> in Rust, Julia and Python, each with these tests:
+<ul>
+<li>a renamed local keeps the content id;</li>
+<li>a function moved to another file keeps its content id and gets a new location id;</li>
+<li>a comment or doc edit changes neither id;</li>
+<li>a body change keeps the location id and changes the content id, and the content ids of its dependants;</li>
+<li>a mutually recursive pair gets a shared component;</li>
+<li>a renamed function keeps its content id, changes its location id, and changes the <code>Name</code>;</li>
+<li>an unresolved reference shows up as <code>Unresolved</code>.</li>
+</ul>
+</li>
+<li><strong>The Unison source (WP-18):</strong> a Unison codebase already <em>is</em> this model (definitions by hash, names as metadata, a dependency DAG). Loading it into §3 to §6 without new shared kinds is the test that the schema is general. If it needs new shared kinds, the schema changes before the frontends multiply.</li>
+</ul>
+<h3 id="wp-18-result-2026-10-17">WP-18 result (2026-10-17)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-18-result-2026-10-17" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The default-off Unison source implements the store-backed form of §3–§6 with existing <code>Definition</code>, <code>Name</code>, <code>Directory</code>, <code>Contains</code>, <code>Names</code>, <code>References</code> and <code>TypeOf</code>: <strong>no new shared kinds</strong>. A hermetic UCM 1.5 transcript checks definition-id stability through rename, two aliases to one definition, dependency hash propagation after releasing an old alias, and shared component/different member ids for mutual recursion. Types, abilities, constructors and tests map through <code>def_kind</code>. Hash references include constructor selectors; intrinsic builtins retain UCM’s <code>##name</code> identity instead of pretending to have content digests. Namespaces are Directory nodes; the source has no file occurrences or <code>Defines</code> edges. <code>TypeOf</code> only targets an exact known type reference, not every constituent in a function signature.</p>
+<p>This is a finite, read-only snapshot, not a live codebase bridge: it imports projects/branches through an owned loopback UCM HTTP server and stops that process before returning. Hash-only display requests avoid UCM’s named documentation-evaluation path. The source opener and graph panel accept store-backed code; a native test checks the fixture’s actual renderer payload. Limits, canonical reference-byte encoding for <code>from_content</code>, API references and exclusions are in <code>packages/sources/unison/sources-unison.md</code>. Full type-expression nodes, store edits, history/watch and a dialect remain later work. §7 provenance is not implemented beyond frontend metadata and content/component references in this slice.</p>
+<h2 id="10-order">10. Order<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-order" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>The shared kinds and the <code>Definition</code> node in <code>moonkale-core</code> as constants: kinds are open strings, so this is a naming change, not a model change. Today’s <code>Symbol</code> nodes are migrated to <code>Definition</code> with <code>def_kind</code>.</li>
+<li>Location ids for definitions in the index (Rust, Julia, Python), with <code>Contains</code>, <code>Defines</code> and <code>Names</code>.</li>
+<li><code>Calls</code>, <code>References</code> and <code>Imports</code> (WP-22), and <code>Unresolved</code>.</li>
+<li>The Unison source against this schema (WP-18).</li>
+<li>Content ids, behind a feature, with the fixture tests of §9.</li>
+<li>L1 lossless syntax and printing back (WP-67; ADR-0028 accepted B), Rust first.</li>
+</ol>
+<h2 id="11-open-questions-non-fundamental-decided-when-their-step-comes">11. Open questions (non-fundamental: decided when their step comes)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-open-questions-non-fundamental-decided-when-their-step-comes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The exact normalisation per language (what’s observable): written per frontend at step 5, versioned with the normaliser.</li>
+<li>Rust macros that generate items (<code>macro_rules!</code> making functions): are generated items definitions with a <code>GeneratedBy</code> edge, or only L3? Leaning towards L3, with the call site as a reference.</li>
+<li>Python’s dynamic definitions (<code>setattr</code>, metaclasses): out of scope for L2. An elaborator can add them at L3.</li>
+<li><del>How a <code>Definition</code> of a store-backed language (Sophia) differs</del> <strong>Answered</strong> by WP-18 (2026-10-17) and Sophia’s SPEC-004 (2026-10-20): it doesn’t, apart from having no <code>Defines</code> edge. The shared kinds are enough: <code>Directory</code>, <code>Name</code>, <code>Definition</code>, <code>Annotation</code>, plus <code>Contains</code>, <code>Names</code>, <code>References</code>, <code>Calls</code>, <code>Tests</code>, <code>TypeOf</code>, <code>MethodOf</code> and <code>Annotates</code>. Sophia-only concepts are namespaced: <code>sophia:Term</code>, <code>sophia:Type</code> (an inferred compound type that is not a stored definition), <code>sophia:Lineage</code> and <code>sophia:Settings</code> nodes, and <code>sophia:Subterm</code>, <code>sophia:Supersedes</code> and <code>sophia:InLineage</code> edges. <code>sophia:Subterm</code> isn’t <code>Contains</code>, because shared subterms make a DAG, while views treat <code>Contains</code> as a tree.</li>
+<li>Still open for Sophia, decided in WP-68 or later:
+<ul>
+<li><strong>annotation edits:</strong> a new <code>Annotate</code>/<code>Unannotate</code> op, or a pseudo-text node per annotation;</li>
+<li><strong><code>datalog</code>:</strong> a new <code>TextDialect</code> (v0 has read-only <code>sql</code> only);</li>
+<li><strong>a <code>Code</code> family:</strong> a <code>moonkale-core</code> change, out of v0, where a Sophia source is family <code>Graph</code>.</li>
+</ul>
+</li>
+<li><strong>Rendering profiles</strong> (Sophia’s SPEC-005): how code is printed (<code>fn</code>/<code>def</code>/<code>function</code>, 0- or 1-based indexing, …) is stored per reader in the Sophia database, not in Moonkale settings. Julia-like is the default. Moonkale sees the profile as one <code>sophia:Settings</code> node edited as text. A profile switch reprints every definition and changes no id. Whether Moonkale’s own settings for file-backed code move there too is a later question (SR-74, Sophia as Moonkale’s parsing and storage engine).</li>
+</ul>
+<h2 id="implementation-contract-wp-65wp-22-2026-10-15">Implementation contract (WP-65/WP-22, 2026-10-15)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-contract-wp-65wp-22-2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The existing core represents kinds with built-in enum variants plus <code>Custom(String)</code>, rather than a bare string. New vocabulary is additive string constants in <code>moonkale_core::graph::code</code>, used as <code>Custom</code> values; existing <code>Contains</code>, <code>Defines</code>, <code>Calls</code> and <code>References</code> keep their wire encoding. Legacy <code>Symbol</code> values remain readable, and the index accepts a legacy <code>Symbol</code> filter for definitions. No node/edge model or enum-variant change is needed.</li>
+<li>This step migrates the existing extractors’ items. Rust impl containers become <code>rust:Impl</code>, not definitions; they retain ranged <code>Defines</code> occurrences so the existing graph navigation can open their file. Bound Rust/Python functions carry <code>def_kind=method</code>. Extraction of additional fields, variants, module-level assignments, Julia generic-function containers and non-definition module-body nodes remains frontend coverage work; this step does not claim those units are implemented.</li>
+<li>Location keys keep the existing <code>path#kind:name/…</code> form. Rust impl keys include self type and optional trait. Julia method keys use the whitespace-normalised complete signature (including <code>where</code> and return annotations), not their order among other overloads. Identical keys receive <code>~2</code>, <code>~3</code>, etc. A duplicate inserted before another identical signature may change its duplicate index; semantic equivalence and move tracking belong to WP-66.</li>
+<li><code>Defines</code> carries half-open UTF-8 <code>start_byte</code>/<code>end_byte</code>, 1-based <code>start_line</code>/<code>end_line</code>, and <code>syntax_path</code> (slash-separated child indices, including unnamed tokens, in the parsed tree). <code>line</code> remains on nodes for legacy consumers. <code>Names</code> points from a file-qualified namespace name to each definition; Julia overloads share a name node. Name nodes are metadata and excluded from the graph panel’s normal symbol filter.</li>
+<li>Resolution is deliberately syntactic: an unambiguous visible bare name resolves in the same file; explicit folder imports also resolve unique cross-file targets (WP-22, 2026-10-28; see <a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>). Possible local shadows, overload dispatch, dynamic calls and external imports remain <code>Unresolved</code> nodes with the spelling in the label. A <code>Calls</code> edge also produces <code>References</code>. Imports retain an <code>Imports</code> edge to their unresolved target. An <code>Unresolved</code> edge additionally marks each unresolved use. No compiler, dependency loader, macro expansion, code execution, or network lookup runs.</li>
+<li>A file represents its implicit module until explicit module/body coverage is added. Top-level uses and imports originate there; uses within explicit definitions originate in the innermost extracted item. This extends the edge table’s definition/module origins to <code>File</code> for implicit modules. Rust impl occurrences are likewise an explicit extension of the occurrence table.</li>
+<li>Calls/references aggregate by <code>(from,to,kind)</code> with <code>count</code> and a <code>ranges</code> text property: comma-separated <code>start:end</code> UTF-8 ranges. <code>start_byte</code>/<code>end_byte</code> retain the first encountered occurrence. Ranges are not promised in source order. The property representation follows today’s scalar <code>Value</code> model; a future typed range-list value may replace it with a migration.</li>
+<li>Provenance uses <code>by=moonkale-index</code>, the crate version as <code>by_version</code>, an <code>input</code> UUID-v5 digest of the exact file bytes under the <code>index-input-v1</code> domain, and Unix seconds in <code>derived_at</code>. This input digest is independent of mtime-based source versions and is not a WP-66 content id. It is for freshness, not cryptographic authentication. Wiki-link derivatives carry the same provenance. Mirrored folder nodes and folder containment keep their source metadata.</li>
+<li>The existing 5,000-file / 512 KiB-per-text-file walk bounds apply; the reference pass uses an explicit traversal stack. Refresh atomically replaces a file’s definitions, names, unresolved nodes and derived edges. WP-22 adds folder import resolution and WP-21 persists its annotations, as described in <a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>; compiler-level semantic resolution remains out of scope.</li>
+</ul>
+<p>The rename test above was corrected because location paths include names (§4); keeping both ids through a rename would contradict that definition. The implicit-module and impl-occurrence exceptions make current navigation possible without pretending L1 printing or full frontend coverage exists. Content ids (WP-66) and printing back (WP-67) are unchanged and unimplemented here.</p>
+<h2 id="wp-66-normalizer-v1-2026-10-16-v7-2026-10-20">WP-66 normalizer (v1 2026-10-16, v7 2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-66-normalizer-v1-2026-10-16-v7-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Implemented, experimental and off by default:</strong> <code>moonkale-index/content-ids</code>. The normal form and the hashing are their own crate, <code>moonkale-content-id</code> (<code>packages/services/content-id</code>, 2026-10-20), shared with Sophia so a definition can have one id in both (SR-116). The index adds reference resolution and the cache. The crate’s <code>golden/</code> fixtures carry Moonkale’s ids and reference spans for a cross-check. <strong>v2</strong> fixes resolution: Julia and Python parameter types and defaults (<code>p::Point</code>) are uses, not local names. In v1, a method typed with a same-file struct didn’t depend on it. <strong>v3</strong>: a Julia <code>struct</code> no longer references its own name, and a Rust struct expression’s type is a use; Sophia’s cross-check found both. <strong>v4</strong> adds Julia’s local scopes (loops, closures, <code>do</code>, <code>let</code>, <code>try</code>, comprehensions), varargs, keyword parameters, destructuring and anonymous <code>::T</code> parameters; real-code coverage on LinearAlgebra rose from about 69% to 99% of definitions. <strong>v5</strong> resolves Julia references per <strong>module</strong>, as Julia does. A package is one module over its <code>include</code>d files, found from <code>Project.toml</code>. A name resolves only to a unique, unimported binding in its module, and calls to a function with several methods stay unresolved (they are edges to the generic function, not part of ids). Rules agreed with Sophia in its SPEC-008. Rust and Python keep same-file resolution. <strong>v6</strong>: Julia type parameters are locals, and a callable-type or interpolated head names nothing. <strong>v7</strong>: nothing inside a Julia call is a unit, so a keyword default in <code>@deprecate f(A; check::Bool = true) …</code> no longer gets an id (found by Sophia against Julia’s method table). See <code>content-id.md</code> for the version list and rules. These are conservative <strong>syntactic</strong> identities under the rules below, not a proof of language-level equivalence. Runtime introspection, external modules, compiler flags, macro expansion and dynamic dispatch are not modeled. Files and location ids remain authoritative. No application enables the feature automatically and no UI consumer or remote query dialect is added.</p>
+<h3 id="request-and-encoding">Request and encoding<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#request-and-encoding" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>IndexSource::content_id(location_id)</code> explicitly requests a definition and its reachable same-file definitions. The async API returns <code>ContentIdentity { id, digest, normalizer_version, component_digest, component_index, component_size }</code>; the UUID is <code>NodeId::from_content</code> of the full BLAKE3 member digest. The existing definition node receives <code>content_id</code> and the corresponding <code>content_digest</code>, <code>content_normalizer</code>, <code>content_component</code>, <code>content_component_index</code> and <code>content_component_size</code> properties only after the complete request succeeds. Ordinary build/search/graph queries do not compute hashes. No core kind, id encoding or source protocol changes.</p>
+<p>Canonical fields have a little-endian u32 tag length, tag bytes, little-endian u32 payload length and payload bytes. The syntax stream includes language, normalizer version, node kinds, ordered children and leaf tokens, with explicit open/close fields. It has no path, source id, timestamp or byte position. The declaration’s own name is a dedicated empty token. Other observable names remain. Lexical value bindings use declaration slots and <code>(scope depth, slot)</code> references; Rust block bindings activate after the initializer and shadowing allocates a fresh slot. Python function locals are collected before body traversal. Julia positional parameters and function-local assignments use the same scheme.</p>
+<p>References resolved by the existing conservative same-file extractor use the target’s full content digest (the information from which its content UUID is derived). Unresolved free identifiers have an explicit <code>unresolved</code> tag and their spelling; structured paths retain ordered syntax and name tokens. Local bindings take precedence over reference substitution. Cross-file, overload and qualified resolution are deliberately unchanged from WP-22. Reordering an unrelated top-level item does not affect the requested identity.</p>
+<h3 id="observable-spelling-and-supported-syntax">Observable spelling and supported syntax<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#observable-spelling-and-supported-syntax" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Retained</th>
+<th>Dropped or normalized</th>
+<th>Conservative failures in v1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td>literal spelling, operators, types, generic names, lifetime names, field/member names, visibility, non-doc attributes, mutability, macro token-tree spelling</td>
+<td>comments and doc attributes/comments; value parameter names and supported local patterns</td>
+<td>match/conditional/let-else binding scopes, closures, function-local imports, unsupported binding patterns, macro definitions</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>keyword-capable parameter names, keyword argument labels, attributes, decorators, annotations, defaults and literal contents</td>
+<td>comments and leading function/class docstrings; positional-only parameter names; ordinary function-local assignments</td>
+<td>nested functions/classes inside functions, comprehensions/generators, lambdas, global/nonlocal, augmented/walrus bindings, for/with/exception/match/delete bindings and function-local imports</td>
+</tr>
+<tr>
+<td>Julia</td>
+<td>field names, types, generic/where names, literal contents, operators and quoted syntax</td>
+<td>comments and attached doc strings outside occurrences; positional parameters and ordinary function-local assignments</td>
+<td>keyword parameter declarations, nested functions, arrow/do closures, comprehensions, explicit local declarations, for/let/catch scopes, macro definitions and unsupported patterns</td>
+</tr>
+</tbody>
+</table></div>
+<p>Macro token trees and quoted/string data are opaque and preserve their spelling, including interior whitespace. Ordinary formatting outside opaque data is ignored. Python parameter renames that change keyword calling conventions <strong>must</strong> change the id; §9’s renamed-local test does not require them to be equal. Documentation is deliberately excluded even where introspection can observe it. Attributes/decorators and observable local spellings can therefore make two otherwise similar definitions differ. A future extension to these rules must increment the normalizer version; supported syntax must not silently become a fallback approximation.</p>
+<h3 id="recursive-components">Recursive components<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#recursive-components" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Iterative SCC discovery orders components dependency-first. Within an SCC, references are ordered ports determined by the syntax stream. For each possible root, first-visit traversal assigns member indices; the lexicographically smallest complete component serialization is canonical. Its BLAKE3 digest is the component digest. A member digest hashes tagged component digest and u32 canonical index. External references include the already-computed target digest.</p>
+<p>If several roots give the same minimal serialization, each member uses its smallest index across those roots. Automorphic, structurally indistinguishable members may share a content id: they collapse into one class each, with references written as classes, and that collapsed component (what a store keeps) is ordered again by the same rule until nothing collapses, so the stored quotient has the same ids as the group (normalizer 9, 2026-12-07; before, a reference between two members of one class became a self-reference and could change the winning root — G-BUG-01 of the Gemini review of Sophia). This resolves the draft’s previously unspecified symmetric-recursion tie without introducing a name/path/order dependency. Different ordered wiring remains distinguishable. Root candidates share the request work budget rather than performing unbounded graph-isomorphism search.</p>
+<h3 id="cache-freshness-and-bounds">Cache, freshness and bounds<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cache-freshness-and-bounds" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Parsing/hashing and optional synchronous state-store access run through a blocking worker, outside the UI input path. Memory LRU budgets are 16 MiB per index on desktop/server and 4 MiB on Android. <code>with_content_id_store(Arc&#x3C;dyn StateStore>)</code> optionally stores rebuildable identity records in a versioned prefix of the existing INDEX table, with the same byte budget and LRU timestamps. Each record is at most 2 MiB and checksummed; malformed, incompatible or failed cache reads are misses. Records contain ids/digests and metadata, never copied source text. Full index persistence remains WP-21; platform constructors do not install this optional cache themselves.</p>
+<p>The key includes normalizer version, exact BLAKE3 file-input hash and source/location selector. Since resolution remains same-file, that exact input covers every resolved dependency; a changed dependency cannot hit an old result. These location-scoped cache keys do not enter content hashes. Persisted cache byte enforcement is serialized within this process; separate processes may temporarily exceed the budget until a later write evicts entries. Cache failures never block recomputation.</p>
+<p>Shared content-id limits (SR-145, 2026-10-24): 16 MiB per file, 4,096 definitions per input file, 256 MiB accumulated canonical/graph bytes, 32 million default syntax/continuation/graph steps, and a two-second parser progress deadline. Nesting has no depth cap: syntax, binding and scope passes use explicit heap stacks. The index retains its separate fetch/closure limits. These acceptance changes preserve normalizer v7 and all existing golden ids. The same-file request fetches one file, then fetches it again for freshness; the shared 16 MiB per-file limit is checked on each result. Resource exhaustion, malformed/unsupported syntax, stale input, unavailable source and failed worker produce typed errors with no partial publication.</p>
+<p>Before computing, fetched bytes must match indexed provenance. Before publishing, bytes are fetched again, the index generation is checked, and every affected node must still exist. Refresh removes previously published identities for that file; deletion removes its definitions. No old id is published over a concurrently refreshed graph. Unrefreshed source changes can still make an already-published graph snapshot stale until the existing watcher/refresh path runs; this feature adds no new watcher guarantee.</p>
+<p>Three-language integration fixtures cover moves/renames/trivia, body and dependency changes, recursion, unresolved references, observable spelling, lexical shadowing, optional persistent reopen, refresh/deletion, concurrent refresh and parser limits. Unit tests cover ordered wiring, disconnected components, canonicalization exhaustion, byte-budget eviction and invalid cache records. See <a href="/Moonkale/problems/P-200-Lazy-syntactic-content-identities" class="internal alias" data-slug="problems/P-200-Lazy-syntactic-content-identities">P-200 Lazy syntactic content identities</a> and <code>packages/services/index/index.md</code>.</p>
+<h2 id="wp-67-slices-15-2026-10-16">WP-67 slices 1–5 (2026-10-16)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-67-slices-15-2026-10-16" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The native, default-off <code>lossless-syntax</code> feature now provides exact Rust token/trivia snapshots and pure guarded declaration-name/move plans. <code>SourceDescriptor.truth</code> is built with backwards-compatible <code>Files</code> deserialization and explicit <code>Store</code> metadata; existing sources remain externally authoritative. Default-off <code>structural-edits</code> now exposes declaration-name and same-file function moves through a revision-aware document adapter and graph preview/conflict UI. Reference-aware graph Rename now uses complete same-folder rust-analyzer plans, coordinated buffer history and explicit per-file saving; cross-file moves remain unimplemented. See <a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches" class="internal alias" data-slug="architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a> for the byte/trivia ownership policy, bounds, move-token conservation and the document adapter and experimental graph controls. Content identities and exact input hashes have different purposes; a doc-only change preserves the former but invalidates an old structural edit plan.</p>
+<p>WP-22 import edges (2026-10-28): Calls/References resolved across files carry
+<code>resolved_via: import</code>, <code>import</code> (one statement), <code>imports</code> (a JSON list of all
+contributing statements), <code>import_target</code>, and their existing ranges/count/input
+provenance. Direct Julia <code>M.f</code> records that qualified spelling. These fields are
+absent from same-file edges. Unresolved base uses remain available for refresh;
+a disappeared or ambiguous target retracts the resolved edge. The Sophia cache
+stores file-owned <code>import_edge</code> facts guarded by a target file/span/source hash;
+these annotations do not alter normalizer v7 content identity.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-principles-from-the-north-stars-constraints">1. Principles (from the North Star’s constraints)</a></li><li><a href="#2-layers">2. Layers</a></li><li><a href="#3-definitions">3. Definitions</a></li><li style="padding-left:1rem"><a href="#the-first-three-languages">The first three languages</a></li><li><a href="#4-identity">4. Identity</a></li><li style="padding-left:1rem"><a href="#the-location-id-where">The location id (where)</a></li><li style="padding-left:1rem"><a href="#the-content-id-what">The content id (what)</a></li><li style="padding-left:1rem"><a href="#sophias-ids-2026-10-20">Sophia’s ids (2026-10-20)</a></li><li><a href="#5-names">5. Names</a></li><li><a href="#6-edge-kinds">6. Edge kinds</a></li><li><a href="#7-provenance">7. Provenance</a></li><li><a href="#8-scale">8. Scale</a></li><li><a href="#9-how-its-checked">9. How it’s checked</a></li><li style="padding-left:1rem"><a href="#wp-18-result-2026-10-17">WP-18 result (2026-10-17)</a></li><li><a href="#10-order">10. Order</a></li><li><a href="#11-open-questions-non-fundamental-decided-when-their-step-comes">11. Open questions (non-fundamental: decided when their step comes)</a></li><li><a href="#implementation-contract-wp-65wp-22-2026-10-15">Implementation contract (WP-65/WP-22, 2026-10-15)</a></li><li><a href="#wp-66-normalizer-v1-2026-10-16-v7-2026-10-20">WP-66 normalizer (v1 2026-10-16, v7 2026-10-20)</a></li><li style="padding-left:1rem"><a href="#request-and-encoding">Request and encoding</a></li><li style="padding-left:1rem"><a href="#observable-spelling-and-supported-syntax">Observable spelling and supported syntax</a></li><li style="padding-left:1rem"><a href="#recursive-components">Recursive components</a></li><li style="padding-left:1rem"><a href="#cache-freshness-and-bounds">Cache, freshness and bounds</a></li><li><a href="#wp-67-slices-15-2026-10-16">WP-67 slices 1–5 (2026-10-16)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph">ADR-0028 — Files or the graph: what is the truth for code</a><p>Related: North Star, <b>Code Graph Schema</b> (the draft that depends on this), ADR-0008 Rust owns the document, JS is a view, ADR-0009 Patches not snapshots, ADR-0012 Two histories, Version Control …</p></li><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a><p>Related: ADR-0028 Files or the graph, <b>Code Graph Schema</b>, Indexing, North Star, Work Packages (WP-21, WP-68).</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>Code graph schema, steps 1 and 2 (<b>Code Graph Schema</b>)</p></li><li><a href="/Moonkale/architecture/Indexing">Indexing</a><p>See <b>Code Graph Schema</b> for exact coverage and limitations.</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p>… (Unison-like, e-graphs, IRs, several type systems) that meets a knowledge graph, with its <b>Code Graph Schema</b> (draft) and ADR-0028 Files or the graph (accepted) and ADR-0029 Sophia stores the code …</p></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a><p>Its first two specification gaps are now written up (2026-10-15): <b>Code Graph Schema</b> (definitions, identity, names and edges for many languages; a draft) and ADR-0028 Files or the graph (whether files …</p></li><li><a href="/Moonkale/problems/P-200-Lazy-syntactic-content-identities">P-200 — Lazy syntactic content identities</a><p>Status: resolved for the experimental v1 contract, 2026-10-16 · Related: <b>Code Graph Schema</b>, Indexing, ADR-0026 Memory and the store</p></li><li><a href="/Moonkale/problems/P-238-Sophia-patches-need-the-fetched-rendering">P-238 — Sophia patches need the fetched rendering</a><p>Status: resolved in the contributor implementation; 17 source tests, browser acceptance and all gates pass · Related: <b>Code Graph Schema</b>, Security</p></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/Status">Status</a><p>one schema, ids that survive body edits (<b>Code Graph Schema</b>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

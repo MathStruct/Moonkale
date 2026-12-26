@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog Flow and Julia</title><meta name="description" content="Open work packages: The flow editor, live runs and Lenticulum: the near-term driver."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Backlog Flow and Julia"><meta property="og:type" content="website"><meta property="og:description" content="Open work packages: The flow editor, live runs and Lenticulum: the near-term driver."><meta property="og:url" content="https://mathstruct.org/Moonkale/Backlog/Backlog-Flow-and-Julia"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="Backlog/Backlog-Flow-and-Julia"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul><li><a href="/Moonkale/Backlog/Backlog">Backlog</a></li><li><a href="/Moonkale/Backlog/Backlog-Code-Editor">Backlog Code Editor</a></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a></li><li><a href="/Moonkale/Backlog/Backlog-Collaboration">Backlog Collaboration</a></li><li><a href="/Moonkale/Backlog/Backlog-Deferred">Backlog Deferred</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-11">Backlog Done 2026-11</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a></li><li><a href="/Moonkale/Backlog/Backlog-Flow-and-Julia" aria-current="page">Backlog Flow and Julia</a></li><li><a href="/Moonkale/Backlog/Backlog-Platform">Backlog Platform</a></li><li><a href="/Moonkale/Backlog/Backlog-Website-and-Reviews">Backlog Website and Reviews</a></li></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/Backlog/">Backlog</a><span aria-current="page">Backlog Flow and Julia</span></nav><h1 class="article-title">Backlog Flow and Julia</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 2 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/planning">planning</a></li><li><a class="tag-link" href="/Moonkale/tags/backlog">backlog</a></li></ul></header><article class="popover-hint"><p>Part of <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a>, whose conventions (columns, picking, closing) apply.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>id</th>
+<th>task</th>
+<th>status</th>
+<th>needs</th>
+<th>size</th>
+<th>priority</th>
+<th>source</th>
+<th>touches</th>
+<th>done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WP-38</td>
+<td><strong>Live runs, the rest:</strong> values inside subsystems and messages on wires, RxInfer’s callbacks connected to <code>Moonkale.jl</code>. The scrub cursor in plots is WP-40</td>
+<td>partial</td>
+<td>—</td>
+<td>L</td>
+<td>high</td>
+<td>LT-10, 12, 13 (<a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements" class="internal alias" data-slug="architecture/Lenticulum-Frontend-Requirements">Lenticulum Frontend Requirements</a>); <a href="/Moonkale/decisions/ADR-0034-Run-records" class="internal alias" data-slug="decisions/ADR-0034-Run-records">ADR-0034 Run records</a> to <a href="/Moonkale/decisions/ADR-0037-Runs-are-recorded-by-an-extension" class="internal alias" data-slug="decisions/ADR-0037-Runs-are-recorded-by-an-extension">ADR-0037 Runs are recorded by an extension</a></td>
+<td>moonkale-julia, <code>editors/flow</code>, <code>services/live</code></td>
+<td>an RxInfer run streams beliefs onto the graph and scrubs</td>
+</tr>
+<tr>
+<td>WP-09a</td>
+<td><strong>Edge directions in the flow model:</strong> <code>Wire.direction</code>, set on a wire and drawn as an arrowhead, where the factor kind allows it</td>
+<td>planned</td>
+<td>—</td>
+<td>S</td>
+<td>high</td>
+<td><a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>, <em>WP-09</em>; LT-06</td>
+<td><code>ext-api/flow.rs</code> ★, <code>editors/flow</code></td>
+<td>a direction is set, saved, reloaded and drawn; old files stay the same byte for byte</td>
+</tr>
+<tr>
+<td>WP-09b</td>
+<td><strong>Lenticulum library and its code generation,</strong> linear-Gaussian factors first</td>
+<td>planned</td>
+<td>WP-09a with its <code>ext-api</code> tag; Daniel’s go-ahead for moonkale-julia</td>
+<td>M</td>
+<td>high</td>
+<td><a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>, <em>WP-09</em></td>
+<td>moonkale-julia, <code>distribution</code></td>
+<td>a chain with data generates a program whose marginals match a dense solve</td>
+</tr>
+<tr>
+<td>WP-09c</td>
+<td><strong>Built, run and drawn:</strong> a browser suite with real Julia, from the <em>Run</em> button</td>
+<td>planned</td>
+<td>WP-09b</td>
+<td>S</td>
+<td>high</td>
+<td><a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>, <em>WP-09</em></td>
+<td><code>packages/web/tests/e2e</code></td>
+<td>the values stand on variables and factors; skipped where Julia is missing</td>
+</tr>
+<tr>
+<td>WP-09d</td>
+<td><strong>A graph built in Julia opens in the flow editor,</strong> written as a <code>.flow.json</code></td>
+<td>planned</td>
+<td>WP-09b</td>
+<td>M</td>
+<td>medium</td>
+<td><a href="/Moonkale/architecture/Julia-and-Lenticulum" class="internal alias" data-slug="architecture/Julia-and-Lenticulum">Julia and Lenticulum</a>, <em>WP-09</em>; LT-04</td>
+<td>moonkale-julia (<code>Moonkale.jl</code>)</td>
+<td>a graph with a plate opens with all its nodes and edges</td>
+</tr>
+<tr>
+<td>WP-45</td>
+<td><strong>Statistical logic programs in the flow model:</strong> relation and rule kinds, lifted and ground expansion, derivation graphs, a query box</td>
+<td>planned</td>
+<td>WP-20</td>
+<td>L</td>
+<td>medium</td>
+<td>LT-24 to LT-29 (<a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements" class="internal alias" data-slug="architecture/Lenticulum-Frontend-Requirements">Lenticulum Frontend Requirements</a>)</td>
+<td><code>ext-api/flow.rs</code> ★, <code>editors/flow</code>, the Datalog dialect</td>
+<td>a small weighted program answers a query with its proof graph</td>
+</tr>
+<tr>
+<td>WP-39</td>
+<td><strong>Debugger:</strong> a DAP service and an opt-in debug panel, after the model debugger</td>
+<td>planned</td>
+<td>WP-38</td>
+<td>L</td>
+<td>low</td>
+<td><a href="/Moonkale/research/Debugger-Requirements" class="internal alias" data-slug="research/Debugger-Requirements">Debugger Requirements</a> (a user asked, 2026-10-14)</td>
+<td>new <code>services/dap</code>, a new extension, code editor decorations</td>
+<td>breakpoint, step and inspect in Rust and Julia</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the generated programs should send, for WP-38: one line per message as in <a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends" class="internal alias" data-slug="decisions/ADR-0035-What-a-running-model-sends">ADR-0035 What a running model sends</a>, keyed by the block’s id; the list per library is in <a href="https://github.com/MathStruct/Moonkale/pull/93" class="external">PR 93<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>. It needs a change and a new tag in <code>MathStruct/moonkale-julia</code> (Daniel’s go-ahead).</p>
+<p>Julia, RxInfer and Lenticulum install in the cloud sessions by way of Nix and GitHub (<a href="/Moonkale/Development" class="internal" data-slug="Development">Development</a>).</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog">Backlog</a><p><b>Backlog Flow and Julia</b> · the flow editor, live runs, the Lenticulum library: what Lenticulum waits for; it comes first</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

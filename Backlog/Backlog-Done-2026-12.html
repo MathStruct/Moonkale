@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backlog Done 2026-12</title><meta name="description" content="Work packages (and finished slices of open packages) of December 2026 — date, commit, what was done, and how it was verified."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Backlog Done 2026-12"><meta property="og:type" content="website"><meta property="og:description" content="Work packages (and finished slices of open packages) of December 2026 — date, commit, what was done, and how it was verified."><meta property="og:url" content="https://mathstruct.org/Moonkale/Backlog/Backlog-Done-2026-12"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="Backlog/Backlog-Done-2026-12"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul><li><a href="/Moonkale/Backlog/Backlog">Backlog</a></li><li><a href="/Moonkale/Backlog/Backlog-Code-Editor">Backlog Code Editor</a></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a></li><li><a href="/Moonkale/Backlog/Backlog-Collaboration">Backlog Collaboration</a></li><li><a href="/Moonkale/Backlog/Backlog-Deferred">Backlog Deferred</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-11">Backlog Done 2026-11</a></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12" aria-current="page">Backlog Done 2026-12</a></li><li><a href="/Moonkale/Backlog/Backlog-Flow-and-Julia">Backlog Flow and Julia</a></li><li><a href="/Moonkale/Backlog/Backlog-Platform">Backlog Platform</a></li><li><a href="/Moonkale/Backlog/Backlog-Website-and-Reviews">Backlog Website and Reviews</a></li></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/Backlog/">Backlog</a><span aria-current="page">Backlog Done 2026-12</span></nav><h1 class="article-title">Backlog Done 2026-12</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 14 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/planning">planning</a></li><li><a class="tag-link" href="/Moonkale/tags/backlog">backlog</a></li></ul></header><article class="popover-hint"><p>Finished work of December 2026, newest first. A slice of a package whose row stays open in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a> is listed here too, with what remains. Convention: <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a>. The rows of the stocktaking of 2026-12-26 (WP-27) at the top with older dates were finished earlier and still stood among the open packages; “Verified” names the tests found in the tree that day.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Done</th>
+<th>Commits</th>
+<th>What</th>
+<th>Verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>2026-12-26</td>
+<td><a href="https://github.com/MathStruct/Moonkale/pull/93" class="external">PR 93<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td><strong>Run a model from the editor</strong>: <em>Run</em> on a flow asks with the command, then types it into a new terminal in the flow’s folder; that terminal’s run is shown on the flow, and the files it wrote open from the bar. Left for WP-38: the generated programs do not send their values yet</td>
+<td><code>start.rs</code>, <code>run.rs</code>, <code>flow-run.mjs</code> with a stand-in <code>julia</code>; Julia itself not tried</td>
+</tr>
+<tr>
+<td>84</td>
+<td>2026-12-26</td>
+<td><a href="https://github.com/MathStruct/Moonkale/pull/92" class="external">PR 92<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td><strong>Sophia’s notes describe the site as it is built now</strong>: <code>site/build.sh</code> with icosahedrite, as a part of the Moonkale site</td>
+<td>front matter check, site build</td>
+</tr>
+<tr>
+<td>38 (part 5)</td>
+<td>2026-12-26</td>
+<td><code>feat(flow): a recorded run on its flow, and two runs side by side</code></td>
+<td><strong>Recorded runs on their flow</strong> (LT-13). The Runs panel puts a record on the flow that has its blocks, with the slider over its steps, or compares it with the run shown: each block’s values side by side with the difference of the means, the run’s own numbers, and what the two were started with differently. A live run can be either side. No change to the record’s format or the contract. Open: the metrics as plots (WP-40), values inside subsystems and messages on wires, RxInfer’s callbacks</td>
+<td><code>flow-live.mjs</code> (Chromium) with two scripted runs; tests for the values of a record at a step and for which run is shown and compared. <strong>Not</strong> tried: the desktop and phone apps, a real Julia run, a series beyond 1024 values on a flow</td>
+</tr>
+<tr>
+<td>38 (parts 1 and 2)</td>
+<td>2026-12-25</td>
+<td>ddfa2962, 34cf4329</td>
+<td><strong>Run records</strong> in <code>moonkale-state</code>, and both ends of the line: <code>Moonkale.jl</code> prints a run’s state, <code>services/live</code> keeps the recent steps and writes the record (<a href="/Moonkale/decisions/ADR-0034-Run-records" class="internal alias" data-slug="decisions/ADR-0034-Run-records">ADR-0034 Run records</a>, <a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends" class="internal alias" data-slug="decisions/ADR-0035-What-a-running-model-sends">ADR-0035 What a running model sends</a>)</td>
+<td><code>services/live/tests/live.rs</code> and <code>runs.rs</code></td>
+</tr>
+<tr>
+<td>72 (position sharing)</td>
+<td>2026-10-30</td>
+<td>a3d1b000</td>
+<td>Opt-in cursors, selections and 2D graph pointers, follow, indicator and Stop (AU-10, 11, 13, 14)</td>
+<td><code>sharing.mjs</code></td>
+</tr>
+<tr>
+<td>49 (text slice)</td>
+<td>2026-10-30</td>
+<td>ba6ac521</td>
+<td>Versioned text proposals in a session inbox, selected-file review; typed SQL rows came with WP-14</td>
+<td><code>proposals.mjs</code></td>
+</tr>
+<tr>
+<td>40 (quick look)</td>
+<td>2026-10-31</td>
+<td>9892bcd5</td>
+<td>The Plot extension on table results (PLT-01 to 03, 06)</td>
+<td><code>plot.mjs</code></td>
+</tr>
+<tr>
+<td>18 (read-only source)</td>
+<td>2026-10-17</td>
+<td>26e1035d</td>
+<td>Local Unison codebases as read-only store graphs, default-off</td>
+<td><code>sources/unison/tests/codebase.rs</code></td>
+</tr>
+<tr>
+<td>06 (steps 1 to 5)</td>
+<td>2026-10-23</td>
+<td>de79b5b3, b537ab9d</td>
+<td>Bounded coarse queries, the tier selector and one-region expansion; a Sophia copy of 199 257 nodes drew as 2 in 3.68 s cold, 1.81 s warm</td>
+<td><code>graph-coarse.mjs</code></td>
+</tr>
+<tr>
+<td>23 (part)</td>
+<td>2026-10-17</td>
+<td>—</td>
+<td>#15’s four races and their follow-ups; items 3, 4 and 6 of #20 (checked in the code on 2026-12-26)</td>
+<td><code>sources/project-fs/tests/races.rs</code></td>
+</tr>
+<tr>
+<td>27, B-109</td>
+<td>2026-12-26</td>
+<td><a href="https://github.com/MathStruct/Moonkale/pull/84" class="external">PR 84<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td><strong><a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a> checked against the code and shortened.</strong> One minimum Rust version, 1.95, for every workspace crate; Sophia’s <a href="/Moonkale/sophia/vault/Design/Code-Map" class="internal alias" data-slug="sophia/vault/Design/Code-Map">Code Map</a>, benchmark table and contributor links repaired; no ambiguous wikilink is left (issue 45)</td>
+<td><code>cargo +1.95.0 check --workspace --all-targets --locked</code>; a link and name scan of both vaults</td>
+</tr>
+<tr>
+<td>21</td>
+<td>2026-10-24</td>
+<td>46c58cbc, 751ab916</td>
+<td><strong>The index persisted in a Sophia store</strong> per folder (<a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph" class="internal alias" data-slug="decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 Sophia stores the code graph</a>); the default for folders that keep files as truth since 2026-10-27. Left: row 21, custom module trees</td>
+<td><code>services/index/tests/folder_store.rs</code>: reopening is a no-op, a one-file change rewrites only that file’s records, a deleted cache is rebuilt with the same names and ids</td>
+</tr>
+<tr>
+<td>22</td>
+<td>2026-10-28</td>
+<td>b79699a, 43e3d415</td>
+<td><strong>Calls and references</strong>, within a file and through explicit folder imports; unresolved stays unresolved (<a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>). Compiler-backed dispatch is not part of it</td>
+<td><code>services/index/tests/cross_file.rs</code>: resolution, ambiguous, glob, external and shadowed cases, the cache equal to a fresh store</td>
+</tr>
+<tr>
+<td>47</td>
+<td>2026-10-17</td>
+<td>c1bee0d8</td>
+<td><strong>Security checks in CI</strong>: Rust and npm audits with dated exceptions, vendored hashes, nightly fuzzing. The math normaliser’s fuzz target belongs to row 36</td>
+<td>the <code>security</code> and <code>fuzz</code> jobs of <code>ci.yml</code>, <code>tools/test-security.py</code></td>
+</tr>
+<tr>
+<td>59</td>
+<td>2026-10-29</td>
+<td>0be07a2, 0e79950</td>
+<td><strong>Linked panels</strong>, steps 1 to 5 and across windows (<a href="/Moonkale/editors/Linked-Panels" class="internal alias" data-slug="editors/Linked-Panels">Linked Panels</a>). Step 6 (other kinds of follower) has no row</td>
+<td><code>linked-panels.mjs</code>, in CI’s smoke suites</td>
+</tr>
+<tr>
+<td>65</td>
+<td>2026-10-15</td>
+<td>c56e6fa, b79699a</td>
+<td><strong>Code graph schema, steps 1 and 2</strong> (<a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a>)</td>
+<td><code>services/index/tests/index_source.rs</code>: definition ids stay over body edits</td>
+</tr>
+<tr>
+<td>66</td>
+<td>2026-10-16</td>
+<td>c564f15c</td>
+<td><strong>Content ids</strong> for Rust, Julia and Python, default-off (<a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> §4)</td>
+<td><code>services/index/tests/content_ids.rs</code>: rename, move, comment, body change, recursion, golden ids</td>
+</tr>
+<tr>
+<td>68</td>
+<td>2026-10-20</td>
+<td>46a06b65</td>
+<td><strong>The Sophia source</strong> (<code>sources/sophia</code>). Annotation edits and typings wait for Sophia’s milestones</td>
+<td><code>sources/sophia/tests/acceptance.rs</code> (SPEC-004 §9)</td>
+</tr>
+<tr>
+<td>26 (part)</td>
+<td>2026-12-23</td>
+<td>—</td>
+<td><strong>Named browser suites in CI</strong>, with three green runs on <code>master</code> in a row (2026-12-22/23), which also covers the three passes asked of <code>structural-edits</code> after its selection race of 2026-10-17. Left: the two flakes in row 26</td>
+<td>CI runs on <code>master</code></td>
+</tr>
+<tr>
+<td>38 (part 4)</td>
+<td>2026-12-25</td>
+<td><code>feat(runs): a record of every run a terminal shows</code></td>
+<td><strong>Records of runs</strong> (LT-13; <a href="/Moonkale/decisions/ADR-0037-Runs-are-recorded-by-an-extension" class="internal alias" data-slug="decisions/ADR-0037-Runs-are-recorded-by-an-extension">ADR-0037 Runs are recorded by an extension</a>, accepted). The opt-in extension <em>Runs</em> writes the record of each run that a Moonkale terminal shows, to the store of the folder’s host, and lists them: how it ended, what it was started with, each value’s last, smallest and largest number, its files and log. Pin, delete, the newest 100 stay. New in the contract: <code>Extension::background</code>. Open: a recorded run on its flow, two runs compared, a plot of a series</td>
+<td><code>flow-live.mjs</code> (Chromium): a script in a terminal is recorded, the record is there after a reload, is pinned, and goes after a second click; it also found P-248. Tests for the recorder, the news of runs, lost and surplus runs, and what the server lets a client reach. <code>shell</code>, <code>review</code>, <code>overview</code>, <code>extensions</code>, <code>toolbar-icons</code> passed; <code>terminal</code>, <code>panels</code>, <code>responsive-tabs</code> and <code>phone</code> fail with and without the change (Chromium, 2026-12-25). <strong>Not</strong> tried: the desktop and phone apps, a real Julia run, two windows, a long run over a slow server</td>
+</tr>
+<tr>
+<td>38 (part 3)</td>
+<td>2026-12-25</td>
+<td><code>feat(flow): a running model shows its values on its flow</code></td>
+<td><strong>A run on its flow</strong> (LT-10, LT-12; <a href="/Moonkale/decisions/ADR-0036-A-run-is-found-in-a-terminal" class="internal alias" data-slug="decisions/ADR-0036-A-run-is-found-in-a-terminal">ADR-0036 A run is found in a terminal</a>, accepted). A program in a Moonkale terminal that sends the lines of <a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends" class="internal alias" data-slug="decisions/ADR-0035-What-a-running-model-sends">ADR-0035 What a running model sends</a> shows its values above the blocks with its ids; a slider goes back over the steps, <em>Follow</em> returns to the newest. The document is never changed. The palette’s <em>Subsystem</em> button is inside the palette again. Open: the run’s record, subsystems, messages on wires, RxInfer’s callbacks</td>
+<td><code>flow-live.mjs</code> with a script; by hand with <code>Moonkale.jl</code> and Julia 1.13.4 (200 steps). Five tests for the runs, three for the display. Suites <code>flow</code>, <code>subflow</code>, <code>canvas-layer</code>, <code>rxinfer</code>, <code>terminal</code>, <code>terminal-native</code> passed. The built-in (not xterm) terminal feeds runs too, but no suite runs one in it; desktop not tried</td>
+</tr>
+<tr>
+<td>82</td>
+<td>2026-12-25</td>
+<td><code>test(e2e): sophia-folder waits for its own tab</code></td>
+<td><strong><code>sophia-folder</code> hung now and then.</strong> The suite was wrong, not the app: it waited for any visible editor, which the tab before already had, and clicked that one while the function’s own tab opened over it. It now waits for its own tab</td>
+<td>CI’s error came back with the old suite on the first try, with the opening held up by a request handler; the new suite passed with 0, 300 and 1500 ms (Chromium)</td>
+</tr>
+<tr>
+<td>79</td>
+<td>2026-12-25</td>
+<td><code>chore: repository and CI hygiene</code></td>
+<td><strong>Repository and CI hygiene</strong> (issue #55, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> finding 8). The 56 MB <code>bench-before</code> is no longer tracked (the history keeps it; it goes only by rewriting it), and <code>sophia/meta/scratchpad</code> ignores files without an extension, as programs are on Linux. Every third-party action is pinned to a commit in every workflow. The site is built with a commit of the engine. <code>release.yml</code> gets the tag’s name as a value.</td>
+<td>the site built with the pinned engine (905 pages); the workflows parse. <strong>Not</strong> run: a release</td>
+</tr>
+<tr>
+<td>78</td>
+<td>2026-12-25</td>
+<td><code>fix: the hardening batch of December 2026</code></td>
+<td><strong>Hardening batch</strong> (issue #51, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> findings 6 and 7). A linked <code>.moonkale/trash</code> is refused, so deleting cannot move files out of the folder. A <code>secrets.json</code> that cannot be read is reported and never overwritten; it is replaced as a whole, private from the start. A wrong <code>MOONKALE_MCP_TOKEN</code> counts against the limit of failed requests. A folder that opens slowly holds up only itself. Commands of different extensions run side by side, and a panic counts as one crash of the extension that ran instead of disabling all (desktop too). <strong>Accepted:</strong> opened folders are not forgotten until the server stops; no client says when it is done with one, and the source registry keeps them as well</td>
+<td>a test for each; the trash and secrets ones fail without the change. <strong>Not</strong> run: a real server under guesses of the token (the check has a unit test, the limit its old ones)</td>
+</tr>
+<tr>
+<td>80</td>
+<td>2026-12-25</td>
+<td><code>fix(code-view): the property box keeps what an input method typed</code></td>
+<td><strong>Firefox 162 and the property editor</strong>. The app was wrong, not the suite. Playwright’s Firefox 162 sends the last <code>input</code> after <code>compositionend</code>; the box was rendered again in between, and the render put the old text back, so the draft lost what was typed and Ctrl+S closed the box without saving it. The box now gets its text once, when it opens (<code>initial_value</code>). The suite has a step with that order of events, which fails on the old code in any Firefox, and names the step a wrong file belongs to. CI’s Playwright is 1.66.1. Stock Firefox 162 sent an <code>input</code> before <code>compositionend</code> as well when tried, so whether its users lost text is not known; no real input method was tried</td>
+<td></td>
+</tr>
+<tr>
+<td>77</td>
+<td>2026-12-25</td>
+<td><code>fix(git,server): a folder's git settings and a client without a terminal start no programs</code></td>
+<td><strong>Git config and the no-terminal boundary</strong> (issue #50, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> findings 4 and 5). Looking at a repository runs none of the programs its own settings and hooks name; with <code>MOONKALE_TERMINAL=0</code>, what changes it does not either. <code>.git</code> is read-only through a source. Claude Code on such a server gets no wider mode, no tool in advance, and nothing from the folder’s own settings. What is decided and what remains: <a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a>, <em>Programs a repository names</em></td>
+<td>a hostile repository whose fsmonitor, filter, textconv, external diff, signature program, <code>post-index-change</code> hook and submodule all run with plain <code>git</code>, and none through nine requests; commits with and without a terminal; <code>.git</code> by name, case, link and as the folder itself; the options passed to Claude Code, against a stand-in. <strong>Not</strong> run: a turn of the real Claude Code, Git newer than 2.43 (hooks named in settings), a partial clone, Windows and macOS beyond their CI. <strong>Open:</strong> language servers run a project’s build scripts, with the terminal off too</td>
+</tr>
+<tr>
+<td>75</td>
+<td>2026-12-25</td>
+<td><code>fix(project-fs): saving keeps a file's mode and links</code></td>
+<td><strong>Saving keeps mode and links</strong> (issue #48, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> finding 2). A save goes through a link to its target, resolved again right before it and refused outside the folder. The temp file is private while it is written, then gets the original’s owner, mode and, on Linux and Android, its access list, <code>user.*</code> attributes and SELinux label; what the system does not let us keep only narrows who can read it. Content synced before the rename, the directory after it</td>
+<td>tests for <code>0755</code>, <code>0600</code>, <code>0664</code> and setuid, a link inside and one leaving the folder, attributes and an access list; they fail with the change taken out. <strong>Not</strong> tested: a save by a user who may not keep the group (only the rule for its bits), a crash, macOS and Windows beyond their CI. Not kept: hard links, macOS and Windows access lists</td>
+</tr>
+<tr>
+<td>81</td>
+<td>2026-12-24</td>
+<td><code>feat(review): flashcards and exercises of the MathStruct sites</code> (branch <code>claude/sharp-cannon-8yw2cq</code>)</td>
+<td><strong>Reviews</strong> (Daniel, 2026-12-23; F10 of <code>MathStruct/Icosahedrite</code>). An opt-in extension asks the cards the sites publish, on the days that follow from the history: hints, <em>keep it hidden</em>, undo, what a chapter builds on, export and import of the learning app’s file. New crates <code>moonkale-learning</code> (rules, formats, HTML rebuilt from an allow-list) and <code>moonkale-ext-review</code>. <a href="/Moonkale/decisions/ADR-0033-Published-cards-are-rebuilt-before-they-are-shown" class="internal alias" data-slug="decisions/ADR-0033-Published-cards-are-rebuilt-before-they-are-shown">ADR-0033 Published cards are rebuilt before they are shown</a> is accepted</td>
+<td><code>cargo test --workspace</code> without the four Sophia crates CI leaves out (1,317 tests; the rust-analyzer one after installing it); clippy with warnings denied but for <code>manual_option_zip</code>, which rustc 1.97 reports in <code>packages/editors/flow</code>, untouched here; docs, wasm, no-default and julia checks; the learning app’s 21 shared histories; the 484 items of the built CT-ML Wiki rebuilt; the browser suite <code>review</code>, and extensions, history, palette and appearance, in Chromium; 30 real exercises answered. <strong>Not</strong> run: desktop, Android, Firefox, a phone’s width, the other browser suites, the fuzz target (built only), the live sites</td>
+</tr>
+<tr>
+<td>74</td>
+<td>2026-12-23</td>
+<td><code>fix(sources): a quote in a comment no longer hides a write</code></td>
+<td><strong>The read-only gate skips comments</strong> (issue #47, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> finding 1). <code>risk.rs</code> reads a text once per syntax of its dialect (SQLite, Turso, DuckDB/Postgres, MySQL; Cypher with and without nested comments) and keeps the riskiest answer. This also closes the same trick with <code>[…]</code>, backticks, <code>$$…$$</code>, <code>E'…'</code>, nested comments, and Cypher’s <code>--</code> pattern taken for a comment. Second line for Turso: <code>PRAGMA query_only</code> on every reading connection, and a text query whose compiled program opens a write transaction is refused, because <code>SELECT nextval(…)</code> and <code>setval(…)</code> write</td>
+<td>core tests for every statement of the issue and the variants; Turso tests on disk through the gate, past the gate and for sequences; Ladybug refuses the hidden <code>DELETE</code> and <code>LOAD FROM</code></td>
+</tr>
+<tr>
+<td>— (Sophia review)</td>
+<td>2026-12-07</td>
+<td>a83a4f06, edd41f58, c071e6ae, df5782a8</td>
+<td>Gemini 4 Carbon review of Sophia, first triage: G-BUG-01 symmetric groups reordered (content-id normaliser 9, <code>sophialang-core@1</code>), G-BUG-09 DuckDB CTE guard, G-BUG-25 Julia include boundary; G-BUG-02…06 reproduced, Sophia B-097. Rest open: <a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></td>
+<td>a failing test per finding first; Codex and GLM reviewed G-BUG-01; workspace tests 2070 passed, 0 failed</td>
+</tr>
+<tr>
+<td>— (CI)</td>
+<td>2026-12-07</td>
+<td>6b754a0e</td>
+<td>The full CI run after the Sophia merge: wasm-bindgen-test-runner from the lockfile, the fuzz crate’s <code>#[path]</code> module paths, RUSTSEC advisories (wasmtime 48.0.11, cookie, url, pin-project-lite) and dompurify 3.5.1, DuckDB 2.0’s memory floor in Sophia’s bounded-query test</td>
+<td>GitHub Actions run 47720097777; Codex review</td>
+</tr>
+<tr>
+<td>— (Sophia review)</td>
+<td>2026-12-07</td>
+<td>ee5328e3</td>
+<td>Gemini review triage, second part: G-BUG-13 annotations are graph nodes with their <code>Annotates</code> edges (<code>node</code>, <code>neighbours</code>, <code>all</code>); G-BUG-15 a group save expects the versions its token covered, in <code>write_text</code> and <code>write_query</code>. The remaining window (a save is several store writes) is Sophia B-098</td>
+<td><code>annotations_are_nodes_with_their_edges</code> and <code>a_group_edit_inside_the_token_window_conflicts</code> failed before the fix; <code>cargo test -p sophia-interface --all-features</code> and <code>-p moonkale-sources-sophia</code> pass; clippy clean; Codex review (8 points, 2 fixed, 5 to B-098, 1 accepted)</td>
+</tr>
+<tr>
+<td>— (Sophia review)</td>
+<td>2026-12-07</td>
+<td>01232183</td>
+<td>Gemini review triage, third part: G-BUG-18 constant <code>GROUP BY</code> and NUL text in SQL; G-BUG-19 annotation and fact scans of every subject (<code>ReadTx::annotation_subjects</code>, <code>fact_subjects</code>; narrower read sets); G-BUG-20 check before canonicalising; G-BUG-26 names move on re-ingest, last binding wins, no manifest for unparsed sources; G-BUG-28 Metamath parser refuses malformed input, <code>metamath.exe</code> output must show a verification. Leftovers: Sophia B-099 (SQL deadline), B-100 (re-ingest removals, include order, shared <code>nominal_refs</code>)</td>
+<td><code>tests/review_gemini.rs</code> in <code>sophia-query</code> and <code>sophia-ingest</code> failed before each fix; Sophia crates’ tests and clippy with <code>--all-features</code>; set.mm and iset.mm parse; Codex reviews (10 points: 7 fixed, 2 queued, 1 rejected)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rows-closed-when-the-backlog-was-split-2026-12-26">Rows closed when the backlog was split (2026-12-26)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#rows-closed-when-the-backlog-was-split-2026-12-26" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>They were done earlier and still stood among the open packages. Each is the row as it was.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>WP</th>
+<th>What</th>
+<th>Touches</th>
+<th>Depends on</th>
+<th>Size</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>51</td>
+<td><strong>Git sync and text conflicts — done 2026-10-29 (codex)</strong> (<a href="/Moonkale/architecture/Version-Control-Requirements" class="internal alias" data-slug="architecture/Version-Control-Requirements">Version Control Requirements</a> VC-06, 07): reviewed sync, system credentials, exact-commit leases and reusable three-way text hunks; binary/mode conflicts use external Git; SW-21 adapter remains WP-49. Twelve Git/model tests, all gates, the full browser feature matrix and private desktop acceptance pass</td>
+<td><code>extensions/git</code></td>
+<td>—</td>
+<td>M</td>
+<td>a rebase conflict resolved in the view and pushed</td>
+</tr>
+<tr>
+<td>52</td>
+<td><strong>Git everyday — done 2026-10-29 (codex)</strong> (VC-03, 05, 09, 10, 11): text hunks/lines both ways, reviewed branches/stash/reset/reflog recovery, shared Rust/CodeMirror blame gutter; P-237 stash cleanup regression</td>
+<td><code>extensions/git</code></td>
+<td>—</td>
+<td>M</td>
+<td>24 Git tests, git/git-sync/git-everyday, both gutters, all AGENTS gates and the reconciled 59-case browser feature matrix pass</td>
+</tr>
+<tr>
+<td>69</td>
+<td><strong>The Rust editor’s toolbar</strong> (<a href="/Moonkale/decisions/ADR-0027-Simple-by-default" class="internal alias" data-slug="decisions/ADR-0027-Simple-by-default">ADR-0027 Simple by default</a>): at most 4 visible controls (Save, Reload, Wrap, the gear), the rest in a keyboard- and touch-reachable ⋯ menu, the cursor word off its own row; plus the preview typing cost it exposed (P-211)</td>
+<td><code>code-view</code> (native panel, surface, presentation)</td>
+<td>—</td>
+<td>M</td>
+<td>done 2026-10-17 (codex): toolbar-icons and the native suites assert the limit and the menu; live-preview-long passes in a dev build</td>
+</tr>
+<tr>
+<td>76</td>
+<td><strong>Dependency advisories — done 2026-12-22</strong> (issue #49, <a href="/Moonkale/evaluation/Audit-2026-12-22" class="internal alias" data-slug="evaluation/Audit-2026-12-22">Audit 2026-12-22</a> finding 3, high): serde_json ≥ 1.0.157, wasmtime ≥ 48.0.12, the yanked serde crates; stale exceptions removed</td>
+<td><code>Cargo.lock</code>, <code>deny.toml</code></td>
+<td>—</td>
+<td>S</td>
+<td><code>tools/check-security.py rust</code> passes without new exceptions</td>
+</tr>
+</tbody>
+</table></div></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog">Backlog</a></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

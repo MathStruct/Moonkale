@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Block Size and Hash Overhead</title><meta name="description" content="design comparison Given the processor’s caches, what is the right block size (the unit that is hashed, deduplicated, stored and compiled), and what hash-to-data ratio is efficient (SR-71)? The analysis below gives a hypothesis, and the benchmarks decide: The identity unit is the definition."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Block Size and Hash Overhead"><meta property="og:type" content="website"><meta property="og:description" content="design comparison Given the processor’s caches, what is the right block size (the unit that is hashed, deduplicated, stored and compiled), and what hash-to-data ratio is efficient (SR-71)? The analysis below gives a hypothesis, and the benchmarks decide: The identity unit is the definition."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Block-Size-and-Hash-Overhead"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead" aria-current="page">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Block Size and Hash Overhead</span></nav><h1 class="article-title">Block Size and Hash Overhead</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/comparison">comparison</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/comparison" class="tag-link internal alias" data-slug="tags/comparison">comparison</a></p>
+<blockquote>
+<p>Given the processor’s caches, what is the right <strong>block size</strong> (the unit that is hashed, deduplicated, stored and compiled), and what <strong>hash-to-data ratio</strong> is efficient (SR-71)? <strong>The analysis below gives a hypothesis, and the benchmarks decide:</strong></p>
+<ul>
+<li>The identity unit is the <strong>definition</strong>.</li>
+<li>Inside a definition, share a subterm only if its canonical size is at least <strong>T ≈ 64–256 bytes</strong> (1–4 cache lines).</li>
+<li>Store references as <strong>local 8-byte ids</strong>, not 32-byte digests. The digests are still used for hashing.</li>
+<li>Lay terms out in memory as <strong>flat node arrays</strong>, so that a typical definition fits in L1.</li>
+</ul>
+<p>With those choices the hash overhead stays around 5–15 % of the data, rather than the 200–400 % of hashing every node.</p>
+<p>Sources: Hennessy and Patterson, <em>Computer Architecture</em>, 6th ed. (memory hierarchy); Drepper, <em>What Every Programmer Should Know About Memory</em>, 2007; O’Connor et al., <em>BLAKE3</em> specification, 2020 (64-byte blocks, 1 KiB chunks); Muthitacharoen, Chen and Mazières, <em>A Low-bandwidth Network File System</em> (content-defined chunking), SOSP 2001; Unison’s SQLite codebase schema (an integer <code>object_id</code> per hash); flat ASTs (Sampson, <em>Flattening ASTs</em>, 2023; Zig’s and Carbon’s compilers). code: <code>crates/sophia-bench</code> (B-01 to B-08).</p>
+</blockquote>
+<h2 id="1-the-hardware-numbers-that-matter">1. The hardware numbers that matter<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-the-hardware-numbers-that-matter" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Typical current desktop and server parts. They are <em>orders of magnitude</em>, to be checked on the benchmark machines:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Size</th>
+<th>Latency</th>
+<th>Line or page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 data</td>
+<td>32–64 KiB per core (Apple: 128 KiB)</td>
+<td>~4–5 cycles (~1 ns)</td>
+<td>64 B line (Apple L2: 128 B)</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>0.5–2 MiB per core (Apple: 4–16 MiB shared)</td>
+<td>~12–15 cycles</td>
+<td>64 B</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>8–64 MiB shared</td>
+<td>~40–60 cycles (~10–15 ns)</td>
+<td>64 B</td>
+</tr>
+<tr>
+<td>DRAM</td>
+<td>GiBs</td>
+<td>~80–120 ns</td>
+<td>page 4 KiB (Apple 16 KiB); huge pages 2 MiB</td>
+</tr>
+<tr>
+<td>NVMe SSD</td>
+<td>TiBs</td>
+<td>~10–100 µs</td>
+<td>4 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>BLAKE3 works on 64-byte blocks inside 1 KiB chunks. Hashing <em>n</em> bytes costs a fixed setup plus about ⌈n/64⌉ compressions, so tiny inputs are dominated by the setup. A 32-byte digest is half a cache line.</p>
+<h2 id="2-granularity-what-one-hash-covers">2. Granularity: what one hash covers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-granularity-what-one-hash-covers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Let <em>s</em> be the average canonical size of a hashed unit and <em>r</em> the number of references it contains:</p>
+<ul>
+<li>each unit costs one 32-byte digest as its key;</li>
+<li>each reference costs 32 bytes inside the canonical bytes, or 8 bytes if stored as a local id.</li>
+</ul>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Typical <em>s</em></th>
+<th>Key overhead</th>
+<th>Reference overhead (32 B each)</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>every term node</strong> (as in full Merkle hashing of ASTs)</td>
+<td>8–16 B</td>
+<td><strong>200–400 %</strong></td>
+<td>each child is a reference: another ~200 %</td>
+<td>too fine: twice to five times the data, and a hash per node per edit</td>
+</tr>
+<tr>
+<td><strong>every subterm ≥ T</strong> (threshold sharing)</td>
+<td>≥ T</td>
+<td>≤ 32/T: 50 % at T = 64, 12.5 % at T = 256</td>
+<td>only for shared children</td>
+<td>candidate for deduplication <em>inside</em> the store</td>
+</tr>
+<tr>
+<td><strong>definition</strong> (Unison, Moonkale WP-66, Sophia v0)</td>
+<td>200 B – 4 KiB (hypothesis; B-07 measures it)</td>
+<td>1–15 %</td>
+<td><em>r</em> × 32 B: 10 calls are 320 B, which is significant</td>
+<td><strong>the identity unit</strong></td>
+</tr>
+<tr>
+<td><strong>module or file</strong></td>
+<td>10–100 KiB</td>
+<td>&#x3C; 0.1 %</td>
+<td>small</td>
+<td>too coarse: one edit invalidates everything, and dedup is poor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conclusions:</p>
+<ol>
+<li>
+<p><strong>The definition is the identity and compilation unit.</strong> It is the smallest unit people change independently, the one dependency tracking needs, and the right size for caches: 200 B – 4 KiB is 3–64 cache lines, within L1.</p>
+</li>
+<li>
+<p><strong>Hashing per node is wasteful</strong> for identity. Deduplication of <em>large</em> repeated subterms inside definitions is a storage optimisation with a threshold <em>T</em> (to be measured: B-07).</p>
+</li>
+<li>
+<p><strong>References dominate the overhead,</strong> not keys. A definition with 10 references carries 320 bytes of digests, often as much as its own structure. So:</p>
+<ul>
+<li><strong>canonical bytes</strong> (for hashing) keep the full digests, which is the Merkle property;</li>
+<li><strong>stored bytes</strong> replace each digest with an 8-byte local id from an interning table (<code>object(id INTEGER, digest BLOB)</code>, as Unison’s schema does);</li>
+<li><strong>in memory</strong>, a 4-byte index into the loaded working set.</li>
+</ul>
+<p>The hash-to-data ratio of the <em>stored</em> form then drops to roughly 32 B per definition plus 8 B per reference.</p>
+</li>
+<li>
+<p><strong>The tag-length-value framing</strong> shared with Moonkale (a u32 tag length plus a u32 payload length per field) costs 8 bytes of headers per field. That is fine for hashing, which never stores it, but wasteful for storage. Storage uses a compact encoding (one-byte tags, varint lengths) that is <strong>converted</strong> to canonical bytes when hashing or verifying. B-06 measures the conversion cost.</p>
+</li>
+</ol>
+<h2 id="3-in-memory-layout-the-block-the-processor-sees">3. In-memory layout: the “block” the processor sees<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-in-memory-layout-the-block-the-processor-sees" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A pointer-based tree (a <code>Box</code> per node) scatters a definition over the heap: one cache miss per node in the worst case. A <strong>flat layout</strong> keeps a definition contiguous:</p>
+<pre><code>nodes:    [tag u8 | flags u8 | a u16 | b u32]   (8 bytes per node; a,b = child indices or payload)
+extra:    [u32 …]                               (variable-length children, e.g. App args)
+literals: [bytes …]                             (strings, big constants)
+refs:     [u32 …]                               (indices into the working set's reference table)
+</code></pre>
+<ul>
+<li>8 bytes per node means <strong>8 nodes per cache line</strong>. A 200-node definition is 1.6 KiB: 25 lines, comfortably in L1.</li>
+<li>Pre-order layout makes the canonical serialisation (also pre-order) a <strong>linear scan</strong>. Hashing becomes streaming over contiguous memory, which is what BLAKE3 is fast at.</li>
+<li>Child indices are relative (u16 where possible), so a definition can be copied or mapped without fix-ups. That suits memory-mapped backends (LMDB, redb) and zero-copy reads.</li>
+<li>This is also the layout CLOSOS’s per-thread heap of about cache size would favour (<a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia" class="internal alias" data-slug="sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a> §1).</li>
+</ul>
+<h2 id="4-hash-width">4. Hash width<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-hash-width" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>256 bits (BLAKE3 default)</strong>: 128-bit collision resistance, which is enough for any realistic store. A store of 10¹² definitions has a collision probability of about 10⁻⁵³.</li>
+<li><strong>512 bits</strong> (Unison uses SHA3-512): doubles the key and reference overhead for no practical gain.</li>
+<li><strong>Truncated display</strong> (the first 8–12 base32 characters, as Unison and git show) for people; full width internally.</li>
+<li><strong>Local 64-bit ids</strong> in storage (§2.3) are not hashes. They are row ids, with no collision issue.</li>
+</ul>
+<h2 id="5-hypotheses-and-the-benchmarks-that-decide-them">5. Hypotheses and the benchmarks that decide them<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-hypotheses-and-the-benchmarks-that-decide-them" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Hypothesis</th>
+<th>Benchmark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>Median canonical definition size is 200 B – 4 KiB for sophialang and for ingested Julia/Rust code</td>
+<td>B-07 (corpus statistics)</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>Definition-level hashing costs &#x3C; 1 µs per definition, so it is irrelevant next to parsing</td>
+<td>B-01 (hash throughput by size)</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Local-id references shrink the store by ≥ 30 % compared with inline digests</td>
+<td>B-05 (store size by encoding)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Subterm sharing with T = 64–256 B gives a dedup gain greater than its overhead only on generated or macro-heavy code</td>
+<td>B-07 (dedup ratio by T)</td>
+</tr>
+<tr>
+<td>H5</td>
+<td>The flat layout hashes and traverses ≥ 3× faster than a boxed tree</td>
+<td>B-02 (encode and hash, flat vs boxed)</td>
+</tr>
+<tr>
+<td>H6</td>
+<td>Compact storage encoding plus conversion beats storing canonical bytes when reads outnumber writes</td>
+<td>B-06</td>
+</tr>
+</tbody>
+</table></div>
+<p>Results go into <a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a> with the machine, commit and date. A hypothesis that fails is recorded as failed (SR-73).</p>
+<p><strong>First results (2026-10-20, synthetic code):</strong></p>
+<ul>
+<li>H3 is <strong>refuted</strong> on the synthetic corpus: local ids would save 1.9 %, not ≥ 30 %.</li>
+<li>The framing costs about 40 bytes per term node, not 8–16, so B-06 (a compact storage encoding) is the lever that matters.</li>
+<li>H2 is consistent.</li>
+<li>H1 and H4 need real code.</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a> · <a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form" class="internal alias" data-slug="sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a> · <a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia" class="internal alias" data-slug="sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-the-hardware-numbers-that-matter">1. The hardware numbers that matter</a></li><li><a href="#2-granularity-what-one-hash-covers">2. Granularity: what one hash covers</a></li><li><a href="#3-in-memory-layout-the-block-the-processor-sees">3. In-memory layout: the “block” the processor sees</a></li><li><a href="#4-hash-width">4. Hash width</a></li><li><a href="#5-hypotheses-and-the-benchmarks-that-decide-them">5. Hypotheses and the benchmarks that decide them</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a><p>256 bits is enough, half the size, and much faster (<b>Block Size and Hash Overhead</b> §4)</p></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a><p>B-01 · BLAKE3 throughput by input size (32 B – 64 KiB); our framing’s overhead · H2: hashing a definition is &lt; 1 µs · <b>Block Size and Hash Overhead</b></p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical">canonical</a><p>On the synthetic corpus that made canonical definitions about 40 bytes per term node (Benchmark Results 2026-10-20), larger than <b>Block Size and Hash Overhead</b> assumed.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a><p>Sources: SP-011 Reference edges dominate storage on real code; <b>Block Size and Hash Overhead</b>; Zero-Copy Storage of Canonical Graphs; zstd dictionary compression (Collet, RFC 8878).</p></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/digest">digest</a><p>Sources: O’Connor et al., BLAKE3, 2020; <b>Block Size and Hash Overhead</b> §4 (why 256 bits). code: <code>digest.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a><p>For Sophia’s small inputs (one definition, a few hundred bytes), the per-call overhead dominates (<b>Block Size and Hash Overhead</b>).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a><p>Thread-local heaps sized to the cache line up with <b>Block Size and Hash Overhead</b></p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· D 10-20 · v0 (analysis); benchmarks decide · analysed (<b>Block Size and Hash Overhead</b>)</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a><p>Related: <b>Block Size and Hash Overhead</b>, Benchmark Results (B-16), Real Code Corpora, SPEC-001 §12.</p></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a><p>… <code>&amp;[u8]</code> values); Cap’n Proto, FlatBuffers and <code>rkyv</code> (in-place readable formats); <b>Block Size and Hash Overhead</b>; Compression and Canonical Form. code: <code>Lmdb::with_record_bytes</code>; <code>sophia-bench-report</code> …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

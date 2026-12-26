@@ -1,0 +1,508 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rust Code Editor Roadmap</title><meta name="description" content="Milestones, implementation sequence, and verification plan for replacing Moonkale's CodeMirror code view with a pure-Rust editor."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Rust Code Editor Roadmap"><meta property="og:type" content="website"><meta property="og:description" content="Milestones, implementation sequence, and verification plan for replacing Moonkale's CodeMirror code view with a pure-Rust editor."><meta property="og:url" content="https://mathstruct.org/Moonkale/editors/Rust-Code-Editor-Roadmap"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="editors/Rust-Code-Editor-Roadmap"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/editors/">editors</a></summary><ul><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a></li><li><a href="/Moonkale/editors/Flow-Editor">Flow Editor</a></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#039;s content and its context, together and marked as belonging together</a></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a></li><li><a href="/Moonkale/editors/Math-Delimiters-and-Renderers">Math — any delimiter, LaTeX or Typst, error only when both fail</a></li><li><a href="/Moonkale/editors/Notebook-Editor">Notebook editor (.ipynb) — plan</a></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Engine Spike</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap" aria-current="page">Rust Code Editor Roadmap</a></li><li><a href="/Moonkale/editors/Table-Editor">Table Editor</a></li><li><a href="/Moonkale/editors/Terminal">Terminal</a></li><li><a href="/Moonkale/editors/Unicode-Input">Unicode input — \name → symbol, everywhere</a></li></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/editors/">editors</a><span aria-current="page">Rust Code Editor Roadmap</span></nav><h1 class="article-title">Rust Code Editor Roadmap</h1><p class="content-meta"><time datetime="2026-10-22">Oct 22, 2026</time>, 35 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/editors">editors</a></li><li><a class="tag-link" href="/Moonkale/tags/code">code</a></li><li><a class="tag-link" href="/Moonkale/tags/roadmap">roadmap</a></li><li><a class="tag-link" href="/Moonkale/tags/testing">testing</a></li></ul></header><article class="popover-hint"><h2 id="wp-69--compact-toolbar-2026-10-17">WP-69 — compact toolbar (2026-10-17)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-69--compact-toolbar-2026-10-17" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The Rust toolbar shows four controls: Save, Reload, Wrap and ⋯, using SVG symbols,
+hidden accessible labels and descriptive tooltips with available shortcuts. The
+extension’s gear sits in ⋯ so the overflow trigger also fits the four-control
+budget. Indentation style and width are shared user preferences, now edited in
+that gear’s settings popover. Both adapters share these controls in <code>code-view</code>;
+the core Code extension contributes the Rust palette routes too, so the minimal
+distribution’s Rust fallback keeps them. Preview, LSP tools, comments, folding and the
+CodeMirror switch are in ⋯; commands remain available in the palette. Tab reaches
+the disclosure and its commands, Enter or touch opens it, and Escape closes it
+and returns focus to the trigger. Choosing a command closes the disclosure.</p>
+<p>The cursor word is inline in the toolbar, hidden below 700 px, so it consumes no
+source row. The path truncates on narrow screens and language/version metadata
+is hidden there. <code>toolbar-icons.mjs</code> covers native icons, the four-control budget,
+overflow keyboard/touch behavior, indentation settings and phone height;
+<code>code-native.mjs</code> opens ⋯ before switching backends.</p>
+<h2 id="m2-progress--local-searchreplace">M2 progress — local search/replace<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m2-progress--local-searchreplace" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Literal find/replace now supports Mod-F/Mod-H, shell editor actions, next/previous navigation, case/whole-word options and one-step replace-all undo. Unicode and CRLF flows pass in the shared production panel fixture. Language defaults, auto-indented Enter, Tab/Shift-Tab, comment toggling and structural bracket pairs are now connected to the production Rust surface and Workspace history. Fold gutter/placeholder controls, shell fold-all/unfold-all, conservative delimiter/Python folds and adjacent matching-bracket highlights are now implemented. Fold state survives remounts; hidden search/reveal targets expand. Wrap now follows shared settings with bounded horizontal rendering when off; optional spaces/tabs and indentation-width overrides persist through user settings and apply to both backends. Regex search, all-match/current highlighting, counts, invalid-pattern feedback and numbered/named capture replacement are implemented. Zero-width matches support navigation and replacement; Unicode/CRLF history is covered by unit and production browser tests. Grammar-based HTML element/comment, Markdown section/block and Julia keyword/comment folds are implemented with nested remount and search-reveal coverage. Syntax-aware Enter handles comment/string context, Python/Rust triggers, Julia keyword headers and HTML tag pairs, sharing indentation overrides and Workspace history. Leading bracket closers, Julia <code>end</code> and HTML closing tags now align with their matched opener in one undoable edit; inline typing and paste remain unchanged. Lean namespace/section/mutual scopes, declarations and nested proof bodies now fold through a dedicated layout provider that excludes comments/strings and preserves sibling boundaries. Additional language/custom-syntax folding, whole-document formatting and richer language policies remain open.</p>
+<h2 id="latest-integration-update--2026-10-05">Latest integration update — 2026-10-05<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#latest-integration-update--2026-10-05" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The production opt-in Rust panel now uses editor-core and a virtualized Dioxus view. Native deltas feed the revisioned Workspace contract; root-scoped typed view slots retain engine/selection/viewport across remounts. Browser tests of the integrated panel pass for edits, save/reload, undo/redo, duplicate views, Unicode selection, synthetic IME, clipboard, CRLF and reveal. A 3 MB single line rendered 23 rows and accepted an edit in 410 ms on this run. See <a href="/Moonkale/editors/Rust-Code-Editor-Implementation" class="internal alias" data-slug="editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a> for the current architecture and remaining gates. Earlier textarea implementation records below are historical; they no longer describe the production opt-in surface. Full parity/default cutover and integrated native-platform acceptance remain open.</p>
+<p>This plan turns <a href="/Moonkale/editors/Code-Editor-Requirements" class="internal alias" data-slug="editors/Code-Editor-Requirements">Code Editor Requirements</a> into staged deliverables. It keeps CodeMirror as the safe default until the Rust view reaches feature and platform parity. Each milestone leaves a usable editor state; unfinished advanced integrations stay on the CodeMirror path until their Rust equivalents pass acceptance. The target is a single shared code view for the Code extension and Markdown Source mode, not two permanent editor stacks.</p>
+<p>The plan is deliberately engine-neutral. First prove a candidate has an editor-owned caret/selection model, efficient change reporting, virtualized rendering, a usable Dioxus integration, and a path to decorations. The existing <code>dioxus-code-editor</code> textarea/highlight component is a useful grammar baseline, but it does not meet those capabilities by itself. The current M1 prototype still uses it and therefore does not pass M0. See <a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike" class="internal alias" data-slug="editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Spike</a> for the engine comparison and provisional lead candidate. Do not treat removal of <code>document::eval</code> alone as satisfying editor-owned selection.</p>
+<h2 id="desktop-measurement-and-highlighting-update--2026-10-15">Desktop measurement and highlighting update — 2026-10-15<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#desktop-measurement-and-highlighting-update--2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The locked 21-case rerun confirms that both <code>performance.now()</code> and rAF are quantized to 1 ms in this GTK WebKit. The recorder now captures an idle baseline and labels the authorized calibrated-vsync fallback separately from <code>strictPassed</code> (<a href="/Moonkale/decisions/ADR-0023-Native-editor-frame-measurements" class="internal alias" data-slug="decisions/ADR-0023-Native-editor-frame-measurements">ADR-0023 Native editor frame measurements</a>). A calibrated pass is not proof of sub-millisecond p95 ≤16.7 ms.</p>
+<p>A matched 90-key Rust-stage profile found whole-file highlight queries at approximately 7.5 ms p95. Rust now incrementally parses the same complete syntax tree but only re-queries affected root syntax regions and retains shifted spans elsewhere; whole-source replacement and other languages keep their established behavior. Differential tests compare edits/deletions at every scalar boundary, Unicode, strings/comments, EOF missing tokens and separated items against fresh dioxus-code queries. Highlight p95 fell to approximately 2.0 ms, with edit callback p95 approximately 2.1 ms (previously 7.7 ms). This is CPU-stage evidence, not a frame-gate pass.</p>
+<p>The initial optimized Rust subset recorded Source/preview typing at 17 ms p95, but the complete repeat remained variable: Source 33/52 ms p95/max, preview 36/55 ms, preview wheel 37/196 ms, preview scrollbar 34/55 ms, 3 MB scrollbar 40/67 ms. Fifteen of 21 cases pass the calibrated cadence check; none establishes the original strict interval requirement. A descendant-inclusive gprofng profile shows substantial software-raster/compositing CPU time in Gallium/Pixman, without enough symbol/frame correlation to blame any one frame. Paint containment did not resolve this and was reverted; a one-thread Mesa diagnostic also failed. Reports remain in <code>/tmp/moonkale-desktop-fps-{corrected,windowed,final}-20261015*</code> and <code>/tmp/moonkale-fps-stage-comparison-20261015.json</code>.</p>
+<p>A native Inspector wheel trace then identified redundant synchronous resize IPC: 1070 resize dispatches for 69 scroll events. Proportional runs now share geometry-only observers, suppress initial notifications already measured on mount and asynchronously forward actual dimension changes. Atomic preview geometry also omits redundant grapheme metadata while retaining canonical coordinates. A guarded post-resize complete matrix passed 20/21 calibrated cases: Source typing 17/20 ms p95/max, preview typing 19/39 ms, 3 MB typing 18/20 ms. Preview wheel retained a 211 ms frame despite 17 ms p95. This is not proof of causation or completion. The CPU preflight requires two consecutive <span>⇐</span>10% active samples before every gesture and retains all settling samples. Report: <code>/tmp/moonkale-desktop-fps-settled-resize-20261015*</code> (before final metadata compaction).</p>
+<p>After segment compaction, two further full-matrix attempts abort CPU-idle preflight after six and fourteen cases. The latter reproduces preview wheel 17/210 ms and also records Source typing 41/51 ms and preview scrollbar 31/54 ms; results remain variable and incomplete. Reports: <code>/tmp/moonkale-desktop-fps-compact{,-retry}-20261015*</code>. A partial full-sequence Inspector/Heap trace timed out stopping the profilers and did not correlate the 210 ms frame; captured GC peaks near 13 ms, so it does not establish GC causation.</p>
+<p>Software GL includes CPU painting/compositing costs as well as Rust/DOM/layout; it does not establish hardware GPU performance. The latest strict release web rerun passes all 21 cases, p95 approximately 16.67 ms and max 33.33 ms (<code>/tmp/moonkale-fps-web-compact-20261015/editor-fps.json</code>). WP-02 and Daniel’s real desktop acceptance remain open. WP-03 acceptance work is recorded below; default cutover remains gated.</p>
+<h2 id="performance-target--60-fps-ced-r22-2026-10-14">Performance target — 60 FPS (CED-R22, 2026-10-14)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#performance-target--60-fps-ced-r22-2026-10-14" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel set the bar: the Rust code editor runs at <strong>60 FPS</strong>: typing, held arrows, scrolling, selection drag and caret movement, in an ordinary highlighted source file and in the 3 MB document. The gate is p95 frame interval ≤ 16.7 ms and no frame over 50 ms, on web and desktop, release build. The current implementation does not meet it. This gate applies from now on, not only at M5: each milestone’s acceptance records the frame numbers, and a feature that pushes them over the bar is not done. First step: a benchmark suite (Playwright, <code>requestAnimationFrame</code> intervals during scripted typing and scrolling, both files) that prints p50/p95/max and the long frames’ causes, run per release.</p>
+<h3 id="frame-benchmark-progress--2026-10-14">Frame benchmark progress — 2026-10-14<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#frame-benchmark-progress--2026-10-14" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>editor-fps.mjs</code> now records all seven interactions, long frames and build/browser metadata. The initial release web baseline exposed 233 ms p95 typing in the 3 MB file, preview scrolling up to 83 ms p95 and a 117 ms held-arrow stall. A full-sequence timeline found a 62 ms garbage collection pause after source-cell DOM churn. Bounded engine-owned status slices, fractional scroll offsets, batched height notifications, keyed rows and same-presentation ASCII text runs address those costs.</p>
+<p>The isolated release web rerun passed all 21 cases (Chromium 153). The maxima across each file/mode’s seven gestures were:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align:right">Highest gesture p95</th>
+<th style="text-align:right">Longest frame</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5000-line highlighted Rust, Doc preview off</td>
+<td style="text-align:right">16.67 ms</td>
+<td style="text-align:right">16.67 ms</td>
+<td>web pass</td>
+</tr>
+<tr>
+<td>Same Rust file, Doc preview on</td>
+<td style="text-align:right">16.67 ms</td>
+<td style="text-align:right">33.33 ms</td>
+<td>web pass</td>
+</tr>
+<tr>
+<td>3 MB text, Doc preview off</td>
+<td style="text-align:right">16.67 ms</td>
+<td style="text-align:right">16.67 ms</td>
+<td>web pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>The raw release report is retained outside git. Desktop release frames are now measured on the private software-GL display, but still fail; see the 2026-10-15 update above. The native fixture also has a manual trusted-input recorder for the same corpus; it injects no input itself. This remains an open milestone gate until real desktop recordings meet both bounds. See <a href="/Moonkale/decisions/ADR-0023-Native-editor-frame-measurements" class="internal alias" data-slug="decisions/ADR-0023-Native-editor-frame-measurements">ADR-0023 Native editor frame measurements</a> and the E2E README for recording commands. The standalone benchmark remains outside run-all’s strict list.</p>
+<h2 id="delivery-shape">Delivery shape<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#delivery-shape" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>User-visible outcome</th>
+<th>Main requirements</th>
+<th>Gate to continue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0 — Engine and seam spike</strong></td>
+<td>A selected Rust engine can edit and render a representative document in a small Dioxus host on desktop and web; mobile feasibility is known.</td>
+<td>CED-R01, R05, R06, R09, R10, R12</td>
+<td>Written choice with measured input latency, edit deltas, cursor/selection API, viewport behavior, grammar/decorations strategy, target builds, size/build cost, and known gaps. Reject candidates that require JS eval for editor state.</td>
+</tr>
+<tr>
+<td><strong>M1 — Editing foundation</strong></td>
+<td>An opt-in Rust code surface edits a real Workspace document, shows line numbers and initial syntax highlighting, saves/reloads, and handles Rust-originated text updates. CodeMirror remains the default fallback.</td>
+<td>CED-R01, R02, R04–R11 plus initial R12 coverage</td>
+<td>Web acceptance flow passes; save/reload/external-update convergence works; Unicode edits round-trip; the 3 MB case stays within the existing E2E ceiling; no CodeMirror dependency is required to mount the Rust path.</td>
+</tr>
+<tr>
+<td><strong>M2 — Everyday editing and language parity</strong></td>
+<td>The Rust surface has the non-LSP editing tools people expect and the configured language set.</td>
+<td>CED-R11–R14</td>
+<td>Search, replace, wrap, comment, fold, indentation, bracket behavior and language fallback pass parity flows on the shared panel.</td>
+</tr>
+<tr>
+<td><strong>M3 — LSP parity</strong></td>
+<td>Diagnostics, hover, completion, navigation, rename, code actions and references work through Moonkale’s existing Rust LSP manager.</td>
+<td>CED-R15–R18</td>
+<td>LSP flows pass using the same fake/dummy server where possible and rust-analyzer E2E for wire/integration behavior. Missing server never blocks text editing.</td>
+</tr>
+<tr>
+<td><strong>M4 — Moonkale context</strong></td>
+<td>Markdown Source links, presence, shared cursor/word context and workspace navigation behave like the CodeMirror surface.</td>
+<td>CED-R19–R21</td>
+<td>Wiki, presence, search/trace reveal, multiple-window and external-edit flows pass; coordinate parity is verified for Unicode.</td>
+</tr>
+<tr>
+<td><strong>M5 — Default cutover and retirement</strong></td>
+<td>Rust becomes the only production code editor engine; stale CodeMirror-only switches, JS bundle and docs are removed or deliberately retained only for a separate view.</td>
+<td>All MUST requirements; SHOULD decisions resolved</td>
+<td>Desktop/web/Android acceptance, large-file and accessibility review, dependency/build-size review; then switch defaults and remove the old path.</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are feature milestones, not fixed calendar estimates. M0 and the chosen engine determine the size of M1–M2. M3/M4 can be prepared in parallel only after the event, selection and position contracts from M1 are stable. Do not default-switch on partial feature parity: that would make markdown source, LSP or search worse for users while the old implementation remains available.</p>
+<h2 id="milestone-detail">Milestone detail<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#milestone-detail" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="m0--engine-and-seam-spike">M0 — Engine and seam spike<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m0--engine-and-seam-spike" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Assess the existing <code>dioxus-code-editor</code>, <code>editor-core</code> headless kernel, and at least one other Rust editor/view approach against the same must-haves: Rust-owned caret/selection; mouse and keyboard selection; IME/paste; local undo; minimal change batches; visible-range rendering for a large file; styling/decorations or an extension point; desktop/web target support and Android status. Record the comparison in <a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike" class="internal alias" data-slug="editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Spike</a>.</li>
+<li>Prototype a Dioxus host backed by the selected Rust state engine, containing plain text, Rust and Markdown, including an emoji before the caret. Type, select with mouse, paste and undo; query selection from editor state (never the DOM selection API or <code>document::eval</code>); measure time from input to Workspace-equivalent document update.</li>
+<li>Measure initial asset/binary size and build time using the repository’s existing target/profile where possible. Check tree-sitter/Arborium features against <code>[[Core Languages]]</code>, native and wasm compilation, license, upstream maintenance and accessibility/input limitations.</li>
+<li>Write a short decision note or add the decision to this roadmap: selected engine, rejected alternatives, adapter boundary, known compromises, and follow-up questions. If no candidate passes, stop before M1 implementation and decide whether to extend/fork a Rust editor engine or build a smaller engine around an existing text-buffer/rendering library.</li>
+</ol>
+<p><strong>Exit criteria:</strong> The prototype demonstrates that keystrokes, cursor positions and local edits remain Rust-owned with no editor JavaScript bundle/eval. A “textarea with syntax-painted overlay” alone fails if it cannot provide the selection, decorations, and incremental changes required by the next milestones.</p>
+<p><strong>Current spike:</strong> <code>editor-core</code> 0.5.0 is selected as the M1 integration candidate, subject to completing the input-host gate. The standalone Dioxus surface renders 40-row snapshots and maps browser scrolling to the requested viewport; the latest Chromium fixture suite scrolls to row 100, reveals an offscreen cursor, and exercises Rust-owned editing, Shift+Arrow extension/contraction followed by resumed plain cursor movement, undo/redo, pointer drag, Unicode-aware hover/click mapping and synthetic composition events. The preceding Firefox run exhausted memory, so Chromium is the browser currently verified. Chromium also verifies copy, cut and paste from forward and backward Rust-owned selections; Dioxus Desktop serializes clipboard events without native data, so its spike routes Ctrl/Cmd+C/X/V through a persistent Rust <code>arboard</code> clipboard owner, pending manual KDE/Wayland runtime acceptance. The composition check proves event plumbing, not real OS IME behavior. A 3 MB kernel check verifies a one-character change delta and bounded viewport snapshot (0.17 s debug smoke run; not a latency benchmark), and model tests cover direction-independent multiline selection, grapheme movement over emoji and combining marks, and Unicode-width mouse hit testing. The WebAssembly runtime required a small vendored clock portability patch (<code>std::time::Instant</code> → <code>web_time::Instant</code>) for undo coalescing. Native and WebAssembly compilation pass. The candidate comparison now covers <code>freya_edit</code>/<code>freya-code-editor</code> and <code>kode-core</code>; Freya is retained as a behavior reference but its UI is a separate native framework. The prototype model is component-local; M1 must move state, undo and scroll ownership to a <code>NodeId</code>-keyed document/root store and test panel remounts. Before the Rust view is user-enabled, close the real IME path, native clipboard shortcuts, wrapped-row/touch hit testing, syntax decorations, external Workspace updates and Android feasibility; see <a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike" class="internal alias" data-slug="editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Spike</a>.</p>
+<h3 id="m1--editing-foundation-concrete-implementation-plan">M1 — Editing foundation (concrete implementation plan)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m1--editing-foundation-concrete-implementation-plan" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Goal:</strong> Add a selectable Rust editor surface behind the current shared code-view panel. It edits the same <code>Workspace::Document</code> as CodeMirror, works for ordinary text and a small initial grammar set, and has reliable save/reload behavior. Keep CodeMirror as the default during this milestone so the new surface can be tested without taking away current LSP/wiki features.</p>
+<p><strong>Included:</strong> real editor-owned caret/selection and keyboard/pointer input; line numbers; theme integration; an initial explicit language-highlight set plus plain-text fallback; localized edit batches; undo/redo; document external-update path; Save, Reload, dirty state, focus, reveal; line wrap toggle if the selected engine supports it without blocking the vertical slice; responsive handling of a 3 MB text file.</p>
+<p><strong>Deferred from M1:</strong> LSP requests/decorations, find/replace, folding/comment commands, complete grammar coverage, wiki links, presence, and production-default switch. Those get proper independent milestones; M1 establishes the API they need.</p>
+<h4 id="implementation-sequence">Implementation sequence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-sequence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h4>
+<ol>
+<li>
+<p><strong>Lock the engine and event contract.</strong> Complete M0. Specify edit delta units/order, cursor coordinates, stable document identity, and request/lifecycle rules in Rust types. Prefer using the current <code>BackendEvent</code> concepts (<code>Ready</code>, <code>Failed</code>, edit delta, cursor) but do not preserve the imperative CodeMirror <code>eval</code> handle just for source compatibility. Keep LSP, <code>Workspace</code>, save and wiki logic outside the low-level editor.</p>
+<p><strong>Contract sketch:</strong> add a Rust-owned editor snapshot keyed by <code>NodeId</code> and an editor revision, plus events such as <code>Changed { base_revision, changes, selection }</code> and host commands for <code>ReplaceFromWorkspace</code>, <code>Focus</code>, <code>Undo</code>, <code>Redo</code>, <code>SetWrap</code> and <code>Reveal</code>. Each change uses explicitly named offsets/units. The host accepts a batch only for its expected revision; otherwise it resynchronizes from <code>Workspace::Document</code>. Keep this edit revision separate from the source/file version used by Save and conflict detection. Names may change with the engine, but stale edits must be detectable.</p>
+</li>
+<li>
+<p><strong>Add the Rust surface at the shared seam.</strong> Implement a Rust Dioxus component/internal editor module in <code>packages/code-view</code> or extract the existing native implementation into that crate. Have <code>CodeEditorPanel</code> select the Rust surface through a development/opt-in setting while CodeMirror remains the control/default. Avoid duplicating Save/Reload toolbar, dirty state, and document identity in a second extension.</p>
+</li>
+<li>
+<p><strong>Build the edit adapter.</strong> Convert editor-native transactions into localized changes and apply them to <code>Workspace::Document</code> safely. Reject invalid/out-of-order ranges without partially corrupting text; on divergence replace the view from the canonical document. Do not send the full text on every keystroke. External Rust text changes update the editor while retaining the selection/scroll where the edit allows.</p>
+</li>
+<li>
+<p><strong>Complete the base interaction loop.</strong> Render line numbers, current theme, selection/caret, text input and plain-text fallback. Wire focus, Ctrl/Cmd+S, undo/redo, Save, Reload, dirty indicator and workspace reveal. Keep the panel host’s lifecycle/readiness reliable on desktop WebView and browser.</p>
+</li>
+<li>
+<p><strong>Add an initial grammar slice.</strong> Support plain text and Rust first (the project’s main dogfooding language); add Markdown if needed for the shared Source mode in the same vertical slice. Confirm syntax highlighting is computed by Rust. Keep language id supplied by <code>Node::language_hint</code>; a missing or failing parser must not prevent editing.</p>
+</li>
+<li>
+<p><strong>Exercise real external changes.</strong> Verify reload/revert and a Rust-side replacement (test harness/fake event at the component boundary) update the mounted view. Confirm the user can continue editing after a missing LSP or parser, since neither service is a prerequisite in M1.</p>
+</li>
+<li>
+<p><strong>Measure and review.</strong> Compare 3 MB first-keystroke-to-dirty latency with the existing <code>highlight.mjs</code> fixture; retain its 1.5 s E2E upper bound and aim for the measured current ~87 ms Rust update on the same machine. Capture profile/target, size and measurement in the decision note. Keep the new implementation opt-in until M5.</p>
+</li>
+</ol>
+<p><strong>Likely code areas</strong> (final paths may follow the engine decision):</p>
+<ul>
+<li><code>packages/code-view/src/panel.rs</code>: shared toolbar, lifecycle, settings and backend selection.</li>
+<li><code>packages/code-view/src/backend/mod.rs</code>: stable Rust event/delta contract and conversions, or a replacement view-facing API if declarative Dioxus fits better.</li>
+<li>New <code>packages/code-view/src/backend/native.rs</code> or <code>packages/code-view/src/editor.rs</code>: engine adapter/component.</li>
+<li><code>packages/code-view/src/lsp.rs</code>: no feature expansion in M1; preserve current LSP manager unchanged.</li>
+<li><code>packages/editors/code-native/*</code>: migrate or remove duplicate panel code once shared; don’t silently strand the opt-in extension or language selection setting.</li>
+<li><code>packages/js/codemirror/*</code>: untouched during the pilot; remove only at M5 after no consumer remains.</li>
+</ul>
+<h4 id="m1-test-plan">M1 test plan<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m1-test-plan" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h4>
+<p>Follow the repository’s testing pyramid in <a href="/Moonkale/testing/Testing-Strategy" class="internal alias" data-slug="testing/Testing-Strategy">Testing Strategy</a> and <a href="/Moonkale/testing/How-to-Write-Tests" class="internal alias" data-slug="testing/How-to-Write-Tests">How to Write Tests</a>. Put deterministic text/position logic in unit tests; use component tests for render structure; reserve Playwright for actual pointer/keyboard, browser input, persistence and large-file integration. Avoid tests that assert engine-specific CSS/classes because the implementation is meant to be replaceable.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>ID / level</th>
+<th>Scenario</th>
+<th>Setup and action</th>
+<th>Required assertion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1-U1 unit</td>
+<td>Insert, replace, delete and adjacent edits</td>
+<td>Apply a batch of deltas against a known old document</td>
+<td>New text equals expected; order and pre-edit offset semantics are explicit.</td>
+</tr>
+<tr>
+<td>M1-U2 unit</td>
+<td>Invalid delta is atomic</td>
+<td>Include out-of-range, reversed, overlapping (if unsupported), and stale-version changes</td>
+<td>Reject/resync indication; original canonical text is unchanged.</td>
+</tr>
+<tr>
+<td>M1-U3 unit</td>
+<td>Unicode offset round-trip</td>
+<td>Edit before/after <code>😀</code>, combining <code>é</code>, accented BMP text, tabs and newlines; probe end-of-line/end-of-file</td>
+<td>No panic or split surrogate; resulting text and caret/LSP coordinates match the declared conversion contract.</td>
+</tr>
+<tr>
+<td>M1-U4 unit</td>
+<td>Line/column conversion</td>
+<td>Empty text, first/last column, LF and CRLF, multiline plus non-BMP characters</td>
+<td>Stable zero-based position round trip; clamp/reject out-of-range consistently.</td>
+</tr>
+<tr>
+<td>M1-U5 unit</td>
+<td>External change reconciliation</td>
+<td>Apply insertion before caret and replacement intersecting selection</td>
+<td>Selection/scroll mapping follows the documented policy; no duplicate delta/dirty event.</td>
+</tr>
+<tr>
+<td>M1-C1 component</td>
+<td>Base editor renders</td>
+<td>Render with document title, text, language, theme and wrap props in a <code>VirtualDom</code>/SSR harness</td>
+<td>Editor host and accessible label exist; toolbar shows path, language/version, Save/Reload and dirty state; plain-text config is valid. Do not assert CodeMirror-specific markup.</td>
+</tr>
+<tr>
+<td>M1-C2 component</td>
+<td>Missing grammar is nonfatal</td>
+<td>Render unknown language id or parser fallback</td>
+<td>Plain text remains editable; component does not render an error/loading trap.</td>
+</tr>
+<tr>
+<td>M1-C3 component</td>
+<td>Mount failure path</td>
+<td>Feed a controlled failing adapter/event in the seam harness</td>
+<td>User-visible error state; save/reload and closing the panel remain available.</td>
+</tr>
+<tr>
+<td>M1-E1 Playwright</td>
+<td>Type and save a real file</td>
+<td>Use disposable folder and <code>main.rs</code>; open with Rust implementation, type text, Ctrl/Cmd+S</td>
+<td>Dirty marker appears after input; disk contains the edit; dirty marker clears only after successful save.</td>
+</tr>
+<tr>
+<td>M1-E2 Playwright</td>
+<td>Reload/revert</td>
+<td>Save known file, make in-view unsaved edit, choose Reload</td>
+<td>View and Workspace text equal disk; document returns clean; no second edit is emitted.</td>
+</tr>
+<tr>
+<td>M1-E3 Playwright</td>
+<td>Rust-originated edit while mounted</td>
+<td>Send a test-only Workspace document replacement (or drive an existing replace flow) while view is open</td>
+<td>View converges to canonical text; caret is retained if before/after the changed span; view does not overwrite the external value.</td>
+</tr>
+<tr>
+<td>M1-E4 Playwright</td>
+<td>Pointer selection and clipboard/input</td>
+<td>Click a middle position, select range, paste, undo/redo</td>
+<td>Correct range changes; Rust document and view agree; undo/redo restore expected text. Include emoji before the selection.</td>
+</tr>
+<tr>
+<td>M1-E5 Playwright</td>
+<td>Large document</td>
+<td>Reuse <code>highlight.mjs</code>’s 3 MB fixture; type one character at start</td>
+<td>Dirty state reaches the shell within 1.5 s (existing suite ceiling); no whole-document event per key; record latency for comparison.</td>
+</tr>
+<tr>
+<td>M1-MAN manual smoke</td>
+<td>Native input</td>
+<td>Desktop WebView: IME/composition, dead key, clipboard, focus switching and reopen; Android soft keyboard if engine claims mobile support</td>
+<td>Text/caret behavior remains usable; no JS editor runtime/eval is needed; note target-specific failures.</td>
+</tr>
+</tbody>
+</table></div>
+<p>M1 tests that can run in ordinary CI should avoid external language servers, display servers, and network access. The E2E large-file test should use the fixture and run on the normal web E2E path; a short manual native-input checklist is needed because Playwright does not prove OS IME behavior.</p>
+<h4 id="m1-implementation-record-2026-10-04">M1 implementation record (2026-10-04)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m1-implementation-record-2026-10-04" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h4>
+<p>The first opt-in vertical slice is implemented in <code>packages/code-view/src/native_panel.rs</code>; the CodeMirror surface remains the default. <code>packages/editors/code-native</code> is now a thin extension adapter to the shared component, and Markdown Source mode selects the Rust panel when <code>Workspace::editor_for(node)</code> is <code>native</code>. Rich Markdown mode is unchanged. See <a href="/Moonkale/editors/Rust-Code-Editor-Implementation" class="internal alias" data-slug="editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a> for code-level details and known gaps.</p>
+<p><strong>Implemented and verified:</strong> deterministic byte-range <code>TextEdit</code> generation/application and local undo/redo history; stale-range rejection; Unicode-safe UTF-8 slicing boundaries; Rust/Lean/Nix/Julia plus enabled grammar selection and unknown-language plain-text fallback; line numbers and theme selection; Workspace text update, dirty state, Save/Reload, shell Save/Undo/Redo/Close and editor switching; opt-in wiring for generic text and Markdown Source; active selection anchor/head reporting from both editor paths to Workspace; and UTF-16-aware <code>cursor_word()</code> after a non-BMP prefix. Unit tests cover edit/history, UTF-16 offset conversion and word lookup; the Playwright flow covers the Rust editor selection and CodeMirror selection reports as well as syntax, save/reload and switching.</p>
+<p><strong>M1 prototype is not an accepted engine:</strong> the selected <code>dioxus-code-editor</code> component is a controlled textarea with syntax-painted overlay, not a full editor core. Dioxus delivers the new full <code>String</code>; this adapter computes one minimal replacement in Rust, so input delivery and diffing remain O(document length). Both editor paths report selection anchor/head, but the Rust path uses Dioxus eval and browser owns the state. This fails M0’s editor-owned-state gate. External canonical text changes replace the displayed value and clear Workspace selection; caret/selection retention is not guaranteed. Virtualized rendering is not established. The 3 MB file met the 1.5 s E2E latency ceiling (870 ms on this run), but that does not establish virtualization or sustained typing performance. Clipboard, desktop WebView interaction and Android IME still need platform verification. Keep it opt-in while M0 is completed; do not expand M1 on this engine.</p>
+<p><strong>Test status:</strong> <code>cargo test -p moonkale-code-view -p moonkale-ext-api -p moonkale-editor-code-native -p moonkale-editor-markdown</code> passes (10 code-view tests, 20 ext-api unit tests plus integration/doc tests, and the Markdown test); <code>cargo check -p desktop --features desktop --bin moonkale</code>, CodeMirror <code>npm run build</code> and <code>npm run check</code> pass. The Playwright suite passed on 2026-10-04 against a Dioxus web server and disposable fixture: syntax tokens, edit/save, Unicode selected-range replacement and undo/redo, exact reload, backward-selection and keyboard selection reporting with an emoji prefix, selection ranges reported by both editor paths, selection clearing on reload and editor switch, non-transparent computed caret color, and 3 MB input-to-dirty in 870 ms. Unit coverage verifies UTF-16 offset conversion and word lookup after non-BMP text. Caret retention after external updates, native clipboard/IME, and component-level selection harness remain unverified.</p>
+<h4 id="m1-contract-and-workspace-ownership-2026-10-05">M1 contract and Workspace ownership (2026-10-05)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m1-contract-and-workspace-ownership-2026-10-05" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h4>
+<p><code>moonkale-ext-api::editor</code> now defines <code>EditorSnapshot</code>, a distinct editor revision, atomic localized UTF-8 byte-range <code>EditBatch</code> changes, UTF-16 selection/reveal coordinates, host commands, editor events, and stale/invalid rejection with a canonical snapshot. <code>Workspace::DocsState</code> owns each <code>RevisionedDocument</code> and its bounded forward/inverse undo transactions in a root-scoped map keyed by <code>NodeId</code>. <code>RustCodeEditorPanel</code> now submits its localized input diff as a batch, commits only against the matching Workspace base text, resyncs after rejection or divergence, and ignores late caret reports from older revisions. Reload and other external replacements invalidate the session history and selection. This contract step is connected through the existing textarea adapter; wiring <code>editor-core</code> native deltas and its caret/selection model remains future work. <code>cargo check -p moonkale-code-view --lib -p moonkale-ext-api</code> passes. No tests were added or run for this slice.</p>
+<h3 id="m2--everyday-editing-and-language-parity">M2 — Everyday editing and language parity<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m2--everyday-editing-and-language-parity" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Complete current CodeMirror language map, then add the missing <a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">Core Languages</a> where the selected Rust grammar ecosystem supports them. Keep a single language-hint registry for highlighting and per-language optional metadata (comment syntax, indent, folds); do not conflate grammars with LSP server discovery.</li>
+<li>Implement bracket matching/closing, indent-on-input, toggle comments, fold gutter, fold/unfold all, selection match highlighting, soft wrap, and live theme update. Unknown languages remain plain text and no parser failure disables edits.</li>
+<li>Implement editor-local find/replace with Mod-F, Mod-H, next/previous, selection matching, and <code>EditorAction</code> entry points. All replacements use normal deltas to Workspace; do not implement workspace-wide search in this component.</li>
+<li>Verify keyboard and mouse paths, macOS Cmd vs other Ctrl primary modifiers, accessibility labels, paste/IME, long lines and large files.</li>
+</ol>
+<p><strong>Exit:</strong> code editor editing behavior is equivalent for configured Moonkale actions; tests cover each grammar capability as supported and explicit fallback for unsupported language operations.</p>
+<h3 id="m3--language-server-protocol">M3 — Language Server Protocol<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m3--language-server-protocol" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Diagnostics slice (2026-10-06):</strong> document synchronization and diagnostics now run through the shared manager in Rust views. Gutter markers, underlines and clickable messages are connected; versioned stale reports and empty publications are handled. Deterministic production-panel browser coverage passes for Unicode/CRLF positions and duplicate/remount lifecycle. Hover is now implemented with debounce, cancellation, UTF-16 coordinates, keyboard activation and stale-result handling. Completion now supports async suggestions, keyboard/mouse acceptance, stale-result cancellation and atomic text/additional edits. F12 definition now reveals same-file/folded targets and opens cross-file targets in the originating source, with stale-request and post-load guards. F2 rename now has a focused prompt, guarded multi-file staging, per-document undo, unsaved closed-file targets and LSP synchronization. Mod-. code actions now include diagnostic context, preferred/disabled entries, lazy resolve and guarded multi-file edits. Shift-F12 references list and reveal deduplicated same-file/folded/cross-file results. Live browser/native UI integration is now covered by the WP-03 acceptance record below; command-only server actions remain outside the shared client’s supported feature set. See <a href="/Moonkale/editors/Rust-Code-Editor-Implementation" class="internal alias" data-slug="editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a>.</p>
+<ol>
+<li>Preserve <code>LspManager</code> ownership/session lifecycle and the current per-language/per-folder sharing model. The editor requests work with stable IDs and zero-based line/UTF-16-column positions; the panel translates results only once.</li>
+<li>Add incoming diagnostic marks/gutter and readable message affordance; replace/clear marks when diagnostics update.</li>
+<li>Add hover request/result; asynchronous completion with item labels, kind, detail, insertion text, cancellation/stale-response behavior, keyboard accept/dismiss and mouse selection.</li>
+<li>Connect F12 definition (same-file caret vs cross-file open/reveal), F2 rename prompt, Mod-. code actions and Shift-F12 references to existing Rust <code>LspSession</code>/<code>apply_workspace_edit</code> flows.</li>
+<li>Keep editing fully available if no LSP is configured, fails to spawn, closes, or takes too long. Errors belong in status/panel feedback and must not freeze input.</li>
+</ol>
+<p><strong>Exit:</strong> reuse the current <code>lsp.mjs</code> and <code>lsp2.mjs</code> behavior scenarios with engine-neutral selectors; add a deterministic fake LSP session test for request positions, stale replies and returned edits.</p>
+<h3 id="m4--moonkale-context-and-shared-workspace">M4 — Moonkale context and shared workspace<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m4--moonkale-context-and-shared-workspace" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Feed <code>Workspace::cursor</code>/<code>cursor_word()</code> from the engine’s actual caret (not from guessed key events); use a throttle comparable to the current 250 ms report. Validate UTF-16 vs internal position conversion.</li>
+<li>Render presence marks by line and user initials; update on presence changes and document identity changes without remounting the editor. <strong>Implemented:</strong> native gutter subscribes to workspace presence, excludes this window and other files, and shows initials once per logical line with member names in the tooltip. Dedicated gutter space preserves line numbers, diagnostics and folding controls.</li>
+<li>Add Markdown Source wiki spans, resolved/unresolved styling, async <code>[[</code> candidate lookup, no duplicate close brackets, modifier-click following, and refresh when text/index epoch changes. <strong>Implemented:</strong> shared Rust lookup APIs drive native marks and completion; guarded follow/create preserves source identity and rejects stale navigation. Unicode/CRLF, index refresh, atomic completion undo and delayed-reply browser checks cover the native Markdown surface.</li>
+<li>Support shell reveal from search, trace, definition and other callers; selection and scroll are placed correctly. Exercise agent/reload/workspace replacement while open, multiple document tabs/windows, and panel moves/remounts. <strong>Browser integration covered:</strong> workspace API reveals use canonical text and UTF-16 coordinates; activation restores retained caret/word context; replacement, reload, dock moves and close/reopen ordering have deterministic coverage. Two browser windows exercise real session offers/acknowledgements. Only saved tabs are offered; unsaved edits remain in the origin even when added after an offer. Native OS gestures and platform acceptance remain gates; live-server UI evidence is recorded below.</li>
+</ol>
+<p><strong>Exit:</strong> current wiki, presence and reveal workflows pass on Rust editor, including non-BMP text preceding a wiki span or cursor.</p>
+<h3 id="m5--default-cutover-and-retirement">M5 — Default cutover and retirement<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#m5--default-cutover-and-retirement" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li>Run the full requirements matrix on Linux desktop, web and Android; explicitly record macOS/Windows limits where the repo does not test them. Validate IME, copy/paste, accessibility, theme changes and pointer selection on native targets. <strong>Partial acceptance (2026-10-07):</strong> live rust-analyzer protocol features and native XWayland typing/keyboard selection/forward-backward pointer dragging/Unicode clipboard/history/resized input pass. Cursor-word layout stays stable during selection. A default Dioxus native DOM/painting probe also passes without external renderer overrides; the current owned-window OS retry remains blocked by mapping. Combined native UI/live-server, default-configuration OS input, IME, accessibility and other platforms remain gates; see <a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance" class="internal alias" data-slug="editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a>.</li>
+<li>Benchmark representative small, 3 MB and large-source files; record typing latency, memory/rendering behavior, release binary size and clean/incremental build cost. Compare against the existing baseline under the same target/profile.</li>
+<li>Make the Rust implementation default only after M1–M4 exit criteria pass. Migrate the stored implementation setting (<code>codemirror</code>/<code>native</code>) and per-document choices safely; decide whether to keep one fallback release or remove the legacy choice.</li>
+<li>Remove CodeMirror-only backend code, <code>packages/js/codemirror</code>, generated bundle, dependencies, switch UI and obsolete language notes once there are no consumers. Keep Milkdown/xterm and other JS views untouched.</li>
+<li>Update <a href="/Moonkale/editors/Code-Editor" class="internal alias" data-slug="editors/Code-Editor">Code Editor</a>, <a href="/Moonkale/editors/Code-Editor-Implementations" class="internal alias" data-slug="editors/Code-Editor-Implementations">Code Editor Implementations</a>, <a href="/Moonkale/editors/Code-Editor-Requirements" class="internal alias" data-slug="editors/Code-Editor-Requirements">Code Editor Requirements</a>, <a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a>, crate implementation notes and E2E docs to reflect what is actually built; delete obsolete claims only after verifying call sites.</li>
+</ol>
+<p><strong>Exit:</strong> no default or Markdown Source path loads CodeMirror; CI/build has no code-editor JS package; docs and settings agree with shipped behavior.</p>
+<h2 id="cross-milestone-risks-and-decisions">Cross-milestone risks and decisions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cross-milestone-risks-and-decisions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>View-layer preparation for ADR-0017 is tracked in <a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan" class="internal alias" data-slug="editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a>. It preserves the uniform code-layout fast path while planning variable row heights, proportional geometry and shared decorations. Markdown live preview itself is deferred.</p>
+<p>The uniform geometry boundary and variable-height index are implemented. A feature-gated host fixture verifies taller text rows, anchored blocks, scrolling, reveal, remount, resize and folding. Fixture widget measurements reject stale results, and retained source anchors support view-only rewrap and fractional remount restoration. Search, diagnostics and wiki marks now use a shared revision-bound decoration interface. A bounded proportional geometry fixture now passes browser and native WebKit DOM/layout checks through one Range adapter. A bounded, feature-gated proportional run now uses virtualized source rows, decorated spans and existing Workspace history. Measured Up/Down and Shift selection now retain a pixel column within the bounded line. Visual Home/End with wrap affinity and pixel-column transitions to ordinary rows are implemented in the opt-in fixture. Font generations, delayed/failed/preloaded font changes and resize/caret stability are verified in browser and native DOM fixtures. Whole-document pixel wrapping and real OS/IME acceptance remain; replacement/widget rendering and markdown providers remain deferred.</p>
+<ul>
+<li><strong>The engine choice is the critical path.</strong> A textarea offers input/IME but does not itself expose an editor-owned cursor/selection, virtualized lines, folding or decorations. A richer editor core may have less Dioxus integration or a larger binary. Measure instead of selecting from crate descriptions alone.</li>
+<li><strong>Coordinates are easy to get subtly wrong.</strong> CodeMirror offsets are UTF-16; Rust strings are UTF-8; Unicode scalar/grapheme cursor movement is a third concern. Keep separate types/names and test conversions before LSP and wiki integration.</li>
+<li><strong>External updates compete with local history.</strong> Define whether an incoming edit maps selection and becomes an undo boundary. Agent/LSP replacements must not be echoed as unrelated user edits or overwrite newer local edits.</li>
+<li><strong>Feature and language lists are not the same thing.</strong> Syntax grammar presence does not guarantee LSP, folding, indentation or comment support. Represent each capability independently and communicate plain-text fallback clearly.</li>
+<li><strong>Test selectors must be engine-neutral.</strong> Existing E2E scripts inspect <code>.cm-*</code> elements. M1 should introduce stable semantic hooks (for example <code>data-editor</code>, accessibility roles and document labels); migrate shared workflows before deleting the old DOM.</li>
+<li><strong>Web success is not native input parity.</strong> Validate WebView composition, clipboard and Android soft keyboard before making the Rust view the only default.</li>
+</ul>
+<h2 id="test-portfolio-by-milestone">Test portfolio by milestone<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#test-portfolio-by-milestone" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Unit/component</th>
+<th>Integration/E2E</th>
+<th>Manual/platform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M0</td>
+<td>Offset/delta prototype checks; no permanent engine tests until selected</td>
+<td>Render + edit prototype on web and desktop</td>
+<td>Input, IME, selection and scroll on desktop; Android feasibility</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>Delta application, coordinate conversions, failure/fallback and render structure</td>
+<td>Save/reload, external update, input, 3 MB responsive typing</td>
+<td>Desktop WebView IME/clipboard; Android input smoke</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Search query/replace range logic, language capability registry, fold/comment metadata</td>
+<td>Search/replace, wrap setting, grammar matrix and fallback</td>
+<td>Keyboard layout/modifier check on Apple if available</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Position translation, diagnostic replacement, request-id/stale-result behavior</td>
+<td>Existing LSP + refactor flows with rust-analyzer; fake server for deterministic cases</td>
+<td>LSP startup failure and slow server behavior</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Wiki span remapping, candidate response correlation, presence formatting</td>
+<td>Wiki, presence, reveal, multi-window, agent/external edit</td>
+<td>Cross-window drag/reveal if supported</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>No-JS/dependency boundary and settings migration</td>
+<td>Full web E2E suite, release builds and target checks</td>
+<td>Desktop and Android acceptance; accessibility/input review</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="related-decisions">Related decisions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related-decisions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>This plan depends on the replacement requirements in <a href="/Moonkale/editors/Code-Editor-Requirements" class="internal alias" data-slug="editors/Code-Editor-Requirements">Code Editor Requirements</a>, current implementation notes in <code>packages/code-view</code> and <code>packages/editors/code-native</code>, the layer/testing guidance in <a href="/Moonkale/architecture/Project-Structure" class="internal alias" data-slug="architecture/Project-Structure">Project Structure</a> and <a href="/Moonkale/testing/Testing-Strategy" class="internal alias" data-slug="testing/Testing-Strategy">Testing Strategy</a>, and the documented language set in <a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">Core Languages</a>. Do not update the general product milestone numbering: this is a <strong>code editor sub-roadmap</strong>.</p>
+<h3 id="bounded-private-cache-follow-up--2026-10-15">Bounded private-cache follow-up — 2026-10-15<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bounded-private-cache-follow-up--2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>With master <code>0aef7472</code> (private persistent cache/data/config homes), the release fixture was rebuilt. One three-case wheel warm-up attempt and one full 21-case guarded attempt both aborted before launching a case: aggregate CPU never met two consecutive <span>⇐</span>10% samples in six attempts. No cache-warm comparison or new frame result is available; neither attempt proves or disproves removal of the prior210ms preview-wheel pause. Raw preflight samples and logs: <code>/tmp/moonkale-next3-{warmup,desktop}*</code>. No further headless gate iteration is planned in this run. The real GPU/desktop check remains Daniel’s final acceptance; its commands, files, seven gestures and strict versus calibrated criteria are in the coordinator handoff. WP-03 proceeds through its own milestone gates while this desktop acceptance remains explicitly open.</p>
+<h3 id="wp-03--m3-integration-acceptance-2026-10-15">WP-03 — M3 integration acceptance (2026-10-15)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-03--m3-integration-acceptance-2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The existing M3 implementation now has a shared live-server UI gate rather than
+separate protocol-only evidence. <code>lsp.mjs</code> and <code>lsp2.mjs</code> select Rust with
+<code>LSP_EDITOR=native</code> and CodeMirror with <code>LSP_EDITOR=codemirror</code>, using the same
+scenarios and an engine adapter. Hover and F12 websocket requests are checked
+against canonical UTF-16 positions after an emoji/CJK comment in CRLF source.
+Diagnostics/save-to-clear, completion, unsaved rename, stale-prompt rejection,
+reference reveal and lazy edit-based code actions are exercised through the UI.</p>
+<p>The desktop fixture also has an explicit live-server mode and an owned-display
+runner, <code>native-editor-live-lsp.py</code>. Native GTK WebKit passes diagnostics, hover,
+F12, F2 rename, Shift-F12 references, extract-variable code action and completion
+against rust-analyzer 1.98.1. Its report retains original/final CRLF text and user
+agent; disk bytes stay unchanged. This closes the earlier <strong>native UI + live LSP</strong>
+integration gap. It uses DOM events, so physical input/IME acceptance remains a
+separate check. No production editor behavior or default changes in this step.</p>
+<p>Command-only server actions remain unsupported by both implementations. The shared
+client filters them; declared edits and lazy edit resolution retain existing
+behavior, without executing <code>workspace/executeCommand</code>. This is the current parity
+boundary, not a new permission to execute commands. Server-command support is a
+separate feature, not a reason to bypass the M5 gates.</p>
+<p>The latest release web frame evidence remains the unchanged 21/21 strict matrix
+above (p95 about 16.67 ms, max 33.33 ms); this test-only work does not change the
+production render/input path. Daniel’s physical-desktop frame check remains open,
+so functional LSP acceptance does not close CED-R22 or authorize default cutover.</p>
+<h3 id="wp-03--remaining-default-cutover-gates">WP-03 — remaining default-cutover gates<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-03--remaining-default-cutover-gates" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Evidence / required next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M3 functional parity</td>
+<td>Shared fake-server regressions, real-server protocol and browser/native UI checks; exact commands in the E2E README.</td>
+</tr>
+<tr>
+<td>M4 context</td>
+<td>Existing Rust wiki, presence, Unicode caret/word, reveal/replacement/remount and real two-browser-window scenarios; retain their native OS gesture limitation.</td>
+</tr>
+<tr>
+<td>CED-R22 desktop</td>
+<td>Daniel’s physical GPU/session 21-case check, including the preview-wheel pause. Do not repeat WP-02 headless profiling.</td>
+</tr>
+<tr>
+<td>Native input and accessibility</td>
+<td>Earlier Linux OS/IME evidence is in <a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance" class="internal alias" data-slug="editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a>. Chromium keyboard/AX and native AT-SPI semantics now pass; bounded-context and spoken-reader/platform limits are in <a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover" class="internal alias" data-slug="editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a>.</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>Integrated editing, IME, clipboard, selection, source/wiki and LSP availability smoke remain unaccepted. No device run in this step.</td>
+</tr>
+<tr>
+<td>M5 size/build/dependencies</td>
+<td>Reproducible build/size evidence, tested one-setting migration and the conditional retirement plan are in <a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover" class="internal alias" data-slug="editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a>. Default flip remains gated.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rust remains opt-in. Keep CodeMirror and its settings/bundle until M5; do not treat
+partial platform evidence as permission to remove the fallback. macOS and Windows
+remain explicitly unverified here. P-198 records this acceptance work; ADR-0029 remains unused.</p>
+<p>WP-03 regression verification: all eleven selected Chromium production-panel
+suites pass: <code>native-editor-{diagnostics,hover,completion,definition,rename,tools, wiki,presence,integration,windows,workspace}.mjs</code>. The M4 subset covers Unicode
+caret/word context, presence identity/lifecycle, wiki stale replies, reveal,
+external replacement/reload, dock remount and actual two-browser-window offers
+without moving unsaved buffers. Logs: <code>target/wp03-e2e/{suite}.log</code> and
+<code>/tmp/moonkale-wp03-fake-checks.log</code>. These are browser context gates, not native
+window-manager gesture or cross-platform acceptance. All AGENTS.md repository
+gates pass (671 tests including doctests); desktop fixture Clippy/build also pass.</p>
+<p>The final shared live browser matrix passes all four runs: <code>lsp</code> and <code>lsp2</code> on
+Rust and on the CodeMirror control (Firefox, unchanged release web host). Both
+save flows verify exact CRLF bytes. Matrix log: <code>/tmp/moonkale-wp03-lsp.log</code>.</p>
+<h3 id="next-4--accessibility-and-prepared-cutover-2026-10-15">NEXT-4 — accessibility and prepared cutover (2026-10-15)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next-4--accessibility-and-prepared-cutover-2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover" class="internal alias" data-slug="editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a> is the M5 acceptance record and
+conditional retirement plan. The Rust surface now has one file-named editable
+input, bounded canonical live caret/selection context, keyboard Tab-focus mode,
+keyboard link/image following and hover focus return, visible token-based focus and
+reduced-motion rules. Actual Chromium AX and native GTK WebKit AT-SPI tree checks
+pass; this is not a spoken-reader transcript or a full editable-text document API.
+The sampled built-in source contrast minima are 5.54:1 light and 4.58:1 dark.</p>
+<p>The existing <code>editor.implementation</code> setting now suffices to activate Rust unless
+explicitly disabled. Resolution preserves raw settings; explicit per-document
+fallback stays effective. Full-app migration verifies unsaved buffers, active
+canonical UTF-16 selection, exact CRLF/Unicode saves and restored saved tabs.
+<code>settings::DEFAULT_CODE_EDITOR</code> centralizes the future default, including minimal
+distributions and native adapter activation. It remains <strong>codemirror</strong>, with a
+deliberate guard test. No CodeMirror consumer, asset or fallback is removed.</p>
+<p>The latest NEXT-4 strict release-web matrix is 20/21: preview-on scrollbar
+dragging measured p95/max33.335ms. Keep this failure distinct from the earlier
+21/21 WP-02 run. No new physical-desktop acceptance is claimed.</p>
+<p>NEXT-5 reproduces that failure, isolates the ancestor focus outline with a
+Chromium profile and same-build CSS comparison, and replaces it with a reserved
+transparent border whose color changes on focus. The rebuilt strict release-web
+matrix passes <strong>21/21</strong>: every p95 <span>⇐</span>16.670 ms; largest frame 33.335 ms; preview
+scrollbar p95/max 16.670/33.335 ms. Raw
+<code>target/next5-fps-final/editor-fps.json</code>; Chromium153.0.8010.12, bench lock and both
+heavy slots held, bounded quiet-CPU preflight recorded. First-drag resets are
+preserved. Keyboard/native focus checks verify the border, and no accessibility
+context or selection restoration is removed. Desktop/Android gates stay open.</p>
+<p>Build/size measurements, complete test commands, remaining device/frame checks
+and the staged zero-consumer retirement audit live in the acceptance record.
+Daniel’s physical-desktop CED-R22 matrix and Android acceptance remain required
+before flipping the default. macOS/Windows remain explicitly unverified.</p>
+<h3 id="next-8--real-desktop-recorder-follow-up-2026-10-22">NEXT-8 — real-desktop recorder follow-up (2026-10-22)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next-8--real-desktop-recorder-follow-up-2026-10-22" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Daniel’s KDE/NVIDIA/60 Hz raw reports have 17–18 ms p95 and at most 48 ms,
+but cannot be treated as a complete acceptance matrix: several gestures did
+not qualify, and idle callback medians underestimated cadence. P-225 corrects
+idle/input accounting without changing either timing gate; the clock regression
+also rejects missed frames, slow calibration and no-op input. The raw reports
+are retained unchanged; the corrected recorder needs a fresh hardware run.</p>
+<p>P-226 tracks the reported native Ctrl+Z failure. Real compositor Ctrl+Z removes
+the final typed character in the fresh private-display FPS host, including while
+recording. The divergence guard remains necessary for external edits; removing
+it without reproduction could corrupt history. Opt-in text/input observations
+and a dedicated OS-input suite provide evidence for the follow-up. This is not
+a claim that desktop FPS acceptance is complete. <strong>Resolved 2026-10-22:</strong> the
+real-session failure was the keyboard layout (US layout on a German keyboard, so
+Ctrl+“Z” sent Ctrl+Y), not the editor.</p>
+<p>Validation: 19 recorder clock/input regressions; browser transport, arrow and
+small-scroll checks; three native compositor-input cases with exact typing,
+undo/redo and selected replacement undo; six recorded native interactions (112
+arrows or 63 small viewport movements each). Workspace tests: 776 passed,
+five ignored. These native runs use a development build and explicit diagnostic
+observers; their timings do not establish FPS acceptance.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#wp-69--compact-toolbar-2026-10-17">WP-69 — compact toolbar (2026-10-17)</a></li><li><a href="#m2-progress--local-searchreplace">M2 progress — local search/replace</a></li><li><a href="#latest-integration-update--2026-10-05">Latest integration update — 2026-10-05</a></li><li><a href="#desktop-measurement-and-highlighting-update--2026-10-15">Desktop measurement and highlighting update — 2026-10-15</a></li><li><a href="#performance-target--60-fps-ced-r22-2026-10-14">Performance target — 60 FPS (CED-R22, 2026-10-14)</a></li><li style="padding-left:1rem"><a href="#frame-benchmark-progress--2026-10-14">Frame benchmark progress — 2026-10-14</a></li><li><a href="#delivery-shape">Delivery shape</a></li><li><a href="#milestone-detail">Milestone detail</a></li><li style="padding-left:1rem"><a href="#m0--engine-and-seam-spike">M0 — Engine and seam spike</a></li><li style="padding-left:1rem"><a href="#m1--editing-foundation-concrete-implementation-plan">M1 — Editing foundation (concrete implementation plan)</a></li><li style="padding-left:1rem"><a href="#m2--everyday-editing-and-language-parity">M2 — Everyday editing and language parity</a></li><li style="padding-left:1rem"><a href="#m3--language-server-protocol">M3 — Language Server Protocol</a></li><li style="padding-left:1rem"><a href="#m4--moonkale-context-and-shared-workspace">M4 — Moonkale context and shared workspace</a></li><li style="padding-left:1rem"><a href="#m5--default-cutover-and-retirement">M5 — Default cutover and retirement</a></li><li><a href="#cross-milestone-risks-and-decisions">Cross-milestone risks and decisions</a></li><li><a href="#test-portfolio-by-milestone">Test portfolio by milestone</a></li><li><a href="#related-decisions">Related decisions</a></li><li style="padding-left:1rem"><a href="#bounded-private-cache-follow-up--2026-10-15">Bounded private-cache follow-up — 2026-10-15</a></li><li style="padding-left:1rem"><a href="#wp-03--m3-integration-acceptance-2026-10-15">WP-03 — M3 integration acceptance (2026-10-15)</a></li><li style="padding-left:1rem"><a href="#wp-03--remaining-default-cutover-gates">WP-03 — remaining default-cutover gates</a></li><li style="padding-left:1rem"><a href="#next-4--accessibility-and-prepared-cutover-2026-10-15">NEXT-4 — accessibility and prepared cutover (2026-10-15)</a></li><li style="padding-left:1rem"><a href="#next-8--real-desktop-recorder-follow-up-2026-10-22">NEXT-8 — real-desktop recorder follow-up (2026-10-22)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0023-Native-editor-frame-measurements">ADR-0023 Native editor frame measurements</a><p>Retain the raw report outside the repository and record its aggregate results in <b>Rust Code Editor Roadmap</b>.</p></li><li><a href="/Moonkale/Backlog/Backlog-Deferred">Backlog Deferred</a><p>… a selection, in an ordinary file and the 3 MB one · planned · — · S · medium · CED-R22 (<b>Rust Code Editor Roadmap</b>) · <code>packages/web/tests/e2e</code>, docs · p50/p95/max per interaction recorded in the roadmap</p></li><li><a href="/Moonkale/testing/Benchmarks">Benchmarks — what to measure, how, and against which budget</a><p>the code editor’s 60 FPS gate (CED-R22, <b>Rust Code Editor Roadmap</b>);</p></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a><p>Rust replacement milestones: <b>Rust Code Editor Roadmap</b>.</p></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a><p>Delivery sequence, first-milestone implementation steps and proposed test cases: <b>Rust Code Editor Roadmap</b>.</p></li><li><a href="/Moonkale/problems/P-198-Rust-editor-accessibility-and-backend-activation">P-198 — Rust editor accessibility and backend activation</a><p>Status: resolved 2026-10-15 · Related: <b>Rust Code Editor Roadmap</b>, ADR-0027 Simple by default, Rust Code Editor Accessibility and Cutover</p></li><li><a href="/Moonkale/problems/P-211-Preview-row-queries-and-folding-repeated-full-text-work">P-211 — Preview row queries and folding repeated full text work</a><p>Status: resolved · Related: Rust Code Editor Implementation, <b>Rust Code Editor Roadmap</b>, Benchmarks</p></li><li><a href="/Moonkale/problems/P-226-Real-desktop-FPS-host-undo-report">P-226 — Real desktop FPS host undo report</a><p>Status: resolved · Related: <b>Rust Code Editor Roadmap</b></p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a><p>See <b>Rust Code Editor Roadmap</b>, Rust Code Editor Native Acceptance and the E2E README for commands, evidence and remaining gates.</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a><p>Native input acceptance and default-cutover gates in Rust Code Editor Native Acceptance and <b>Rust Code Editor Roadmap</b> remain open independently.</p></li><li><a href="/Moonkale/specifications/README">Specifications — small requests and bugs</a><p>… at 60 FPS (2026-10-14): requirement CED-R22 in Code Editor Requirements, the gate in <b>Rust Code Editor Roadmap</b>. p95 frame interval ≤ 16.7 ms while typing, scrolling and selecting, in an ordinary …</p></li><li><a href="/Moonkale/Status">Status</a><p>editing, LSP, search, folds, previews, accessibility; not the default: the frame-rate gate and Android acceptance are open (<b>Rust Code Editor Roadmap</b>, Backlog Deferred)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Getting started — Moonkale for VS Code and Obsidian users</title><meta name="description" content="What Moonkale is, in the words of someone who already uses VS Code and Obsidian; the four ideas that make it different; a first session; what you can expect to work today and what not."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Getting started — Moonkale for VS Code and Obsidian users"><meta property="og:type" content="website"><meta property="og:description" content="What Moonkale is, in the words of someone who already uses VS Code and Obsidian; the four ideas that make it different; a first session; what you can expect to work today and what not."><meta property="og:url" content="https://mathstruct.org/Moonkale/Getting-Started"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="Getting-Started"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started" aria-current="page">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><span aria-current="page">Getting started — Moonkale for VS Code and Obsidian users</span></nav><h1 class="article-title">Getting started — Moonkale for VS Code and Obsidian users</h1><p class="content-meta"><time datetime="2026-12-22">Dec 22, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/tutorial">tutorial</a></li><li><a class="tag-link" href="/Moonkale/tags/start">start</a></li></ul></header><article class="popover-hint"><p>You use <strong>VS Code</strong> for code and <strong>Obsidian</strong> for notes. Moonkale is one app that does both — and something neither does: it treats everything you open as <strong>one graph</strong>. This page is for you; it stays away from the internals (those are behind <a href="/Moonkale/architecture/Overview" class="internal alias" data-slug="architecture/Overview">Overview</a> when you want them).</p>
+<h2 id="the-four-ideas">The four ideas<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-four-ideas" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>1. Folders and databases are the same kind of thing.</strong> In VS Code you open a folder; in Obsidian you open a vault. In Moonkale you open <em>sources</em>: a folder, but also a SQLite/DuckDB file, a CSV directory, a graph database. Each shows up in the <strong>Sources</strong> panel with its own colour and icon, and each contributes to the same graph. You can have several open at once — two repositories, two vaults you are merging — and see them together.</p>
+<p><strong>2. The graph is the point, not a feature.</strong> Obsidian’s graph shows notes and links. Moonkale’s shows files <em>and</em> the functions, structs and modules inside them, <em>and</em> the wiki-links between notes, <em>and</em> the tables of a database — all connected. The Graph panel is a real renderer (GPU, 100 000 nodes), with a <em>Local</em> mode around the file you are in and a 3D mode with one plane per kind of thing. Click a node: it opens.</p>
+<p><strong>3. Your vault stays your vault.</strong> Notes are plain markdown with Obsidian’s <code>[[wiki-links]]</code>, <code>[[note#heading|alias]]</code>, front matter and <code>$…$</code> / <code>$$…$$</code> KaTeX. Open the same folder in Obsidian tomorrow; nothing was changed behind your back. What Moonkale adds lives in one hidden folder, <code>.moonkale/</code>, that you can delete.</p>
+<p><strong>4. Everything is an extension, and the agent is part of the app.</strong> The editors, the terminal, git, the graph — each is an extension you can switch off in the Extensions panel (the puzzle icon). The <strong>Agent</strong> panel is a chat with an LLM that can <em>use</em> your sources: list them, read files, query the graph and the databases, search — and, only with your click on <em>Allow</em>, edit files. It works with your own keys (Anthropic, OpenAI-compatible, Ollama) or with <strong>Claude Code on your subscription, no key</strong> — a <em>Log in</em> button in Settings runs its browser sign-in. You can save several agents and run several sessions at once; their history stays in the folder.</p>
+<h2 id="coming-from-vs-code">Coming from VS Code<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#coming-from-vs-code" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>you are used to</th>
+<th>in Moonkale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ctrl+Shift+P</code> palette, <code>Ctrl+P</code> quick open</td>
+<td>the same keys, same idea</td>
+</tr>
+<tr>
+<td>the activity bar on the left</td>
+<td>the same: Files, Search, Links, Git, History, Agent, Terminal, Graph; Settings, Extensions and People at the bottom</td>
+</tr>
+<tr>
+<td>the editor</td>
+<td><strong>CodeMirror</strong> by default (language servers, completion, rename, references, diagnostics) — you point Moonkale at the same <code>rust-analyzer</code>, <code>pyright</code>, <code>clangd</code>… on your <code>PATH</code>; a second, <strong>Rust-built editor</strong> with tree-sitter colours for Lean, Nix and Typst too, one click away (<em>Rust</em> in the toolbar)</td>
+</tr>
+<tr>
+<td>the integrated terminal</td>
+<td><code>Ctrl+`</code>; on a remote folder the shell runs on the remote machine</td>
+</tr>
+<tr>
+<td>Source Control</td>
+<td>the <strong>Git</strong> entry: stage, commit, diffs, and the history <em>as a graph</em></td>
+</tr>
+<tr>
+<td>Remote-SSH</td>
+<td><strong>File → Open Remote Folder…</strong>: your system <code>ssh</code> (keys, config aliases, passwords typed in the terminal tab), the folder, its terminal, git and language servers run on the other machine, the editor here</td>
+</tr>
+<tr>
+<td>Settings JSON</td>
+<td>Settings panel with user and workspace scopes (<code>.moonkale/settings.json</code> in the folder); each extension’s on/off switch and settings sit under the extension in the Extensions panel</td>
+</tr>
+<tr>
+<td>extensions marketplace</td>
+<td>none yet — built-in extensions, plus wasm modules you drop into a folder (<a href="/Moonkale/extensions/Extension-Catalogue" class="internal alias" data-slug="extensions/Extension-Catalogue">Extension Catalogue</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Differences you will notice: no debugger, no tasks, no multi-cursor in the Rust editor, and the language-server features exist in the CodeMirror editor only.</p>
+<h2 id="coming-from-obsidian">Coming from Obsidian<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#coming-from-obsidian" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>you are used to</th>
+<th>in Moonkale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the editor (live preview)</td>
+<td><strong>Rich</strong> mode (WYSIWYG, the default for <code>.md</code>) or <strong>Source</strong> mode (a code editor with <code>[[</code> completion); the buttons are above the note |</td>
+</tr>
+<tr>
+<td>| <code>[[links]]</code>, backlinks, unresolved links</td>
+<td>the same links; <strong>Links</strong> in the activity bar shows backlinks; unresolved targets are dashed and a click creates the note</td>
+</tr>
+<tr>
+<td>the graph view</td>
+<td>the <strong>Graph</strong> panel — with the code and the databases in it too, not only notes</td>
+</tr>
+<tr>
+<td>properties / front matter</td>
+<td>a <em>Properties</em> bar above a rich note; the YAML is edited there, the source is untouched</td>
+</tr>
+<tr>
+<td>MathJax</td>
+<td>KaTeX, inline and block, with your <code>.moonkale/katex.json</code> macros</td>
+</tr>
+<tr>
+<td>community plugins</td>
+<td>extensions (fewer, mostly built in); Obsidian’s plugins keep working on the same vault in Obsidian</td>
+</tr>
+<tr>
+<td>Sync / mobile</td>
+<td>no sync of its own (use git, Syncthing, or Obsidian Sync on the same folder); an Android app exists and can connect to a Moonkale server running on your desktop</td>
+</tr>
+</tbody>
+</table></div>
+<p>Differences you will notice: no canvas, no daily notes, no templates plugin, fewer themes; tabs, Mermaid and TikZ in notes are on the list, not done (<a href="/Moonkale/editors/Markdown-Diagrams-and-Math" class="internal alias" data-slug="editors/Markdown-Diagrams-and-Math">Markdown Diagrams and Math</a>).</p>
+<h2 id="a-first-session-ten-minutes">A first session (ten minutes)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#a-first-session-ten-minutes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Install</strong> — <a href="/Moonkale/packaging/Install" class="internal" data-slug="packaging/Install">Install</a>. Start <code>moonkale</code>.</li>
+<li><strong>File → Open Folder…</strong> — pick a repository or a vault. The Sources panel fills (and follows changes made on disk from then on); the status bar says <code>index: N files · links · symbols</code> when the graph is ready.</li>
+<li>Click <strong>Graph</strong> (bottom-left). <em>Whole</em> shows everything; <em>Local</em> shows two hops around the file you have open; <strong>3D</strong> for the layered view. Scroll to zoom, drag to pan, click a node to open it.</li>
+<li>Open a <code>.md</code> note: you are in <strong>Rich</strong> mode. Type <code>[[</code> — completion lists the notes. Type <code>$\int_0^1$</code> — it renders. The <strong>Properties</strong> bar holds the front matter.</li>
+<li>Open a <code>.rs</code>/<code>.py</code>/<code>.jl</code> file: CodeMirror with the language server if you have one installed (the status bar says what it found). Try <em>Rust</em> in the toolbar for the other editor.</li>
+<li><strong>Agent</strong> (right): ask “what does this folder contain?” — the mock provider answers offline; in Settings → Agents add an agent: Claude Code (subscription; <em>Log in</em> opens the browser) or a provider with a key stored as a <em>secret</em> (never in settings). <em>New</em> starts a second session while the first works.</li>
+<li><strong>Terminal</strong> (<code>Ctrl+`</code>): a shell in the folder. Ctrl+click a <code>path:line</code> in its output to open the file.</li>
+<li><strong>Ctrl+Shift+F</strong> searches the folder — keyword search always; semantic search when an embedding model is configured.</li>
+</ol>
+<h2 id="what-to-expect">What to expect<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-to-expect" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Moonkale is at version 0.1: usable daily by its author, rough at the edges. Things that are solid: opening folders and databases, the graph, the rich editor with wiki-links and KaTeX, CodeMirror with language servers, git, history, the agent, remote folders over SSH. Things that are not there: a debugger, a marketplace, sync, most of Obsidian’s plugin ecosystem, signed Windows/macOS builds. When something is wrong, say so — <a href="/Moonkale/Feedback" class="internal" data-slug="Feedback">Feedback</a> says where it goes (the issue forms label it for you), and the <a href="/Moonkale/problems/Problem-Log" class="internal alias" data-slug="problems/Problem-Log">Problem Log</a> is where every reported problem ends up with its fix.</p>
+<p>Next: <a href="/Moonkale/packaging/Install" class="internal" data-slug="packaging/Install">Install</a> · <a href="/Moonkale/Feedback" class="internal" data-slug="Feedback">Feedback</a> (how to report anything) · the <a href="/Moonkale/extensions/Extension-Catalogue" class="internal alias" data-slug="extensions/Extension-Catalogue">Extension Catalogue</a> (what each extension does and where it runs) · <a href="/Moonkale/architecture/Remote-and-Server-Modes" class="internal alias" data-slug="architecture/Remote-and-Server-Modes">Remote and Server Modes</a> (working on another machine) · <a href="/Moonkale/architecture/Overview" class="internal alias" data-slug="architecture/Overview">Overview</a> (how it is built).</p>
+<h2 id="code-graph-cache">Code graph cache<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#code-graph-cache" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>For an existing folder, files remain the source of truth. The status bar shows
+<strong>Code graph: Sophia cache</strong>. If the cache is unavailable, it says
+<strong>Code graph: in-memory index (fallback: …)</strong> and gives the reason. Search stays
+on the in-memory index in both cases.</p>
+<p>Settings → <strong>Code graph source</strong> offers Automatic and In-memory index; this
+choice is saved with your other user or workspace settings. Run <strong>Check the
+cache</strong> from <code>Ctrl+Shift+P</code> to compare it with the current files. It reports
+<code>same</code>, or the differing keys and a rebuild; problems also go to the runtime
+log. Deleting the derived cache loses no authored code.</p>
+<h2 id="choose-your-input-layout">Choose your input layout<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#choose-your-input-layout" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Settings → <strong>Keybindings</strong> offers Moonkale, VS Code, Obsidian and <strong>Left hand +
+mouse</strong>. Your own overrides stay above the chosen preset. F1 shows the current
+bindings and mouse map; holding Ctrl/Cmd shows key tips on visible controls.
+<code>Ctrl</code> below means Cmd on a Mac. These are defaults; F1 reflects your overrides.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Moonkale / VS Code</th>
+<th>Obsidian</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Go to File</td>
+<td>Ctrl+P</td>
+<td>Ctrl+O</td>
+</tr>
+<tr>
+<td>Command palette</td>
+<td>Ctrl+Shift+P</td>
+<td>Ctrl+P</td>
+</tr>
+<tr>
+<td>Open Folder</td>
+<td>Ctrl+O</td>
+<td>Ctrl+Alt+O</td>
+</tr>
+<tr>
+<td>Save</td>
+<td>Ctrl+S</td>
+<td>Ctrl+S</td>
+</tr>
+<tr>
+<td>Search workspace</td>
+<td>Ctrl+Shift+F</td>
+<td>Ctrl+Shift+F</td>
+</tr>
+<tr>
+<td>Go to definition</td>
+<td>F12</td>
+<td>F12</td>
+</tr>
+<tr>
+<td>Find references</td>
+<td>Shift+F12</td>
+<td>Shift+F12</td>
+</tr>
+<tr>
+<td>Toggle comment</td>
+<td>Ctrl+/ position</td>
+<td>Ctrl+/ position</td>
+</tr>
+<tr>
+<td>Toggle side bar</td>
+<td>Ctrl+B</td>
+<td>Ctrl+B</td>
+</tr>
+<tr>
+<td>Toggle bottom panel</td>
+<td>Ctrl+J</td>
+<td>Ctrl+J</td>
+</tr>
+</tbody>
+</table></div>
+<p>Obsidian also gives <strong>Ctrl+E</strong> for Markdown Source/Rich. Punctuation follows the
+US physical key position: for example, the comment shortcut is Ctrl+- on a
+German keyboard. Labels follow your layout when the platform provides it;
+otherwise Settings explains the US-label fallback.</p>
+<p>A five-button mouse gives <strong>back/forward</strong> through document and graph-camera
+visits. <strong>Middle-click</strong> opens files and supported graph/link/reference targets
+in a background tab, closes a tab, or pans a canvas. In Go to File, <strong>Alt+Enter</strong>
+opens in background; the Explorer context menu offers the same action.
+The left-hand preset keeps WASD/QE/F and Space near the mouse hand’s partner;
+its keys act only on the focused canvas or table. See <a href="/Moonkale/platform/Input-Layouts" class="internal alias" data-slug="platform/Input-Layouts">Input Layouts</a>.</p>
+<p>To use extra gamer-mouse buttons, map them to <strong>F13–F24</strong> in Piper or
+input-remapper on Linux, or the mouse vendor’s software on Windows/macOS.
+Focus the <strong>Test a key or button</strong> field in Settings to check the mapping,
+then assign that F-key to a command in the binding editor. The field observes
+only its own input. Existing defaults include F14 palette, F16 graph scope,
+F17 definition, F18 references, F19 Run/Generate and F22 split right. F-keys
+reserved for features not built yet, and F23/F24, remain free.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#the-four-ideas">The four ideas</a></li><li><a href="#coming-from-vs-code">Coming from VS Code</a></li><li><a href="#coming-from-obsidian">Coming from Obsidian</a></li><li><a href="#a-first-session-ten-minutes">A first session (ten minutes)</a></li><li><a href="#what-to-expect">What to expect</a></li><li><a href="#code-graph-cache">Code graph cache</a></li><li><a href="#choose-your-input-layout">Choose your input layout</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/milestones/Milestone-15---Agents,-Profiles-and-Connections">Milestone 15 — Agents, profiles and connections: the plan</a><p>Log, Problem Log, Extension Catalogue, <b>Getting Started</b>, Home/README, site.</p></li><li><a href="/Moonkale/milestones/Milestone-15---Implementation-Log">Milestone 15 — Implementation Log</a><p>✅ 113 native, 38 browser suites (<code>agents</code> added to <code>run-all.sh</code>); this note; Agent Sessions and Profiles; Extension Catalogue, LLM and RAG, <b>Getting Started</b>, Home/README; P-117, P-118</p></li><li><a href="/Moonkale/">Moonkale</a><p>Read <b>Getting Started</b> — written for people who use VS Code and Obsidian — then Install.</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Getting Started</b> — Moonkale for people who use VS Code and Obsidian: the four ideas, what maps to what, a ten-minute first session.</p></li><li><a href="/Moonkale/packaging/Two-Binaries">moonkale and moonkale-server — which is which</a></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

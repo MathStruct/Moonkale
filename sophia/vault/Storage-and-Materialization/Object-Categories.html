@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Object Categories</title><meta name="description" content="design definition The kinds of object Sophia handles, and for each: identity and provenance, cost of reconstruction, reproducibility, dependencies and invalidation, materialisation and eviction, garbage collection, compression, and the benchmark that measures it."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Object Categories"><meta property="og:type" content="website"><meta property="og:description" content="design definition The kinds of object Sophia handles, and for each: identity and provenance, cost of reconstruction, reproducibility, dependencies and invalidation, materialisation and eviction, garbage collection, compression, and the benchmark that measures it."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/Object-Categories"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories" aria-current="page">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">Object Categories</span></nav><h1 class="article-title">Object Categories</h1><p class="content-meta"><time datetime="2026-12-07">Dec 07, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/definition">definition</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p>The kinds of object Sophia handles, and for each: identity and provenance, cost of reconstruction, reproducibility, dependencies and invalidation, materialisation and eviction, garbage collection, compression, and the benchmark that measures it. Part of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a>. 2026-10-20.</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> §4–§8; <a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a>; <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a>; the external review of 2026-10-20 (<a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a>), whose four categories this refines into seven.</p>
+</blockquote>
+<h2 id="overview">Overview<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#overview" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Category</th>
+<th>Examples in Sophia</th>
+<th>Authoritative?</th>
+<th>Default policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Authored content</strong></td>
+<td>sophialang definitions written in Moonkale; source text of ingested files; Metamath <code>.mm</code> text</td>
+<td><strong>yes</strong>: nobody can recompute what a person wrote</td>
+<td>persist, forever while reachable</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Canonical forms</strong></td>
+<td>a definition’s canonical bytes; its parts with resolved references; its content id</td>
+<td>no: a function of (1) and a normaliser version</td>
+<td>keep the <strong>id</strong> and the <strong>references</strong>; the bytes are a cache</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Decisions and mutable state</strong></td>
+<td>names, lineage, nominal collections (method tables, library roles), world snapshots, the change log</td>
+<td><strong>yes</strong>: a choice, not a computation</td>
+<td>persist; compact the log (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Evidence</strong></td>
+<td>proofs, certificates, test results, transformation records (SPEC-006 §6a), trust records</td>
+<td>sometimes: a proof found by search is expensive; a test run on hardware is not reproducible</td>
+<td>persist selectively, always with provenance</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Derived structures</strong></td>
+<td>reverse edges, kind indexes, dependency closures, query results, inferred relations, dispatch resolutions</td>
+<td>no</td>
+<td>recompute, index or cache by cost</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Compiled artifacts</strong></td>
+<td>object code, pkgimages, compiled derivatives, MLIR modules</td>
+<td>no, but rebuilding may be very expensive and environment-dependent</td>
+<td>cache by artifact id A (SPEC-006 §3); persist the expensive and reused</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Runtime intermediates</strong></td>
+<td>parse trees, query working sets, join tables, AD tapes, compiler pass outputs, traced graphs</td>
+<td>no</td>
+<td>never persisted unless promoted (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The line between 2 and 5 is that a canonical form is <em>the</em> representation an id is computed from. A derived structure is anything else computed from the store.</p>
+<h2 id="1-authored-content">1. Authored content<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-authored-content" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> content id of the canonical form (2). For an ingested file, also the <strong>source blob</strong>, content-addressed by its bytes (proposed; Sophia does not keep source files today).</li>
+<li><strong>Provenance:</strong> who wrote it, when, through which tool (the change log, SPEC-001 §7).</li>
+<li><strong>Reconstruction:</strong> impossible. This is the one category that must never be lost.</li>
+<li><strong>Reproducible:</strong> not applicable.</li>
+<li><strong>Invalidation:</strong> none; it is immutable. Edits make new content.</li>
+<li><strong>Policy:</strong> persist. For ingested code, <strong>the source text is the authority</strong>, not the canonical form: the canonical form is a function of it.</li>
+<li><strong>GC:</strong> kept while reachable from a name, a world, a lineage or a pinned artifact.</li>
+<li><strong>Compression:</strong> general-purpose (zstd) works well on text; dictionary compression across similar files. Deduplicate by content.</li>
+<li><strong>Benchmark:</strong> bytes per definition; source vs store ratio (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a> M-1).</li>
+</ul>
+<h2 id="2-canonical-forms">2. Canonical forms<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-canonical-forms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> they <em>are</em> the identity’s preimage: id = H(canonical bytes).</li>
+<li><strong>Provenance:</strong> the normaliser and its version (<code>moonkale-wp66@6</code>, <code>sophia-metamath@2</code>, <code>sophialang-core@1</code>), recorded on every record.</li>
+<li><strong>Reconstruction:</strong> from (1) plus the normaliser and the resolved references. Cost: linear in source size. LinearAlgebra’s whole module: 2.3 s including storage.</li>
+<li><strong>Reproducible:</strong> yes, by construction: that is what a normal form is for. Guarded by golden tests (Moonkale’s fixtures) and by re-hashing on verification.</li>
+<li><strong>Dependencies:</strong> the normaliser version. A normaliser change is a <strong>migration</strong> (SPEC-006 §6): new ids, and <code>migrated_to</code> relations.</li>
+<li><strong>Policy, proposed:</strong>
+<ul>
+<li>keep the <strong>id</strong>, the <strong>kind</strong>, and the <strong>reference edges</strong> (the graph that queries walk);</li>
+<li>keep the <strong>canonical bytes</strong> only where no authored source exists: sophialang definitions created in Sophia, whose canonical form <em>is</em> the authored form (here 1 and 2 coincide);</li>
+<li>for ingested foreign code, treat the bytes as a cache: rebuild on demand for verification, printing or diffing.</li>
+</ul>
+</li>
+<li><strong>GC:</strong> with their authored source.</li>
+<li><strong>Compression:</strong> the WP-66 part encoding is verbose (≈ 9× the source for LinearAlgebra). If kept, compress, or store parts as references into the source plus a small delta.</li>
+<li><strong>Benchmark:</strong> M-2 (rebuild cost per definition vs storage saved).</li>
+</ul>
+<h2 id="3-decisions-and-mutable-state">3. Decisions and mutable state<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-decisions-and-mutable-state" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> names by path; nominal entities by fresh id; worlds by content (SPEC-006 §2); log entries by sequence number.</li>
+<li><strong>Provenance:</strong> the log.</li>
+<li><strong>Reconstruction:</strong> the current state can be rebuilt by replaying the log; the log itself is authoritative.</li>
+<li><strong>Reproducible:</strong> replay is deterministic.</li>
+<li><strong>Invalidation:</strong> a change makes new world snapshots possible; facts that cited an old world stay valid <em>for that world</em>.</li>
+<li><strong>Policy:</strong> persist the current state and the log. <strong>Worlds</strong> are persisted when cited (by a fact, an artifact, a test run), otherwise they are just a function of the log at a sequence number and need not be stored.</li>
+<li><strong>GC:</strong> log compaction to snapshots after a retention period; uncited worlds are not kept.</li>
+<li><strong>Compression:</strong> worlds that share structure (a Merkle tree per nominal entity), when B-09 says so.</li>
+<li><strong>Benchmark:</strong> B-09 (snapshot cost), M-5 (log growth under Moonkale editing).</li>
+</ul>
+<h2 id="4-evidence">4. Evidence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-evidence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> content id of the evidence (proof term, certificate, test log); the claim it supports is separate (SPEC-006 §3: C, P and A are never conflated).</li>
+<li><strong>Provenance:</strong> checker or tool, its version and trusted kernel, inputs, world (SPEC-006 §5).</li>
+<li><strong>Reconstruction:</strong> varies enormously:
+<ul>
+<li>a Metamath proof: authored, so category 1, and checking it is cheap;</li>
+<li>a proof found by an SMT solver or a tactic search: rebuildable in principle, but at search cost, and the search may not find the same proof;</li>
+<li>a <strong>certificate</strong> (LRAT, a proof term): cheap to <em>check</em>, expensive to <em>find</em>: the classic case for persisting;</li>
+<li>a test result: a measurement. Re-running gives a new measurement, not the same object.</li>
+</ul>
+</li>
+<li><strong>Reproducible:</strong> deterministic checkers yes; tests and timing measurements no.</li>
+<li><strong>Invalidation:</strong> the claim goes <strong>stale</strong> when its inputs change (SPEC-001 §4.5); the evidence itself stays true about the inputs it names.</li>
+<li><strong>Policy:</strong> persist <strong>certificates</strong> and anything whose finding cost greatly exceeds its checking cost; persist test results that a build or a decision cites; drop the rest after a retention window. Keep the provenance record even when the evidence bytes are dropped, so “this was once checked” stays answerable.</li>
+<li><strong>GC:</strong> roots are the artifacts and decisions that cite the evidence.</li>
+<li><strong>Compression:</strong> proof terms share subterms heavily (hash-consing); Metamath’s compressed proof format is the existence proof.</li>
+<li><strong>Benchmark:</strong> M-4 (finding vs checking cost).</li>
+</ul>
+<h2 id="5-derived-structures">5. Derived structures<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-derived-structures" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> <strong>input-addressed</strong>: H(operation id, input ids, parameters, world). The query result id H(Q, S, p) is the model.</li>
+<li><strong>Provenance:</strong> that same tuple, stored with the result.</li>
+<li><strong>Reconstruction:</strong> run the operation again. Cost from microseconds (a reverse edge) to minutes (a full closure).</li>
+<li><strong>Reproducible:</strong> yes, if the operation is deterministic and its inputs are in the store.</li>
+<li><strong>Invalidation:</strong> by input change. Snapshot-keyed results never go wrong: a newer snapshot just has a different id. Stale entries are garbage, not errors.</li>
+<li><strong>Policy:</strong> three tiers:
+<ul>
+<li><strong>indexes</strong> (reverse edges, kind and member indexes): persisted as part of a backend’s physical layout, because every query needs them; counted as storage cost, never as identity;</li>
+<li><strong>caches</strong> (query results, closures): kept while hot, evicted by cost (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a>);</li>
+<li><strong>on-demand</strong> (everything else): computed per request, released after.</li>
+</ul>
+</li>
+<li><strong>GC:</strong> evict by cost and age; never a root.</li>
+<li><strong>Compression:</strong> results are small; indexes are where compression matters (<a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code" class="internal alias" data-slug="sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a>).</li>
+<li><strong>Benchmark:</strong> B-17 (query times with and without cache), M-3.</li>
+</ul>
+<h2 id="6-compiled-artifacts">6. Compiled artifacts<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-compiled-artifacts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> A = H(C, world, compiler, version, target, flags, libraries, evidence used) (SPEC-006 §3).</li>
+<li><strong>Provenance:</strong> the same tuple, plus the build log.</li>
+<li><strong>Reconstruction:</strong> rebuild. Cost from milliseconds (interpreting) to hours (whole-program optimisation, Reactant compiling a large model through XLA).</li>
+<li><strong>Reproducible:</strong> only if the toolchain is deterministic; many are not bit-for-bit (timestamps, parallel codegen, autotuning). A non-reproducible artifact must record that, and two builds of it are two artifacts.</li>
+<li><strong>Invalidation:</strong> none, because A covers its inputs; a changed input means a different A.</li>
+<li><strong>Policy:</strong> cache by A; persist those that are expensive <strong>and</strong> reused (a compiled derivative of a model trained many times); pin the artifacts a release or a binary ships.</li>
+<li><strong>GC:</strong> pins and releases are roots; the rest is a cache.</li>
+<li><strong>Compression:</strong> standard (zstd); deduplicate identical outputs by content hash as well as by A.</li>
+<li><strong>Benchmark:</strong> M-6, with AD as the first case (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a>).</li>
+</ul>
+<h2 id="7-runtime-intermediates">7. Runtime intermediates<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-runtime-intermediates" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Identity:</strong> none by default. An intermediate gets an identity only when it is <strong>promoted</strong> (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a>).</li>
+<li><strong>Provenance:</strong> not recorded unless promoted.</li>
+<li><strong>Reconstruction:</strong> they exist only during a computation.</li>
+<li><strong>Policy:</strong> never persisted by default; bounded by the operation’s budget; released at the end (SR-120).</li>
+<li><strong>Examples:</strong> tree-sitter parse trees, the semi-naive executor’s delta relations and indexes, SQL temporary tables, AD tapes (Zygote’s pullback closures, ReverseDiff’s tape), MLIR modules between passes, Reactant’s traced graph before compilation.</li>
+<li><strong>Promotion examples:</strong> an MLIR module worth inspecting in Moonkale (a lowering explorer); an AD tape reused for many gradient calls on the same input structure; a query plan reused across parameters.</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a> · <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a> · <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a> · <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a> · <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression" class="internal" data-slug="sophia/vault/Storage-and-Materialization/Compression">Compression</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#overview">Overview</a></li><li><a href="#1-authored-content">1. Authored content</a></li><li><a href="#2-canonical-forms">2. Canonical forms</a></li><li><a href="#3-decisions-and-mutable-state">3. Decisions and mutable state</a></li><li><a href="#4-evidence">4. Evidence</a></li><li><a href="#5-derived-structures">5. Derived structures</a></li><li><a href="#6-compiled-artifacts">6. Compiled artifacts</a></li><li><a href="#7-runtime-intermediates">7. Runtime intermediates</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a><p>What Sophia physically stores today (<code>80f71ee</code> and after), table by table, classified by <b>Object Categories</b>: authoritative, redundant (an index), derivable (a materialised view), or cache.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a><p>… Nix (<code>gcroots</code>, reachability over store-path references); Git (<code>git gc</code>, reflog expiry, packfiles); Unison (the codebase keeps everything a namespace reaches); <b>Object Categories</b>; Object Lifecycle.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-AD-and-Compiler-Backends">Julia AD and Compiler Backends</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a><p>The expansion can be cached and rebuilt (<b>Object Categories</b> 5).</p></li><li><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a><p>not read; the authored object (<b>Object Categories</b> 1)</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>… and materialisation (what is kept, what is recomputed): Storage and Materialization · <b>Object Categories</b> · Current Inventory · Object Lifecycle · Materialization Policy · Garbage Collection · …</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a><p>Sources: <b>Object Categories</b>; the external review of 2026-10-20 (the inequality below is its proposal); Harinarayan, Rajaraman and Ullman, Implementing Data Cubes Efficiently, SIGMOD 1996 (greedy view …</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a><p>Sources: <b>Object Categories</b>; SPEC-006 Worlds, Artifacts and Evidence §3, §6a; Nix (store paths, roots, <code>nix-collect-garbage</code>); Bazel’s action cache and content-addressed storage; Salsa (red-green …</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· R5 §5 · now · adopted (<b>Object Categories</b>)</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>Teaches: evidence vs storage (<b>Object Categories</b> 4), the first real use of trust levels.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>Object Categories</b> · the seven kinds of object, each with identity, provenance, reconstruction cost, reproducibility, invalidation, policy, GC and compression</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

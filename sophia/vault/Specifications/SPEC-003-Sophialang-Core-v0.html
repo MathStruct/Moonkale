@@ -1,0 +1,230 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC-003 Sophialang Core v0</title><meta name="description" content="design definition Draft, 2026-10-20 (Claude)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="SPEC-003 Sophialang Core v0"><meta property="og:type" content="website"><meta property="og:description" content="design definition Draft, 2026-10-20 (Claude)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" aria-current="page">SPEC-003 Sophialang Core v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a><span aria-current="page">SPEC-003 Sophialang Core v0</span></nav><h1 class="article-title">SPEC-003 Sophialang Core v0</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/definition">definition</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p><strong>Draft, 2026-10-20 (Claude).</strong> The first core calculus of sophialang: the normal form that sophialang definitions are stored and hashed in (layer L1 of <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a>). It is deliberately a <em>fragment</em> of what <a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> asks for: enough to store, name, display and edit real definitions, to carry multiple dispatch and erasure from the start, and to be checked and run later. It replaces §3 and §4 of the SPEC-001 of 2026-10-17.</p>
+<p>Sources: Unison (structural vs <code>unique</code> types, constructors as <code>(type, index)</code>); Julia (methods, generic functions, primitive types); Atkey 2018 and Idris 2 (usage annotations for erasure); Nanevski, Pfenning and Pientka 2008 (holes as contextual metavariables). code: <code>crates/sophialang-core</code> (planned).</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Abstract-Syntax-with-Binding" class="external">Abstract Syntax with Binding<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Category-with-Families" class="external">Category with Families<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Polynomial-Functor" class="external">Polynomial Functor<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>. This vault: <a href="/Moonkale/sophia/vault/Theory/Type-Taxonomy" class="internal alias" data-slug="sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a> · <a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a>.</p>
+</blockquote>
+<h2 id="1-definition-kinds">1. Definition kinds<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-definition-kinds" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What it is</th>
+<th>Identity</th>
+<th>Moonkale kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generic</code></td>
+<td>a generic function: a name for a set of methods</td>
+<td><strong>nominal</strong> (SPEC-001 §4.3)</td>
+<td><code>sophialang:GenericFunction</code></td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>one method: a signature (a tuple of types, with type parameters) and a body. Joined to its generic function through the nominal relation <code>methods(g)</code></td>
+<td>content</td>
+<td>shared <code>function</code>, with a <code>MethodOf</code> edge</td>
+</tr>
+<tr>
+<td><code>constant</code></td>
+<td>a named term with a declared type</td>
+<td>content</td>
+<td>shared</td>
+</tr>
+<tr>
+<td><code>struct</code></td>
+<td>a <strong>nominal</strong> product or sum type, as Julia’s <code>struct</code> and Unison’s <code>unique type</code>: two structurally equal structs are different types</td>
+<td>nominal, plus a content-addressed <em>layout</em> definition</td>
+<td>shared <code>type</code></td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>a <strong>structural</strong> inductive type, possibly indexed (<code>Vec(A, n)</code>): two equal declarations are one type</td>
+<td>content</td>
+<td>shared <code>type</code></td>
+</tr>
+<tr>
+<td><code>abstract</code></td>
+<td>an abstract type in the Julia sense (<code>abstract type Number end</code>), with a supertype</td>
+<td>nominal</td>
+<td>shared <code>interface</code></td>
+</tr>
+<tr>
+<td><code>primitive</code></td>
+<td>a machine type with a bit width (<code>primitive type Int64 64 end</code>)</td>
+<td>nominal, built in</td>
+<td>shared <code>type</code></td>
+</tr>
+<tr>
+<td><code>relation</code></td>
+<td><strong>nominal</strong> since S-ADR-0009: a predicate. Its declared type is a content-addressed <code>relation</code> signature definition, which joins it like a method; its rules join it the same way</td>
+<td>nominal, plus a content-addressed signature</td>
+<td><code>sophialang:relation</code></td>
+</tr>
+<tr>
+<td><code>rule</code></td>
+<td>a Horn clause with logic variables and an optional declared weight</td>
+<td>content</td>
+<td><code>sophialang:rule</code></td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>a closed term of type <code>Test</code></td>
+<td>content</td>
+<td>shared <code>test</code></td>
+</tr>
+<tr>
+<td><code>postulate</code></td>
+<td>a declared type with no body: an axiom, or a function not yet written</td>
+<td>content</td>
+<td><code>sophialang:postulate</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Constructors are <code>(type id, index)</code>. They are named by display metadata, not by separate definitions.</li>
+<li>Methods of a <code>generic</code> are added and removed through the nominal relation, never by editing the generic.</li>
+</ul>
+<h2 id="2-terms">2. Terms<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-terms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<pre><code>Term ::= Var(i)                         -- de Bruijn index
+       | Ref(content-id)                -- a content-addressed definition outside the group
+       | Member(k)                      -- member k of this definition's recursive group
+       | Nominal(nominal-id)            -- a generic function, struct, abstract or primitive type
+       | Con(type, j)                   -- constructor j of a data type or struct (type = Ref or Nominal)
+       | Lam(Binder, Term)              | App(Term, [Term])         -- n-ary application (dispatch sees all arguments)
+       | Pi(Binder, Term, Term)         -- dependent function type
+       | Let(Binder, Term, Term, Term)  -- type, value, body
+       | Match(Term, Term?, Term?, [Case]) -- scrutinee, optional data type (names the constructors; hashed), optional motive, cases
+       | Type(level) | Prop
+       | Lit(Int64 | UInt64 | Float64 | String | Bool | Char)
+       | Prim(op)                       -- a built-in operation from a versioned table (add_int, …)
+       | Hole(Term)                     -- expected type; numbered by first visit when hashing
+       | Unresolved([segment])          -- a name that did not resolve
+       | Unsafe(aspect, Term)           -- the term opts into explicit control (SPEC-002 §2)
+Binder ::= (display name, usage ∈ {0, 1, ω}, implicit?)  -- the display name is not hashed
+Case   ::= (constructor index, binders, Term)
+</code></pre>
+<p>What changed against the draft of 2026-10-17, because of SPEC-002:</p>
+<ul>
+<li><strong><code>Nominal</code></strong> carries generic functions and nominal types. A call <code>f(x, y)</code> is <code>App(Nominal(f), [x, y])</code>. Dispatch is resolved later, as a derived fact (SPEC-002 §4).</li>
+<li><strong>n-ary <code>App</code></strong>, because multiple dispatch looks at all arguments together.</li>
+<li><strong>Usage on binders.</strong> Usage <code>0</code> means erased at run time (types, proofs). Usage <code>1</code> means linear. Usage <code>ω</code> means unrestricted (SPEC-002 §3.1). Usage is <strong>hashed</strong>, because it changes the compiled code.</li>
+<li><strong><code>Unsafe(aspect, term)</code></strong> marks a section as explicit (<code>memory</code>, <code>concurrency</code>, <code>compilation</code>). It is hashed, because it changes how the code is compiled. The proof that discharges it is an annotation, and is <strong>not</strong> hashed.</li>
+<li><strong>More literals</strong>, matching Julia’s common machine types.</li>
+</ul>
+<p>Not in v0: effects in the type, arrays, mutation, <code>ccall</code>, macros. They need their own designs. Arrays come with the index-base work of <a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a> §4.</p>
+<h2 id="3-what-is-hashed">3. What is hashed<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-what-is-hashed" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Hashed:</strong>
+<ul>
+<li>the kind;</li>
+<li>the declared type or signature;</li>
+<li>the body;</li>
+<li>usages;</li>
+<li>implicitness;</li>
+<li><code>Unsafe</code> marks;</li>
+<li>literal values (floats by their bits);</li>
+<li>primitive op names (the table is versioned with the normaliser);</li>
+<li>a hole’s expected type (holes are numbered in first-visit order);</li>
+<li>an unresolved name’s path;</li>
+<li>declared rule weights;</li>
+<li>for <code>data</code>, the constructors’ types in order.</li>
+</ul>
+</li>
+<li><strong>Not hashed:</strong>
+<ul>
+<li>binder names, constructor names, the definition’s own name;</li>
+<li>docs and comments;</li>
+<li>inferred types, typings by any system, proofs;</li>
+<li>test results;</li>
+<li>learned weights: they are parameter artifacts, data in their own right (SPEC-006 §4).</li>
+</ul>
+</li>
+<li><strong>Nominal entities</strong> hash nothing about their body. Their id is fresh (SPEC-001 §4.3). A <code>struct</code> additionally has a content-addressed <strong>layout</strong> definition (its field types in order). The struct’s nominal id is related to its layout by a relation, so that a change of fields is a new layout under the same nominal type. For a struct, that is what an edit means.</li>
+</ul>
+<p>The normaliser’s name is <code>sophialang-core</code>, version <code>0</code>.</p>
+<h2 id="4-holes-unresolved-names-incomplete-definitions">4. Holes, unresolved names, incomplete definitions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-holes-unresolved-names-incomplete-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>As SPEC-001 §4.4:</p>
+<ul>
+<li><strong>Holes</strong> are metavariables with an expected type (<a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a> §3).</li>
+<li><strong>Unresolved names</strong> stay unresolved until <code>resolve</code> creates a new, resolved definition and moves the name to it.</li>
+</ul>
+<p>Both make the definition <code>incomplete</code>.</p>
+<h2 id="5-display-data">5. Display data<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-display-data" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Binder names, constructor names and comments attached to term paths (<a href="/Moonkale/sophia/vault/Problems/SP-001-Comments-inside-a-definition-body" class="internal alias" data-slug="sophia/vault/Problems/SP-001-Comments-inside-a-definition-body">SP-001 Comments inside a definition body</a>) are stored as display data per definition, keyed by the binder’s pre-order ordinal and by term path.</p>
+<p>α-equivalent definitions share content and keep the first display data stored (<a href="/Moonkale/sophia/vault/Problems/SP-003-Display-names-of-alpha-equivalent-definitions" class="internal alias" data-slug="sophia/vault/Problems/SP-003-Display-names-of-alpha-equivalent-definitions">SP-003 Display names of alpha-equivalent definitions</a>).</p>
+<h2 id="6-example">6. Example<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-example" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The default (Julia-flavoured) projection (<a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>) prints:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="julia" data-theme="github-light github-dark"><code data-language="julia" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">abstract type</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> Shape </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">struct</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> Circle </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x3C;:</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Shape</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    r</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Float64</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">area</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(c</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Circle</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Float64</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 3.141592653589793</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> *</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> c</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">r </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> c</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">r       </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D"># a method of the generic `area`</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">data Nat</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    zero</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">    succ</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(n</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Nat</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">data </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(A</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Type</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, n</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Nat</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    nil </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(A, zero)</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">    cons</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(x</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">A</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, xs</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(A, n)) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(A, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">succ</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(n))</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">relation </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">parent</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Person</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Person</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">rule </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">ancestor</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(X, Y) :</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> parent</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(X, Y)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">rule </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">ancestor</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(X, Z) :</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">-</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> parent</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(X, Y), </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">ancestor</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Y, Z)</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">postulate </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">sort</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(xs</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">List</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(Int64))</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Sorted</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(xs)</span></span>
+<span data-line=""> </span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">@test</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> area</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Circle</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1.0</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">≈</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 3.14159</span></span></code></pre></figure>
+<p>In the core:</p>
+<ul>
+<li><code>area</code> is <code>Nominal(area)</code>, and the method above is one member of <code>methods(area)</code>;</li>
+<li><code>Circle</code> is <code>Nominal(Circle)</code> with layout <code>[Float64]</code>;</li>
+<li><code>Nat</code> is a content-addressed <code>data</code>;</li>
+<li><code>≈</code> is a generic function.</li>
+</ul>
+<h2 id="7-mandatory-well-formedness-and-execution-sr-78">7. Mandatory well-formedness and execution (SR-78)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-mandatory-well-formedness-and-execution-sr-78" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Every stored complete definition must satisfy these rules, whatever optional checker is or is not present:</p>
+<ul>
+<li><strong>scoping:</strong> every <code>Var(i)</code> is bound; <code>Member(k)</code> and <code>Ref</code> resolve;</li>
+<li><strong>constructors:</strong> with a known data type, constructor indices are in range;</li>
+<li><strong>erasure:</strong> a usage-0 variable occurs only in erased positions (types, proofs, other usage-0 arguments). Erasure changes the generated code, so this check is mandatory, not optional;</li>
+<li><strong>arity:</strong> <code>App</code> heads that are known definitions get at most as many arguments as their type has binders.</li>
+</ul>
+<p>Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).</p>
+<p><strong>Execution</strong> is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved <code>Unsafe</code> section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. These checks will run when an interpreter exists (M4). Until then they are the contract any implementation must meet.</p>
+<h2 id="8-effects-boundary-sr-81">8. Effects boundary (SR-81)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-effects-boundary-sr-81" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>v0 has no effects in the core, but it reserves the boundary:</p>
+<ul>
+<li>pure terms are what §2 describes;</li>
+<li>effectful computation will be separated from values, in the style of call-by-push-value (values versus computations, with <code>thunk</code>/<code>force</code>), so that effect rows (Koka style) attach to computations only;</li>
+<li>I/O, exceptions, state, nondeterminism, concurrency and staging are each algebraic effects with handlers (<a href="/Moonkale/sophia/vault/Theory/Computational-Trinitarianism" class="internal alias" data-slug="sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a> §4.4).</li>
+</ul>
+<p>Whether the core itself becomes call-by-push-value, or only an intermediate representation does, is to be evaluated before effects are added. Nothing in v0’s encoding prevents either: new constructors get new tags.</p>
+<h2 id="implementation-status-2026-10-20">Implementation status (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-status-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Implemented in <code>crates/sophialang-core</code> (<a href="/Moonkale/sophia/crates/sophialang-core/src/sophialang_core" class="internal" data-slug="sophia/crates/sophialang-core/src/sophialang_core">sophialang_core</a>) and printed and parsed by <code>crates/sophialang-syntax</code> (<a href="/Moonkale/sophia/crates/sophialang-syntax/src/sophialang_syntax" class="internal" data-slug="sophia/crates/sophialang-syntax/src/sophialang_syntax">sophialang_syntax</a>).</li>
+<li><strong><code>Match</code> carries an optional data type.</strong> Without it, a printed pattern cannot name its constructors (<code>zero</code>, <code>succ</code>), because a case holds only a constructor index.</li>
+<li><strong>In M2, methods are referenced statically.</strong> A <code>function</code> definition is a content-addressed method that callers refer to by its id. Attaching methods to nominal generic functions, and dispatching through method tables, comes with M4 (SP-006).</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a> · <a href="/Moonkale/sophia/vault/Theory/Type-Taxonomy" class="internal alias" data-slug="sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a> · <a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-definition-kinds">1. Definition kinds</a></li><li><a href="#2-terms">2. Terms</a></li><li><a href="#3-what-is-hashed">3. What is hashed</a></li><li><a href="#4-holes-unresolved-names-incomplete-definitions">4. Holes, unresolved names, incomplete definitions</a></li><li><a href="#5-display-data">5. Display data</a></li><li><a href="#6-example">6. Example</a></li><li><a href="#7-mandatory-well-formedness-and-execution-sr-78">7. Mandatory well-formedness and execution (SR-78)</a></li><li><a href="#8-effects-boundary-sr-81">8. Effects boundary (SR-81)</a></li><li><a href="#implementation-status-2026-10-20">Implementation status (2026-10-20)</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/definition">definition</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b> §1. code: <code>definition.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophialang-syntax/src/elab">elab</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b>. code: <code>elab.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/encode">encode</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b> §3, §5; canonical. code: <code>encode.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0009-Relations-are-tracked,-not-content-addressed">S-ADR-0009 Relations are tracked, not content-addressed</a><p>Related: <b>SPEC-003 Sophialang Core v0</b> §1, SP-006 Open method tables versus content addressing, <code>crates/sophialang-core/src/sophialang_core.md</code>.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives">S-ADR-0012 The query IR is a separate IR on shared primitives</a><p>Related: SPEC-007 Sophia Query Language §3.4, §9; <b>SPEC-003 Sophialang Core v0</b>; SR-97, SR-99.</p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/samples">samples</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b> §6. code: <code>samples.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>✅ Identity and the normaliser: <code>sophia-hash</code> and <code>sophialang-core</code>; the normaliser is <code>sophialang-core@1</code> (Specifications, <b>SPEC-003 Sophialang Core v0</b>).</p></li><li><a href="/Moonkale/sophia/vault/Languages/SophiaLang/SophiaLang-Overview">SophiaLang Overview</a><p>Sources: SPEC-002 Sophialang Principles; <b>SPEC-003 Sophialang Core v0</b>; SPEC-005 Rendering Profiles; <code>crates/sophialang-core</code>, <code>crates/sophialang-syntax</code> (sophialang_core, sophialang_syntax); Type Taxonomy; …</p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/sophialang_core">sophialang_core</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b>; SPEC-002 Sophialang Principles. code: <code>sophialang_core.rs</code>, term, definition, encode, normalise, samples</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>The language is in SPEC-002 Sophialang Principles and <b>SPEC-003 Sophialang Core v0</b>.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a><p>The first, small core calculus that realises a fragment of it is <b>SPEC-003 Sophialang Core v0</b>.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a><p><b>SPEC-003 Sophialang Core v0</b> · the first core calculus and its normaliser · draft</p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/term">term</a><p>Sources: <b>SPEC-003 Sophialang Core v0</b> §2; Atkey 2018 (usages). code: <code>term.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a><p>Composite layouts are content-addressed <code>layout</code> definitions (<b>SPEC-003 Sophialang Core v0</b> §3).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

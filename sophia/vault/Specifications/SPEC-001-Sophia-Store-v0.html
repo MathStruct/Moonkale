@@ -1,0 +1,466 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC-001 Sophia Store v0</title><meta name="description" content="design definition Draft, 2026-10-20 (Claude)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="SPEC-001 Sophia Store v0"><meta property="og:type" content="website"><meta property="og:description" content="design definition Draft, 2026-10-20 (Claude)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" aria-current="page">SPEC-001 Sophia Store v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a><span aria-current="page">SPEC-001 Sophia Store v0</span></nav><h1 class="article-title">SPEC-001 Sophia Store v0</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 19 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/definition">definition</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p><strong>Draft, 2026-10-20 (Claude).</strong> It restructures the SPEC-001 of 2026-10-17 (“Base Sophia v0”), which the Moonkale agent reviewed that day. Daniel asked on 2026-10-20 to separate <strong>Sophia, the store</strong> from <strong>sophialang, its language</strong> (SR-25). This page is the store only, and it is <strong>language-agnostic</strong>: every language eventually lives here. The language is in <a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> and <a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a>. The boundary Moonkale wraps is <a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a>. How code is displayed is <a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>.</p>
+<p>Sources: Unison’s codebase format and hashing (<a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a>); Moonkale <code>markdown/architecture/Code Graph Schema.md</code> (WP-65/66/67, and the WP-18 result), <code>ADR-0028</code>. code: <code>crates/sophia-hash</code>, <code>crates/sophia-store</code>.</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Relational-Lens" class="external">Relational Lens<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Conjunctive-Query" class="external">Conjunctive Query<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Least-Fixed-Point" class="external">Least Fixed Point<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Attributed-C-Set" class="external">Attributed C-Set<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>. Reasoning: <a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a>.</p>
+</blockquote>
+<h2 id="0-scope">0. Scope<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#0-scope" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Sophia v0 is a Rust library over an embedded database. It stores <strong>definitions of any language</strong> as canonical bytes, each keyed by a BLAKE3 hash. A language supplies a <strong>normaliser</strong> that turns its definitions into those bytes. The store adds:</p>
+<ul>
+<li>names and namespaces over the hashes;</li>
+<li>nominal entities with versioned relations (method tables);</li>
+<li>lineages;</li>
+<li>annotations and derived facts with recorded inputs;</li>
+<li>a change log;</li>
+<li>read-only queries.</li>
+</ul>
+<p>The first language is sophialang (<a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a>). Others follow through frontends (SR-03).</p>
+<p><strong>Non-goals for v0:</strong> execution, checking, compilation, e-graphs, sync, servers. Their structure is fixed below so that v0 does not block them.</p>
+<h2 id="1-requirements-met">1. Requirements met<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-requirements-met" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>SR-01, 12, 13, 25, 37, 40–43, 45, 48, 54 (static and dispatch cases), 64 in v0. The structure only of SR-07, 08, 10, 11, 35, 36, 44, 46, 47. The Moonkale-specific SR-30 to 34, 38, 39, 49, 50 and 63 are in <a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a>.</p>
+<h2 id="2-layers">2. Layers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-layers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Moonkale’s layers are L0 text, L1 syntax, L2 definitions, L3 elaborated and L4+ IR. For a <strong>store-backed language</strong> such as sophialang:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>In the store</th>
+<th>Stored?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0 Text</td>
+<td>a projection, printed on demand through a rendering profile (<a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>L1 Syntax</td>
+<td>the language’s <strong>normal form</strong>: for sophialang, the core term</td>
+<td>yes, as the truth</td>
+</tr>
+<tr>
+<td>L2 Definitions</td>
+<td>definitions, names, namespaces, nominal entities, references</td>
+<td>yes: the truth (names) plus a derived index (references)</td>
+</tr>
+<tr>
+<td>L3 Elaborated</td>
+<td>typings, dispatch resolutions, inferred effects, test results</td>
+<td>derived, with recorded inputs (§8)</td>
+</tr>
+<tr>
+<td>L4+ IR</td>
+<td>lowered forms, compiled specialisations</td>
+<td>derived, with recorded inputs (§10)</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a <strong>file-backed language</strong> stored later (Rust, Julia, Python, as Moonkale’s WP-66 normaliser output; SR-74), L0 stays the truth outside the store. The store holds its normal forms as derived data, with a <code>source</code> occurrence. The same tables serve both. Only the <code>truth</code> of the language’s entries differs.</p>
+<p>A store-backed definition differs from a file-backed one in four ways:</p>
+<ul>
+<li>it has no <code>Defines</code> edge;</li>
+<li>its id <em>is</em> its content id;</li>
+<li>it can be <code>incomplete</code>;</li>
+<li>it has a lineage.</li>
+</ul>
+<h2 id="3-languages-in-the-store">3. Languages in the store<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-languages-in-the-store" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>language</strong> is registered with:</p>
+<ul>
+<li><code>lang</code>: an id such as <code>sophialang</code>, <code>rust</code> or <code>julia</code>;</li>
+<li><code>normaliser</code>: a name plus a version;</li>
+<li>its <strong>definition kinds</strong>: shared kinds where they fit, namespaced ones otherwise;</li>
+<li>a <strong>member encoder</strong>: given a definition and the canonical indices of the other members of its recursive group, it writes the canonical bytes (§4.1);</li>
+<li>a <strong>reference extractor</strong>: the content ids and nominal ids the definition refers to;</li>
+<li>a <strong>display codec</strong>: opaque, non-hashed display data, such as binder names and comments.</li>
+</ul>
+<p>The store never interprets canonical bytes beyond the tag-length-value framing. <strong>Status:</strong> the <code>Language</code> trait is not implemented yet. sophialang is wired in directly (its normaliser produces <code>Record</code>s that the store keeps). The trait comes with the second language, so that it is designed from two real cases rather than one.</p>
+<h2 id="4-content-identity">4. Content identity<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-content-identity" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="41-framing-and-digests">4.1 Framing and digests<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-framing-and-digests" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Canonical framing</strong> is shared with Moonkale’s WP-66 normaliser v1. A field is a little-endian u32 tag length, the tag bytes, a little-endian u32 payload length, then the payload. A field’s payload may itself be a sequence of fields.</p>
+<p><strong>Every definition is a member of a component</strong>, a strongly connected group of the reference graph. A definition that is not recursive is a component of size 1. Then:</p>
+<pre><code>member_bytes(m)   = language's encoding of m, with references to group members as their canonical index
+component_bytes   = field("sophia", "store-v0") ‖ field("lang", lang) ‖ field("normaliser", name@version)
+                    ‖ field("component", member_bytes(0) ‖ … ‖ member_bytes(n−1))
+component_digest  = BLAKE3(component_bytes)
+member_digest(i)  = BLAKE3(field("component", component_digest) ‖ field("index", u32_le(i)))
+content id        = member_digest(i)
+</code></pre>
+<ul>
+<li>The <strong>canonical member order</strong> is the WP-66 v1 algorithm. For each candidate root, a first-visit traversal over references in stream order assigns indices, and the lexicographically smallest complete serialisation wins. When several roots tie, each member takes its smallest index across them. Candidates share one work budget.</li>
+<li><strong>Symmetric groups are quotiented</strong> (2026-10-20, after the external review). Members related by an automorphism (structurally indistinguishable, like <code>f() = g(); g() = f()</code>) form one <strong>class</strong>. The component is serialised over its classes, and its stored size is the number of classes. Such members compute the same thing, so they are one definition: <code>f</code>, <code>g</code> and <code>h() = h()</code> share an id. Before this rule, the store kept one record for two “members” and verification failed. Regression tests run on both backends.</li>
+<li><strong>Shared algorithm, never shared ids:</strong> a Sophia id and a Moonkale id are never equal, because the prefixes differ.</li>
+<li>References <strong>outside</strong> the group are encoded by the referenced content id, so the store is a Merkle DAG (<a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a> §1).</li>
+<li>References to <strong>nominal entities</strong> are encoded by their nominal id (§4.3).</li>
+</ul>
+<h3 id="42-what-the-language-decides">4.2 What the language decides<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-what-the-language-decides" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Each language specifies, in its normaliser’s specification:</p>
+<ul>
+<li>what is hashed: what is observable in that language;</li>
+<li>what is display-only;</li>
+<li>what goes into annotations.</li>
+</ul>
+<p>For sophialang this is <a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a> §3. The rule for all languages: anything that changes the compiled program’s behaviour is hashed, and nothing else is.</p>
+<h3 id="43-nominal-entities">4.3 Nominal entities<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-nominal-entities" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Some things are identified by a <strong>fresh identity</strong>, not by content:</p>
+<ul>
+<li>generic functions under multiple dispatch (<a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> §4);</li>
+<li>nominal types: two structurally equal <code>struct</code>s that are distinct types (<a href="/Moonkale/sophia/vault/Theory/Type-Taxonomy" class="internal alias" data-slug="sophia/vault/Theory/Type-Taxonomy">Type Taxonomy</a> §3).</li>
+</ul>
+<pre><code>nominal_id = BLAKE3(field("sophia", "nominal-v0") ‖ field("lang", lang) ‖ field("kind", kind) ‖ field("nonce", 32 random bytes))
+</code></pre>
+<ul>
+<li>A nominal entity has <strong>versioned relations</strong>. A generic function’s method table is a set of method content ids, and each change is a log entry with a <code>seq</code>, like a name change.</li>
+<li>References to a nominal entity are by its id, so adding a method does <strong>not</strong> change the content id of any caller (<a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a>).</li>
+<li>Derived facts that depend on a relation’s current state (a dispatch resolution, a test result) record the relation’s version (§8).</li>
+</ul>
+<h3 id="44-incomplete-definitions">4.4 Incomplete definitions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#44-incomplete-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A language may allow holes and unresolved references. They are hashed (the language decides how), and the definition is stored with <code>status = incomplete</code>. Incomplete definitions can be named, drawn, printed and edited. They cannot be lowered, run or used as dependencies of complete builds.</p>
+<h3 id="45-versioning-and-migration-sr-13">4.5 Versioning and migration (SR-13)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#45-versioning-and-migration-sr-13" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The framing version (<code>store-v0</code>) and the normaliser version are both in every component’s bytes. A change to either gives new ids, never silently equal ones.</p>
+<p>Migration:</p>
+<ol>
+<li>re-encode every definition under the new version, in dependency order;</li>
+<li>write <code>migrated_to(old, new, version)</code>;</li>
+<li>move the names;</li>
+<li>re-point annotations, marking proofs <code>stale</code>.</li>
+</ol>
+<p>Old ids keep resolving through the table. “Replace the core and migrate” (SR-13) is this operation with a different normaliser.</p>
+<h2 id="5-names-namespaces-and-handles">5. Names, namespaces and handles<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-names-namespaces-and-handles" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="51-names">5.1 Names<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#51-names" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>A <strong>name</strong> is a path, <code>lenticulum.factor.gaussian</code>. It points at <strong>one</strong> target: a content id or a nominal id.</li>
+<li>A <strong>namespace</strong> is the set of names under a prefix. It is not a definition.</li>
+<li>Several names can point at one target (aliases). A re-export is an alias with a <code>visibility</code>.</li>
+<li><strong>Rename</strong> moves a name; no id changes.</li>
+<li><strong>Update</strong> points a name at new content. Dependants are not updated automatically in v0, but the store reports them (<a href="/Moonkale/sophia/vault/Problems/SP-002-Propagating-an-update-to-dependants" class="internal alias" data-slug="sophia/vault/Problems/SP-002-Propagating-an-update-to-dependants">SP-002 Propagating an update to dependants</a>).</li>
+<li><strong>Delete</strong> removes a name. The definition stays. <code>gc</code> removes definitions that are neither named nor reachable from named ones, on request only.</li>
+</ul>
+<h3 id="52-log-history-branches">5.2 Log, history, branches<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#52-log-history-branches" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Every change to a name, a nominal relation or a lineage is a row in an append-only <strong>log</strong>: <code>seq, op, subject, old, new, actor, time</code>. That log is the history and the change feed (§7).</p>
+<p>Branches are later. A branch is a named log, and a namespace snapshot can be hashed as a Merkle tree of <code>(path, target)</code> pairs, which is Unison’s causal namespace (<a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a>).</p>
+<h3 id="53-three-handles">5.3 Three handles<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#53-three-handles" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Handle</th>
+<th>Stable under</th>
+<th>Changes on</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content id</td>
+<td>moves, renames, display changes</td>
+<td>any change in meaning</td>
+<td>proofs, caches, equality</td>
+</tr>
+<tr>
+<td>name</td>
+<td>edits (the name moves)</td>
+<td>rename</td>
+<td>navigation, links, tabs</td>
+</tr>
+<tr>
+<td>lineage</td>
+<td>edits and renames</td>
+<td>never; it only grows</td>
+<td>comments, history, a tab that survives renames</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>An edit through a name adds the new content to the lineage of the old content, with a <code>Supersedes</code> link.</li>
+<li>A copy that is then changed starts a new lineage with <code>ForkedFrom</code>.</li>
+<li>Lineages are many-to-many (<a href="/Moonkale/sophia/vault/Decisions/S-ADR-0003-Identity-is-content,-names-and-lineage" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0003-Identity-is-content,-names-and-lineage">S-ADR-0003 Identity is content, names and lineage</a>, <a href="/Moonkale/sophia/vault/Problems/SP-005-Lineages-under-merge-and-fork" class="internal alias" data-slug="sophia/vault/Problems/SP-005-Lineages-under-merge-and-fork">SP-005 Lineages under merge and fork</a>).</li>
+</ul>
+<h2 id="6-projections">6. Projections<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-projections" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The store holds no text. Each language registers printers and parsers for its <strong>rendering profiles</strong>. Profiles and the user’s choice of profile are <strong>stored in the database</strong> (<a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a>, SR-28).</p>
+<p>The store guarantees what a projection needs from it:</p>
+<ul>
+<li>display data per definition, outside the hash;</li>
+<li>source maps from text spans to term paths;</li>
+<li>writes that go through parse → normalise → hash, so that a projection can never write anything other than a definition.</li>
+</ul>
+<h2 id="7-the-change-feed">7. The change feed<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-the-change-feed" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><code>changes_since(seq)</code> returns the log rows after <code>seq</code>, plus definitions and annotations added after <code>seq</code>, including unnamed ones.</li>
+<li><code>seq</code> is a u64 that increases per store. It is the <code>Version</code> of names and nominal relations.</li>
+<li>Polling in v0. A push channel later, driven by the backend’s commit hook.</li>
+</ul>
+<h2 id="8-annotations-and-derived-facts">8. Annotations and derived facts<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-annotations-and-derived-facts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>There are two kinds of non-hashed statement <strong>about</strong> definitions. Both are content-addressed themselves.</p>
+<pre><code>annotation {                         derived fact {
+  id        -- BLAKE3 of the fields    id        -- BLAKE3 of the fields
+  kind      -- doc | comment |          kind      -- typing | dispatch | effect | test-result |
+               equivalence | proves:*                compiled | boxed | …
+               | unsafe:* | …           subject   -- content id or (content id, term path)
+  subjects  -- content ids / paths      value     -- the result (a term, a verdict, a blob id)
+  payload   -- text or evidence         by, by_version -- the tool that derived it
+  checker, checker_version             inputs    -- content ids + (nominal id, relation version) pairs
+  status    -- asserted | checked |     derived_at
+               failed | stale         }
+  inputs    -- what a check used
+}
+</code></pre>
+<ul>
+<li><strong>An annotation is something a person, an agent or a tool <em>claims</em></strong>: docs, proofs, <code>unsafe</code> marks, equivalences.</li>
+<li><strong>A derived fact is something a tool <em>computed</em></strong>, reproducibly from its inputs: a typing (one per type system, SR-44), a dispatch resolution, an inferred effect row, a test result, a compiled specialisation.</li>
+<li><strong>Staleness:</strong> a derived fact is <strong>stale</strong> when one of its inputs no longer holds. Either a content id is no longer what the subject’s names resolve to, or a relation’s version moved and the change can affect it. A fact about immutable content is never <em>wrong</em>, only possibly irrelevant.</li>
+<li><strong>Test results (SR-54):</strong> a test re-runs only when its result is stale. The static case is free, because the test’s content id covers its static dependencies. The dispatch case uses the recorded relation versions: a new method affects a test only if its signature overlaps a recorded call signature. The equivalence case uses proofs (<a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> §8).</li>
+<li><strong>Performance and identity (SR-53, SR-79):</strong> annotations and derived facts never feed back into a definition’s bytes. Compiled <strong>artifacts</strong> may depend on facts and evidence, but each artifact records exactly which ones in its identity (<a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a> §3).</li>
+</ul>
+<h3 id="8a-the-cost-of-recomputing-and-a-fact-cache-that-survives-the-store-proposal-2026-10-30">8a. The cost of recomputing, and a fact cache that survives the store (proposal, 2026-10-30)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8a-the-cost-of-recomputing-and-a-fact-cache-that-survives-the-store-proposal-2026-10-30" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>A draft by Claude (Sophia), asked for by Daniel on 2026-10-30 after his remark on ADR-0031 (SR-151). Its open questions were answered by Daniel on 2026-10-31 (below). Not built. No numbers yet: every cost below is an expectation until measured.</strong></p>
+<p><strong>Daniel’s remark:</strong> one result can be both a significant computation and something that works like a claim. Finding a dependent type is the example. So “fact or annotation” may be too coarse.</p>
+<p><strong>Proposed answer: keep the split, and add a second axis.</strong> Each statement has two independent properties:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>cheap to recompute</th>
+<th>expensive to recompute</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>rests on rerunning</strong> (fact)</td>
+<td>call edges, imports, simple typings</td>
+<td>dependent typings, e-graph saturation, specialisation, long test runs</td>
+</tr>
+<tr>
+<td><strong>rests on trust</strong> (annotation)</td>
+<td>a comment, a doc</td>
+<td>a proof from an external prover, a review</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The first axis decides the type</strong>, as in §8: can anyone rerun the recorded tool on the recorded inputs and get the same value? Cost doesn’t change that. An elaborator that takes an hour is still deterministic, so its result is a fact.</li>
+<li><strong>The second axis decides retention.</strong> It says what losing a statement costs. Annotations are never recomputable, so they must be kept anyway (ADR-0031, <a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a> §7). Facts are where the axis matters. Today a folder store drops a file’s facts with the file, and deleting a derived store drops all of them (SPEC-009). That is right for call edges and wasteful for an hour of type inference.</li>
+</ul>
+<p><strong>1. Expensive facts carry a certificate where one exists.</strong> Finding a dependent typing is search: unification, instance resolution, proof search. Checking the result is not. The fact’s <code>value</code> should hold what makes checking cheap:</p>
+<ul>
+<li>the elaborated term;</li>
+<li>the solved metavariables;</li>
+<li>the remaining obligations.</li>
+</ul>
+<p>Losing the fact then costs only a re-check. This is SPEC-006 §5’s certificate pattern applied to facts: expensive search, cheap check.</p>
+<p><strong>2. Facts record their cost.</strong> Add <code>cost</code> to <code>Fact</code>: the wall time the tool spent, in milliseconds. It goes <strong>outside the id</strong>, as <code>derived_at</code> already does: the id hashes kind, subject, value, tool and inputs, but not when or how long. Policy then reads it. Proposal: a fact costing more than a threshold (1 s, to be measured) is <em>retained</em> (point 3).</p>
+<p><strong>3. A per-user fact cache, outside any folder store.</strong></p>
+<ul>
+<li><strong>Where:</strong> <code>$XDG_CACHE_HOME/sophia/facts</code>, one Sophia store holding only facts.</li>
+<li><strong>What may go in:</strong> only facts whose inputs are all <code>Input::Content</code>:
+<ul>
+<li><strong>Content-only facts:</strong> their subject and inputs are immutable content ids, so they are true in every store and every folder. §8 already says a fact about immutable content is never wrong.</li>
+<li><strong>Facts with an <code>Input::Relation</code>:</strong> their nominal versions are local to one store, so they stay in that store.</li>
+</ul>
+</li>
+<li><strong>Writing:</strong> when a folder store records or drops a retained fact, a copy goes to the cache.</li>
+<li><strong>Lookup:</strong> before running a tool on a subject, the caller asks the cache for <code>(subject, kind, by, by_version)</code>. A hit is copied into the folder store instead of recomputed.</li>
+<li><strong>Rebuilds:</strong> a derived store’s rebuild then loses only cheap facts.</li>
+<li><strong>Sharing:</strong> the cache is shared across folders and projects. The same dependent typing of a library function is found once.</li>
+<li><strong>Merging:</strong> facts are content-addressed, so merging two caches is a union. There are no conflicts, as with records (SPEC-010 Q5).</li>
+</ul>
+<p><strong>4. A fact from someone else is a claim until rerun or checked.</strong> The cache could be shared across machines, like <code>sccache</code>, with a team cache or a Sophia server. A fact read from another machine’s cache has not been reproduced here. That is the line between §8’s two types:</p>
+<ul>
+<li>an <strong>imported fact</strong> keeps its fact type, but carries <code>trust = imported(source)</code> (outside the id);</li>
+<li>re-checking its certificate, or rerunning the tool, clears the flag;</li>
+<li>a build policy that trusts only local or checked facts ignores imported ones (SPEC-006 §5: “checked” is never one global flag).</li>
+</ul>
+<p>This is where Daniel’s two kinds meet. The same statement starts as a computation and is used as a claim until someone checks it.</p>
+<p><strong>5. Facts as evidence for annotations.</strong> A proof annotation may name fact ids in its <code>assumptions</code> or <code>inputs</code>. For example, an equivalence proof can rest on two dependent typings. Its staleness then also follows those facts (ADR-0031 §4).</p>
+<p><strong>Not proposed:</strong> a third record type. Every statement so far fits the two types and the two axes.</p>
+<p><strong>Questions answered by Daniel on 2026-10-31 (SR-152):</strong></p>
+<ul>
+<li>
+<p><strong>What enters the cache is a setting, decided by experiment.</strong> The setting <code>facts/cache-policy</code> takes one of three values:</p>
+<ul>
+<li><code>all-content-only</code>: every content-only fact, evicting the cheapest per byte first;</li>
+<li><code>threshold(ms)</code>: only facts that cost more than the threshold;</li>
+<li><code>off</code>.</li>
+</ul>
+<p>The default is chosen after the experiment below.</p>
+</li>
+<li>
+<p><strong>Local cache only at first.</strong> Point 4’s <code>trust</code> flag is still specified now, so that a shared cache later changes no format.</p>
+</li>
+<li>
+<p><strong>One cache per user at first.</strong></p>
+</li>
+</ul>
+<p><strong>The experiment (run 2026-11-20 and 2026-11-21, B-035: <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a>).</strong> Along a history the cache adds almost nothing; it serves 86 to 89 % of a fresh full worktree; it stays under 100 MB per fact kind for three projects; a miss costs microseconds. Lean elaboration, the expensive stand-in, costs 1 ms or more on 99 % of declarations. <strong>Default: <code>threshold(1 ms)</code>, accepted by Daniel on 2026-11-21 (SR-160).</strong> It answered three questions:</p>
+<ul>
+<li><strong>Size:</strong> how large the cache grows under each policy.</li>
+<li><strong>Hit rate:</strong> how many tool runs a cache hit saves across folders.</li>
+<li><strong>Lookup:</strong> what a lookup costs per tool run.</li>
+</ul>
+<p>Workloads:</p>
+<ul>
+<li>Moonkale’s history replays (Lenticulum.jl, Moonkale). These give cheap facts and cross-folder reuse.</li>
+<li>One producer of expensive facts. Sophia has none today: no dependent typing is computed yet. Candidates: sophialang typings once they exist, or Lean declarations through <code>lean4export</code>, where Lean’s elaboration time is the cost.</li>
+</ul>
+<p>Commands and numbers go into a note in <code>vault/Storage and Materialization/</code> before the default is set and before the cache file is added (SR-126).</p>
+<p><strong>Cost of the change, by expectation:</strong></p>
+<ul>
+<li><code>cost</code> and <code>trust</code> are two fields outside the id: no migration, and no change to any content id.</li>
+<li>The cache is a new store file. That is a storage-layout addition, so it needs Daniel’s agreement (SR-126).</li>
+<li>Lookup is one indexed read per tool run.</li>
+</ul>
+<h2 id="9-typings">9. Typings<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-typings" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Typings are derived facts of kind <code>typing</code>, carrying <code>system</code> (for example <code>sophialang-simple</code>, <code>sophialang-dependent</code>, <code>cubical</code>) and <code>status</code>. There are several per definition, never merged. Moonkale draws each one as a shared <code>TypeOf</code> edge from the definition to its type’s node, with the fact’s provenance as edge properties (<a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a> §2).</p>
+<h2 id="10-e-graphs-and-ir-later">10. E-graphs and IR (later)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-e-graphs-and-ir-later" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>E-classes</strong> are derived facts with member content ids. Rewrite rules are definitions (<code>sophia:rewrite</code>). A rewrite step is a derived fact <code>rewrote(from, to, rule)</code>.</li>
+<li><strong>IR units</strong> (a lowered function, an MLIR region, an LLVM function) are content-addressed definitions of languages <code>mlir:*</code> and <code>llvm</code>. <code>lowered(core id → IR id)</code> is a derived fact naming the lowering tool and its version.</li>
+<li>Whether IR is persisted or regenerated is decided by measurement (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>).</li>
+</ul>
+<h2 id="11-queries">11. Queries<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-queries" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>v0: <code>sql</code>, read-only</strong>, over documented views. The result is a table, plus nodes for id columns.
+<ul>
+<li><code>definitions(id, lang, kind, status, normaliser)</code></li>
+<li><code>names(path, target_id, visibility, seq)</code></li>
+<li><code>refs(from_id, to_id)</code></li>
+<li><code>nominals(id, lang, kind)</code></li>
+<li><code>relation(nominal_id, member_id, seq)</code></li>
+<li><code>lineage(lineage_id, id, seq)</code></li>
+<li><code>annotations(id, kind, subject_id, status)</code></li>
+<li><code>facts(id, kind, subject_id, by, stale)</code></li>
+<li><code>log(seq, op, subject, old, new)</code></li>
+</ul>
+</li>
+<li>How it is enforced read-only is in <a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a> §5.</li>
+<li><strong>Now (2026-10-20): <code>query</code>, Sophia’s own language</strong> (<a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a>, <a href="/Moonkale/sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra">S-ADR-0011 Sophia has its own query algebra</a>). It is stratified Datalog over base relations, with a Julia-flavoured syntax, content ids, and semi-naive evaluation with magic sets, on <strong>every</strong> backend. This replaces the planned <code>datalog</code> dialect. <code>sql</code> stays as a dialect for ad hoc analytics on SQLite and DuckDB. The design target (Q4) is unchanged: the query language and sophialang’s own relations and rules should converge (<a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store" class="internal alias" data-slug="sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a> §5; SPEC-007 §9).</li>
+</ul>
+<h2 id="12-storage-backends-sr-17-39-64">12. Storage backends (SR-17, 39, 64)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-storage-backends-sr-17-39-64" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The store is a trait, <code>sophia_store::Backend</code>. Its operations are:</p>
+<ul>
+<li>put a component (atomic);</li>
+<li>get a definition;</li>
+<li>set, move and remove a name, with an optimistic check against <code>seq</code>;</li>
+<li>add to a nominal relation;</li>
+<li>append to the log;</li>
+<li>put annotations and facts;</li>
+<li>read the log since <code>seq</code>;</li>
+<li>scan by kind;</li>
+<li>reference lookups in both directions;</li>
+<li>run a read-only query in the backend’s dialect.</li>
+</ul>
+<p><strong>Several backends are implemented and compared</strong> (SR-64, <a href="/Moonkale/sophia/vault/Research/Database-Comparison" class="internal alias" data-slug="sophia/vault/Research/Database-Comparison">Database Comparison</a>):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Why it is in the comparison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SQLite</strong> (rusqlite, bundled)</td>
+<td>the reference: embedded on every platform, transactional, SQL views; Moonkale already ships it</td>
+</tr>
+<tr>
+<td><strong>redb</strong></td>
+<td>pure-Rust embedded key-value store; no C toolchain; a test of whether a typed key-value layout beats SQL for hash lookups</td>
+</tr>
+<tr>
+<td><strong>DuckDB</strong></td>
+<td>columnar analytics: the precompilation statistics (SR-66) and bulk scans</td>
+</tr>
+<tr>
+<td><strong>LMDB</strong> (via heed)</td>
+<td>memory-mapped B+tree, very fast reads; the classic choice for content-addressed stores</td>
+</tr>
+<tr>
+<td><strong>LadybugDB</strong> (Cypher)</td>
+<td>a real graph query language; Linux only for now (Moonkale P-144), so not the default</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same conformance tests and the same benchmark suite run on every backend (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>). Which one is the default is decided by those numbers. Until then SQLite is the default, because Moonkale and every platform can use it.</p>
+<p>The SQLite layout (v0):</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sql" data-theme="github-light github-dark"><code data-language="sql" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">definition</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(id BLOB </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, lang </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, normaliser </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, kind </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">           component BLOB, idx </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, bytes BLOB, display BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">status</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">component(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">digest</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> BLOB </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">size</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">ref(src BLOB, dst BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(src, dst))            </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">-- derived from bytes</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">nominal(id BLOB </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, lang </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, kind </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, created_seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">relation(nominal BLOB, member BLOB, added_seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, removed_seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">name</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">path</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">target</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> BLOB, visibility </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">lineage(lineage BLOB, id BLOB, seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, supersedes BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(lineage, id))</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">annotation(id BLOB </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, kind </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, subjects BLOB, payload BLOB,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">           checker </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, checker_version </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">status</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, inputs BLOB)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">fact(id BLOB </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, kind </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">subject</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">value</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">by</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, by_version </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">     inputs BLOB, derived_at </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">log</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(seq </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">INTEGER</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, op </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">subject</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, old BLOB, new BLOB, actor </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">at</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> INT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">profile</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(...) , setting(...)                                </span><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">-- SPEC-005</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">migrated_to(old BLOB, new BLOB, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">version</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">meta(</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">key</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> PRIMARY KEY</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">value</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> TEXT</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span></code></pre></figure>
+<h2 id="13-acceptance">13. Acceptance<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-acceptance" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Conformance tests</strong>, run on every backend:
+<ul>
+<li>re-putting a component writes nothing;</li>
+<li>rename keeps the content id and lineage;</li>
+<li>an edit gives a new id, extends the lineage and reports dependants;</li>
+<li>a recursive group shares a component;</li>
+<li>an incomplete definition stores;</li>
+<li>adding to a nominal relation changes no definition id, and marks dependent facts stale;</li>
+<li>a test result is reused when nothing it recorded changed;</li>
+<li><code>changes_since</code> returns exactly the new log rows;</li>
+<li>the read-only query rejects writes.</li>
+</ul>
+</li>
+<li><strong>Benchmarks</strong> on generated stores of 10³ to 10⁶ definitions (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>).</li>
+<li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a> §9 (WP-68) passes on the default backend.</li>
+</ol>
+<h2 id="14-open-questions">14. Open questions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#14-open-questions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q4</td>
+<td>One Datalog for queries and for sophialang’s relations?</td>
+<td>Yes, as the target</td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>Is lineage worth having in v0?</td>
+<td>Yes. The Moonkale agent wants it for comments</td>
+</tr>
+<tr>
+<td>Q6</td>
+<td>Share a crate with Moonkale for framing and the SCC algorithm?</td>
+<td>Later</td>
+</tr>
+<tr>
+<td>Q7</td>
+<td>One store per project, per user, or one for everything?</td>
+<td>Per project in v0. A user-level store for rendering profiles can be added (SPEC-005 §2)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a> · <a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a> · <a href="/Moonkale/sophia/vault/Requirements/Requirements" class="internal" data-slug="sophia/vault/Requirements/Requirements">Requirements</a> · <a href="/Moonkale/sophia/vault/Plans/Milestones" class="internal" data-slug="sophia/vault/Plans/Milestones">Milestones</a> · <a href="/Moonkale/sophia/vault/Research/Database-Comparison" class="internal alias" data-slug="sophia/vault/Research/Database-Comparison">Database Comparison</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#0-scope">0. Scope</a></li><li><a href="#1-requirements-met">1. Requirements met</a></li><li><a href="#2-layers">2. Layers</a></li><li><a href="#3-languages-in-the-store">3. Languages in the store</a></li><li><a href="#4-content-identity">4. Content identity</a></li><li style="padding-left:1rem"><a href="#41-framing-and-digests">4.1 Framing and digests</a></li><li style="padding-left:1rem"><a href="#42-what-the-language-decides">4.2 What the language decides</a></li><li style="padding-left:1rem"><a href="#43-nominal-entities">4.3 Nominal entities</a></li><li style="padding-left:1rem"><a href="#44-incomplete-definitions">4.4 Incomplete definitions</a></li><li style="padding-left:1rem"><a href="#45-versioning-and-migration-sr-13">4.5 Versioning and migration (SR-13)</a></li><li><a href="#5-names-namespaces-and-handles">5. Names, namespaces and handles</a></li><li style="padding-left:1rem"><a href="#51-names">5.1 Names</a></li><li style="padding-left:1rem"><a href="#52-log-history-branches">5.2 Log, history, branches</a></li><li style="padding-left:1rem"><a href="#53-three-handles">5.3 Three handles</a></li><li><a href="#6-projections">6. Projections</a></li><li><a href="#7-the-change-feed">7. The change feed</a></li><li><a href="#8-annotations-and-derived-facts">8. Annotations and derived facts</a></li><li style="padding-left:1rem"><a href="#8a-the-cost-of-recomputing-and-a-fact-cache-that-survives-the-store-proposal-2026-10-30">8a. The cost of recomputing, and a fact cache that survives the store (proposal, 2026-10-30)</a></li><li><a href="#9-typings">9. Typings</a></li><li><a href="#10-e-graphs-and-ir-later">10. E-graphs and IR (later)</a></li><li><a href="#11-queries">11. Queries</a></li><li><a href="#12-storage-backends-sr-17-39-64">12. Storage backends (SR-17, 39, 64)</a></li><li><a href="#13-acceptance">13. Acceptance</a></li><li><a href="#14-open-questions">14. Open questions</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/backend">backend</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §12. code: <code>backend.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Storage">Backlog Storage</a><p>Daniel agreed to the store file; the cache built with tests for each policy value; <b>SPEC-001 Sophia Store v0</b> §8a updated</p></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/canon">canon</a><p>Sources: SPEC-007 Sophia Query Language §4; <b>SPEC-001 Sophia Store v0</b> §4 (the shared identity rule). code: <code>canon.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical">canonical</a><p>Sources: Moonkale Code Graph Schema, “WP-66 normalizer v1 → Request and encoding”; <b>SPEC-001 Sophia Store v0</b> §4.1. code: <code>canonical.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>Sophia Status and <b>SPEC-001 Sophia Store v0</b>: what the system is now</p></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a><p>The stored form is the canonical bytes of the core term (<b>SPEC-001 Sophia Store v0</b> §4).</p></li><li><a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a><p>It gives the cost of the expensive facts of the fact cache experiment (<b>SPEC-001 Sophia Store v0</b> §8a).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a><p>B-035, part 1 (2026-11-20): the cheap-fact workload of the fact cache experiment (<b>SPEC-001 Sophia Store v0</b> §8a, SR-152).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a><p>B-035, the fact cache experiment of <b>SPEC-001 Sophia Store v0</b> §8a (SR-152).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/kv">kv</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §12. code: <code>kv.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_elab_costs">lean_elab_costs</a><p>B-035 part 2, the expensive-fact workload of the fact cache experiment (<b>SPEC-001 Sophia Store v0</b> §8a, SR-152).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/logic">logic</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §5 to §8; S-ADR-0003 Identity is content, names and lineage; SP-006 Open method tables versus content addressing. code: <code>logic.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/merkle">merkle</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §4.1, §4.3. code: <code>merkle.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Requirements/Moonkale-Interface-Needs">Moonkale Interface Needs</a><p>It is a summary of the Moonkale coordinator’s message of 2026-10-17 (session <code>moonkale-1e</code>), with the answer in <b>SPEC-001 Sophia Store v0</b> for each item.</p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/named">named</a><p>Sources: SPEC-012 Sophialang Source Files §5; <b>SPEC-001 Sophia Store v0</b> §4.3. code: <code>named.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/normalise">normalise</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §4; component; merkle. code: <code>normalise.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §4–§8; SPEC-006 Worlds, Artifacts and Evidence; Current Inventory; the external review of 2026-10-20 (Review 2026-10-20 Real Code (external)), whose four categories …</p></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a><p>Mitigation: keep the store in-process where possible (an embedded database, not a server), and use one canonical binary framing everywhere (<b>SPEC-001 Sophia Store v0</b> §4.1).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/query">query</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §11; SPEC-004 Moonkale Interface §5. code: <code>query.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>When: <code>v0</code> is needed for the base Sophia (<b>SPEC-001 Sophia Store v0</b>, Moonkale WP-68). <code>later</code> is not needed for v0. <code>long</code> is the long-term direction and is not planned.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0001-Sophia's-first-job-is-Moonkale's-code-store">S-ADR-0001 Sophia&#39;s first job is Moonkale&#39;s code store</a><p>Related: <b>SPEC-001 Sophia Store v0</b>, Requirements SR-18, SR-21; Moonkale ADR-0028 §3, WP-68.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0002-Hash-the-core-term,-not-the-text">S-ADR-0002 Hash the core term, not the text</a><p>Related: <b>SPEC-001 Sophia Store v0</b> §4, Theory of the v0 Store, Moonkale Code Graph Schema §4 and its WP-66 section.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0003-Identity-is-content,-names-and-lineage">S-ADR-0003 Identity is content, names and lineage</a></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0005-SQLite-first-behind-a-store-trait">S-ADR-0005 SQLite first behind a store trait</a><p>Related: Requirements SR-17, SR-39; <b>SPEC-001 Sophia Store v0</b> §13; State of the Art - Graph Databases for Code.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0006-Edits-through-projections-and-the-existing-operations">S-ADR-0006 Edits through projections and the existing operations</a><p>Related: <b>SPEC-001 Sophia Store v0</b> §6, §12.3; Moonkale ADR-0028, <code>packages/core/src/source/transaction.rs</code>; SP-004 Moonkale operations are file-shaped.</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0007-The-store-is-language-agnostic">S-ADR-0007 The store is language-agnostic</a><p>Related: SR-25, <b>SPEC-001 Sophia Store v0</b>, SPEC-002 Sophialang Principles.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Daniel accepted the proposal on 2026-11-21 (SR-160); recorded in <b>SPEC-001 Sophia Store v0</b> §8a and Fact Cache Experiment.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>… that one result can be both a costly computation and a claim is answered by a draft, <b>SPEC-001 Sophia Store v0</b> §8a: the cost of recomputing is a second axis, and a per-user cache keeps content-only …</p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/sophia_hash">sophia_hash</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §4; Moonkale Code Graph Schema, “WP-66 normalizer v1”; Adopting from Unison. code: <code>sophia_hash.rs</code>, canonical, component, merkle, digest</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/sophia_store">sophia_store</a><p>Sources: <b>SPEC-001 Sophia Store v0</b>; S-ADR-0005 SQLite first behind a store trait; Database Comparison. code: <code>sophia_store.rs</code>, backend, logic, types, codec, query, sqlite, redb_store, error</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-001-Comments-inside-a-definition-body">SP-001 Comments inside a definition body</a><p>Related: <b>SPEC-001 Sophia Store v0</b> §4.2, §6, §9.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-002-Propagating-an-update-to-dependants">SP-002 Propagating an update to dependants</a><p>Related: <b>SPEC-001 Sophia Store v0</b> §5.1; Naming and Change Propagation; Unison’s <code>update</code>, which propagates.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-003-Display-names-of-alpha-equivalent-definitions">SP-003 Display names of alpha-equivalent definitions</a></li><li><a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a><p>Related: SPEC-002 Sophialang Principles §4, <b>SPEC-001 Sophia Store v0</b> §4.3, Operating Systems and Sophia §4, World Age, Multiple Dispatch.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a><p>It is kept separate from Sophia, the store that every language lives in (<b>SPEC-001 Sophia Store v0</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a><p>The first core calculus of sophialang: the normal form that sophialang definitions are stored and hashed in (layer L1 of <b>SPEC-001 Sophia Store v0</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a><p><code>Query::Text { dialect: &quot;sql&quot; }</code> runs on the views of <b>SPEC-001 Sophia Store v0</b> §11.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a><p>It complements <b>SPEC-001 Sophia Store v0</b> §8 (annotations and facts) and SPEC-002 Sophialang Principles §3–§8.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a><p>… <code>Sophia stores the code graph.md</code> (master <code>fb6b16e5</code>), ADR-0028 (files or the graph); <b>SPEC-001 Sophia Store v0</b>, SPEC-004 Moonkale Interface, SPEC-006 Worlds, Artifacts and Evidence §1a (source …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a><p>… Generated Files (question 5 and its answer, §3 to §5); SPEC-009 Moonkale Folder Store; <b>SPEC-001 Sophia Store v0</b> (records, names, nominal entities, lineages, annotations, facts, the log); Current …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a><p>… of 2026-12-26; Unison’s scratch files and codebase (Adopting from Unison, 9, 12); <b>SPEC-001 Sophia Store v0</b> §4.3, §4.5, §5; SPEC-005 Rendering Profiles; SPEC-010 Store-Truth Folders and Generated …</p></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a><p><b>SPEC-001 Sophia Store v0</b> · the language-agnostic store: identity, components, nominal entities, names, lineage, annotations and derived facts, the change feed, queries, backends · draft</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/sqlite">sqlite</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §11, §12; SPEC-004 Moonkale Interface §5; SQLite documentation, The WITHOUT ROWID Optimization (§4: when to use it). code: <code>sqlite.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §8 (facts), SPEC-006 Worlds, Artifacts and Evidence §3, §6a; SP-011 Reference edges dominate storage on real code; Compression and Canonical Form; Nix and Bazel …</p></li><li><a href="/Moonkale/sophia/vault/Theory/Theory-of-the-v0-Store">Theory of the v0 Store</a></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/types">types</a><p>Sources: <b>SPEC-001 Sophia Store v0</b> §5 to §8. code: <code>types.rs</code></p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

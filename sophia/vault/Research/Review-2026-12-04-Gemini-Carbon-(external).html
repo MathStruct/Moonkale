@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Review 2026-12-04 Gemini Carbon (external)</title><meta name="description" content="reference open-problem The Gemini 4 Carbon review of Sophia at ec58583 (2026-12-04), kept outside the repository in ~/Code/CategoryTheory/Sophia-Review-Gemini-4-Carbon-2026-12-04/ (four reports: bugs, inefficiencies, documentation, target assessment)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Review 2026-12-04 Gemini Carbon (external)"><meta property="og:type" content="website"><meta property="og:description" content="reference open-problem The Gemini 4 Carbon review of Sophia at ec58583 (2026-12-04), kept outside the repository in ~/Code/CategoryTheory/Sophia-Review-Gemini-4-Carbon-2026-12-04/ (four reports: bugs, inefficiencies, documentation, target assessment)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)" aria-current="page">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Review 2026-12-04 Gemini Carbon (external)</span></nav><h1 class="article-title">Review 2026-12-04 Gemini Carbon (external)</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 19 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li><li><a class="tag-link" href="/Moonkale/tags/open-problem">open-problem</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a> <a href="/Moonkale/tags/open-problem" class="tag-link internal alias" data-slug="tags/open-problem">open-problem</a></p>
+<blockquote>
+<p>The Gemini 4 Carbon review of Sophia at <code>ec58583</code> (2026-12-04), kept outside the repository in <code>~/Code/CategoryTheory/Sophia-Review-Gemini-4-Carbon-2026-12-04/</code> (four reports: bugs, inefficiencies, documentation, target assessment). It lists 32 untracked findings <code>G-BUG-01</code> to <code>G-BUG-32</code> with file and line. This note records each finding triaged so far, whether a test reproduced it, and what was done. Triage follows the review’s own priority list (report 04), starting with identity and security. The remaining findings are listed at the end as not yet triaged.</p>
+<p>Sources: the review’s <code>01-bugs-and-correctness.md</code> and <code>04-target-assessment-moonkale-lenticulum-sophialang.md</code>; the tests named below. code: <code>sophia-hash/src/component.rs</code>, <code>sophia-hash/src/merkle.rs</code>, <code>sophia-store/src/logic.rs</code>, <code>sophia-store/src/folder.rs</code>, <code>sophia-store/tests/conformance.rs</code>, <code>sophia-store/tests/folder.rs</code>, <code>packages/services/content-id/src/component.rs</code>, <code>sophia-store/src/duckdb_store.rs</code>, <code>sophia-ingest/src/module.rs</code>, <code>sophia-ingest/src/derivative.rs</code>, <code>sophia-ingest/tests/review_gemini.rs</code>, <code>sophialang-syntax/tests/review_gemini.rs</code>, <code>sophia-interface/tests/acceptance.rs</code>, <code>sophia-interface/src/edit.rs</code>, <code>sophia-query/src/bounded.rs</code>, the <code>review_gemini*.rs</code> tests of <code>sophia-query</code>, <code>sophia-mcp</code>, <code>sophia-cli</code> and <code>sophia-bench</code>.</p>
+</blockquote>
+<h2 id="verdicts">Verdicts<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#verdicts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>finding</th>
+<th>claim</th>
+<th>verdict</th>
+<th>what was done</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G-BUG-01 (High)</td>
+<td>Collapsing a symmetric recursive group into classes does not reorder the quotient, so the stored quotient orders to other bytes and saving an unchanged group mints new ids</td>
+<td><strong>Correct, and in both implementations.</strong> The review’s 4-member counterexample fails with the label after the references (not with the label first). On generated two-sheet covers, 4847 of 40 000 orderings in <code>sophia-hash</code> and 1264 in Moonkale’s <code>moonkale-content-id</code> differed from their own stored quotient</td>
+<td><strong>Fixed (2026-12-07):</strong> the quotient is ordered again as a group of its own until nothing collapses, in both crates. Ids changed for affected groups, so <code>sophialang-core@0</code> → <code>@1</code> and <code>NORMALIZER_VERSION</code> 8 → 9 (goldens re-blessed, Sophia’s copy in <code>sophia-ingest/tests/golden-moonkale</code> re-copied). Tests: <code>a_two_class_quotient_orders_like_its_group</code>, <code>every_quotient_orders_like_its_group</code> (sophia-hash), <code>every_quotient_has_its_groups_identities</code> (content-id). See <a href="/Moonkale/sophia/crates/sophia-hash/src/component" class="internal" data-slug="sophia/crates/sophia-hash/src/component">component</a></td>
+</tr>
+<tr>
+<td>G-BUG-02 (High)</td>
+<td><code>binder_uses</code> keys a <code>Match</code> arm’s binders by the arm body’s address and overwrites the body’s own binder-use flag</td>
+<td><strong>Correct</strong> (<code>g_bug_02_match_arm_preserves_dependent_pi_binder</code> fails; the same Pi outside a <code>Match</code> round-trips)</td>
+<td>fixed (B-097, 2026-12-26)</td>
+</tr>
+<tr>
+<td>G-BUG-03 (High)</td>
+<td><code>i64::MIN</code> prints as text that does not lex back</td>
+<td><strong>Correct</strong> (<code>g_bug_03_minimum_int64_round_trips</code>: “integer literal out of range”)</td>
+<td>fixed (B-097, 2026-12-26)</td>
+</tr>
+<tr>
+<td>G-BUG-04 (High)</td>
+<td><code>{x::T}</code> with <code>Usage::Many</code> parses back as <code>Usage::Zero</code></td>
+<td><strong>Correct</strong> (<code>g_bug_04_implicit_many_binder_preserves_usage</code>). The second claim, that <code>SBody::Sugar</code> drops a lambda’s binder flags, was <strong>not reproduced</strong>: the printer uses explicit syntax for such lambdas (<code>g_bug_04_function_preserves_lambda_binder_flags</code> passes)</td>
+<td>fixed (B-097, 2026-12-26)</td>
+</tr>
+<tr>
+<td>G-BUG-05 (Medium-High)</td>
+<td>A <code>Match</code> motive is dropped on print; duplicate constructor names resolve to the first</td>
+<td><strong>Both correct</strong> (<code>g_bug_05_match_preserves_motive</code>, <code>g_bug_05_match_preserves_constructor_with_duplicate_name</code>)</td>
+<td>fixed (B-097, 2026-12-26)</td>
+</tr>
+<tr>
+<td>G-BUG-06 (Medium)</td>
+<td>(1) <code>Vec(Int64).nil</code> does not parse; (2) an unresolved name under a same-named binder is captured; (3) keyword store names print unquoted</td>
+<td>(1) <strong>not reproduced</strong>: the printer writes <code>@con(Vec(Int64), 0)</code>, which parses. (2) and (3) <strong>correct</strong> (<code>g_bug_06_unresolved_name_stays_free_under_same_named_binder</code>, <code>g_bug_06_keyword_store_reference_round_trips</code>)</td>
+<td>fixed (B-097, 2026-12-26)</td>
+</tr>
+<tr>
+<td>G-BUG-09 (High)</td>
+<td>DuckDB’s <code>only_views</code>: (1) CTE names collected across the whole tree, checked only against stored tables, so a CTE in one <code>UNION</code> branch admits the catalog’s <code>sqlite_master</code> in another; (2) a trailing <code>--</code> comment comments out the wrapper; <code>;</code> in a string is refused; (3) the timer is dropped after <code>RESET memory_limit</code></td>
+<td>(1) <strong>Correct</strong>: the query printed every table’s DDL. (2) <strong>Correct</strong> for the comment; the <code>;</code> refusal is a false refusal, not a hole. (3) A race; <strong>not reproduced</strong> by a test</td>
+<td><strong>Fixed (1) and (2a):</strong> a CTE may not shadow any table or view the catalog knows, internal ones included; the wrapper puts a newline after the query. Test <code>duckdb_cte_names_are_scoped_and_comments_end</code>. (2b) and (3) left then; <strong>fixed 2026-12-26</strong> (issue #32): the <code>;</code> by counting statements in the parse tree (<code>duckdb_a_semicolon_in_a_string_is_one_statement</code>), the timer by stopping it before the reset (no test). See <a href="/Moonkale/sophia/crates/sophia-store/src/duckdb_store" class="internal" data-slug="sophia/crates/sophia-store/src/duckdb_store">duckdb_store</a></td>
+</tr>
+<tr>
+<td>G-BUG-13 (High)</td>
+<td><code>node_in</code> never looks up annotations, so an annotation is no node, <code>neighbours</code> drops every <code>Annotates</code> edge, and <code>all</code> shows none</td>
+<td><strong>Correct</strong> (<code>annotations_are_nodes_with_their_edges</code> failed on SQLite and redb: <code>node</code> returned <code>None</code>; after the fix it passes on all four backends with <code>--all-features</code>)</td>
+<td><strong>Fixed (2026-12-07):</strong> an annotation is a node of kind <code>Annotation</code> with <code>sophia_kind</code>, <code>status</code> and <code>checker</code> (SPEC-004 §2); <code>edges_at</code> gives it its outgoing <code>Annotates</code> edges; <code>all</code> lists annotations last, so the cap cuts them first, and skips them once the cap is passed. See <a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+</tr>
+<tr>
+<td>G-BUG-15 (High)</td>
+<td><code>write_text</code> checks the group’s text token, then reads each member’s seq afresh and passes it as <code>expected</code>, so an edit of a member made after the check is overwritten</td>
+<td><strong>Correct</strong> (<code>a_group_edit_inside_the_token_window_conflicts</code>: another client’s edit of <code>odd</code> inside the window was overwritten, the save returned <code>Ok</code>)</td>
+<td><strong>Fixed (2026-12-07):</strong> the token and the seq of every name it covers are read in one transaction (<code>text_snapshot_in</code>); every update expects those seqs, and all covered names are checked again before the first write. <code>write_query</code> had the same race and takes its seq from the snapshot too (same pattern, no test of its own). The save is still several store writes, not one transaction: see the review below and B-098</td>
+</tr>
+<tr>
+<td>G-BUG-18 (Medium-High)</td>
+<td>An aggregate output bound to an integer constant emits <code>GROUP BY 2</code>, which SQLite reads as a column ordinal; text with NUL cannot be a SQL literal</td>
+<td><strong>Both correct</strong> (<code>grouping_by_a_constant_is_not_an_ordinal</code>: “aggregate functions are not allowed in the GROUP BY clause”; <code>text_constants_may_hold_nul</code>: “unrecognized token”)</td>
+<td><strong>Fixed (2026-12-07):</strong> a constant output is not grouped (it is one value), and with only constant groups <code>HAVING count(*) > 0</code> keeps an empty input from giving a row; text with NUL is written <code>CAST(X'…' AS TEXT)</code>, and <code>startswith</code> compares bytes, since SQLite’s <code>length</code> of text stops at a NUL. Found while testing: a bare <code>count</code> of nothing is one row of 0 in both executors, as in SQL. See <a href="/Moonkale/sophia/crates/sophia-query/src/sql" class="internal" data-slug="sophia/crates/sophia-query/src/sql">sql</a></td>
+</tr>
+<tr>
+<td>G-BUG-19 (Medium)</td>
+<td>The native full scan of <code>annotation</code>/<code>fact</code> enumerates subjects through <code>def</code> and <code>nominal</code>, missing those on other digests (an annotation on an annotation, an external digest); SQL scans the tables; <code>run_sql</code> ignores <code>limits.deadline</code></td>
+<td><strong>Correct</strong> (<code>scans_find_every_subject</code>: native 1 row, SQL 3). The deadline: <strong>correct</strong>, not fixed here (B-099)</td>
+<td><strong>Fixed (2026-12-07):</strong> <code>ReadTx</code> gains <code>annotation_subjects</code> and <code>fact_subjects</code> (sorted, distinct; SQLite, DuckDB and the key-value backends), and the scans enumerate those; tested on SQLite, redb and DuckDB. <code>Prepared::reads</code> no longer adds <code>def</code> and <code>nominal</code> for these scans, so a new definition or entity keeps an annotation scan’s cached result (<code>changes_elsewhere_keep_cached_results</code> now expects hits there)</td>
+</tr>
+<tr>
+<td>G-BUG-20 (Medium)</td>
+<td><code>prepare</code> canonicalises before checking: malformed IR panics in <code>canon.rs</code>, and rules the select does not reach are dropped unchecked</td>
+<td><strong>Both correct</strong> (<code>malformed_ir_is_refused</code>: index out of bounds at <code>canon.rs:530</code>; <code>unreachable_rules_are_checked</code>: <code>dead(x) = def(x, _) &#x26;&#x26; !dead(x)</code> was accepted)</td>
+<td><strong>Fixed (2026-12-07):</strong> <code>prepare</code> checks the IR as given, then canonicalises and checks again. <code>check</code> now also refuses an output variable out of range and a predicate of arity 0 or over 16 (what the syntax cannot write). A stored query holding an invalid unreachable rule no longer loads</td>
+</tr>
+<tr>
+<td>G-BUG-25 (Medium-High)</td>
+<td>Julia include discovery: (1) absolute paths and <code>..</code> read files outside the package; (2) a file including itself inside a <code>module</code> block recurses until the file limit; (3) a file is read whole before the byte limit is checked</td>
+<td>(1) <strong>Correct</strong>: <code>include("/abs/secret.jl")</code> read the file. (2) correct but bounded (<code>MAX_MODULE_FILES</code>). (3) correct by reading; not shown by a test</td>
+<td><strong>Fixed (1):</strong> every file must lie inside the package (the root file’s directory, or its parent when that is <code>src</code>), on the canonical path. Test <code>includes_stay_inside_the_package</code>. (2) and (3) fixed later, below (B-108)</td>
+</tr>
+<tr>
+<td>G-BUG-26 (Medium-High)</td>
+<td>(1) Re-ingesting a changed package leaves <code>jl.&#x3C;pkg>.&#x3C;Name></code> at the old content; (2) a name bound twice keeps the first binding; (3) the source manifest is stored before the sources parse; (4) <code>uses_generic</code> keyed by content id merges the generic functions of two identical bodies in different modules</td>
+<td>(1) <strong>Correct</strong> (<code>reingest_moves_names</code>), (2) <strong>correct</strong> (<code>the_last_binding_wins</code>), (3) <strong>correct</strong> (<code>a_failed_metamath_parse_stores_no_manifest</code>). (4) <strong>Correct</strong>, by reading: <code>nominal_refs</code> are not part of the id, so one record carries both modules’ uses</td>
+<td>(1) <strong>Fixed (2026-12-07):</strong> a name that points at other content is moved with <code>Store::update</code> (an edit, logged, lineage kept); a name of a nominal entity is left. Names and methods of definitions that disappeared stay: B-100. (2) <strong>Fixed:</strong> the last binding wins, as top-level code runs in order. (3) <strong>Fixed:</strong> Julia modules and Metamath databases are read before the manifest is stored. (4) Design question, not fixed: B-100</td>
+</tr>
+<tr>
+<td>G-BUG-28 (Medium-High)</td>
+<td>Metamath: (1) compressed-proof numbers overflow, a trailing number and a never-saved step are accepted; (2) an unclosed <code>$(</code> or <code>${</code> is accepted; (3) <code>$v</code> is never scoped, and <code>$d x x</code> is accepted; (4) <code>sophia-mm-trust</code> marks every proof checked when <code>metamath.exe</code> does not verify</td>
+<td>All <strong>correct</strong>: (1) <code>malformed_compressed_proofs_are_refused</code> panicked with “attempt to multiply with overflow”; (2), (3) <code>unclosed_comments_and_blocks_are_refused</code>, <code>variables_are_scoped</code> passed the malformed input; (4) metamath.exe 0.198 run on a missing file exits 0 and prints <code>?Sorry, couldn't open the file</code></td>
+<td><strong>Fixed (2026-12-07):</strong> checked arithmetic and an error for a dangling or interrupted number, a <code>Z</code> that saves no step, or an unsaved step; a keyword inside a statement is an error; errors for the unclosed comment and block; <code>$v</code> declarations expire at their <code>$}</code>, and declaring an active variable again or naming one twice in <code>$d</code> is an error. Valid input keeps its ids: set.mm (51,159 assertions) and iset.mm (17,398) parse (<code>cargo test --release -p sophia-ingest --test metamath -- --ignored set_mm</code>). (4) <code>metamath_verify_failures</code> returns an error unless the output shows a verification (“All proofs in the database were verified” or a labelled <code>?Error</code>), counts incomplete proofs as not checked, and is an error on <code>?Sorry</code>, <code>?No source file</code> or an unlabelled <code>?Error</code>; <code>sophia-mm-trust</code> checks the exit status and shows <code>stderr</code></td>
+</tr>
+<tr>
+<td>G-BUG-21 (issue #40)</td>
+<td><code>bounded</code>: <code>sophia-mcp</code> does not build outside Unix; the parent keeps unlimited stdout and stderr; a C/C++ allocator’s abort is not <code>MemoryBound</code>; the worker and server hard-code LMDB’s map size</td>
+<td>(1) <strong>Correct</strong>: <code>cargo check --target x86_64-pc-windows-gnu -p sophia-query -p sophia-mcp</code> failed on the missing module. (2) <strong>Correct</strong>: 256 MiB of stderr grew the caller by as much, and an endless stdout used the machine’s memory. (3) <strong>Correct for the classification</strong>, shown with stand-in workers; no real backend was made to abort this way. (4) The constant <strong>is</strong> hard-coded; <strong>no failure shown</strong>: it is address space, not memory, and the bounded tests run LMDB under 64 MiB</td>
+<td><strong>Fixed (2026-12-26):</strong> (1) the module is built everywhere but wasm; the Windows check passes. (2) stdout is capped at the bound plus 64 KiB, stderr keeps its tail. (3) more allocator messages on SIGABRT. (4) not changed. See <a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a></td>
+</tr>
+<tr>
+<td>G-BUG-22 (issue #40)</td>
+<td><code>sophia-mcp</code>: <code>--worker</code> is not checked at start; <code>--help</code> exits 2; <code>list</code> marks a full root as truncated because of the hidden settings node; <code>query</code> or <code>select</code> followed by a newline or tab is not a query</td>
+<td>All <strong>correct</strong> (<code>sophia-mcp/tests/review_gemini.rs</code>, four failing tests)</td>
+<td><strong>Fixed (2026-12-26):</strong> on Linux a missing or unexecutable worker is refused at start; <code>--help</code> prints on stdout, exit 0; settings are removed before the cap; <code>sophia_query::query_text</code>. <code>sophia-interface</code>’s own test (<code>looks_like_query</code>) still wanted a space; fixed 2026-12-26 with B-105 (<code>a_query_keyword_may_end_a_line</code>). See <a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a></td>
+</tr>
+<tr>
+<td>G-BUG-23 (issue #41)</td>
+<td><code>sophia</code>: reading commands create and lock stores; a trailing <code>--store</code>/<code>--backend</code> reads as a command; query text with a comment or newline is taken for a name; <code>--save</code> ignores the display flags; a short id misses nominal entities; <code>add</code> guesses a wrong name; no tests</td>
+<td>All <strong>correct</strong> (<code>sophia-cli/tests/review_gemini.rs</code>, six failing tests)</td>
+<td><strong>Fixed (2026-12-26):</strong> reading commands open read-only and need a store; the flags need values; <code>--save</code> with <code>--explain</code>, <code>--sql</code> or <code>--plain</code> is an error; lookup covers nominal ids (a full one too, which <code>show</code> called “not stored”); <code>add</code> uses the query’s name or the file’s stem. See <a href="/Moonkale/sophia/crates/sophia-cli/src/main" class="internal" data-slug="sophia/crates/sophia-cli/src/main">main</a></td>
+</tr>
+<tr>
+<td>G-BUG-24 (issue #41)</td>
+<td><code>sophia-bench</code>: a bare <code>set.mm</code> fails to start <code>metamath.exe</code>; <code>--runs 0</code> and <code>--sizes 0</code> panic; a trailing flag advances past the arguments</td>
+<td>(1) and (2) <strong>correct</strong>. (3) <strong>the overrun is not a defect</strong> (the loop only ends), but a flag without a value was <strong>silently ignored</strong>: <code>sophia-bench-report --sizes</code> started the whole default benchmark</td>
+<td><strong>Fixed (2026-12-26):</strong> <code>.</code> for a bare name; zero, a missing value and missing arguments exit 2 with a message. <code>sophia-bench/tests/review_gemini.rs</code>. See <a href="/Moonkale/sophia/crates/sophia-bench/src/sophia_bench" class="internal" data-slug="sophia/crates/sophia-bench/src/sophia_bench">sophia_bench</a></td>
+</tr>
+<tr>
+<td>G-BUG-02a, G-BUG-08 (issue #26)</td>
+<td>(1) <code>Record::verify</code> accepts a forged size, a repeated member and mixed languages; (2) <code>Store::verify</code> answers “foreign” before looking at the component; (3) <code>check_components</code> does not compare new records with stored members; (4) <code>Reader</code> gives shifted error offsets and reports bad UTF-8 as a bad tag</td>
+<td>All <strong>correct</strong> (<code>verify_checks_the_whole_component</code>, <code>inner_offsets_and_bad_strings_are_told_apart</code>, <code>components_agree_with_themselves</code>)</td>
+<td><strong>Fixed (2026-12-26):</strong> <code>Record::form_component</code>, checked by both <code>verify</code>s; <code>check_components</code> refuses a mixed language or normaliser and differing sizes; <code>BadString</code> and whole-input offsets. No id changes. See <a href="/Moonkale/sophia/crates/sophia-hash/src/merkle" class="internal" data-slug="sophia/crates/sophia-hash/src/merkle">merkle</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/logic" class="internal" data-slug="sophia/crates/sophia-store/src/logic">logic</a></td>
+</tr>
+<tr>
+<td>G-BUG-10, G-BUG-12 (issue #33)</td>
+<td>(1) <code>log_since</code> overflows or returns the whole log at large numbers; (2) <code>names_under</code> with limit 0 returns an exact name; (3) an empty checker differs between backends; (4) NUL in a kind and the order of <code>refs_of</code> differ; (5) <code>record_fact</code> logs a stored fact again, <code>update</code> overwrites a nominal name, <code>Lmdb::open_read_only</code> takes two arguments</td>
+<td>(1) to (4) <strong>correct</strong>; (5) <strong>correct</strong> for the log and the nominal name. The two arguments are deliberate (LMDB needs its map size)</td>
+<td><strong>Fixed (2026-12-26):</strong> the edges agree; a kind with NUL and <code>update</code> of a nominal name are refused. Tests in <code>tests/conformance.rs</code>, on all four backends. The signature is not changed. See <a href="/Moonkale/sophia/crates/sophia-store/src/logic" class="internal" data-slug="sophia/crates/sophia-store/src/logic">logic</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/kv" class="internal" data-slug="sophia/crates/sophia-store/src/kv">kv</a></td>
+</tr>
+<tr>
+<td>G-BUG-11 (issue #34)</td>
+<td>(1) one name in <code>names</code> and <code>generics</code> of a file breaks the next replacement; (2) a nominal entity that is no generic function is retired or given methods; (3) <code>give_truth</code> ignores methods added in the store; (4) <code>text_source</code> reads in several transactions</td>
+<td>All <strong>correct</strong> (<code>tests/folder.rs</code>)</td>
+<td><strong>Fixed (2026-12-26):</strong> (1) accepted, not refused: replaying history needs such a file (P-231); (2) <code>NameClaimed</code>; (3) <code>NotInFiles</code>; (4) one transaction. A name removed with <code>Store::remove</code> before <code>give_truth</code> is still not noticed (by reading). See <a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a></td>
+</tr>
+<tr>
+<td>G-BUG-25 (2), (3) and <code>Project.toml</code> (issue #42)</td>
+<td>An include cycle through a <code>module</code> block; a file read before its size is checked; <code>package_root</code> reads <code>name</code> naively</td>
+<td>(2) <strong>Correct, and worse than reported</strong>: not a <code>Limit</code> error but a stack overflow that aborts the process. (3) <strong>Correct</strong> (a sparse 1 TiB file gave an out-of-memory error, not <code>Limit</code>). <code>Project.toml</code>: <strong>correct</strong>, a comment or single quotes named no package, and <code>name = "../../x"</code> was taken as a path</td>
+<td><strong>Fixed (2026-12-26, B-108):</strong> the walk keeps its own stack; a cycle is recorded as a dynamic include; the limit is applied before reading; the name is read from the top-level table and must be an identifier. Tests <code>an_include_cycle_through_a_module_is_recorded_not_followed</code>, <code>a_long_include_chain_does_not_overflow_the_stack</code>, <code>an_oversized_file_is_refused_before_it_is_read</code>, <code>package_root_reads_the_name_as_toml</code>. See <a href="/Moonkale/sophia/crates/sophia-ingest/src/module" class="internal" data-slug="sophia/crates/sophia-ingest/src/module">module</a></td>
+</tr>
+<tr>
+<td>G-BUG-27 (issue #42)</td>
+<td><code>name_node</code> in <code>code.rs</code> has an unreachable Julia branch</td>
+<td><strong>Correct</strong> (the one caller handles Julia itself)</td>
+<td><strong>Removed (2026-12-26)</strong></td>
+</tr>
+<tr>
+<td>G-BUG-29 (issue #44)</td>
+<td><code>derivative.rs</code>: rule facts match only <code>typeof(Main.…)</code>; <code>rules_for</code> matches bare <code>typeof(name)</code></td>
+<td><strong>Correct</strong> by reading; the two new tests of the matching did not pass with the old rule</td>
+<td><strong>Fixed (2026-12-26):</strong> any path through the package’s module matches. <code>derivative.rs</code> tests; the recorded E-5 results are unchanged (<code>tests/derivatives.rs</code>)</td>
+</tr>
+<tr>
+<td>G-BUG-30 (issue #44)</td>
+<td>Malformed TSV rows are dropped and bad integers read as 0; <code>layer_records</code> ignores inconsistent versions; <code>store_manifest</code> cuts the texts short</td>
+<td><strong>Correct</strong></td>
+<td><strong>Fixed (2026-12-26):</strong> every oracle parser counts <code>malformed</code> lines; the recorded outputs have none. Inconsistent labels are skipped and reported; a manifest without a text for every file is refused. Tests in <code>tests/review_gemini.rs</code> (inconsistent labels: no test)</td>
+</tr>
+<tr>
+<td>G-BUG-31 (issue #44)</td>
+<td><code>parse_ledger</code>: duplicate rows for a file in two modules; comments counted as parameters; <code>Base..+</code> split inside <code>.+</code></td>
+<td>Duplicates and the operator <strong>correct</strong>. Comments: <strong>not reachable</strong>, the normaliser refuses a comment in a signature, so such a definition is left open before counting</td>
+<td><strong>Fixed (2026-12-26):</strong> each file once; the dot stays with the operator. Tests <code>parse_ledger_reads_each_file_once</code>, <code>a_dotted_operator_keeps_its_dot</code></td>
+</tr>
+<tr>
+<td>G-BUG-32 (issue #44)</td>
+<td>Five experiment scripts</td>
+<td>(1) <code>elab_costs.lean</code> panics on a header-only file: <strong>not reproduced</strong> (Lean v4.36.0-rc1 pushes the command before returning; run on a header-only and an empty file); its comment on <code>#header</code> was wrong. (2) to (5) <strong>correct</strong></td>
+<td><strong>Fixed (2026-12-26).</strong> <code>elab_costs.lean</code>: comment only; run. <code>executable_objects.py</code>: run on two files differing at byte 0. <code>recheck.sh</code>: run twice with a stand-in toolchain. <code>run.sh</code>: run with stand-in <code>sophia</code> and <code>edit_loop</code>. <code>ad_costs.jl</code>: run with ReverseDiff only (Julia 1.13.4, a fresh environment), where the tape now builds and runs per function; the other five systems and Reactant were not run, so their published numbers stand unmeasured with the fixed script</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="issue-31-point-by-point-2026-12-26-b-097">Issue #31, point by point (2026-12-26, B-097)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#issue-31-point-by-point-2026-12-26-b-097" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Tests are in <code>sophialang-syntax/tests/review_gemini.rs</code>.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>point</th>
+<th>verdict</th>
+<th>test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. a constructor of an applied type</td>
+<td><strong>not reproduced</strong>: <code>@con(Vec(Int64), 0)</code> is printed and parses</td>
+<td><code>g_bug_06_constructor_of_applied_type_round_trips</code></td>
+</tr>
+<tr>
+<td>2. unresolved names and keywords as names</td>
+<td><strong>correct</strong>, fixed</td>
+<td><code>g_bug_06_unresolved_name_stays_free_under_same_named_binder</code>, <code>unresolved_names_round_trip_whatever_they_are</code>, <code>a_keyword_names_a_definition</code>, <code>field_and_primitive_names_round_trip</code></td>
+</tr>
+<tr>
+<td>3. <code>i64 as u32</code> truncates an index</td>
+<td><strong>correct</strong>, fixed: out of range is an error</td>
+<td><code>literals_out_of_range_are_errors</code></td>
+</tr>
+<tr>
+<td>4. <code>'''</code> and empty or odd backquoted names lex</td>
+<td><strong>correct</strong>, fixed</td>
+<td><code>literals_out_of_range_are_errors</code></td>
+</tr>
+<tr>
+<td>5. <code>line_col</code> panics inside a character</td>
+<td><strong>correct</strong>, fixed</td>
+<td><code>a_span_inside_a_character_has_a_position</code></td>
+</tr>
+<tr>
+<td>6a. <code>@weight</code> takes any literal</td>
+<td><strong>correct</strong>, fixed: a number only</td>
+<td><code>a_rule_weight_is_a_number</code></td>
+</tr>
+<tr>
+<td>6b. <code>normalise_batch</code> hashes ill-formed kind, type and body combinations</td>
+<td><strong>correct by reading, not fixed</strong>: text cannot produce them, only callers of the core API; refusing them is a change to the normaliser</td>
+<td>none</td>
+</tr>
+<tr>
+<td>G-BUG-14 (issue #35), with issue #54</td>
+<td><code>MethodOf</code> only from the generic’s side; no <code>Calls</code>/<code>References</code> of nominal entities and no incoming <code>Calls</code>, <code>Tests</code>, <code>Supersedes</code>; <code>sophia:InLineage</code> dead in <code>all</code>; no incoming <code>Annotates</code> on annotations and nominal entities</td>
+<td>All <strong>correct</strong> (<code>edges_from_both_ends</code>, <code>annotation_edges_from_every_subject</code>)</td>
+</tr>
+<tr>
+<td>G-BUG-16 (issue #37)</td>
+<td>a relation text attaches to any nominal entity and <code>create_text</code> overwrites a relation; a rule with a new head stays in its old relation; <code>create_text</code> returns version 0; an unedited export does not propose back</td>
+<td>All <strong>correct</strong> (<code>tests/acceptance.rs</code>)</td>
+</tr>
+<tr>
+<td>G-BUG-17 (issue #37)</td>
+<td>readers <code>a/b</code>, <code>a.b</code>, <code>a_b</code> share a profile; <code>parse_query</code> panics inside a letter; settings are not checked</td>
+<td>(1) and (3) <strong>correct</strong> (<code>settings_are_checked</code>); (2) <strong>not reproduced</strong> (<code>a_broken_query_is_a_diagnostic</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="review-of-the-g-bug-01-fix">Review of the G-BUG-01 fix<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#review-of-the-g-bug-01-fix" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Codex (gpt-6.2-sol) reviewed the fix and raised 7 points:</p>
+<ul>
+<li><strong>Accepted and fixed:</strong>
+<ul>
+<li>The new quotient step did work not charged to the budget: <code>sophia-hash</code> rebuilt a member-sized translation per encoding; <code>content-id</code> searched for representatives in O(k·n) and did not charge the alias sweep. Now: one scratch buffer filled only for the representative’s references; representatives found in one charged pass.</li>
+<li>The tests did not check per-member indices; <code>content-id</code>’s test counted disjoint copies as one group. Now both check every member’s index, and the cover’s connectivity is checked directly.</li>
+</ul>
+</li>
+<li><strong>Pre-existing, recorded, not changed:</strong>
+<ul>
+<li><code>canonical_order</code> accepts unframed encoders, which can tie falsely. The production encoder frames each definition.</li>
+<li>Decoded quotient definitions fed straight back to <code>normalise_batch</code> lose their internal edges (<code>Term::Member</code> is not a draft edge). No caller does this; the editor path re-elaborates from text.</li>
+<li>Panics on references out of range and on <code>n = 0</code> in the low-level API. <code>normalise_batch</code> rejects both before calling it.</li>
+</ul>
+</li>
+</ul>
+<p>GLM-5.3 reviewed the same fix independently, with a probe crate that includes both implementations. It checked:</p>
+<ul>
+<li>every strongly connected group of at most 4 members, with the label first and last;</li>
+<li>random groups of up to 7 members, and random relabelings of them;</li>
+<li>covers of symmetric bases, which collapse in two rounds.</li>
+</ul>
+<p>The fix held in every case. GLM reported four defects, all fixed:</p>
+<ul>
+<li>the same uncharged translation work Codex found;</li>
+<li>no committed test exercised a second collapse round, or input-order independence for symmetric groups. Now every third generated group is a cover of a cover, and each group is ordered again under a random relabeling, in both crates;</li>
+<li><code>Languages.md</code> still said v8.</li>
+</ul>
+<h2 id="review-of-the-g-bug-13-and-g-bug-15-fixes">Review of the G-BUG-13 and G-BUG-15 fixes<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#review-of-the-g-bug-13-and-g-bug-15-fixes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Codex (gpt-6.2-sol, read-only) reviewed the diff and reported 8 points, all by reading:</p>
+<ul>
+<li><strong>Accepted and fixed:</strong> <code>write_query</code> had the same race (its seq was read after the token check); <code>all(1)</code> listed every annotation id even when the cap was already reached.</li>
+<li><strong>Correct, not fixed here; B-098:</strong> a save is many store writes (<code>new_nominal</code>, <code>add</code>, one <code>update</code> per name, memberships), so (1) a covered name changed after the second check is still overwritten or (2) the save stops at its conflict with part of the group written; (3) a covered name removed in the window is re-created as new; (4) a new name created by another client in the window is overwritten. The fix narrows the window from the whole parse-and-normalise to the writes themselves. Closing it needs the save in one write transaction, like B-060’s <code>accept_text</code>.</li>
+<li><strong>Correct, pre-existing, recorded:</strong> (5) a relation’s token covers <code>Nominal.version</code>, but the save expects only name seqs, so a concurrent signature change is replaced. Part of B-098.</li>
+<li><strong>Accepted as cost:</strong> (8) one more point lookup per nominal entity in <code>all</code>, <code>node_in</code> and <code>edges_at</code> (the annotation lookup). Not measured.</li>
+</ul>
+<h2 id="review-of-the-g-bug-18-to-28-fixes">Review of the G-BUG-18 to 28 fixes<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#review-of-the-g-bug-18-to-28-fixes" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Codex (gpt-6.2-sol, read-only) reviewed the two diffs on 2026-12-07; the first run was cut off by its provider’s content filter after 4 points, the second finished with 6. Each point was tested before any change.</p>
+<ul>
+<li><strong><code>sophia-query</code>, accepted and fixed:</strong> (1) the empty prefix: <code>substr</code> of an empty blob is NULL in SQLite, so <code>startswith(x, "")</code> lost rows through SQL (<code>the_empty_prefix_matches</code> failed); (2) an output variable out of range still panicked in <code>plan.rs</code> (<code>an_output_out_of_range_is_refused</code> failed); (4) a predicate of arity 0 has no SQL translation. The syntax refuses it, so <code>check</code> now refuses it in IR too (<code>nullary_predicates_are_refused</code>).</li>
+<li><strong><code>sophia-query</code>, correct, not fixed here:</strong> (3) <code>run_sql</code> ignores the deadline (G-BUG-19’s last clause). B-099.</li>
+<li><strong><code>sophia-ingest</code>, accepted and fixed:</strong> (3) a <code>Z</code> before any step, or after another <code>Z</code>, was accepted; (4) <code>?</code> or <code>Z</code> inside a step number (<code>U?A</code>) resumed the number; (6) a keyword inside a statement (<code>ax $a wff ${ $.</code>) was read as a symbol, so the block was never opened; (5) an incomplete proof (<code>?</code> steps) is only a warning to metamath.exe (“Warning: The following $p statement(s) were not proved:  todo”, seen with 0.198), so it was marked <code>CHECKED</code>. It is now among the failures. Tests: <code>malformed_compressed_proofs_are_refused</code>, <code>unclosed_comments_and_blocks_are_refused</code>, <code>metamath_output_without_a_verification_is_an_error</code>. set.mm and iset.mm still parse.</li>
+<li><strong><code>sophia-ingest</code>, correct, not fixed here:</strong> (1) definitions are ordered by file, not by evaluation, so a binding in an included file that runs before the root’s own wins (<code>the_last_binding_wins_across_include</code> fails; ignored until B-100).</li>
+<li><strong><code>sophia-ingest</code>, rejected:</strong> (2) “a malformed Julia file still publishes a manifest”. The Julia parser recovers from syntax errors by design (Moonkale’s, shared): the file is read, its unreadable definitions are counted as refused, and the manifest records the source as it is. G-BUG-26 (3) is about a read that fails, which no longer stores a manifest.</li>
+</ul>
+<h2 id="not-yet-triaged">Not yet triaged<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#not-yet-triaged" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>G-BUG-07, and the review’s reports 02 and 03.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#verdicts">Verdicts</a></li><li><a href="#issue-31-point-by-point-2026-12-26-b-097">Issue #31, point by point (2026-12-26, B-097)</a></li><li><a href="#review-of-the-g-bug-01-fix">Review of the G-BUG-01 fix</a></li><li><a href="#review-of-the-g-bug-13-and-g-bug-15-fixes">Review of the G-BUG-13 and G-BUG-15 fixes</a></li><li><a href="#review-of-the-g-bug-18-to-28-fixes">Review of the G-BUG-18 to 28 fixes</a></li><li><a href="#not-yet-triaged">Not yet triaged</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>Rest open: <b>Review 2026-12-04 Gemini Carbon (external)</b> · a failing test per finding first; Codex and GLM reviewed G-BUG-01; workspace tests 2070 passed, 0 failed</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Moonkale">Backlog Moonkale</a><p>… signature) conflicts before anything is written; today a save is several store writes and only the expected seqs are fixed (<b>Review 2026-12-04 Gemini Carbon (external)</b>, G-BUG-15 review points 1 to 5)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Query-Engine">Backlog Query Engine</a><p>G-BUG-19 of <b>Review 2026-12-04 Gemini Carbon (external)</b> (reported again by Codex, 2026-12-07)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Store-Semantics">Backlog Store Semantics</a><p>G-BUG-26 (1, 2, 4) of <b>Review 2026-12-04 Gemini Carbon (external)</b> and Codex’s review of its fix</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12">Sophia Backlog Done 2026-12</a><p><b>Review 2026-12-04 Gemini Carbon (external)</b> (G-BUG-25, 27, 29 to 32); <code>tests/review_gemini.rs</code>, the unit tests of <code>derivative.rs</code> and <code>conformance.rs</code>.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>The Gemini 4 Carbon review of 2026-12-04 is being triaged in <b>Review 2026-12-04 Gemini Carbon (external)</b>: G-BUG-01 (the stored quotient of a symmetric group reordered to other ids; <code>sophialang-core@1</code>), …</p></li><li><a href="/Moonkale/Status">Status</a><p>… stand on their flow and two are compared (WP-38); <code>sophia build</code> makes a store from <code>.sph</code> files (SPEC-012 Sophialang Source Files); most findings of <b>Review 2026-12-04 Gemini Carbon (external)</b> are fixed.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

@@ -1,0 +1,1751 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmark Results</title><meta name="description" content="reference Recorded benchmark runs, newest first."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Benchmark Results"><meta property="og:type" content="website"><meta property="og:description" content="reference Recorded benchmark runs, newest first."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Plans/Benchmark-Results"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Plans/Benchmark-Results"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" aria-current="page">Benchmark Results</a></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a></li><li><a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Plans/">Plans</a><span aria-current="page">Benchmark Results</span></nav><h1 class="article-title">Benchmark Results</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 26 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a></p>
+<blockquote>
+<p>Recorded benchmark runs, newest first. Each entry gives the date, the commit, the machine (CPU, RAM, OS, storage), the command, and the table produced by <code>sophia-bench-report</code>. A note follows each entry with what the numbers mean for the hypotheses of the <a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>: confirmed, refuted, or unclear.</p>
+</blockquote>
+<h2 id="2026-12-26-b-110-the-printer-reads-its-text-back">2026-12-26: B-110, the printer reads its text back<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-12-26-b-110-the-printer-reads-its-text-back" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.30 GHz, 15 GB RAM; load average 2.6 before (falling, a test run had just ended), 1.7 after. Commit: <code>be692b7f</code> with the table’s own changes to <code>sophia-bench-print</code>.</li>
+<li>Command (<a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-print" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-bench-print">sophia-bench-print</a>): <code>cargo build --release -p sophia-bench --bin sophia-bench-print</code>, then <code>./target/release/sophia-bench-print</code> (10 000 definitions, medians of 5).</li>
+</ul>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>program</th>
+<th>definitions</th>
+<th>text (KB)</th>
+<th>print (ms)</th>
+<th>print and check (ms)</th>
+<th>check per group (µs)</th>
+<th>not read back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sample</td>
+<td>16</td>
+<td>1.0</td>
+<td>0.11</td>
+<td>0.38</td>
+<td>19.1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>generated</td>
+<td>10000</td>
+<td>21577.0</td>
+<td>2928.06</td>
+<td>5122.60</td>
+<td>222.1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The check costs about as much as printing or less</strong> on the generated program (75 % more time in all) and 3.5 times the printing on the small sample. Opening one definition in an editor pays 0.02 to 0.2 ms. Exporting 10 000 definitions pays 2.2 s.</li>
+<li>Names are looked up in memory. In a store each lookup costs more, and the check looks names up a second time. That is not measured yet.</li>
+</ul>
+<h2 id="2026-11-19-b-021-e-0-proof-trust-records-on-setmm">2026-11-19: B-021, E-0 proof trust records on set.mm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-11-19-b-021-e-0-proof-trust-records-on-setmm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine as below; load average 0.7 before, 1.0 after. Commit: <code>04cc74d</code> with the uncommitted B-021 (<code>sophia_ingest::trust</code>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/trust" class="internal" data-slug="sophia/crates/sophia-ingest/src/trust">trust</a>).</li>
+<li>Command (<a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-trust" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-mm-trust">sophia-mm-trust</a>): <code>cargo build --release -p sophia-bench --bin sophia-mm-trust</code>, then <code>./target/release/sophia-mm-trust --exe $SOPHIA_CORPORA/metamath-exe/metamath $SOPHIA_CORPORA/set.mm/set.mm --db set --runs 5</code> (metamath.exe 0.200.pre, built from metamath-exe <code>9898f5d</code>; set.mm at <code>7d02250</code>, 2026-10-19). Raw output: <code>meta/scratchpad/b021/2026-11-19-set.md</code>. Whole run 71 s wall clock, 787 MB peak resident.</li>
+</ul>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>measure</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>assertions / distinct proofs</td>
+<td>51 159 / 48 035</td>
+</tr>
+<tr>
+<td>ingest into SQLite with the source manifest</td>
+<td>44.1 s</td>
+</tr>
+<tr>
+<td><code>verify proof *</code> in metamath.exe, reading the file included</td>
+<td>3.54 s</td>
+</tr>
+<tr>
+<td>proofs reported failed</td>
+<td>0</td>
+</tr>
+<tr>
+<td>proof records, content bytes</td>
+<td>86.9 MB</td>
+</tr>
+<tr>
+<td>check annotations: logical bytes (estimate) / on disk (SQLite file + WAL growth)</td>
+<td>11.4 MB / 21.9 MB (13 % / 25 % of the proofs)</td>
+</tr>
+<tr>
+<td>annotating 48 035 proofs, one transaction</td>
+<td>105 ms</td>
+</tr>
+<tr>
+<td>query: proofs resting only on checked proofs</td>
+<td>48 035, 1.01 s (median of 5)</td>
+</tr>
+<tr>
+<td>query: proofs resting on an unchecked one</td>
+<td>0, 0.44 s</td>
+</tr>
+<tr>
+<td>simulated failure of <code>a1i</code></td>
+<td>47 862 proofs tainted, 173 clean</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-this-says">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>E-0 does not fail on either criterion.</strong> The trust records cost a quarter of the proofs they annotate on disk (an eighth logically), not more; “which theorems rest only on checked proofs” is expressible as a query and runs in about a second on the whole of set.mm.</li>
+<li><strong>With a limit:</strong> the query trusts any <code>checked</code> annotation. Which checker and which version are stored in the annotation but not visible to queries (<code>annotation(a, kind, subject)</code> has neither), so a policy such as “only metamath.exe ≥ 0.198” cannot be written yet (proposal B-081, <a href="/Moonkale/sophia/crates/sophia-ingest/src/trust" class="internal" data-slug="sophia/crates/sophia-ingest/src/trust">trust</a>).</li>
+<li><strong>One bad proof reaches almost everything:</strong> a failure of <code>a1i</code> (an early inference) would taint 99.6 % of set.mm’s proofs. Taint is computed upward through the references in one pass, linear in the references.</li>
+<li><strong>metamath.exe says “All proofs in the database were verified” even after an error</strong> (checked on a broken one-line proof); only its <code>?Error … label "X"</code> lines are a verdict, and <code>sophia-mm-trust</code> reads those.</li>
+</ul>
+<h2 id="2026-11-19-b-065-and-b-066-b-11-through-sophia-mcp">2026-11-19: B-065 and B-066, B-11 through <code>sophia-mcp</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-11-19-b-065-and-b-066-b-11-through-sophia-mcp" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine: AMD Ryzen 7 7800X3D, 8 threads, 30 GiB RAM, Linux 7.3.4-arch1-2. Load average 0.8 to 2.3 during the runs (printed per backend; other sessions idle). The run of 2026-11-18 (load 12) is discarded.</li>
+<li>Commit: <code>04cc74d</code> on <code>dev-danielb</code> with the uncommitted B-071 to B-078 (Julia conformance; no change to the query or MCP path). “After B-066”: the same plus B-066’s change to <code>run_bounded</code>.</li>
+<li>Commands (<a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-mcp" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-bench-mcp">sophia-bench-mcp</a>): <code>cargo build --release -p sophia-mcp --all-features</code>, then <code>./target/release/sophia-bench-mcp --size 10000 --runs 5</code> and <code>… --size 100000 --runs 5 --backends sqlite,redb,lmdb</code>; after B-066 the first again. Raw output: <code>meta/scratchpad/b065/2026-11-19-*.md</code>.</li>
+</ul>
+<h3 id="fixed-costs-median-ms-10-10-alike-except-where-noted">Fixed costs, median ms (10⁴; 10⁵ alike except where noted)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#fixed-costs-median-ms-10-10-alike-except-where-noted" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>open read-only</th>
+<th>worker process alone</th>
+<th>empty query through the worker, before → after B-066</th>
+<th>MCP <code>query</code>, empty, after</th>
+<th>MCP <code>list</code></th>
+<th>server start + <code>initialize</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td>0.34 (10⁵: 0.71)</td>
+<td>1.31</td>
+<td>2.16 → 1.88</td>
+<td>1.95</td>
+<td>0.33 (10⁵: 3.9)</td>
+<td>2.1</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>0.04</td>
+<td>1.30</td>
+<td>2.16 → 1.54</td>
+<td>1.64</td>
+<td>0.07</td>
+<td>1.7–1.9</td>
+</tr>
+<tr>
+<td>LMDB</td>
+<td>0.05</td>
+<td>1.33</td>
+<td>2.15 → 1.49</td>
+<td>1.58</td>
+<td>0.07</td>
+<td>1.7–1.8</td>
+</tr>
+<tr>
+<td>DuckDB</td>
+<td>5.9</td>
+<td>1.30</td>
+<td>10.4 → 9.4</td>
+<td>8.8</td>
+<td>0.69</td>
+<td>7.9–8.6</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="workloads-median-ms-before-b-066-in-process-native--worker--run_stored--mcp-run">Workloads, median ms, before B-066 (in-process native → worker → <code>run_stored</code> → MCP <code>run</code>)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#workloads-median-ms-before-b-066-in-process-native--worker--run_stored--mcp-run" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>workload</th>
+<th>SQLite 10⁴</th>
+<th>LMDB 10⁴</th>
+<th>SQLite 10⁵</th>
+<th>redb 10⁵</th>
+<th>LMDB 10⁵</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>direct dependants</td>
+<td>0.027 → 2.17 → 2.23 → 2.34</td>
+<td>0.006 → 2.16 → 2.19 → 2.30</td>
+<td>0.026 → 2.17 → 2.24 → 2.35</td>
+<td>0.007 → 2.16 → 2.20 → 2.31</td>
+<td>0.006 → 2.16 → 2.20 → 2.30</td>
+</tr>
+<tr>
+<td>transitive dependencies (274; 10⁵: 1 000 rows, capped)</td>
+<td>1.18 → 4.26 → 8.27 → 9.17</td>
+<td>1.23 → 4.25 → 5.68 → 6.34</td>
+<td>7.34 → 10.5 → 23.9 → 25.3</td>
+<td>6.60 → 20.8 → 26.3 → 28.3</td>
+<td>5.30 → 12.5 → 16.1 → 17.8</td>
+</tr>
+<tr>
+<td>count by kind</td>
+<td>7.27 → 12.5 → 12.5 → 12.6</td>
+<td>2.81 → 6.27 → 6.31 → 6.41</td>
+<td>78.2 → 89.1 → 87.0 → 87.3</td>
+<td>30.1 → 45.3 → 45.4 → 43.6</td>
+<td>25.8 → 37.4 → 37.4 → 35.4</td>
+</tr>
+<tr>
+<td>unreferenced definitions</td>
+<td>12.6 → 18.6 → 18.7 → 18.9</td>
+<td>7.45 → 14.5 → 14.5 → 14.7</td>
+<td>133 → 151 → 149 → 149</td>
+<td>98.2 → 139 → 139 → 139</td>
+<td>81.4 → 112 → 110 → 112</td>
+</tr>
+<tr>
+<td>names by prefix (100)</td>
+<td>0.141 → 2.20 → 2.25 → 2.38</td>
+<td>0.093 → 2.19 → 2.23 → 2.34</td>
+<td>0.202 → 2.22 → 2.26 → 2.39</td>
+<td>0.100 → 2.20 → 2.26 → 2.38</td>
+<td>0.084 → 2.20 → 2.24 → 2.35</td>
+</tr>
+</tbody>
+</table></div>
+<p>After B-066 (10⁴, worker column): SQLite 1.84 / 3.93 / 10.3 / 17.5 / 2.11, LMDB 1.49 / 3.52 / 5.52 / 12.6 / 1.65 for the same five rows. DuckDB (10⁴ only): transitive dependencies 136 ms in process, 152 through the worker, 367 through <code>run_stored</code>.</p>
+<h3 id="what-this-says-1">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-1" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>The worker’s floor is the process start.</strong> A worker that answers nothing costs 1.3 ms on every backend; an empty query through it cost 2.16 ms before B-066 because the caller polled <code>try_wait</code> every 2 ms: every worker time sat on a step of about 2.08 ms (2.16, 4.25, 6.3, 8.3, … 18.6). After B-066 (wait for end of file on the worker’s pipes) the empty query costs 1.49 ms on LMDB and 1.54 ms on redb, about 0.2 ms over the process (opening and re-preparing), 1.88 ms on SQLite (its open is 0.34 ms). B-066’s acceptance (“about the process start”) holds.</li>
+<li><strong>MCP’s own protocol costs about 0.1 ms</strong> (MCP <code>run</code> against <code>run_stored</code>, every backend and size). The agent server is not where the time goes.</li>
+<li><strong>The <code>ids</code> description is the server’s cost:</strong> <code>run_stored</code> adds up to 13 ms on 1 000-row answers over the worker (SQLite 10⁵: 10.5 → 23.9 ms; LMDB 12.5 → 16.1 ms), one <code>Interface::node</code> read per distinct id. Describing them in one read transaction is proposal B-082.</li>
+<li><strong>Whole-relation queries pay a cold process:</strong> the worker runs them 10 to 40 % slower than in-process (LMDB 10⁵ unreferenced definitions 81 → 112 ms; redb 98 → 139 ms): a fresh process has no warm cache. The hard memory bound costs this; an in-process run under the executor’s own estimate does not.</li>
+<li><strong>DuckDB stays out of the interactive range:</strong> 5.9 ms to open, about 9 ms for an empty query through the worker, 370 ms for a 274-row closure through the server.</li>
+<li><strong>MCP <code>list</code> on SQLite grows with the store</strong> (0.33 ms at 10⁴, 3.9 ms at 10⁵; redb and LMDB 0.07 ms at both): not investigated.</li>
+</ul>
+<h2 id="2026-11-18-b-014-the-set-oriented-native-executor-b-17-re-run">2026-11-18: B-014, the set-oriented native executor (B-17 re-run)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-11-18-b-014-the-set-oriented-native-executor-b-17-re-run" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine: AMD Ryzen 7 7800X3D, 8 threads, 30 GiB RAM, Linux 7.3.4-arch1-2.</li>
+<li>Commit: B-014 on <code>dev-danielb</code> (before: <code>88837d1</code>, the same machine and day).</li>
+<li>Commands: <code>cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes 1000 --query-size 10000 --only-queries</code>, and <code>… --query-size 100000 --backends sqlite,redb,lmdb --only-queries</code> with the binary built before and after. Raw output: <code>meta/scratchpad/b014/</code>.</li>
+<li>What changed (<a href="/Moonkale/sophia/crates/sophia-query/src/eval" class="internal" data-slug="sophia/crates/sophia-query/src/eval">eval</a>): a prefix access path for <code>name(p, _)</code> with a bound <code>startswith</code>; anti-joins for negated base literals after 256 probes; borrowed term reads, a binding trail and grouping as solutions arrive; SQLite’s <code>all_refs</code> and <code>all_kinds</code> reading digests in place.</li>
+<li>“Native, tuple at a time” is the new executor with the prefix path and anti-joins switched off (<code>Tuning::TUPLE_AT_A_TIME</code>), in the same run. It keeps the borrowed reads, so “before” is the old binary.</li>
+<li>The recursive workloads are unchanged within noise (10⁵ SQLite: transitive dependants 0.648 → 0.644 ms, dependencies 7.63 → 7.38 ms), as are the row counts of every workload.</li>
+</ul>
+<h3 id="at-100-000-definitions-median-ms">At 100 000 definitions (median ms)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#at-100-000-definitions-median-ms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>workload</th>
+<th>before</th>
+<th>after</th>
+<th>after, tuple at a time</th>
+<th>SQL (SQLite)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>count by kind</td>
+<td>112.5</td>
+<td>76.3</td>
+<td>76.2</td>
+<td>51.6</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>unreferenced definitions</td>
+<td>320.0</td>
+<td>142.2</td>
+<td>295.5</td>
+<td>32.3</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>names by prefix</td>
+<td>40.4</td>
+<td>0.162</td>
+<td>35.9</td>
+<td>4.84</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>count by kind</td>
+<td>70.1</td>
+<td>36.8</td>
+<td>36.3</td>
+<td></td>
+</tr>
+<tr>
+<td>redb</td>
+<td>unreferenced definitions</td>
+<td>172.8</td>
+<td>126.0</td>
+<td>161.1</td>
+<td></td>
+</tr>
+<tr>
+<td>redb</td>
+<td>names by prefix</td>
+<td>42.6</td>
+<td>0.119</td>
+<td>38.0</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>count by kind</td>
+<td>57.0</td>
+<td>29.9</td>
+<td>29.9</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>unreferenced definitions</td>
+<td>108.9</td>
+<td>99.0</td>
+<td>100.4</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>names by prefix</td>
+<td>38.8</td>
+<td>0.080</td>
+<td>30.6</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="at-10-000-definitions-median-ms">At 10 000 definitions (median ms)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#at-10-000-definitions-median-ms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>workload</th>
+<th>before</th>
+<th>after</th>
+<th>after, tuple at a time</th>
+<th>SQL (SQLite)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>count by kind</td>
+<td>10.33</td>
+<td>7.13</td>
+<td>6.67</td>
+<td>4.43</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>unreferenced definitions</td>
+<td>20.45</td>
+<td>11.86</td>
+<td>19.28</td>
+<td>2.73</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>names by prefix</td>
+<td>3.63</td>
+<td>0.099</td>
+<td>3.26</td>
+<td>0.441</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>count by kind</td>
+<td>5.81</td>
+<td>3.25</td>
+<td>3.25</td>
+<td></td>
+</tr>
+<tr>
+<td>redb</td>
+<td>unreferenced definitions</td>
+<td>14.01</td>
+<td>9.70</td>
+<td>13.38</td>
+<td></td>
+</tr>
+<tr>
+<td>redb</td>
+<td>names by prefix</td>
+<td>3.71</td>
+<td>0.068</td>
+<td>3.32</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>count by kind</td>
+<td>5.15</td>
+<td>2.73</td>
+<td>2.70</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>unreferenced definitions</td>
+<td>8.79</td>
+<td>7.36</td>
+<td>8.30</td>
+<td></td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>names by prefix</td>
+<td>3.16</td>
+<td>0.060</td>
+<td>2.76</td>
+<td></td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>count by kind</td>
+<td>7.60 (2026-10-20)</td>
+<td>4.84</td>
+<td>4.29</td>
+<td></td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>unreferenced definitions</td>
+<td>1982 (2026-10-20)</td>
+<td>73.4</td>
+<td>2011</td>
+<td></td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>names by prefix</td>
+<td>6.37 (2026-10-20)</td>
+<td>1.37</td>
+<td>5.92</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-this-says-2">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-2" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>The prefix path is a range read:</strong> 0.06–0.16 ms against 30–43 ms, flat in the store’s size. That is faster than SQLite’s own engine on the translated SQL (4.8 ms at 10⁵), whose <code>substr(p, 1, length(s)) = s</code> filter (<code>sql.rs</code>) cannot use the name index.</li>
+<li><strong>Anti-joins</strong> halve the negation on SQLite (320 → 142 ms) and save 27× on DuckDB, whose point lookups cost about 0.3 ms. On LMDB, where a lookup costs about 1 µs, the scan and the probes cost about the same.</li>
+<li><strong>Count by kind</strong> is 30–48 % faster from the borrowed reads and the grouping alone.</li>
+<li><strong>Native still trails SQL on SQLite by 1.5× (count) and 4.4× (negation)</strong>. Timing the parts at 10⁴ (a probe example, removed after): <code>all_kinds</code> takes 5.0 ms of the 7 ms, because <code>t_definition</code> is a rowid table and its <code>kind</code> index does not hold <code>id</code>, so the scan reads every whole row. A covering index on <code>(kind, id)</code> would remove most of that; it is a storage change and waits for Daniel (SR-126). The rest is the executor’s tuple vectors (<code>Vec&#x3C;Val></code> per base tuple).</li>
+</ul>
+<h2 id="2026-10-20-late-night-b-15-moonkales-edit-loop-through-sophia">2026-10-20 (late night): B-15, Moonkale’s edit loop through Sophia<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-10-20-late-night-b-15-moonkales-edit-loop-through-sophia" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>The first end-to-end measurement with Moonkale.</strong> Moonkale (<code>26752448</code>, on Sophia <code>202e137a</code>) times its own edit path through the <code>Source</code> trait: resolve and fetch a definition, save an edited text with <code>apply</code>, read the name’s new id, list the definitions that still reference the old id. Script: <code>experiments/b15-edit-loop/run.sh</code> (<a href="/Moonkale/sophia/experiments/b15-edit-loop/run" class="internal" data-slug="sophia/experiments/b15-edit-loop/run">run</a>); 200 runs per store, each alternating the original and the edited text; release build; this machine (see the B-16 section for hardware).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Store</th>
+<th>Edited definition</th>
+<th>Dependants</th>
+<th>fetch</th>
+<th>save</th>
+<th>new id</th>
+<th>dependants</th>
+<th>whole loop p50</th>
+<th>p90</th>
+<th><strong>p99</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SPEC-004 sample (in memory)</td>
+<td><code>sample.add</code></td>
+<td>1</td>
+<td>50 µs</td>
+<td>186 µs</td>
+<td>17 µs</td>
+<td>17 µs</td>
+<td>0.27 ms</td>
+<td>0.35 ms</td>
+<td><strong>1.0 ms</strong></td>
+</tr>
+<tr>
+<td>1 000 synthetic</td>
+<td>8.8 KB of text</td>
+<td>22</td>
+<td>2.0 ms</td>
+<td>3.4 ms</td>
+<td>31 µs</td>
+<td>164 µs</td>
+<td>5.6 ms</td>
+<td>6.1 ms</td>
+<td><strong>7.0 ms</strong></td>
+</tr>
+<tr>
+<td>10 000 synthetic</td>
+<td>52 B</td>
+<td>119</td>
+<td>71 µs</td>
+<td>324 µs</td>
+<td>35 µs</td>
+<td>969 µs</td>
+<td>1.4 ms</td>
+<td>1.7 ms</td>
+<td><strong>3.5 ms</strong></td>
+</tr>
+<tr>
+<td>100 000 synthetic (3 runs, file pre-read)</td>
+<td>71 B</td>
+<td>85</td>
+<td>64 µs</td>
+<td>310–331 µs</td>
+<td>29 µs</td>
+<td>0.96–1.05 ms</td>
+<td>1.3 ms</td>
+<td>1.5–1.6 ms</td>
+<td><strong>2.4–3.5 ms</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Step columns are medians. <strong>The target, &#x3C; 50 ms p99 for one definition on a 10⁵ store, is met by more than an order of magnitude.</strong></p>
+<p><strong>Cold first save</strong> (the only slow one):</p>
+<ul>
+<li>on a store file already in the OS page cache: first save 8–19 ms, first dependants query 2.2–2.6 ms (whole first loop 11–22 ms);</li>
+<li>on a freshly copied file (btrfs: a copy starts with a cold page cache): up to 0.65 s for the save and 0.2–1.5 s for the dependants, all of it waiting for the disk. Sophia’s <code>Interface</code> called directly (<code>crates/sophia-interface/examples/edit_timing.rs</code>) shows the same pattern: 208 ms on a cold file, 2 ms once the file has been read. So the cold cost is the operating system’s, not Sophia’s or Moonkale’s adapter.</li>
+</ul>
+<p><strong>What this says.</strong></p>
+<ul>
+<li><strong>Store size does not matter</strong> between 10⁴ and 10⁵ definitions; what grows the loop is the edited definition’s <strong>text length</strong> (fetch and save parse, elaborate, normalise and print it: 8.8 KB takes 5 ms) and its <strong>number of dependants</strong> (about 10 µs each to list).</li>
+<li><strong>Moonkale’s adapter adds little</strong>: its steps are within a few µs to tens of µs of the direct <code>Interface</code> calls.</li>
+<li><strong>The user-visible latency is dominated by something else:</strong> Moonkale’s change feed polls every 500 ms. Edits take a millisecond, so the feed should push (SR-37 allows a push subscription), or poll much faster when idle costs allow.</li>
+<li>Not measured: the workspace’s re-fetch after save, the change-feed path, and paint (needs Daniel’s desktop), as the Moonkale agent listed.</li>
+</ul>
+<h2 id="2026-10-20-night-b-16-on-a-real-library-metamath-setmm">2026-10-20 (night): B-16 on a real library, Metamath set.mm<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-10-20-night-b-16-on-a-real-library-metamath-setmm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine: as below.</li>
+<li>Command: <code>sophia-bench-report --sizes 1000 --backends sqlite,redb,lmdb --metamath ~/.cache/sophia-corpora/set.mm/set.mm --skip-queries --only-queries</code>.</li>
+</ul>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>assertions</th>
+<th>proofs</th>
+<th>records</th>
+<th>parse</th>
+<th>ingest (parse + store)</th>
+<th>size</th>
+<th>queries (median of 5)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.25s</td>
+<td>15.26s</td>
+<td>564 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 3.87 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 79.34 ms; proofs using ax-mp directly: 5361 rows, 14.53 ms; count by kind: 3 rows, 97.06 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.17s</td>
+<td>10.91s</td>
+<td>1028 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 2.42 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 46.53 ms; proofs using ax-mp directly: 5361 rows, 13.53 ms; count by kind: 3 rows, 66.98 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>51159</td>
+<td>48083</td>
+<td>98136</td>
+<td>2.17s</td>
+<td>6.21s</td>
+<td>791 MiB</td>
+<td>axioms behind 2p2e4: 15 rows, 1.85 ms; axioms behind fta (fundamental thm of algebra): 46 rows, 37.14 ms; proofs using ax-mp directly: 5361 rows, 10.04 ms; count by kind: 3 rows, 52.63 ms</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="where-the-space-goes-sqlite-setmm">Where the space goes (SQLite, set.mm)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#where-the-space-goes-sqlite-setmm" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>MiB</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>definitions (canonical bytes, display, refs blob)</td>
+<td>238</td>
+<td>42 %</td>
+</tr>
+<tr>
+<td><code>t_ref</code> (reference edges)</td>
+<td>125</td>
+<td>22 %</td>
+</tr>
+<tr>
+<td><code>t_ref_dst</code> (the reverse index)</td>
+<td>115</td>
+<td>20 %</td>
+</tr>
+<tr>
+<td>log</td>
+<td>28</td>
+<td>5 %</td>
+</tr>
+<tr>
+<td>everything else</td>
+<td>59</td>
+<td>11 %</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Canonical bytes: 49 MiB of statements and 83 MiB of proofs.</li>
+<li>1.5 M reference edges.</li>
+</ul>
+<h3 id="what-this-says-3">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-3" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>Real queries are fast:</strong>
+<ul>
+<li>the axioms behind <code>2p2e4</code> take 1.9 ms on LMDB;</li>
+<li>the axioms behind the fundamental theorem of algebra (46 of them, a deep chain) take 37 ms;</li>
+<li>LMDB is fastest on every query, redb next, SQLite last but within about 2×.</li>
+</ul>
+</li>
+<li><strong>Ingest:</strong> LMDB 6.2 s, redb 10.9 s, SQLite 15.3 s, of which 2.2 s is parsing.</li>
+<li><strong>Reference edges dominate storage on real code</strong> (<a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code" class="internal alias" data-slug="sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a>): about 31 references per proof, against 3 in the synthetic generator. <strong>H3 is refuted on synthetic code and confirmed on real code.</strong> Synthetic benchmarks understated the cost of 32-byte references by about 10×. That is the reason for B-16.</li>
+<li>What the library taught the design: <a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a> §4.</li>
+</ul>
+<h2 id="2026-10-20-evening-b-17-sophias-own-query-language-spec-007-and-the-zero-copy-breakdown">2026-10-20 (evening): B-17, Sophia’s own query language (SPEC-007), and the zero-copy breakdown<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-10-20-evening-b-17-sophias-own-query-language-spec-007-and-the-zero-copy-breakdown" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Machine: AMD Ryzen 7 7800X3D, 8 threads, 30 GiB RAM, Linux 7.2.9-arch1-1.</li>
+<li>Commit: the M3a commit (<code>sophia-query</code>).</li>
+<li>Commands:
+<ul>
+<li><code>cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes 1000 --query-size 10000 --only-queries</code></li>
+<li><code>… --query-size 100000 --zero-copy --skip-queries --only-queries</code></li>
+<li><code>… --query-size 100000 --backends sqlite,redb,lmdb --only-queries</code> (DuckDB left out at 10⁵: ingest takes about 17 minutes)</li>
+</ul>
+</li>
+<li>Workload: the synthetic corpus (seed 42). Per-probe workloads use 20 random probes, and report time and rows per probe.</li>
+<li>“No magic sets” runs compute the whole relation whatever the probe, so they are timed <strong>once, on the first probe</strong> (its row count is that probe’s, not the average).</li>
+<li>Native step limit: 50M join steps. SQL step limit: 50M SQLite VM steps. The two limits are not comparable.</li>
+</ul>
+<h3 id="b-17-at-10-000-definitions">B-17 at 10 000 definitions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-17-at-10-000-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>definitions</th>
+<th>workload</th>
+<th>executor</th>
+<th>rows (per probe)</th>
+<th>median</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.005 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>direct dependants</td>
+<td>SQL</td>
+<td>2</td>
+<td>0.005 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>101</td>
+<td>0.171 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>6160.590 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>SQL</td>
+<td>101</td>
+<td>0.167 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>SQL, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the step limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>406</td>
+<td>0.970 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>689</td>
+<td>7358.344 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>SQL</td>
+<td>406</td>
+<td>0.839 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>SQL, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the step limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>10.068 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>count by kind</td>
+<td>SQL</td>
+<td>1</td>
+<td>4.622 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>19.895 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>unreferenced definitions</td>
+<td>SQL</td>
+<td>1</td>
+<td>2.742 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>3.818 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>names by prefix</td>
+<td>SQL</td>
+<td>100</td>
+<td>0.443 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.002 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>101</td>
+<td>0.180 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>5945.146 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>406</td>
+<td>1.219 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>689</td>
+<td>7286.904 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>5.438 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>13.600 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>3.485 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.002 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>101</td>
+<td>0.132 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>5954.229 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>406</td>
+<td>0.995 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>689</td>
+<td>7523.000 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>4.794 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>8.254 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>3.005 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.336 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>101</td>
+<td>18.754 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>8273.397 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>406</td>
+<td>146.489 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>689</td>
+<td>9887.424 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>7.601 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>1982.238 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>6.366 ms</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-17-at-100-000-definitions-sqlite-redb-lmdb">B-17 at 100 000 definitions (SQLite, redb, LMDB)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-17-at-100-000-definitions-sqlite-redb-lmdb" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The first attempt at this size was stopped by hand: the non-magic closure grew past 14 GB before reaching the 50M-step limit. That is how the <strong>derived-tuple cap</strong> (5M by default) came about: the step budget alone does not bound memory. With the cap, the run stayed near 2 GB.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>definitions</th>
+<th>workload</th>
+<th>executor</th>
+<th>rows (per probe)</th>
+<th>median</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.004 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>direct dependants</td>
+<td>SQL</td>
+<td>2</td>
+<td>0.006 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>225</td>
+<td>0.643 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>SQL</td>
+<td>225</td>
+<td>0.611 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>SQL, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the step limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>2055</td>
+<td>7.572 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>SQL</td>
+<td>2055</td>
+<td>6.903 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>SQL, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the step limit</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>105.918 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>count by kind</td>
+<td>SQL</td>
+<td>1</td>
+<td>57.352 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>309.679 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>unreferenced definitions</td>
+<td>SQL</td>
+<td>1</td>
+<td>32.478 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>38.649 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>names by prefix</td>
+<td>SQL</td>
+<td>100</td>
+<td>4.823 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.002 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>225</td>
+<td>0.494 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>2055</td>
+<td>6.854 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>65.018 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>167.503 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>39.374 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>direct dependants</td>
+<td>native</td>
+<td>2</td>
+<td>0.001 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native</td>
+<td>225</td>
+<td>0.368 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>transitive dependants</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native</td>
+<td>2055</td>
+<td>5.853 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>transitive dependencies</td>
+<td>native, no magic sets (1 probe)</td>
+<td>0</td>
+<td>aborted at the derived-tuple limit</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>count by kind</td>
+<td>native</td>
+<td>1</td>
+<td>51.038 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>unreferenced definitions</td>
+<td>native</td>
+<td>1</td>
+<td>98.657 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>names by prefix</td>
+<td>native</td>
+<td>100</td>
+<td>31.189 ms</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zero-copy-breakdown-lmdb-100-000-definitions">Zero-copy breakdown (LMDB, 100 000 definitions)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#zero-copy-breakdown-lmdb-100-000-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>step</th>
+<th>ns per record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>get, borrowed from the map (no copy)</td>
+<td>207</td>
+</tr>
+<tr>
+<td>get + copy into a Vec</td>
+<td>620</td>
+</tr>
+<tr>
+<td>get + walk the framing in place (no allocation)</td>
+<td>323</td>
+</tr>
+<tr>
+<td><code>ReadTx::record</code> (copy + decode the record)</td>
+<td>868</td>
+</tr>
+<tr>
+<td>record + decode the core term (heap objects)</td>
+<td>11597</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-this-says-4">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-4" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>Magic sets are the first-order effect.</strong></p>
+<ul>
+<li>Without them, “transitive dependants of X” evaluates the closure of the whole store:
+<ul>
+<li>6–8 s per query natively;</li>
+<li>over the step limit in SQL.</li>
+</ul>
+</li>
+<li>With them, it takes 0.13–0.18 ms on SQLite, redb and LMDB. That is 4.5 orders of magnitude, far more than any backend difference.</li>
+<li>The rewrite is an IR → IR transformation, so the SQL translation benefits identically (0.167 ms).</li>
+</ul>
+<p><strong>At 10⁵ the shape holds.</strong> With magic sets, transitive dependants take:</p>
+<ul>
+<li>0.37 ms on LMDB;</li>
+<li>0.49 ms on redb;</li>
+<li>0.64 ms on SQLite natively, and 0.61 ms as SQL.</li>
+</ul>
+<p>Without magic sets, every executor stops at its limit. Native count-by-kind and negation scale linearly (LMDB: 51 ms and 99 ms; SQLite SQL: 57 ms and 32 ms).</p>
+<p><strong>Backend independence costs little on recursive queries.</strong></p>
+<ul>
+<li>On SQLite, the native executor and SQLite’s own engine running the translated SQL are equal: 0.171 against 0.167 ms for transitive dependants, 0.97 against 0.84 ms for dependencies.</li>
+<li>LMDB is the fastest native backend (0.132 ms). It has no query language of its own, so this is exactly the case S-ADR-0011 was for.</li>
+</ul>
+<p><strong>Set-at-a-time workloads favour SQL by 2–9× on SQLite:</strong></p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>Native</th>
+<th>SQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>count by kind</td>
+<td>10.1 ms</td>
+<td>4.6 ms</td>
+</tr>
+<tr>
+<td>unreferenced definitions</td>
+<td>19.9 ms</td>
+<td>2.7 ms</td>
+</tr>
+<tr>
+<td>names by prefix</td>
+<td>3.8 ms</td>
+<td>0.44 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The native executor works tuple at a time:</p>
+<ul>
+<li>with <code>Val</code> allocations per tuple;</li>
+<li>one <code>dependants</code> lookup per definition for the negation;</li>
+<li>a full name scan where a prefix range scan would do.</li>
+</ul>
+<p>These are known, fixable costs (SPEC-007 §11):</p>
+<ul>
+<li>a prefix access path;</li>
+<li>set-at-a-time anti-joins for negation over a scanned relation;</li>
+<li>borrowed field reads.</li>
+</ul>
+<p>LMDB natively is already within 2× of SQLite’s SQL on count by kind.</p>
+<p><strong>DuckDB runs the native executor correctly but slowly on point lookups</strong> (about 0.3 ms each): 18.8 ms for transitive dependants, 2 s for the negation. It was 1.9 s for count by kind before its set-at-a-time access paths (<code>all_kinds</code>, <code>all_refs</code>) were added, and 7.6 ms after. Confirms S-ADR-0010: DuckDB is for analytics, not a primary.</p>
+<p><strong>Zero-copy (SR-101):</strong> see <a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs" class="internal alias" data-slug="sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a>.</p>
+<ul>
+<li>Borrowed LMDB reads cost 0.21 µs; the store’s copy-and-decode costs 0.87 µs.</li>
+<li>Decoding the core term into heap objects costs 11.6 µs.</li>
+<li>The database is not where time is lost. Heap term construction is.</li>
+</ul>
+<h2 id="2026-10-20-later-four-backends-sqlite-redb-lmdb-duckdb">2026-10-20 (later): four backends (SQLite, redb, LMDB, DuckDB)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-10-20-later-four-backends-sqlite-redb-lmdb-duckdb" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Machine and workload:</strong> as below (Ryzen 7 7800X3D, synthetic corpus, seed 42, batches of 1000).</li>
+<li><strong>Commands:</strong>
+<ul>
+<li><code>cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes 1000,10000</code></li>
+<li><code>… -- --sizes 100000 --backends sqlite,redb,lmdb --skip-analytics</code></li>
+<li><code>… -- --sizes 10000 --backends sqlite,duckdb --analytics-size 10000</code></li>
+</ul>
+</li>
+<li><strong>All four backends pass the conformance suite</strong> (store: 66 tests; interface acceptance: 29 tests across the backends).</li>
+</ul>
+<h3 id="b-03--b-04--b-05">B-03 / B-04 / B-05<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-03--b-04--b-05" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>definitions</th>
+<th>ingest</th>
+<th>ingest rate</th>
+<th>size on disk</th>
+<th>bytes / def</th>
+<th>record by id</th>
+<th>name</th>
+<th>dependants</th>
+<th>closure of last (size)</th>
+<th>full change feed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>1000</td>
+<td>0.06 s</td>
+<td>17772 defs/s</td>
+<td>6.6 MiB</td>
+<td>6889</td>
+<td>1.9 µs</td>
+<td>0.5 µs</td>
+<td>0.7 µs</td>
+<td>0.28 ms (128)</td>
+<td>0.6 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>1000</td>
+<td>0.05 s</td>
+<td>20273 defs/s</td>
+<td>16.1 MiB</td>
+<td>16847</td>
+<td>1.0 µs</td>
+<td>0.4 µs</td>
+<td>0.7 µs</td>
+<td>0.14 ms (128)</td>
+<td>0.5 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>1000</td>
+<td>0.03 s</td>
+<td>29245 defs/s</td>
+<td>7.5 MiB</td>
+<td>7889</td>
+<td>0.7 µs</td>
+<td>0.2 µs</td>
+<td>0.3 µs</td>
+<td>0.10 ms (128)</td>
+<td>0.5 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>1000</td>
+<td>9.82 s</td>
+<td>102 defs/s</td>
+<td>9.5 MiB</td>
+<td>9974</td>
+<td>190.2 µs</td>
+<td>141.8 µs</td>
+<td>196.2 µs</td>
+<td>24.6 ms (128)</td>
+<td>1.6 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>0.72 s</td>
+<td>13916 defs/s</td>
+<td>64.6 MiB</td>
+<td>6776</td>
+<td>3.2 µs</td>
+<td>0.6 µs</td>
+<td>0.9 µs</td>
+<td>2.9 ms (901)</td>
+<td>5.9 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>0.60 s</td>
+<td>16573 defs/s</td>
+<td>128.5 MiB</td>
+<td>13475</td>
+<td>1.2 µs</td>
+<td>0.5 µs</td>
+<td>0.9 µs</td>
+<td>1.2 ms (901)</td>
+<td>6.1 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>10000</td>
+<td>0.38 s</td>
+<td>26425 defs/s</td>
+<td>95.4 MiB</td>
+<td>10009</td>
+<td>0.7 µs</td>
+<td>0.2 µs</td>
+<td>0.4 µs</td>
+<td>0.74 ms (901)</td>
+<td>5.0 ms</td>
+</tr>
+<tr>
+<td>duckdb</td>
+<td>10000</td>
+<td>91.55 s</td>
+<td>109 defs/s</td>
+<td>132.0 MiB</td>
+<td>13842</td>
+<td>203.5 µs</td>
+<td>153.2 µs</td>
+<td>206.8 µs</td>
+<td>182.7 ms (901)</td>
+<td>11.7 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>12.97 s</td>
+<td>7709 defs/s</td>
+<td>646.5 MiB</td>
+<td>6779</td>
+<td>4.9 µs</td>
+<td>1.3 µs</td>
+<td>2.5 µs</td>
+<td>26.9 ms (5713)</td>
+<td>74.9 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>9.72 s</td>
+<td>10289 defs/s</td>
+<td>1028.0 MiB</td>
+<td>10779</td>
+<td>1.3 µs</td>
+<td>0.6 µs</td>
+<td>1.5 µs</td>
+<td>9.2 ms (5713)</td>
+<td>91.0 ms</td>
+</tr>
+<tr>
+<td>lmdb</td>
+<td>100000</td>
+<td>5.67 s</td>
+<td>17648 defs/s</td>
+<td>816.8 MiB</td>
+<td>8565</td>
+<td>0.9 µs</td>
+<td>0.3 µs</td>
+<td>0.7 µs</td>
+<td>8.0 ms (5713)</td>
+<td>67.6 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>DuckDB was not run at 10⁵: at about 100 definitions/s, ingest would take about 15 minutes, and the 10³ and 10⁴ rows already show its scaling.</p>
+<h3 id="b-11-analytical-queries-10-000-definitions">B-11: analytical queries (10 000 definitions)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-11-analytical-queries-10-000-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>query</th>
+<th>SQLite</th>
+<th>DuckDB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>count by kind</td>
+<td>0.29 ms</td>
+<td>2.11 ms</td>
+</tr>
+<tr>
+<td>10 most referenced (a join and a group)</td>
+<td>11.80 ms</td>
+<td>4.16 ms</td>
+</tr>
+<tr>
+<td>mean size per status (reads every blob’s length)</td>
+<td>89.66 ms</td>
+<td>4.17 ms</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-this-says-5">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-5" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>LMDB is the fastest at everything Moonkale does per keystroke:</strong>
+<ul>
+<li>ingest is 1.7–2.3× SQLite’s;</li>
+<li>record lookup is 4–5× faster;</li>
+<li>closure walks are 3–4× faster;</li>
+<li>its size is between SQLite’s and redb’s.</li>
+</ul>
+</li>
+<li><strong>SQLite is the smallest, queryable, and already in Moonkale.</strong></li>
+<li><strong>redb is fast and needs no C toolchain, but has the largest files</strong> (no compaction run here; <code>Redb::compact</code> now exists for a fair re-measurement).</li>
+<li><strong>DuckDB is unsuitable as the primary store.</strong> Each edit is a small transaction, and on that workload it is about 100× slower at reads and about 150× slower at ingest. On analytics it wins clearly (3–20× on joins and scans), apart from a trivial count. <strong>Its place is an analytics replica</strong>, fed in bulk (the Appender API, not row inserts) for the precompilation statistics of SR-66. Per-row ingest is DuckDB’s worst case and is not a fair test of bulk loading.</li>
+<li><strong>H2 still holds:</strong> normalising and hashing are not the bottleneck at these rates.</li>
+</ul>
+<h2 id="2026-10-20-first-store-benchmarks-synthetic-code">2026-10-20: first store benchmarks (synthetic code)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2026-10-20-first-store-benchmarks-synthetic-code" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Commit:</strong> the commit that adds this page; the code is the M0/M1 implementation.</li>
+<li><strong>Machine:</strong> AMD Ryzen 7 7800X3D (8 cores), 30 GiB RAM, Linux 7.2.9 (Arch), NVMe SSD. Release build, nothing else running.</li>
+<li><strong>Command:</strong> <code>SOPHIA_BENCH_DATE=2026-10-20 cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes 1000,10000,100000</code></li>
+<li><strong>Workload:</strong> synthetic sophialang from <code>sophia_bench::generate</code>, seed 42. Term nodes per definition are log-normal (median 60, σ 0.9); references are Poisson (mean 3); 1 % of definitions are in recursive pairs. Ingest is in batches of 1000, with a name for each definition. Lookups are 1000 random probes, median of 5 runs, reported per lookup.</li>
+</ul>
+<h3 id="b-07--b-05-canonical-sizes-10-000-synthetic-definitions">B-07 / B-05: canonical sizes (10 000 synthetic definitions)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-07--b-05-canonical-sizes-10-000-synthetic-definitions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>median bytes</th>
+<th>p90 bytes</th>
+<th>mean bytes</th>
+<th>distinct refs per def</th>
+<th>reference digests in canonical bytes</th>
+<th>key overhead (32 B / mean)</th>
+<th>savings with 8-byte local ids</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2588</td>
+<td>8573</td>
+<td>3816</td>
+<td>2.99</td>
+<td>2.5 % of bytes</td>
+<td>0.8 %</td>
+<td>1.9 % of bytes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-03--b-04--b-05-backends-after-the-sqlite-fix-described-below">B-03 / B-04 / B-05: backends (after the SQLite fix described below)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-03--b-04--b-05-backends-after-the-sqlite-fix-described-below" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>definitions</th>
+<th>ingest</th>
+<th>ingest rate</th>
+<th>size on disk</th>
+<th>bytes / def</th>
+<th>record by id</th>
+<th>name</th>
+<th>dependants</th>
+<th>closure of last (size)</th>
+<th>full change feed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sqlite</td>
+<td>1000</td>
+<td>0.06 s</td>
+<td>17140 defs/s</td>
+<td>6.6 MiB</td>
+<td>6889</td>
+<td>1.9 µs</td>
+<td>0.5 µs</td>
+<td>0.7 µs</td>
+<td>0.28 ms (128)</td>
+<td>0.6 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>1000</td>
+<td>0.05 s</td>
+<td>20854 defs/s</td>
+<td>16.1 MiB</td>
+<td>16847</td>
+<td>0.9 µs</td>
+<td>0.4 µs</td>
+<td>0.7 µs</td>
+<td>0.13 ms (128)</td>
+<td>0.6 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>10000</td>
+<td>0.68 s</td>
+<td>14680 defs/s</td>
+<td>64.6 MiB</td>
+<td>6776</td>
+<td>3.2 µs</td>
+<td>0.6 µs</td>
+<td>0.9 µs</td>
+<td>2.7 ms (901)</td>
+<td>5.8 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>10000</td>
+<td>0.57 s</td>
+<td>17650 defs/s</td>
+<td>128.5 MiB</td>
+<td>13475</td>
+<td>1.2 µs</td>
+<td>0.5 µs</td>
+<td>0.8 µs</td>
+<td>1.2 ms (901)</td>
+<td>5.7 ms</td>
+</tr>
+<tr>
+<td>sqlite</td>
+<td>100000</td>
+<td>10.90 s</td>
+<td>9177 defs/s</td>
+<td>646.5 MiB</td>
+<td>6779</td>
+<td>4.5 µs</td>
+<td>1.3 µs</td>
+<td>2.2 µs</td>
+<td>22.8 ms (5713)</td>
+<td>70.9 ms</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>100000</td>
+<td>8.05 s</td>
+<td>12423 defs/s</td>
+<td>1028.0 MiB</td>
+<td>10779</td>
+<td>1.4 µs</td>
+<td>0.6 µs</td>
+<td>1.4 µs</td>
+<td>7.5 ms (5713)</td>
+<td>73.8 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Before the fix</strong>, with SQLite <code>t_definition</code> declared <code>WITHOUT ROWID</code> and three queries per record, SQLite at 100 000 definitions measured:</p>
+<ul>
+<li>record by id: 18.5 µs;</li>
+<li>closure: 107 ms;</li>
+<li>ingest: 6821 definitions/s;</li>
+<li>7781 bytes per definition.</li>
+</ul>
+<p>See <a href="/Moonkale/sophia/crates/sophia-store/src/sqlite" class="internal" data-slug="sophia/crates/sophia-store/src/sqlite">sqlite</a> for the cause.</p>
+<h3 id="what-this-says-6">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says-6" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>
+<p><strong>H2 (hashing is irrelevant next to everything else): consistent.</strong> Ingest, which normalises, hashes and writes, runs at 9 000–21 000 definitions/s, i.e. 50–110 µs per definition including the database write. B-01 and B-02 (criterion) will separate hashing from writing.</p>
+</li>
+<li>
+<p><strong>H3 (local ids save ≥ 30 %): refuted on this corpus.</strong> Reference digests are only 2.5 % of canonical bytes, and local ids would save 1.9 %. The reason is that the <strong>framing</strong> dominates: about 40 bytes per term node, because each tag-length-value field carries 8 bytes of lengths plus its tag, and built-in references (<code>Nominal</code>) are 32 bytes each. Block Size §2 assumed 8–16 bytes per node. The lever that matters is therefore <strong>B-06 (a compact storage encoding)</strong>, not local ids. Caveat: synthetic definitions are large (median 2.6 KB), and real code may have more references per byte.</p>
+</li>
+<li>
+<p><strong>H1 (median definition 200 B – 4 KiB):</strong> the synthetic median of 2.6 KB lies inside the range, but that only says what the generator assumed. Real code is still needed.</p>
+</li>
+<li>
+<p><strong>Backends:</strong></p>
+<ul>
+<li>redb reads 2–3× faster (by id, closure) and ingests 20–35 % faster;</li>
+<li>SQLite uses 35–60 % less disk, has SQL views, and is what Moonkale already ships;</li>
+<li>name and dependants lookups are similar;</li>
+<li>the change feed costs the same (~0.7 µs per entry).</li>
+</ul>
+<p>This does not yet decide anything: DuckDB and LMDB are still to come (M2), and redb’s file size has to be re-measured after <code>compact()</code>.</p>
+</li>
+<li>
+<p><strong>Scaling:</strong> lookups grow slowly with size (B-tree depth plus the cache). Closure walks are linear in the closure’s size. At 10⁵ definitions, every backend answers point queries in a few microseconds, which is fast enough for an interactive editor by two orders of magnitude.</p>
+</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#2026-12-26-b-110-the-printer-reads-its-text-back">2026-12-26: B-110, the printer reads its text back</a></li><li><a href="#2026-11-19-b-021-e-0-proof-trust-records-on-setmm">2026-11-19: B-021, E-0 proof trust records on set.mm</a></li><li style="padding-left:1rem"><a href="#what-this-says">What this says</a></li><li><a href="#2026-11-19-b-065-and-b-066-b-11-through-sophia-mcp">2026-11-19: B-065 and B-066, B-11 through sophia-mcp</a></li><li style="padding-left:1rem"><a href="#fixed-costs-median-ms-10-10-alike-except-where-noted">Fixed costs, median ms (10⁴; 10⁵ alike except where noted)</a></li><li style="padding-left:1rem"><a href="#workloads-median-ms-before-b-066-in-process-native--worker--run_stored--mcp-run">Workloads, median ms, before B-066 (in-process native → worker → run_stored → MCP run)</a></li><li style="padding-left:1rem"><a href="#what-this-says-1">What this says</a></li><li><a href="#2026-11-18-b-014-the-set-oriented-native-executor-b-17-re-run">2026-11-18: B-014, the set-oriented native executor (B-17 re-run)</a></li><li style="padding-left:1rem"><a href="#at-100-000-definitions-median-ms">At 100 000 definitions (median ms)</a></li><li style="padding-left:1rem"><a href="#at-10-000-definitions-median-ms">At 10 000 definitions (median ms)</a></li><li style="padding-left:1rem"><a href="#what-this-says-2">What this says</a></li><li><a href="#2026-10-20-late-night-b-15-moonkales-edit-loop-through-sophia">2026-10-20 (late night): B-15, Moonkale’s edit loop through Sophia</a></li><li><a href="#2026-10-20-night-b-16-on-a-real-library-metamath-setmm">2026-10-20 (night): B-16 on a real library, Metamath set.mm</a></li><li style="padding-left:1rem"><a href="#where-the-space-goes-sqlite-setmm">Where the space goes (SQLite, set.mm)</a></li><li style="padding-left:1rem"><a href="#what-this-says-3">What this says</a></li><li><a href="#2026-10-20-evening-b-17-sophias-own-query-language-spec-007-and-the-zero-copy-breakdown">2026-10-20 (evening): B-17, Sophia’s own query language (SPEC-007), and the zero-copy breakdown</a></li><li style="padding-left:1rem"><a href="#b-17-at-10-000-definitions">B-17 at 10 000 definitions</a></li><li style="padding-left:1rem"><a href="#b-17-at-100-000-definitions-sqlite-redb-lmdb">B-17 at 100 000 definitions (SQLite, redb, LMDB)</a></li><li style="padding-left:1rem"><a href="#zero-copy-breakdown-lmdb-100-000-definitions">Zero-copy breakdown (LMDB, 100 000 definitions)</a></li><li style="padding-left:1rem"><a href="#what-this-says-4">What this says</a></li><li><a href="#2026-10-20-later-four-backends-sqlite-redb-lmdb-duckdb">2026-10-20 (later): four backends (SQLite, redb, LMDB, DuckDB)</a></li><li style="padding-left:1rem"><a href="#b-03--b-04--b-05">B-03 / B-04 / B-05</a></li><li style="padding-left:1rem"><a href="#b-11-analytical-queries-10-000-definitions">B-11: analytical queries (10 000 definitions)</a></li><li style="padding-left:1rem"><a href="#what-this-says-5">What this says</a></li><li><a href="#2026-10-20-first-store-benchmarks-synthetic-code">2026-10-20: first store benchmarks (synthetic code)</a></li><li style="padding-left:1rem"><a href="#b-07--b-05-canonical-sizes-10-000-synthetic-definitions">B-07 / B-05: canonical sizes (10 000 synthetic definitions)</a></li><li style="padding-left:1rem"><a href="#b-03--b-04--b-05-backends-after-the-sqlite-fix-described-below">B-03 / B-04 / B-05: backends (after the SQLite fix described below)</a></li><li style="padding-left:1rem"><a href="#what-this-says-6">What this says</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Fable-Review">Backlog Fable Review</a><p>each point measured or marked “not measurable”, in <b>Benchmark Results</b></p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Moonkale">Backlog Moonkale</a><p>a measured edit-to-paint latency in <b>Benchmark Results</b>, with Moonkale’s revision</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Query-Engine">Backlog Query Engine</a><p><b>Benchmark Results</b> 2026-11-18 (B-014)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Semantic-Experiments">Backlog Semantic Experiments</a><p>B-065 (<b>Benchmark Results</b> 2026-11-19)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Sophialang">Backlog Sophialang</a><p>baseline numbers in <b>Benchmark Results</b>, reproducible by a script</p></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a><p>Results go to <b>Benchmark Results</b>, with the machine, the commit, the date and the exact command.</p></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a><p>Results go into <b>Benchmark Results</b> with the machine, commit and date.</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/bounded">bounded</a><p>Before B-066 it polled <code>try_wait</code> every 2 ms, so every answer came up to 2 ms late (measured: worker times stepped by about 2.08 ms, <b>Benchmark Results</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical">canonical</a><p>On the synthetic corpus that made canonical definitions about 40 bytes per term node (<b>Benchmark Results</b> 2026-10-20), larger than Block Size and Hash Overhead assumed.</p></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>sophia_store → backend → logic → sqlite / redb_store: how it is stored, and the measurements (<b>Benchmark Results</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a><p>The full tables are in <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-interface/examples/edit_timing">edit_timing</a><p>Results: <b>Benchmark Results</b> (B-15).</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/eval">eval</a><p>Three costs the tuple-at-a-time executor paid on whole-relation queries (<b>Benchmark Results</b>, B-17):</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/lmdb_store">lmdb_store</a><p>The fastest backend on the synthetic corpus: 17 600 definitions/s ingest and 0.9 µs record lookups at 10⁵ (<b>Benchmark Results</b>).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>Plans and measurements: Milestones · Semantic Boundary Experiments · Real Code Corpora · Benchmark Plan · <b>Benchmark Results</b></p></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a><p><code>sophia-bench-report</code>, with its first run in <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/redb_store">redb_store</a><p>Findings (2026-10-20, <b>Benchmark Results</b>)</p></li><li><a href="/Moonkale/sophia/experiments/b15-edit-loop/run">run</a><p>Results: <b>Benchmark Results</b> (B-15).</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0010-Primary-backend-and-an-analytics-replica">S-ADR-0010 Primary backend and an analytics replica</a><p>Related: S-ADR-0005 SQLite first behind a store trait, S-ADR-0011 Sophia has its own query algebra, Database Comparison, <b>Benchmark Results</b>, SR-64, SR-66, SR-104.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>… 035 proofs checked in 3.5 s, 0 failed; annotations 25 % of the proofs’ bytes on disk; “rests only on checked proofs” is a query (1.0 s); checker policy not yet expressible (B-081) (<b>Benchmark Results</b>)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>… 10⁴ (four backends) and 10⁵ (SQLite, redb, LMDB), before and after on the same machine, in <b>Benchmark Results</b>: names by prefix 30–43 → 0.08–0.16 ms; unreferenced definitions 320 → 142 ms on SQLite at …</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>first benchmarks in <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-mcp">sophia-bench-mcp</a><p>Prints the Markdown that goes into <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-print">sophia-bench-print</a><p>See <b>Benchmark Results</b> (B-110).</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-report">sophia-bench-report</a><p>Runs the store benchmarks at sizes from 10³ to 10⁵ (or more) on every backend, and prints the Markdown that goes into <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-trust">sophia-mm-trust</a><p>Prints the Markdown that goes into <b>Benchmark Results</b>.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-011-Reference-edges-dominate-storage-on-real-code">SP-011 Reference edges dominate storage on real code</a><p>Related: Block Size and Hash Overhead, <b>Benchmark Results</b> (B-16), Real Code Corpora, SPEC-001 §12.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a><p>B-17 measures the difference: about 0.17 ms against 6 s per probe at 10⁴ definitions (<b>Benchmark Results</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a><p>Recorded in <b>Benchmark Results</b> with the command.</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/sqlite">sqlite</a><p>With a rowid table and a unique index on <code>id</code>, it takes 2–4.5 µs (4×), and closure walks are 5× faster (<b>Benchmark Results</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a><p>A measurement that refutes its hypothesis is a result, not a failure: it goes into <b>Benchmark Results</b> and the policy changes.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/trust">trust</a><p>Used by <code>sophia-mm-trust</code> with metamath.exe; results in <b>Benchmark Results</b> and Metamath Overview.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

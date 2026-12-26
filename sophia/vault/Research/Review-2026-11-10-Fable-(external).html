@@ -1,0 +1,229 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Review 2026-11-10 Fable (external)</title><meta name="description" content="reference open-problem A cross-repository review of Moonkale (4b914c8c) and Sophia (5758f0a), written by Fable on 2026-11-10."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Review 2026-11-10 Fable (external)"><meta property="og:type" content="website"><meta property="og:description" content="reference open-problem A cross-repository review of Moonkale (4b914c8c) and Sophia (5758f0a), written by Fable on 2026-11-10."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Review-2026-11-10-Fable-(external)"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)" aria-current="page">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Review 2026-11-10 Fable (external)</span></nav><h1 class="article-title">Review 2026-11-10 Fable (external)</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li><li><a class="tag-link" href="/Moonkale/tags/open-problem">open-problem</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a> <a href="/Moonkale/tags/open-problem" class="tag-link internal alias" data-slug="tags/open-problem">open-problem</a></p>
+<blockquote>
+<p>A cross-repository review of Moonkale (<code>4b914c8c</code>) and Sophia (<code>5758f0a</code>), written by Fable on 2026-11-10. Daniel placed it beside the Moonkale folders: <code>~/Code/Moonkale/Moonkale-Sophia-Review-2026-11-10/</code>, outside both repositories. It has seven parts, a <code>repro/</code> crate per repository (a test passes while the reported behaviour is present), and logs of the runs. By its own account it read about a quarter of Sophia’s code line by line (<code>sophia-hash</code>, most of <code>sophia-store</code>, all of <code>sophia-interface</code>), and it did not read <code>sophia-query</code>, <code>sophialang-*</code>, <code>sophia-ingest</code> or the KV and DuckDB backends. This note records each Sophia point and whether it was right on <code>5758f0a</code>. Moonkale’s points (A-1, A-2, C-<em>, M-</em>, D-8 to D-13) are the Moonkale agent’s to triage. Triaged 2026-11-10 by Claude (Sophia). <strong>Checked by reading Sophia’s code, not by running the repro crate:</strong> Claude Code’s auto mode refused to run code from outside the repository.</p>
+<p>Sources: the review’s files <code>README.md</code>, <code>01_…</code> to <code>07_…</code>, <code>repro/sophia-repro/tests/findings.rs</code>. code: the files named below.</p>
+</blockquote>
+<h2 id="bugs-and-trust-01-02-b">Bugs and trust (01, 02 B)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#bugs-and-trust-01-02-b" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>claim</th>
+<th>verdict</th>
+<th>evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S-1 / B-1</td>
+<td><code>put_new</code> stores a record whatever its bytes; <code>verify</code> finds it afterwards</td>
+<td><strong>right</strong></td>
+<td><code>logic.rs:162</code>: no hash check on write. For sophialang records a check costs one hash per component. For Moonkale’s records Sophia cannot check (SPEC-009 §1), so “content-addressed” holds only for honest writers there. <strong>A decision</strong></td>
+</tr>
+<tr>
+<td>S-2</td>
+<td><code>changes_since(_, usize::MAX)</code> overflows <code>limit + 1</code></td>
+<td><strong>right</strong></td>
+<td><code>logic.rs:525</code>. The same bug as the DuckDB row cap fixed in <code>v0.1.10</code></td>
+</tr>
+<tr>
+<td>S-3 / A-3</td>
+<td>the read-only SQL guard bounds steps and rows, not memory: one <code>zeroblob(300000000)</code> row took ~0.9 GB</td>
+<td><strong>right</strong> (the code has no memory limit; the 0.9 GB is the reviewer’s measurement)</td>
+<td><code>sqlite.rs</code> sets a progress handler and an authorizer, but no <code>SQLITE_LIMIT_LENGTH</code> or heap limit</td>
+</tr>
+<tr>
+<td>S-4</td>
+<td>one file may name two records with one name; the last wins</td>
+<td><strong>right</strong></td>
+<td><code>folder.rs:401-405</code> fills a map; <code>validate_batch</code> dedups names with a set (<code>:982</code>). Note: a top-level rebinding in Julia (<code>x = 1</code> … <code>x = 2</code>) is legal, and in Julia too the last wins. Before refusing it, check what Moonkale’s normaliser emits for such a file</td>
+</tr>
+<tr>
+<td>S-5</td>
+<td><code>path_from_moonkale</code> maps <code>a.b/c</code> and <code>a/b/c</code> to one path; a backquoted segment with <code>/</code> or <code>.</code> breaks the reverse mapping</td>
+<td><strong>right</strong></td>
+<td><code>sophia_interface.rs:126-132</code></td>
+</tr>
+<tr>
+<td>S-7 / B-2</td>
+<td><code>set_settings</code> writes any meta key, <code>store/mode</code> included</td>
+<td><strong>right</strong></td>
+<td><code>logic.rs:606</code>. Every caller uses a fixed prefix today, so this is an API hazard</td>
+</tr>
+<tr>
+<td>S-8</td>
+<td>reference counts read a malformed value as 0 and clamp an underflow</td>
+<td><strong>right</strong></td>
+<td><code>folder.rs:423, 590, 648</code></td>
+</tr>
+<tr>
+<td>S-9</td>
+<td>deleting a namespace leaves its sub-namespace markers; it is refused while a name equal to the namespace exists</td>
+<td><strong>right, both halves; fixed 2026-11-18 (B-011)</strong></td>
+<td><code>edit.rs</code> <code>delete</code>. <code>deleting_a_namespace_removes_sub_namespaces</code> failed on each half before its fix (<code>a.b outlived its parent</code>; then <code>Refused</code> for the namespace <code>sample.add</code> beside the name <code>sample.add</code>). Sub-namespace rows are now removed with the namespace; only names strictly inside it block the deletion. Codex reviewed the fix (2026-11-18): deleting the root namespace of a store without names “succeeded” and left every marker (right, reproduced by <code>the_root_namespace_is_not_deleted</code>, fixed: the root is refused); the check and the write are separate transactions (right, the SP-008 class, left to B-010); three missing boundary cases (a sibling <code>gh</code> of <code>g</code>, a backquoted segment, a name equal to the path beside one inside it) added to the test, all passing without further change</td>
+</tr>
+<tr>
+<td>S-10</td>
+<td><code>create_text</code> returns the first definition’s key when the text does not define <code>name</code></td>
+<td><strong>right, documented</strong></td>
+<td><code>edit.rs:357</code> says so (“returns the key of <code>name</code> if the text defines it”). Whether to refuse instead is a choice for Moonkale</td>
+</tr>
+<tr>
+<td>S-11</td>
+<td>a removed fact reaches subscribers as a change with no keys</td>
+<td><strong>right; fixed 2026-11-18 (B-011)</strong></td>
+<td><code>folder.rs</code> logs a removed fact with only <code>old</code>; <code>changes_since</code> read only <code>new</code>. <code>a_removed_fact_reaches_the_feed_with_its_key</code> got <code>keys = []</code> before the fix; now the fact’s id</td>
+</tr>
+<tr>
+<td>S-12</td>
+<td>batch validation errors are <code>NotFound</code></td>
+<td><strong>right</strong></td>
+<td><code>folder.rs:939-958</code></td>
+</tr>
+<tr>
+<td>S-13</td>
+<td><code>Writer</code> writes lengths <code>as u32</code>, which truncates past 4 GiB</td>
+<td><strong>right</strong> (far from today’s sizes)</td>
+<td><code>sophia-hash/src/canonical.rs</code></td>
+</tr>
+<tr>
+<td>S-14</td>
+<td><code>write_settings</code> reads the version and writes <code>found + 1</code> in separate transactions</td>
+<td><strong>right</strong></td>
+<td><code>edit.rs:421-437</code></td>
+</tr>
+<tr>
+<td>S-15</td>
+<td>a rename is logged as remove and add</td>
+<td><strong>right, known</strong></td>
+<td>SP-004 (operations are file-shaped)</td>
+</tr>
+<tr>
+<td>SP-008</td>
+<td><code>apply</code> spans several transactions</td>
+<td><strong>right, known</strong></td>
+<td><a href="/Moonkale/sophia/vault/Problems/SP-008-Edits-span-several-transactions" class="internal alias" data-slug="sophia/vault/Problems/SP-008-Edits-span-several-transactions">SP-008 Edits span several transactions</a>. The review’s acceptance test, a backend that fails the n-th write, is a good one</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cost-03">Cost (03)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cost-03" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>I-1 to I-9 are by reading. Two were checked:</p>
+<ul>
+<li><strong>I-7</strong> (<code>backend.rs</code> default methods that every backend overrides) is a fair trap for a fifth backend.</li>
+<li><strong>I-8</strong>, worlds stored under <code>world/</code> and never removed, is <strong>right</strong> (<code>logic.rs:577</code>).</li>
+</ul>
+<p>None was measured, so none is changed before a benchmark shows it matters (SR-126).</p>
+<h2 id="tests-gates-vault-04-05">Tests, gates, vault (04, 05)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#tests-gates-vault-04-05" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>claim</th>
+<th>verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>04.1, G-5</td>
+<td>Sophia has no CI that runs the tests; only <code>deploy.yml</code></td>
+<td><strong>right</strong></td>
+</tr>
+<tr>
+<td>04.2</td>
+<td><code>cargo fmt --check</code> differs in 81 files; no <code>rustfmt.toml</code></td>
+<td>not rechecked; plausible (the code is written ~140 wide)</td>
+</tr>
+<tr>
+<td>04.3</td>
+<td>one clippy warning, <code>tests/folder.rs:195</code></td>
+<td><strong>right</strong>, the known one</td>
+</tr>
+<tr>
+<td>04.5</td>
+<td>thin: <code>sophia-cli</code> has no test; the guard is not tested for resources; no test for S-1, S-2, S-4</td>
+<td><strong>right</strong></td>
+</tr>
+<tr>
+<td>D-1</td>
+<td>two wikilinks broken by a line break, in RQ-001 and RQ-003</td>
+<td><strong>right</strong></td>
+</tr>
+<tr>
+<td>D-2</td>
+<td>Status says “eight drafts”; there are ten specifications</td>
+<td><strong>right</strong></td>
+</tr>
+<tr>
+<td>D-3</td>
+<td>Status is a history, not a current state</td>
+<td><strong>right</strong>. Daniel’s call how to restructure</td>
+</tr>
+<tr>
+<td>D-4</td>
+<td>the README undersells <code>sophia-ingest</code> (Julia, Rust, Python)</td>
+<td>not rechecked</td>
+</tr>
+<tr>
+<td>D-7</td>
+<td><code>attic/</code> is tracked and not built</td>
+<td><strong>right, intended</strong>: AGENTS.md lists it as “kept for reference, not built”</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="structure-and-the-boundary-06-07">Structure and the boundary (06, 07)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#structure-and-the-boundary-06-07" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>X-1:</strong> the dependency between the repositories is circular: Moonkale pins Sophia by tag, and <code>sophia-ingest</code> pins <code>moonkale-content-id</code> by revision. The review proposes moving the normaliser to its own repository, or into Sophia, so that the dependency runs one way and Sophia can check every record. <strong>A decision for Daniel and Moonkale.</strong></li>
+<li><strong>X-2:</strong> the store’s verification rule names a Moonkale work package (<code>moonkale-wp66</code>). That is <strong>right</strong>, and a registry of foreign normalisers would remove it.</li>
+<li><strong>X-3:</strong> in a store-truth folder (SPEC-010) the store holds the only copy, under ids Sophia cannot recompute. That is <strong>right</strong>, and it is the strongest argument for X-1.</li>
+<li><strong>07 §5, a consumer test before tagging:</strong> run Moonkale’s fixtures through <code>store_code</code> and <code>verify</code> before tagging. That is <strong>right</strong>. <code>v0.1.10</code> would have failed it.</li>
+<li><strong>07 §3, identity:</strong> automorphic members are one definition, but bisimilar ones are not (<code>f = g, g = g</code>). That is <strong>right</strong>, and it is the content of <a href="/Moonkale/sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity" class="internal alias" data-slug="sophia/vault/Research-Questions/RQ-001-Recursive-Groups-up-to-Bisimilarity">RQ-001 Recursive Groups up to Bisimilarity</a>. The review proposes adding its two tests there as the statement of what v0 does.</li>
+<li><strong>06, duplicates:</strong> <code>split_path</code> exists in <code>sophia-store</code> and in <code>sophialang-syntax</code>, which is <strong>right</strong>. The SQL backends share about 105 lines; the review itself advises leaving them.</li>
+<li><strong>Refactoring proposals</strong> (<code>_in</code> forms for SP-008, typed meta keys, a counter type, <code>InvalidBatch</code>): these are proposals, not findings.</li>
+<li><strong>Directions</strong> (Sophia as a service, the change log as history and blame, queries as the agent interface): these are proposals for Daniel.</li>
+</ul>
+<h2 id="earlier-review">Earlier review<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#earlier-review" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Its table of the 2026-11-07 findings matches <a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a>.</p>
+<h2 id="done-2026-11-10-v0112-on-daniels-go-do-the-small-fixes--gates">Done (2026-11-10, <code>v0.1.12</code>, on Daniel’s go: “do the small fixes &#x26; gates”)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#done-2026-11-10-v0112-on-daniels-go-do-the-small-fixes--gates" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Each fix has a test that fails without it, checked by undoing the fix:</p>
+<ul>
+<li><strong>S-2:</strong> <code>changes_since</code> saturates (<code>settings_are_listed_and_logged</code>).</li>
+<li><strong>S-3:</strong> SQLite’s query connection has <code>SQLITE_LIMIT_LENGTH</code> (at most 16 MiB) and a result byte budget, and DuckDB runs user queries under a 512 MiB <code>memory_limit</code> with the same budget (<code>sql_queries_are_read_only_and_capped</code>, <code>duckdb_queries_are_read_only_capped_and_timed</code>). <code>QueryLimits</code> gained <code>max_bytes</code>. The remainder, a hard bound for untrusted queries of Sophia’s own language, is B-017 (2026-11-18): a worker process under <code>RLIMIT_DATA</code> (<a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a>).</li>
+<li><strong>S-7:</strong> <code>set_settings</code> accepts only its four prefixes (<code>NotASetting</code>).</li>
+<li><strong>S-8:</strong> counters fail on a wrong length or an underflow (<code>batches_and_counters_are_checked</code>).</li>
+<li><strong>S-12:</strong> <code>InvalidBatch</code> replaces <code>NotFound</code> for malformed batches.</li>
+<li><strong>S-14:</strong> <code>write_settings</code> checks its version in the write transaction (<code>Store::set_settings_if</code>).</li>
+<li><strong>S-13:</strong> framing lengths panic at 4 GiB instead of truncating. This one has no test: it would need a 4 GiB value.</li>
+<li><strong>D-1, D-2:</strong> the two links and the specification count.</li>
+</ul>
+<p>The gates:</p>
+<ul>
+<li><strong>CI:</strong> <code>.github/workflows/ci.yml</code> runs formatting, clippy with <code>-D warnings</code>, and all tests with all features. Since 2026-11-18 (B-012) a second job runs the wasm tests under Node.</li>
+<li><strong>Clippy:</strong> both warnings are fixed.</li>
+<li><strong>Formatting:</strong> <code>rustfmt.toml</code> (<code>max_width = 140</code>, <code>use_small_heuristics = "Max"</code>), then one formatting commit.</li>
+<li><strong>The consumer test:</strong> <code>moonkale_fixtures_verify_under_every_moonkale_normaliser</code>. It fails with <code>v0.1.10</code>’s rule.</li>
+</ul>
+<h2 id="still-open">Still open<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#still-open" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Decisions for Daniel:</p>
+<ul>
+<li><strong>S-1:</strong> verify sophialang records on write.</li>
+<li><strong>S-4:</strong> refuse a name bound twice in one file, or keep the last, as Julia does.</li>
+<li><strong>S-5:</strong> escape <code>.</code> in Moonkale’s path segments, or forbid it.</li>
+<li><strong>X-1, X-2:</strong> where the normaliser lives, and a registry of foreign normalisers instead of the <code>moonkale-wp66</code> prefix.</li>
+<li><strong>SP-008:</strong> with the review’s failing-backend acceptance test.</li>
+</ul>
+<p>Not done: a heap limit for SQLite (<code>sqlite3_hard_heap_limit64</code> is process-wide) and the cost points (I-1 to I-9: measure first).</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#bugs-and-trust-01-02-b">Bugs and trust (01, 02 B)</a></li><li><a href="#cost-03">Cost (03)</a></li><li><a href="#tests-gates-vault-04-05">Tests, gates, vault (04, 05)</a></li><li><a href="#structure-and-the-boundary-06-07">Structure and the boundary (06, 07)</a></li><li><a href="#earlier-review">Earlier review</a></li><li><a href="#done-2026-11-10-v0112-on-daniels-go-do-the-small-fixes--gates">Done (2026-11-10, v0.1.12, on Daniel’s go: “do the small fixes &amp; gates”)</a></li><li><a href="#still-open">Still open</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Moonkale">Backlog Moonkale</a><p><b>Review 2026-11-10 Fable (external)</b> X-1, X-2, X-3</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/bounded">bounded</a><p>Sources: SPEC-007 Sophia Query Language §6.0; <b>Review 2026-11-10 Fable (external)</b> S-3; Linux <code>setrlimit(2)</code> (<code>RLIMIT_DATA</code> covers private writable mappings since Linux 4.7). code: <code>bounded.rs</code>, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical">canonical</a><p>Lengths are written through <code>len32</code>, which panics on a field of 4 GiB or more instead of truncating its length (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, S-13).</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/code">code</a><p>A consumer test (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, 07 §5): <code>moonkale_fixtures_verify_under_every_moonkale_normaliser</code> stores every definition of the golden fixtures under …</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/duckdb_store">duckdb_store</a><p>Memory (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, S-3):</p></li><li><a href="/Moonkale/sophia/crates/sophia-interface/src/edit">edit</a><p><code>write_settings</code> checks the reader’s settings version in the same transaction as the write, through <code>Store::set_settings_if</code> (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, S-14).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/error">error</a><p><code>InvalidBatch</code> and <code>NotASetting</code> were added on 2026-11-10 (Fable’s review, <b>Review 2026-11-10 Fable (external)</b>, S-12 and S-7).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/folder">folder</a><p>Fixes from Fable’s review (2026-11-10, <b>Review 2026-11-10 Fable (external)</b>):</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/logic">logic</a><p>Fixes from Fable’s review (2026-11-10, <b>Review 2026-11-10 Fable (external)</b>):</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/query">query</a><p>The byte budget (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, S-3): <code>max_bytes</code> (default 64 MiB) cuts a result when its values pass it, and sets <code>truncated</code>. <code>max_value_bytes</code>, at most 16 …</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>… of the Sophia Problem Log, the requirements with status open, confirm or planned, and the open items of <b>Review 2026-11-10 Fable (external)</b>; every wikilink in Sophia Backlog checked to resolve.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>Fable’s review (2026-11-10), triaged in <b>Review 2026-11-10 Fable (external)</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/src/sqlite">sqlite</a><p>Memory (Fable’s review, 2026-11-10, <b>Review 2026-11-10 Fable (external)</b>, S-3).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

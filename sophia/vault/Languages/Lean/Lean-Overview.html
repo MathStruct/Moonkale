@@ -1,0 +1,360 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lean Overview</title><meta name="description" content="overview Lean 4 in Sophia: planned as B-16 rung 5 (Mathlib)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Lean Overview"><meta property="og:type" content="website"><meta property="og:description" content="overview Lean 4 in Sophia: planned as B-16 rung 5 (Mathlib)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Languages/Lean/Lean-Overview"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Languages/Lean/Lean-Overview"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a></summary><ul><li><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview" aria-current="page">Lean Overview</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lisp/">Lisp</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Metamath/">Metamath</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Python/">Python</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Rust/">Rust</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/">Sophia Query</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/SophiaLang/">SophiaLang</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Languages/">Languages</a><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a><span aria-current="page">Lean Overview</span></nav><h1 class="article-title">Lean Overview</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/overview">overview</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/overview" class="tag-link internal alias" data-slug="tags/overview">overview</a></p>
+<blockquote>
+<p>Lean 4 in Sophia: planned as B-16 rung 5 (Mathlib). <strong>Set up 2026-10-20</strong> (<code>sophia-mathlib</code>, flake <code>.#lean</code>): Mathlib <code>98a293f</code> with its prebuilt cache (7.2 GB) and lean4export built at Mathlib’s toolchain <code>v4.36.0-rc1</code>, in <code>$SOPHIA_CORPORA</code>. No export or ingest yet. Daniel named “Metamath and then Lean for theorem libraries”. 2026-10-20.</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a> §2; <code>lean4export</code> (the kernel-term export format used by independent checkers such as lean4lean and nanoda); de Moura and Ullrich, <em>The Lean 4 Theorem Prover and Programming Language</em>, CADE 2021; <a href="/Moonkale/sophia/vault/Background/Type-Theory/Proof-Assistant" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Proof-Assistant">Proof Assistant</a>; <a href="/Moonkale/sophia/vault/Background/Type-Theory/Dependent-Types" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Dependent-Types">Dependent Types</a>.</p>
+</blockquote>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 Parsed</td>
+<td>read <strong>kernel terms</strong> from <code>lean4export</code>, not Lean source: elaboration (tactics, type classes, coercions, macros) is Lean’s business, and the kernel term is the meaning</td>
+</tr>
+<tr>
+<td>L2 Normalised</td>
+<td>hash kernel terms (de Bruijn binders, universe levels, constants by name → by id), Merkle over the constant dependency graph</td>
+</tr>
+<tr>
+<td>L3 Resolved</td>
+<td>exact at the kernel level: every constant is declared</td>
+</tr>
+<tr>
+<td>L4 Lowered</td>
+<td>close to sophialang’s dependent core; a translation of a fragment is plausible</td>
+</tr>
+<tr>
+<td>L5 Executable</td>
+<td>not the point; Lean’s compiler is</td>
+</tr>
+<tr>
+<td>L6 Verified</td>
+<td>checking kernel terms with an independent checker is the established practice; Sophia would record the checker as trust (SPEC-006 §5)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What it would test:</strong> dependent types at Mathlib’s scale (hundreds of thousands of constants); proof terms as evidence separate from statements, as Metamath taught (theorem statements are identity, proofs evidence); definitional unfolding and its cost; the gap between source (tactics) and kernel term (a derived program, input-addressed by the elaborator and its version: the same pattern as AD, <a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a>).</p>
+<h2 id="four-objects-kept-apart">Four objects, kept apart<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#four-objects-kept-apart" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Lean, like Metamath, separates what is stated from how it is justified, and adds elaboration between source and kernel. Sophia must not merge any two of these:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Object</th>
+<th>What it is</th>
+<th>Where it comes from</th>
+<th>Checked by</th>
+<th>In Sophia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>source syntax</strong></td>
+<td>what a person wrote: tactics, notation, implicit arguments, <code>simp</code> calls</td>
+<td><code>.lean</code> files</td>
+<td>nothing (it is authored)</td>
+<td>not read; the authored object (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a> 1)</td>
+</tr>
+<tr>
+<td><strong>elaborated term</strong></td>
+<td>the source after elaboration: implicit arguments filled, type classes resolved, tactics run, coercions inserted</td>
+<td>the elaborator, a program with a version (the toolchain)</td>
+<td>nobody checks the elaborator; its output is checked by the kernel</td>
+<td>a <strong>derived program</strong>, input-addressed by (source, elaborator version, imports), like an AD derivative (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a>)</td>
+</tr>
+<tr>
+<td><strong>kernel declaration</strong></td>
+<td>name, universe parameters, type (the <strong>statement</strong>), and for a definition its value</td>
+<td>the elaborated term, as sent to the kernel</td>
+<td>Lean’s kernel, when the declaration was added</td>
+<td>what <code>lean4export</code> exports; the identity of a theorem should be its <strong>type</strong>, as for Metamath</td>
+</tr>
+<tr>
+<td><strong>proof object</strong></td>
+<td>a theorem’s value: a term of its type</td>
+<td>elaboration of the proof</td>
+<td>the kernel, once; afterwards irrelevant to the statement’s meaning (proof irrelevance)</td>
+<td><strong>evidence</strong> (SPEC-002 §3), separate from the statement</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Equalities, kept apart too.</strong> Two statements can be:</p>
+<ul>
+<li><em>syntactically equal</em> (the same expression; what the measurement below counts);</li>
+<li><em>α-equivalent</em> (equal up to binder names; lean4export also ignores binder annotations, so its node identity is this level or coarser, see §E-10);</li>
+<li><em>definitionally equal</em> (the kernel can show it by computation: needs the kernel);</li>
+<li><em>propositionally equal or equivalent</em> (someone proved <code>A ↔ B</code>: a theorem, i.e. evidence, with a proof).</li>
+</ul>
+<p>Only the first two can be identity in Sophia. Definitional equality is a check with a cost and a trusted kernel; propositional equivalence is a theorem like any other.</p>
+<h2 id="what-is-verified-and-by-whom-2026-10-20">What is verified, and by whom (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-is-verified-and-by-whom-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The Mathlib build cache (<code>.olean</code> files) was <strong>downloaded</strong>, built by Mathlib’s CI. Their declarations were checked by Lean’s kernel <strong>on CI</strong>, not here. Importing <code>.olean</code> files does not re-run the kernel.</li>
+<li><code>lean4export</code> reads those <code>.olean</code> files. So <strong>nothing in the export has been kernel-checked on this machine.</strong></li>
+<li><strong>Re-checked here on 2026-11-20</strong> (E-10, below). Before that:</li>
+<li>Re-checking is possible and is the established practice: <code>lean4checker</code> replays declarations through Lean’s own kernel; independent kernels (lean4lean, nanoda) check an export. Until one of them runs, the right trust record for Mathlib in Sophia is <code>checked by Lean kernel v4.36.0-rc1, on Mathlib CI, not re-checked</code> (SPEC-006 §5). This is experiment E-0’s Lean analogue.</li>
+</ul>
+<h2 id="measured-the-mathlib-export-2026-10-20">Measured: the Mathlib export (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#measured-the-mathlib-export-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>lean4export</code> 3.1.0 on Mathlib <code>98a293f</code> (Lean v4.36.0-rc1), all of <code>Mathlib</code> and its dependencies (Batteries, Aesop, Lean’s core): <strong>401 s, 5.9 GB, 111 M lines.</strong> Measured by <code>examples/lean_export_stats.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_export_stats" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_export_stats">lean_export_stats</a>) in 35 s, 1.6 GB peak:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>theorems</td>
+<td>519 639</td>
+</tr>
+<tr>
+<td>definitions</td>
+<td>187 268</td>
+</tr>
+<tr>
+<td>inductive groups</td>
+<td>7 107</td>
+</tr>
+<tr>
+<td>opaque constants</td>
+<td>2 978</td>
+</tr>
+<tr>
+<td>quotient declarations</td>
+<td>4</td>
+</tr>
+<tr>
+<td>axioms</td>
+<td>4: <code>propext</code>, <code>Quot.sound</code>, <code>Classical.choice</code>, <code>sorryAx</code> (declared in core; whether any proof uses <code>sorryAx</code> is not checked yet)</td>
+</tr>
+<tr>
+<td>expression nodes (shared DAG)</td>
+<td>106 260 410 (85 % applications)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Part of the expression graph</th>
+<th>Nodes</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reachable from statements (all declaration types)</td>
+<td>22.8 M</td>
+<td>21.5 %</td>
+</tr>
+<tr>
+<td>reachable from definition values (programs)</td>
+<td>12.2 M</td>
+<td>11.4 %</td>
+</tr>
+<tr>
+<td>reachable from proofs</td>
+<td>89.3 M</td>
+<td>84.0 %</td>
+</tr>
+<tr>
+<td><strong>needed only by proofs</strong></td>
+<td><strong>75.7 M</strong></td>
+<td><strong>71.2 %</strong></td>
+</tr>
+<tr>
+<td>needed only by definition values</td>
+<td>7.3 M</td>
+<td>6.8 %</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What it says.</strong></p>
+<ul>
+<li><strong>Proofs are most of a theorem library</strong>: 71 % of Mathlib’s term graph exists only to justify statements. That is the Metamath lesson (proofs are evidence, not identity) at 50 times the scale, and it is the materialisation question in its sharpest form: the proofs were checked once (on CI); a store that keeps statements and programs needs under a third of the graph, and the proofs can be kept as evidence or re-fetched and re-checked.</li>
+<li><strong>Repeated statements:</strong> 54 138 theorems share their exact statement expression with another theorem (16 423 groups). Syntactic equality including binder names, so a lower bound on α-equivalent repeats; mostly, presumably, aliases and generated lemmas (not yet inspected). Content addressing by statement would make each group one identity with several proofs, as in Metamath.</li>
+<li>The export (5.9 GB of text) is a derived form: Mathlib’s own <code>.lean</code> sources are 99 MB (its dependencies’ sources not counted), so the export is about 60× larger. The same source-versus-derived question as <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a>.</li>
+</ul>
+<h2 id="measured-e-10-repeated-statements-dependencies-and-a-local-re-check-2026-11-20">Measured: E-10, repeated statements, dependencies and a local re-check (2026-11-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#measured-e-10-repeated-statements-dependencies-and-a-local-re-check-2026-11-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-10, B-029. The same export (Mathlib <code>98a293f</code>, Lean v4.36.0-rc1, lean4export 3.1.0). Statements and dependencies come from <code>examples/lean_statements.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_statements" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_statements">lean_statements</a>: 55 s, 5.1 GB peak; reviewed by Codex, <a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a>). The re-check is <code>experiments/lean-recheck/recheck.sh</code> (<a href="/Moonkale/sophia/experiments/lean-recheck/recheck" class="internal" data-slug="sophia/experiments/lean-recheck/recheck">recheck</a>). Outputs are in <code>$SOPHIA_CORPORA/e10/</code>.</p>
+<p><strong>The export is already α-quotiented.</strong> lean4export shares subterms through a hash map keyed by Lean’s <code>BEq Expr</code>, which is <code>Expr.eqv</code>: α-equivalence with binder annotations ignored. Two statements that differ only in bound-variable names, or only in which arguments are implicit, are one node, printed with the first one’s names and annotations. Hashing the 19 855 398 statement nodes with everything, without binder names, and without annotations gives the same 19 855 398 hashes. So the 16 423 groups of the export measurement were α-equivalence classes (modulo annotations) all along, and the export cannot show the finer levels. Which of them should belong to a theorem’s id is <a href="/Moonkale/sophia/vault/Research-Questions/RQ-005-What-a-Lean-Statement&#x27;s-Identity-Includes" class="internal alias" data-slug="sophia/vault/Research-Questions/RQ-005-What-a-Lean-Statement&#x27;s-Identity-Includes">RQ-005 What a Lean Statement’s Identity Includes</a>.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Statements equal up to</th>
+<th>groups</th>
+<th>theorems in groups</th>
+<th>beyond one per group</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the export’s node (as measured on 2026-10-20)</td>
+<td>16 423</td>
+<td>70 561</td>
+<td>54 138 (10.4 %)</td>
+</tr>
+<tr>
+<td>everything the export keeps, the universe parameter list included (one pair differs only there)</td>
+<td>16 422</td>
+<td>70 559</td>
+<td>54 137</td>
+</tr>
+<tr>
+<td>… without binder names / annotations</td>
+<td>the same (see above)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>… and universe parameters renamed by position</td>
+<td><strong>17 372</strong></td>
+<td>72 554</td>
+<td><strong>55 182 (10.6 %)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Causes</strong> (at the last level; groups, theorems, theorems beyond one per group):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>groups</th>
+<th>theorems</th>
+<th>beyond one</th>
+<th>share of repeats</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>generated</strong>: at most one member has a hand-written name; the rest are made by Lean: <code>simp</code>’s private <code>_simp_N_M</code> copies of a lemma (most), <code>_proof_N</code> proofs abstracted out of definitions, equation lemmas</td>
+<td>12 123</td>
+<td>60 905</td>
+<td>48 782</td>
+<td>88.4 %</td>
+</tr>
+<tr>
+<td><strong>alias</strong>: the hand-named members are one proof under several names (a proof is another member applied to its arguments: <code>alias</code>, deprecations, <code>LT.lt.le</code> for <code>le_of_lt</code>)</td>
+<td>4 410</td>
+<td>9 351</td>
+<td>4 941</td>
+<td>9.0 %</td>
+</tr>
+<tr>
+<td><strong>duplicate</strong>: two or more hand-named members whose proofs are not such references</td>
+<td>839</td>
+<td>2 298</td>
+<td>1 459</td>
+<td>2.6 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Of the 839 duplicate groups, 314 have two hand-named members with the same (α-equal) proof term. In 70 more, one member’s proof mentions another member, though not as a bare reference. The other 455 have independent proofs: true duplicates, in part between Lean’s core and Mathlib (<code>Nat.zero_sub</code> and <code>Lean.Grind.zero_sub</code>, <code>heq_of_eq</code> and <code>Eq.heq</code>, <code>Int.ofNat_dvd</code> and <code>Int.natCast_dvd_natCast</code>). Samples are in <code>groups.tsv</code>; the generated-name patterns are a rule of thumb (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_statements" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_statements">lean_statements</a>).</p>
+<p><strong>The failure condition did not occur.</strong> The repeats are not export artefacts; if anything, the export merges more than it should. They are real repeated kernel statements, but nine in ten come from the elaborator, not from authors. With statements as identity they collapse as Metamath’s do. A store that keeps only hand-named theorems would still have about 6 400 repeats (aliases and duplicates).</p>
+<p><strong>Dependencies</strong> (distinct constants mentioned directly; mean, median, max over 519 639 theorems):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>mean</th>
+<th>median</th>
+<th>max</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>by the statement</td>
+<td>17.6</td>
+<td>14</td>
+<td>228</td>
+</tr>
+<tr>
+<td>by the proof</td>
+<td>29.5</td>
+<td>19</td>
+<td>692</td>
+</tr>
+<tr>
+<td>by the proof, not by the statement</td>
+<td>14.5</td>
+<td>4</td>
+<td>647</td>
+</tr>
+<tr>
+<td>theorems cited by the proof</td>
+<td>6.2</td>
+<td>2</td>
+<td>283</td>
+</tr>
+</tbody>
+</table></div>
+<p>Over the library, closing over types, definition bodies (not proofs) and inductive groups:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>all</th>
+<th>reached from statements</th>
+<th>only from proofs</th>
+<th>from neither</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>theorem</td>
+<td>519 639</td>
+<td>94 641</td>
+<td>273 530</td>
+<td>151 468</td>
+</tr>
+<tr>
+<td>definition</td>
+<td>187 268</td>
+<td>78 428</td>
+<td>35 330</td>
+<td>73 510</td>
+</tr>
+<tr>
+<td>inductive types, constructors, recursors</td>
+<td>24 403</td>
+<td>23 337</td>
+<td>3</td>
+<td>1 063</td>
+</tr>
+<tr>
+<td>opaque</td>
+<td>2 978</td>
+<td>521</td>
+<td>2</td>
+<td>2 455</td>
+</tr>
+</tbody>
+</table></div>
+<p>So 35 330 definitions (19 %) exist for proofs only: they are evidence, like the 71 % of the term graph above. 151 468 theorems (29 %) are cited by no statement and no proof in the library: leaves: results for users, not used inside the library. A theorem reached from a statement is one whose proof term sits inside another declaration’s type.</p>
+<p><strong>Axioms behind theorems</strong> (through types, values and inductive groups, proofs included, to a fixpoint): <code>propext</code> 89.0 %, <code>Quot.sound</code> 79.9 %, <code>Classical.choice</code> 66.0 %, <strong><code>sorryAx</code> none</strong>, no axiom at all 9.3 % (48 261).</p>
+<p><strong>Re-checked here (SR-137).</strong> Lean’s own kernel replays Mathlib’s declarations on this machine: <code>leanchecker</code> from the toolchain (lean4checker, now shipped with Lean), one process per module, 6 in parallel.</p>
+<ul>
+<li><strong>8 531 of 8 650 modules pass; none is rejected.</strong> 77.7 min wall, 7.2 h of summed module time, the slowest module 28.3 s, peak memory under 5 GB per process.</li>
+<li>The other <strong>119 crash</strong> (segfault in <code>leanchecker</code>’s import, before any declaration is replayed; <a href="/Moonkale/sophia/experiments/lean-recheck/recheck" class="internal" data-slug="sophia/experiments/lean-recheck/recheck">recheck</a>). Re-checked with <code>--fresh</code>, which replays each module and everything it imports from nothing: <strong>all 119 pass</strong> (in three runs because of the session crashes; 10 331 s summed, the slowest <code>Mathlib.NumberTheory.ModularForms.LevelOne</code> at 264 s, peak 3.7 GB). So every one of Mathlib’s 8 650 modules has been checked here, and none is rejected.</li>
+<li><strong>It does catch bad proofs:</strong> a declaration <code>bad : False := True.intro</code> added with the kernel check switched off builds, and <code>leanchecker</code> rejects it.</li>
+</ul>
+<p>The trust record for Mathlib <code>98a293f</code> can now be <code>checked by Lean kernel v4.36.0-rc1 (leanchecker), on this machine, 2026-11-20</code>. Its scope is all of Mathlib’s own declarations, plus the import closures of the <code>--fresh</code> modules, which include Lean’s core. An independent kernel (nanoda, lean4lean, both in the toolchain) has not been run on Mathlib. <code>nanoda</code> 0.4.17 was tried on the 520 MB export of <code>Nat</code>’s basics (<code>nat-basic.ndjson</code>, 2026-11-20, <code>$SOPHIA_CORPORA/e10/nanoda-nat.json</code>). The kernel’s OOM killer stopped it twice, at 26 and 28 GB resident, without a result: at least 50 times the size of its input. The whole export (5.9 GB) is out of reach for it on this 30 GB machine. Running it alongside other jobs also ended the agent session: run memory-hungry checkers in their own <code>systemd-run --user -p MemoryMax=…</code> unit.</p>
+<p><strong>Next:</strong> a Lean reader into the store needs RQ-005 decided first, and an export that keeps binder annotations if they are to count.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#four-objects-kept-apart">Four objects, kept apart</a></li><li><a href="#what-is-verified-and-by-whom-2026-10-20">What is verified, and by whom (2026-10-20)</a></li><li><a href="#measured-the-mathlib-export-2026-10-20">Measured: the Mathlib export (2026-10-20)</a></li><li><a href="#measured-e-10-repeated-statements-dependencies-and-a-local-re-check-2026-11-20">Measured: E-10, repeated statements, dependencies and a local re-check (2026-11-20)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a><p>… Moonkale Folder Store (facts follow their files); Review 2026-11-20 Codex B-035 (external); <b>Lean Overview</b> (export sizes); code: <code>crates/sophia-ingest/examples/fact_cache.rs</code> (fact_cache), …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a><p>Lean 4 · <b>Lean Overview</b> · measured, not read into the store (lean4export files analysed by examples; rung 5) · — · — · — · — · Mathlib re-checked here by Lean’s kernel (<code>leanchecker</code>, E-10); not by …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_export_stats">lean_export_stats</a></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_statements">lean_statements</a><p>Results: <b>Lean Overview</b> §E-10.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/experiments/lean-recheck/recheck">recheck</a><p>Results: <b>Lean Overview</b> §E-10.</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>specified (<b>Lean Overview</b>); Mathlib re-checked here by Lean’s kernel on 2026-11-20 (E-10, B-029)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a><p><b>Lean Overview</b>: the four objects; four kinds of equality; nothing in the export has been kernel-checked on this machine (the <code>.olean</code> cache was built and checked on Mathlib CI)</p></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-005-What-a-Lean-Statement's-Identity-Includes">RQ-005 What a Lean Statement&#39;s Identity Includes</a><p>Area: type theory, content addressing · Prerequisites: a Lean reader (not built), SPEC-006 · Related: <b>Lean Overview</b>, Metamath Overview, lean_statements, SR-137.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>… 106 M shared nodes, 71 % needed only by proofs; 54 k theorems share a statement expression (<b>Lean Overview</b>) | | E-10 | Mathlib repeated statements by cause, statement vs proof dependencies, local …</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Result in <b>Lean Overview</b> §E-10 and Semantic Boundary Experiments §E-10. <code>examples/lean_statements.rs</code> (lean_statements, 55 s on the 5.9 GB export): the export is already α-quotiented, binder annotations …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

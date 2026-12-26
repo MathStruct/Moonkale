@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fact Cache Experiment</title><meta name="description" content="measurement storage B-035, part 1 (2026-11-20): the cheap-fact workload of the fact cache experiment (SPEC-001 Sophia Store v0 §8a, SR-152)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Fact Cache Experiment"><meta property="og:type" content="website"><meta property="og:description" content="measurement storage B-035, part 1 (2026-11-20): the cheap-fact workload of the fact cache experiment (SPEC-001 Sophia Store v0 §8a, SR-152)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment" aria-current="page">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">Fact Cache Experiment</span></nav><h1 class="article-title">Fact Cache Experiment</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 18 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li><li><a class="tag-link" href="/Moonkale/tags/storage">storage</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a> <a href="/Moonkale/tags/storage" class="tag-link internal alias" data-slug="tags/storage">storage</a></p>
+<blockquote>
+<p>B-035, part 1 (2026-11-20): the cheap-fact workload of the fact cache experiment (<a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> §8a, SR-152). It replays the full first-parent histories of Lenticulum.jl, Moonkale and Sophia as folder stores, then ten helper worktrees and review copies as fresh folders.</p>
+<ul>
+<li><strong>Along a history, the cache adds almost nothing.</strong> The folder store already holds 71 to 85 % of the definitions in changed files. The cache adds 0.17 % overall, and at most 1.8 % in one history.</li>
+<li><strong>A fresh full worktree, or a rebuilt derived store, gets 86 to 89 % from the cache</strong>, and leaves 0 to 2 % to compute. Small partial review copies get only 4 to 23 %.</li>
+<li><strong>Size and lookup are small.</strong> Everything ever seen comes to 16 741 distinct ids: 5 to 81 MB per fact kind in SQLite, depending on the value’s size. A lookup takes 0.7 to 14 µs (p50).</li>
+</ul>
+<p>One caveat: 40 % of Rust definitions got no id from the normal form, so they are not counted. Julia ids were computed per file at first; <strong>part 1b (B-094, 2026-11-21) re-measured with Moonkale’s module-wide ids</strong> (checked equal to a Moonkale folder store’s): the hit rates move by at most 1.2 points, and no conclusion changes.</p>
+<p><strong>Part 2 (2026-11-21): the expensive tool.</strong> Lean elaborated 60 sampled Mathlib files, command by command. <strong>99 % of declarations cost 1 ms or more</strong> (median 8 ms, p99 219 ms, the largest 674 ms); 44 % cost 10 ms or more and hold 88 % of the time. Reviewed by Codex (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a>) and re-run after the fixes. A cache write costs 9 to 46 µs and a miss 0.7 to 3.6 µs, so one hit on a declaration of 1 ms repays its write 20 to 100 times.</p>
+<p><strong>Default: <code>threshold(1 ms)</code></strong>, accepted by Daniel on 2026-11-21 (SR-160). Nothing was built; the cache file waits for Daniel (SR-126).</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a> §8a; <a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a> (facts follow their files); <a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a>; <a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview" class="internal alias" data-slug="sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a> (export sizes); code: <code>crates/sophia-ingest/examples/fact_cache.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache" class="internal" data-slug="sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a>), <code>crates/sophia-ingest/examples/lean_elab_costs.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_elab_costs" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_elab_costs">lean_elab_costs</a>), <code>experiments/lean-elab-costs/elab_costs.lean</code> (<a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs" class="internal" data-slug="sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a>).</p>
+</blockquote>
+<h2 id="how-it-was-measured">How it was measured<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-it-was-measured" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> build</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> fact_cache</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">O</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$SOPHIA_CORPORA</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/b035</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">; C</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">~/Code/CategoryTheory</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">; M</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">~/Code/Moonkale</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">systemd-run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --user</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --wait</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --collect</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> MemoryMax=8G</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ./target/release/examples/fact_cache</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $O </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">\</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --history</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --history</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $M</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Moonkale</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --history</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Sophia</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl-codex</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl-mistral</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl-Review-2026-11-09</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl-Review-2026-11-15</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Lenticulum.jl-Review-2026-11-20</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $M</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Moonkale-dev-claude</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $M</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Moonkale-codex</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $M</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Moonkale-dev-mistral</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Sophia-codex</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --head</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $C</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/Sophia-mistral</span></span></code></pre></figure>
+<p><strong>Inputs:</strong></p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository</th>
+<th>HEAD</th>
+<th>commits (first parent)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lenticulum.jl</td>
+<td><code>3ff93526df</code></td>
+<td>340</td>
+</tr>
+<tr>
+<td>Moonkale</td>
+<td><code>d0e784c761</code></td>
+<td>294</td>
+</tr>
+<tr>
+<td>Sophia</td>
+<td><code>05b802aea2</code></td>
+<td>133</td>
+</tr>
+</tbody>
+</table></div>
+<p>The heads are each checkout’s files on 2026-11-20 at 23:54, uncommitted changes included.</p>
+<p><strong>Conditions.</strong> The machine was idle: load average 0.1 before the run. The run took 33 s and peaked at 229 MB. Two runs a minute apart agree within 1 % on every time. The outputs are in <code>$O/summary.tsv</code> and <code>$O/commits.tsv</code>; the first, pre-review run on a busy machine is kept in <code>$O/run1/</code>.</p>
+<p><strong>The model and the check</strong> are in <a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache" class="internal" data-slug="sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a>. A tool computes one content-only fact per definition, keyed by the definition’s id. A file whose text changed recomputes its definitions. The check passed: each replayed live set equals a fresh build of its HEAD.</p>
+<p><strong>Coverage.</strong> Each distinct text went through Sophia’s per-file frontend once. No file was refused whole. Definitions the normal form refuses get no id, so they get no fact and are not counted:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>language</th>
+<th>distinct texts</th>
+<th>definitions with an id</th>
+<th>refused</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Julia</td>
+<td>1 856</td>
+<td>44 253</td>
+<td>1 378 (3 %)</td>
+</tr>
+<tr>
+<td>Rust</td>
+<td>2 969</td>
+<td>34 323</td>
+<td>23 194 (40 %)</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>68</td>
+<td>116</td>
+<td>151 (57 %)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two consequences:</p>
+<ul>
+<li><strong>Moonkale’s and Sophia’s counts cover about 60 % of their Rust definitions.</strong> Refusals are not random: the review gives a function with a <code>for</code> loop as an example. So the uncounted definitions may change more or less often than the counted ones.</li>
+<li><strong>Julia ids are per file here.</strong> Moonkale resolves references module-wide (<code>cid::julia::module</code>), so when one file changes, ids in another can change too. Part 1b below repeats the run with Moonkale’s ids.</li>
+</ul>
+<h2 id="results-hits">Results: hits<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#results-hits" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The <strong>local</strong> column counts definitions the folder store already holds: unchanged definitions in a changed file, moved definitions, and duplicates within one event. The cache columns count what the cache adds beyond that:</p>
+<ul>
+<li><strong>same folder:</strong> the id was live in this folder at an earlier event;</li>
+<li><strong>other folder:</strong> it never was.</li>
+</ul>
+<p>Where an id was computed is not tracked.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>folder</th>
+<th>event</th>
+<th>defs recomputed without reuse</th>
+<th>local</th>
+<th>cache (same folder)</th>
+<th>cache (other folder)</th>
+<th>runs left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lenticulum.jl</td>
+<td>339 commits</td>
+<td>45 379</td>
+<td>38 442 (84.7 %)</td>
+<td>3</td>
+<td>0</td>
+<td>6 934</td>
+</tr>
+<tr>
+<td>Moonkale</td>
+<td>293 commits</td>
+<td>28 410</td>
+<td>20 722 (72.9 %)</td>
+<td>4</td>
+<td>6</td>
+<td>7 678</td>
+</tr>
+<tr>
+<td>Sophia</td>
+<td>132 commits</td>
+<td>6 722</td>
+<td>4 750 (70.7 %)</td>
+<td>1</td>
+<td>122 (1.8 %)</td>
+<td>1 849</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-codex</td>
+<td>fresh</td>
+<td>5 362</td>
+<td>732</td>
+<td>0</td>
+<td>4 617 (86.1 %)</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-mistral</td>
+<td>fresh</td>
+<td>5 264</td>
+<td>712</td>
+<td>0</td>
+<td>4 548 (86.4 %)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Moonkale-dev-claude</td>
+<td>fresh</td>
+<td>6 352</td>
+<td>745</td>
+<td>0</td>
+<td>5 501 (86.6 %)</td>
+<td>106</td>
+</tr>
+<tr>
+<td>Moonkale-codex</td>
+<td>fresh</td>
+<td>6 250</td>
+<td>730</td>
+<td>0</td>
+<td>5 520 (88.3 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Moonkale-dev-mistral</td>
+<td>fresh</td>
+<td>6 301</td>
+<td>742</td>
+<td>0</td>
+<td>5 546 (88.0 %)</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Sophia-codex</td>
+<td>fresh</td>
+<td>1 089</td>
+<td>119</td>
+<td>0</td>
+<td>970 (89.1 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Sophia-mistral</td>
+<td>fresh</td>
+<td>1 134</td>
+<td>129</td>
+<td>0</td>
+<td>1 005 (88.6 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-09</td>
+<td>fresh, partial copy</td>
+<td>24</td>
+<td>17</td>
+<td>0</td>
+<td>1 (4.2 %)</td>
+<td>6 (25.0 %)</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-15</td>
+<td>fresh, partial copy</td>
+<td>28</td>
+<td>6</td>
+<td>0</td>
+<td>6 (21.4 %)</td>
+<td>16 (57.1 %)</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-20</td>
+<td>fresh, partial copy</td>
+<td>240</td>
+<td>85</td>
+<td>0</td>
+<td>56 (23.3 %)</td>
+<td>99 (41.3 %)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first commit of each history is a fresh build and is left out of its totals.</p>
+<p><strong>Reading:</strong></p>
+<ul>
+<li><strong>Along one history, the folder store is the cache.</strong> It already holds everything a commit keeps. Reverts and definitions that come back are almost absent: 8 of 80 511 definitions across the three histories. Sophia’s 122 cross-folder hits were not traced to their files.</li>
+<li><strong>The cache pays for fresh full folders.</strong> These are a new helper worktree, and a derived store deleted and rebuilt (SPEC-009). The cache serves 86 to 89 % of the work. Nearly all of the rest is duplicate ids within the tree, which the folder store dedups itself. In Daniel’s setup, helper worktrees are made and thrown away every few days, so this is a common case.</li>
+<li><strong>Partial review copies gain less.</strong> They hold a few files, often the ones being changed, so 25 to 57 % of their definitions are new.</li>
+<li><strong>These rates hold only for content-only facts.</strong> Facts with an <code>Input::Relation</code>, such as dispatch resolutions, stay in their store (§8a, point 3) and are recomputed in a fresh folder.</li>
+</ul>
+<h2 id="part-1b-julia-ids-as-moonkale-computes-them-b-094">Part 1b: Julia ids as Moonkale computes them (B-094)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-1b-julia-ids-as-moonkale-computes-them-b-094" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>What changed.</strong> <code>fact_cache --julia-module</code> computes Julia ids as Moonkale’s folder store does: when any Julia file of a folder changes, all of its Julia files are resolved together by <code>cid::julia::module</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache" class="internal" data-slug="sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a>). Rust and Python are unchanged.</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">O</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$SOPHIA_CORPORA</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/b094</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">; F</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"&#x3C;the same --history and --head list as above>"</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">systemd-run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --user</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --wait</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --collect</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> MemoryMax=8G</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sh</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -c</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  "fact_cache </span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$O</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/per-file </span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$F</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">; fact_cache </span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$O</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/module --julia-module </span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$F</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"</span></span></code></pre></figure>
+<p>Both modes ran back to back on 2026-11-21, on the same inputs: first at 02:43, then again at 02:52 after Codex’s review (<a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a>). The tables are from the second run (the first is kept in <code>$O/run1/</code>). Its counts equal the first’s, except in Lenticulum.jl-mistral, whose working tree changed between the runs (38 definitions more per file, 18 module-wide). Sophia’s HEAD had moved to <code>de60c1418a</code> (136 commits); the other HEADs were as in part 1. The machine was not idle (load average 2.2 to 2.9). Times in this section are therefore rough; counts do not depend on load. Outputs: <code>$O/per-file/summary.tsv</code>, <code>$O/module/summary.tsv</code>. Both runs: 0 Julia sets refused, 249 distinct Julia file sets.</p>
+<p><strong>Check against Moonkale.</strong> The ids were compared with a real Moonkale folder store. That store was built by Moonkale’s <code>examples/folder_store.rs</code> at <code>d0e784c7</code>, whose content-id crate differs from Sophia’s pin only by a clippy fix. It ran on <code>git archive HEAD</code> of Lenticulum.jl (<code>3ff93526df</code>) and of Sophia (<code>de60c1418a</code>). The set of Julia ids in <code>t_definition</code> (<code>select lower(hex(id)) from t_definition where lang='julia'</code>) equals module mode’s <code>--dump</code> exactly, before and after the review fixes: 4 216 of 4 216 for Lenticulum.jl, 451 of 451 for Sophia. Per-file ids share only 3 021 of 4 664 (65 %) and 343 of 509 (67 %) with Moonkale’s. So part 1’s Julia rows were counted on ids that are a third different.</p>
+<p><strong>Hits, per-file and module mode</strong> (same table as part 1; <code>defs</code> in module mode counts every Julia definition of the folder in each event that changes any Julia file, as Moonkale reparses them):</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>folder</th>
+<th>event</th>
+<th>per file: cache (other folder)</th>
+<th>per file: runs left</th>
+<th>module: cache (same + other)</th>
+<th>module: runs left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lenticulum.jl</td>
+<td>339 commits</td>
+<td>3</td>
+<td>6 934</td>
+<td>17</td>
+<td>6 905</td>
+</tr>
+<tr>
+<td>Moonkale</td>
+<td>293 commits</td>
+<td>10</td>
+<td>7 678</td>
+<td>7</td>
+<td>7 668</td>
+</tr>
+<tr>
+<td>Sophia</td>
+<td>135 commits</td>
+<td>123</td>
+<td>1 857</td>
+<td>107</td>
+<td>1 820</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-codex</td>
+<td>fresh</td>
+<td>4 654 of 5 461 (85.2 %)</td>
+<td>61</td>
+<td>4 203 of 4 867 (86.4 %)</td>
+<td>44</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-mistral</td>
+<td>fresh</td>
+<td>4 715 of 5 461 (86.3 %)</td>
+<td>0</td>
+<td>4 247 of 4 867 (87.3 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-09</td>
+<td>partial copy</td>
+<td>1 of 24</td>
+<td>6</td>
+<td>1 of 24</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-15</td>
+<td>partial copy</td>
+<td>6 of 28</td>
+<td>16</td>
+<td>5 of 21</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Lenticulum.jl-Review-2026-11-20</td>
+<td>partial copy</td>
+<td>56 of 240 (23.3 %)</td>
+<td>99</td>
+<td>57 of 234 (24.4 %)</td>
+<td>105</td>
+</tr>
+<tr>
+<td>Moonkale-dev-claude</td>
+<td>fresh</td>
+<td>5 501 of 6 352 (86.6 %)</td>
+<td>106</td>
+<td>5 488 of 6 338 (86.6 %)</td>
+<td>106</td>
+</tr>
+<tr>
+<td>Moonkale-codex</td>
+<td>fresh</td>
+<td>5 520 of 6 250 (88.3 %)</td>
+<td>0</td>
+<td>5 507 of 6 236 (88.3 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Moonkale-dev-mistral</td>
+<td>fresh</td>
+<td>5 546 of 6 301 (88.0 %)</td>
+<td>13</td>
+<td>5 533 of 6 287 (88.0 %)</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Sophia-codex</td>
+<td>fresh</td>
+<td>970 of 1 089 (89.1 %)</td>
+<td>0</td>
+<td>957 of 1 071 (89.4 %)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Sophia-mistral</td>
+<td>fresh</td>
+<td>1 005 of 1 134 (88.6 %)</td>
+<td>0</td>
+<td>992 of 1 116 (88.9 %)</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>(The per-file columns are this run’s, not part 1’s: Lenticulum.jl-codex’s working tree and Sophia’s HEAD had changed.)</p>
+<p><strong>The difference, stated:</strong></p>
+<ul>
+<li><strong>The hit rates hardly move.</strong> Fresh full worktrees get 86 to 89 % from the cache in both modes, at most 1.2 points apart. Along the histories, the cache saves 136 runs per file and 131 module-wide, out of about 16 400 runs left in either mode. Part 1’s reading stands.</li>
+<li><strong>Module-wide ids are fewer.</strong> At Lenticulum.jl’s HEAD, 4 216 distinct Julia ids against 4 664 per file (10 % fewer), and 16 702 distinct ids against 16 793 in the whole cache. Moonkale’s store reports 316 refused Julia definitions at that HEAD. Why per-file mode yields more distinct ids was not traced.</li>
+<li><strong>One Julia edit re-identifies the folder.</strong> Along Lenticulum.jl’s history, module mode puts 613 528 Julia definitions through the resolver (per file: 45 379 in changed files). 98.9 % of them are already live in the folder store, so the tool runs left are about the same. What grows is the frontend: 150.7 s in the resolver for 249 distinct Julia file sets (about 0.6 s per set, on a loaded machine). That is Moonkale’s ingest cost, not the cache’s. A cache hit does not save it.</li>
+<li><strong>Unchanged files can change ids.</strong> That is the case part 1 could not see. In these histories it is rare enough to leave the counts as they were: Lenticulum.jl’s runs left fall from 6 934 to 6 905.</li>
+</ul>
+<h2 id="results-size-and-lookup">Results: size and lookup<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#results-size-and-lookup" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>All three histories and ten checkouts give <strong>16 741 distinct definition ids</strong>. That is the size of the <code>all-content-only</code> cache per fact kind, with nothing ever evicted.</p>
+<p><strong>The frontend.</strong> Sophia’s per-file frontend (parse, normalise, hash) spent 27.0 s on 78 692 definitions in 4 893 distinct texts: <strong>343 µs per definition</strong>.</p>
+<p><strong>The cache stores.</strong> One fact per id, written through <code>Store::record_facts</code>, so the log is included. Sizes are taken after closing:</p>
+<ul>
+<li><strong>file:</strong> the apparent length;</li>
+<li><strong>allocated:</strong> the blocks the file system gave it.</li>
+</ul>
+<p>Lookups are 50 000 hits (drawn with replacement) and 50 000 misses, interleaved, each a <code>facts_of</code> in its own read transaction. Times are in µs.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>backend</th>
+<th>value bytes</th>
+<th>file</th>
+<th>allocated</th>
+<th>file bytes per fact</th>
+<th>write per fact</th>
+<th>hit p50</th>
+<th>hit p99</th>
+<th>miss p50</th>
+<th>miss p99</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite</td>
+<td>8</td>
+<td>5.4 MB</td>
+<td>5.4 MB</td>
+<td>323</td>
+<td>9.3</td>
+<td>4.3</td>
+<td>5.2</td>
+<td>2.6</td>
+<td>3.5</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>8</td>
+<td>16.8 MB</td>
+<td>15.2 MB</td>
+<td>1 006</td>
+<td>9.0</td>
+<td>1.4</td>
+<td>1.8</td>
+<td>0.7</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>72</td>
+<td>6.7 MB</td>
+<td>6.7 MB</td>
+<td>400</td>
+<td>12.4</td>
+<td>4.4</td>
+<td>5.7</td>
+<td>2.6</td>
+<td>3.6</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>72</td>
+<td>33.7 MB</td>
+<td>18.1 MB</td>
+<td>2 012</td>
+<td>9.4</td>
+<td>1.4</td>
+<td>1.6</td>
+<td>0.7</td>
+<td>0.8</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>1 024</td>
+<td>81.0 MB</td>
+<td>81.0 MB</td>
+<td>4 839</td>
+<td>46.0</td>
+<td>13.7</td>
+<td>16.6</td>
+<td>3.3</td>
+<td>3.6</td>
+</tr>
+<tr>
+<td>redb</td>
+<td>1 024</td>
+<td>67.4 MB</td>
+<td>46.3 MB</td>
+<td>4 024</td>
+<td>13.8</td>
+<td>1.5</td>
+<td>1.8</td>
+<td>0.7</td>
+<td>0.8</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reading:</strong></p>
+<ul>
+<li><strong>Size does not decide the policy.</strong> Even unbounded, and with 1 KiB values, the cache stays under 100 MB per fact kind for three projects’ whole history.</li>
+<li><strong>What a hit saves.</strong> A hit does not save the frontend’s 343 µs, since a changed file goes through the frontend anyway to get the ids to look up. It saves only the tool’s own cost beyond the frontend, which was not measured. Neither was a replay timed with and without the cache.</li>
+<li><strong>What a miss costs.</strong> A lookup that misses takes 0.7 to 3.6 µs, 1 % of the frontend’s time on the same definition or less. That bounds what the cache costs where it does not help.</li>
+<li><strong>Facts that come free with another run gain nothing.</strong> Source spans are the example: they come out of the parse.</li>
+<li><strong>SQLite and large values.</strong> With 1 KiB values, each SQLite fact takes 4.8 KB, and a hit is 9× slower than in redb. The fact table is <code>WITHOUT ROWID</code>, which SQLite advises against for rows this large. A certificate-sized value (§8a, point 1) belongs in a rowid table or a blob outside the row. This is a detail of the cache file, for later.</li>
+<li><strong>redb’s file grows in regions.</strong> At this small size, its bytes per fact say little.</li>
+</ul>
+<h2 id="part-2-the-cost-of-an-expensive-tool-lean-elaboration">Part 2: the cost of an expensive tool (Lean elaboration)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#part-2-the-cost-of-an-expensive-tool-lean-elaboration" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The threshold policy needs the costs of a tool that is really expensive. Sophia has none yet (§8a), so Lean’s elaborator stands in: the fact would be a declaration’s elaborated term, and its cost the time Lean spends on the declaration.</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> build</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-ingest</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> lean_elab_costs</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">O</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$SOPHIA_CORPORA</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">/b035-lean/run2</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">systemd-run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --user</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -P</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --wait</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --collect</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> MemoryMax=8G</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --setenv=PATH=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$HOME</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">/.elan/bin:/usr/bin:/bin</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --working-directory=</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">$PWD</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  ./target/release/examples/lean_elab_costs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> $O </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">~/Code/CategoryTheory/mathlib4</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> experiments/lean-elab-costs/elab_costs.lean</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --sample</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 60</span></span></code></pre></figure>
+<p><strong>Inputs.</strong> Mathlib <code>98a293fac8</code>, Lean v4.36.0-rc1 (its prebuilt cache). 60 of Mathlib’s 8 650 files, drawn by a seeded hash of the path (seed 35; <a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_elab_costs" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_elab_costs">lean_elab_costs</a>): 15 189 lines, from 11 directories of <code>Algebra</code> to 2 of <code>Probability</code>.</p>
+<p><strong>Method.</strong> The driver <a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs" class="internal" data-slug="sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a> runs Lean’s own frontend over each file, one source command at a time, synchronously (<code>Elab.async = false</code>, so a proof is charged to its theorem). It records each command’s wall time and heartbeats. <strong>The unit is the source command</strong>, as a cache entry would be keyed by one source definition: a command that a macro turns into several declarations (one in <code>DomAct/Basic.lean</code> makes instances for 24 classes) counts once, with all its time. Lean’s trace profiler was tried first and dropped: it prints each macro expansion of a command beside the command itself, so its lines count the work twice (145 lines for 68 commands in <code>Mathlib/Data/WSeq/Relation.lean</code>), and at <code>threshold=0</code> it inflated times by about 14 %.</p>
+<p><strong>Conditions and checks.</strong></p>
+<ul>
+<li><strong>Two runs.</strong> Run 1 (<code>$SOPHIA_CORPORA/b035-lean/run1</code>) was on an idle machine: load average 0.14, 4 min 3 s, peak 3.8 GB. Codex’s review found defects in the driver and the runner; run 2 (<code>run2</code>) is after the fixes, same sample. During run 2, two Julia jobs not started by this session used 2 of the 8 cores (load average 2.1 at the start); Lean is single-threaded here. Run 2 took 5 min 31 s, peak 4.0 GB. The tables below are run 2’s.</li>
+<li><strong>The runs agree.</strong> Per file, run 2’s command time divided by run 1’s has a median of 0.999. The commands that moved most were early commands of small files, which dropped from about 25 ms to 5 to 15 ms. Run 2 imports with <code>leakEnv</code> as <code>lean</code> does, the most likely cause of that one-time cost (review, point 3); it was not isolated. In total, 41.6 s against 41.0 s.</li>
+<li>Every file elaborated without an error, in <code>lean</code> (its exit status) and in the driver (per command).</li>
+<li><strong>The driver against <code>lean</code>.</strong> Per file, the driver’s import time plus its command times, divided by the wall time of <code>lean -DElab.async=false FILE</code> (run warm, after the driver), is 1.00 to 1.18, median 1.07. Summed: 52.9 s of imports and 41.6 s of commands, against 89.4 s of <code>lean</code>. <strong>The driver’s times are thus about 7 % above what <code>lean</code> spends, process start included.</strong> The cause is not known; the driver process also holds Lean’s own environment for interpreting itself (peak 4 GB against about 1.6 GB). It is far below the factor of 10 between thresholds.</li>
+<li>Time and heartbeats agree: the correlation of their logarithms over the declarations is 0.995.</li>
+</ul>
+<p><strong>Results.</strong> 2 918 commands, of which 1 846 are declarations: Lean’s <code>declaration</code> command (theorem, def, instance, <code>example</code>, …), or any command that added a constant (Mathlib’s <code>lemma</code>, <code>alias</code>, and some <code>notation</code>, <code>attribute</code> and <code>deriving</code> commands). Times are in ms.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>set</th>
+<th>count</th>
+<th>total</th>
+<th>p10</th>
+<th>p50</th>
+<th>p90</th>
+<th>p99</th>
+<th>max</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>declarations</td>
+<td>1 846</td>
+<td>40.7 s</td>
+<td>2.2</td>
+<td>8.1</td>
+<td>50</td>
+<td>219</td>
+<td>674</td>
+</tr>
+<tr>
+<td>all commands</td>
+<td>2 918</td>
+<td>41.6 s</td>
+<td>0.42</td>
+<td>3.8</td>
+<td>33</td>
+<td>179</td>
+<td>674</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>threshold</th>
+<th>declarations at or above it</th>
+<th>their share of declaration time</th>
+<th>their share of all command time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1 ms</td>
+<td>1 846 (100 %)</td>
+<td>100 %</td>
+<td>97.8 %</td>
+</tr>
+<tr>
+<td>1 ms</td>
+<td>1 832 (99.2 %)</td>
+<td>100 %</td>
+<td>97.7 %</td>
+</tr>
+<tr>
+<td>10 ms</td>
+<td>820 (44.4 %)</td>
+<td>88.2 %</td>
+<td>86.2 %</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>76 (4.1 %)</td>
+<td>35.9 %</td>
+<td>35.1 %</td>
+</tr>
+<tr>
+<td>1 s</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>By kind, the median declaration costs 8.7 ms (926 theorems), 9.9 ms (372 <code>lemma</code>s), 12.0 ms (224 definitions) and 6.3 ms (226 instances). The 1 072 bookkeeping commands (<code>variable</code>, <code>section</code>, <code>end</code>, <code>open</code>, docs) cost 0.9 s in all. The imports cost 0.5 to 1.2 s per file, once per file, not per declaration.</p>
+<p><strong>Reading:</strong></p>
+<ul>
+<li><strong>Two clusters, far apart.</strong> Sophia’s frontend spends 343 µs per definition, and the facts it yields (spans, call edges) come out of that run for free. Lean’s elaborator spends 1 ms or more on 99 % of declarations, and 8 ms on the median one. A threshold of 1 ms falls between them.</li>
+<li><strong>What a hit is worth.</strong> A cache write costs 9 to 46 µs and a miss 0.7 to 3.6 µs (part 1). One hit on a declaration of 1 ms repays its write 20 to 100 times; on the median declaration, 180 to 900 times.</li>
+<li><strong>What it costs in space.</strong> Not measured per declaration here. As an order of magnitude, <code>lean4export</code> writes 5.9 GB for Mathlib and its dependencies’ 717 000 declarations (<a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview" class="internal alias" data-slug="sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a>), about 8 KB each with the shared term graph. A cache holding all of Mathlib’s elaborated terms would be some GB. For three projects’ cheap facts, part 1 gave tens of MB.</li>
+<li><strong>Not covered.</strong> No declaration in the sample reached 1 s. Mathlib has some that take much longer (those that raise <code>maxHeartbeats</code>), and a sample of 60 files is unlikely to contain one. A larger or a targeted sample would show the tail; it does not change the threshold, only the share of time above 100 ms.</li>
+</ul>
+<h2 id="the-default-accepted-2026-11-21-sr-160">The default (accepted 2026-11-21, SR-160)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-default-accepted-2026-11-21-sr-160" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong><code>facts/cache-policy = threshold(1 ms)</code>.</strong></p>
+<ul>
+<li><strong>It separates what is cheap from what is not.</strong> The facts Sophia makes today (spans, call edges, imports) come out of its frontend, which spends 343 µs per definition on all of them together (part 1), so they fall below it. Almost every elaborated declaration (99 %) is above it.</li>
+<li><strong>Above 1 ms, caching always pays.</strong> A hit on a 1 ms declaration saves 300 to 1 400 times what a miss costs, and a write is repaid on the first hit.</li>
+<li><strong><code>all-content-only</code> adds only cheap facts.</strong> They would fill the cache with values a fresh folder recomputes in well under a millisecond (part 1: the cache serves 86 to 89 % of a fresh worktree, but each hit saves only the tool’s cost beyond the frontend). The difference is small at today’s sizes; the threshold keeps the cache to what is worth it.</li>
+<li><strong>A size cap is a separate question.</strong> If the cache must be bounded (Mathlib’s elaborated terms alone are some GB), a higher threshold is the cheap way: 10 ms keeps 44 % of the declarations and 88 % of the time. Eviction by cost per byte, as <code>all-content-only</code> has, would serve the same end. Not proposed until a cache is near a bound.</li>
+</ul>
+<p>The cache store itself is a new storage file, which needs Daniel’s agreement (SR-126). Nothing was added.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#how-it-was-measured">How it was measured</a></li><li><a href="#results-hits">Results: hits</a></li><li><a href="#part-1b-julia-ids-as-moonkale-computes-them-b-094">Part 1b: Julia ids as Moonkale computes them (B-094)</a></li><li><a href="#results-size-and-lookup">Results: size and lookup</a></li><li><a href="#part-2-the-cost-of-an-expensive-tool-lean-elaboration">Part 2: the cost of an expensive tool (Lean elaboration)</a></li><li><a href="#the-default-accepted-2026-11-21-sr-160">The default (accepted 2026-11-21, SR-160)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Storage">Backlog Storage</a><p>SR-152, SR-160; B-035, B-094, B-095; <b>Fact Cache Experiment</b></p></li><li><a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a><p>Results: <b>Fact Cache Experiment</b> §Part 2.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_elab_costs">lean_elab_costs</a><p>Results: <b>Fact Cache Experiment</b> §Part 2.</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>The fact cache’s default policy is <code>facts/cache-policy = threshold(1 ms)</code>: only facts that cost 1 ms or more to compute enter the per-user cache (<b>Fact Cache Experiment</b>).</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a><p><b>Fact Cache Experiment</b> has the new tables.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a><p><b>Fact Cache Experiment</b> has run 2’s tables.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a><p>… its answer is in <code>meta/scratchpad/REVIEW-from-codex-B-094.md</code>. code: <code>crates/sophia-ingest/examples/fact_cache.rs</code> (fact_cache); results in <b>Fact Cache Experiment</b> §Part 1b.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>… it (every content-only fact, a cost threshold, off), default chosen by measurement · 2026-11-21 · part 1 <code>05b802a</code>, <code>68e010a</code>; part 2 <code>ba6c798</code> (branch <code>dev-danielb</code>) · Result in <b>Fact Cache Experiment</b>.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>The experiment (run 2026-11-20 and 2026-11-21, B-035: <b>Fact Cache Experiment</b>).</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>Fact Cache Experiment</b> · B-035 part 1: fact cache hits along histories and in fresh worktrees, size, lookup cost; part 2 (expensive facts) open</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

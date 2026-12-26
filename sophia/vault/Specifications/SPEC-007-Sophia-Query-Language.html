@@ -1,0 +1,584 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SPEC-007 Sophia Query Language</title><meta name="description" content="design definition Draft, 2026-10-20 (Claude), from Daniel’s forwarded review of the same day (Review 2026-10-20 Query Language (external))."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="SPEC-007 Sophia Query Language"><meta property="og:type" content="website"><meta property="og:description" content="design definition Draft, 2026-10-20 (Claude), from Daniel’s forwarded review of the same day (Review 2026-10-20 Query Language (external))."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Specifications/SPEC-007-Sophia-Query-Language"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-002-Sophialang-Principles">SPEC-002 Sophialang Principles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-005-Rendering-Profiles">SPEC-005 Rendering Profiles</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language" aria-current="page">SPEC-007 Sophia Query Language</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a><span aria-current="page">SPEC-007 Sophia Query Language</span></nav><h1 class="article-title">SPEC-007 Sophia Query Language</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 30 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/definition">definition</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/definition" class="tag-link internal alias" data-slug="tags/definition">definition</a></p>
+<blockquote>
+<p><strong>Draft, 2026-10-20 (Claude), from Daniel’s forwarded review of the same day (<a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a>).</strong> Sophia has <strong>its own query algebra and query language</strong>. A query is stratified Datalog over the store’s base relations. It has a Julia-flavoured syntax, a canonical form and a content id, and it is stored in the graph like any definition. Its results are identified by (query, snapshot, parameters). It runs on <strong>every backend</strong> through the backends’ access paths, and on SQLite also as translated SQL. SQL is a translation target, not the definition.</p>
+<p>It answers SR-90 to SR-106 and re-scopes SR-32 (the <code>datalog</code> dialect becomes the <code>query</code> dialect). It follows <a href="/Moonkale/sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra">S-ADR-0011 Sophia has its own query algebra</a> and <a href="/Moonkale/sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives">S-ADR-0012 The query IR is a separate IR on shared primitives</a>.</p>
+<p>Sources: Abiteboul, Hull and Vianu, <em>Foundations of Databases</em>, 1995 (Datalog, stratified negation); Bancilhon et al., <em>Magic Sets</em>, PODS 1986; Avgustinov et al., <em>QL: Object-oriented Queries on Relational Data</em>, ECOOP 2016 (CodeQL); Spivak and Wisnesky, <em>Relational Foundations for Functorial Data Migration</em>, DBPL 2015 (CQL); TypeDB, <em>TypeQL</em> documentation; <a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia" class="internal alias" data-slug="sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a>. code: <code>crates/sophia-query</code> (implemented, see §12).</p>
+</blockquote>
+<h2 id="1-purpose-and-principles">1. Purpose and principles<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-purpose-and-principles" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel’s ten points (SR-90 to SR-100), and how this specification meets each:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Principle</th>
+<th>Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Queries are first-class statements stored in the graph</td>
+<td>§8: a query is a record of the language <code>sophia-query</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Canonical representation, stable content ids, compressible physical encoding</td>
+<td>§4.1: canonical form; the id uses the store’s rule (SPEC-001 §4); bytes are WP-66 framing</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Proofs, optimisations, compiled forms and benchmarks attach to queries</td>
+<td>§8: annotations and facts attach to a query id like to any definition</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Results identified by snapshot and parameters</td>
+<td>§4.3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Several syntaxes, Julia-like by default</td>
+<td>§5: <code>julia</code> (parses and prints), <code>datalog</code> (prints)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Semantics independent of storage</td>
+<td>§2, §3: defined over base relations; §6: backends supply access paths</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Eventually implementable in sophialang</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Planning, optimisation, incremental maintenance are extensible</td>
+<td>§6: a planner and an IR → IR rewrite (magic sets); incremental maintenance is §11</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Query semantics stay apart from expression evaluation</td>
+<td>§3.4</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Moonkale and agents use the same typed interface</td>
+<td>§8: the <code>query</code> dialect; the MCP server (M3b) will call the same API</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-base-relations-schema-store-base-v0">2. Base relations (schema <code>store-base-v0</code>)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-base-relations-schema-store-base-v0" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The extensional database. Every backend answers these. The schema name is hashed into every query id, so a change to this table gives new ids.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Columns (sorts)</th>
+<th>Meaning</th>
+<th>Access paths (columns that can be looked up)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>def(d, kind)</code></td>
+<td>Id, Text</td>
+<td>a definition and its kind</td>
+<td><code>d</code> (<code>kind_of</code>), <code>kind</code> (<code>records_of_kind</code>); scan <code>all_kinds</code></td>
+</tr>
+<tr>
+<td><code>refs(a, b)</code></td>
+<td>Id, Id</td>
+<td><code>a</code> references definition <code>b</code> directly</td>
+<td><code>a</code> (<code>refs_of</code>), <code>b</code> (<code>dependants</code>); scan <code>all_refs</code></td>
+</tr>
+<tr>
+<td><code>name(path, t)</code></td>
+<td>Text, Id</td>
+<td>a name and its target (definition or nominal)</td>
+<td><code>path</code> (<code>name</code>), <code>t</code> (<code>names_of</code>); scan <code>names_under("")</code></td>
+</tr>
+<tr>
+<td><code>member(n, d)</code></td>
+<td>Id, Id</td>
+<td><code>d</code> is a current member of nominal <code>n</code> (a method, a relation’s rule, a library’s axiom)</td>
+<td><code>n</code> (<code>relation</code>, wide), <code>d</code> (<code>memberships_of</code>); scan over <code>nominal_ids</code></td>
+</tr>
+<tr>
+<td><code>nominal(n, kind)</code></td>
+<td>Id, Text</td>
+<td>a nominal entity and its kind</td>
+<td><code>n</code> (<code>nominal</code>); scan over <code>nominal_ids</code></td>
+</tr>
+<tr>
+<td><code>uses(d, n)</code></td>
+<td>Id, Id</td>
+<td><code>d</code> references nominal entity <code>n</code></td>
+<td><code>d</code> (the record); scan over records</td>
+</tr>
+<tr>
+<td><code>annotation(a, kind, s)</code></td>
+<td>Id, Text, Id</td>
+<td>annotation <code>a</code> of a kind on subject <code>s</code></td>
+<td><code>a</code> (<code>annotation</code>), <code>s</code> (<code>annotations_of</code>); scan over subjects</td>
+</tr>
+<tr>
+<td><code>fact(f, kind, s)</code></td>
+<td>Id, Text, Id</td>
+<td>derived fact <code>f</code> of a kind about <code>s</code></td>
+<td><code>s</code> (<code>facts_of</code>); scan over subjects</td>
+</tr>
+</tbody>
+</table></div>
+<p>The access paths are <code>ReadTx</code> methods. A backend overrides one when it has a better index (SQLite answers <code>refs_of</code> from <code>t_ref</code> without decoding records; the key-value backends scan their <code>kind</code> and <code>ref_rev</code> tables for <code>all_kinds</code> and <code>all_refs</code>). <strong>The algebra depends on neither SQL nor key order</strong>, only on these methods (SR-96).</p>
+<p>Not yet included: the log, lineages, names’ versions, record sizes and statuses. Adding them is a schema change (<code>store-base-v1</code>).</p>
+<h2 id="3-the-ir">3. The IR<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-the-ir" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="31-terms-and-literals">3.1 Terms and literals<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#31-terms-and-literals" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>Sorts:</strong> <code>Id</code> (32 bytes), <code>Text</code>, <code>Int</code>.</li>
+<li><strong>Terms:</strong> a variable (numbered per rule), a parameter of the query, a constant.</li>
+<li><strong>Literals:</strong>
+<ul>
+<li><code>p(t…)</code>, a positive atom over a base relation or a local predicate;</li>
+<li><code>!p(t…)</code>, negation as failure;</li>
+<li><code>a == b</code> and <code>a != b</code>;</li>
+<li><code>startswith(a, b)</code> on text.</li>
+</ul>
+</li>
+</ul>
+<h3 id="32-rules-and-select">3.2 Rules and select<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#32-rules-and-select" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li>A <strong>rule</strong> <code>head(t…) = l₁ &#x26;&#x26; … &#x26;&#x26; lₙ</code> adds tuples to a local predicate. Several rules for one predicate are a union. The order of rules does not matter.</li>
+<li>A query has exactly one <strong>select</strong> <code>select o₁, …, oₖ where body</code>.</li>
+<li>An output is a variable or <code>count(v)</code>, the number of distinct values of <code>v</code> per group. The group is the tuple of plain outputs. With no plain outputs, an empty body counts to one row of zeros, as in SQL.</li>
+</ul>
+<h3 id="33-semantics-and-restrictions">3.3 Semantics and restrictions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#33-semantics-and-restrictions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>Set semantics.</strong> A local predicate denotes the least fixpoint of its rules, computed stratum by stratum.</li>
+<li><strong>Stratified negation.</strong> No predicate may depend on itself through a negation. This is checked (<code>check</code>).</li>
+<li><strong>Safety (range restriction).</strong> Every head and output variable is bound by a positive literal. Variables that occur only inside one negated literal are existential: <code>!refs(_, d)</code> means “nothing references <code>d</code>”.</li>
+<li><strong>Sorts</strong> are inferred by unification and must agree. The result type is the list of output sorts.</li>
+<li><strong>Bounds</strong> (SR-50): 64 KiB of text, 256 rules, 64 literals per body, 16 arguments.</li>
+</ul>
+<h3 id="34-queries-are-not-sophialang-expressions-sr-99">3.4 Queries are not sophialang expressions (SR-99)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#34-queries-are-not-sophialang-expressions-sr-99" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>x + y == 10</code> in sophialang computes a Boolean once <code>x</code> and <code>y</code> have values. In a query, <code>x == y</code> is a <strong>constraint</strong> that may bind a variable. The query language has its own semantics (least fixpoints over finite relations), so it is a <strong>separate typed DSL</strong>, not an interpretation of arbitrary sophialang expressions. Arithmetic, user functions and dispatch are not in v0. They enter later as <strong>pure functions with bound arguments</strong> (like <code>startswith</code>), never as unification over function results: §13 (proposal).</p>
+<p>A query has a type <code>Query{S, A, E}</code>:</p>
+<ul>
+<li><code>S</code>: the base schema (<code>store-base-v0</code>), part of the id;</li>
+<li><code>A</code>: the output sorts;</li>
+<li><code>E</code>: <code>read</code>.</li>
+</ul>
+<p>Every v0 query is read-only. Mutating queries would be a different effect with transaction semantics, and are not planned.</p>
+<h2 id="4-identity">4. Identity<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-identity" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="41-canonical-form">4.1 Canonical form<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#41-canonical-form" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Normalised away:</p>
+<ul>
+<li><strong>names</strong> of the query, its parameters, predicates and variables (stored as display data, like sophialang’s names);</li>
+<li><strong>formatting and comments</strong>;</li>
+<li><strong>predicates unreachable</strong> from the select;</li>
+<li><strong>the order of predicates</strong> and <strong>the order of rules</strong>;</li>
+<li><strong>exact duplicate rules</strong>.</li>
+</ul>
+<p><strong>The definition (exact since 2026-10-20, after the M3a review).</strong> The canonical form is the <strong>smallest encoding over every valid traversal</strong>. A traversal:</p>
+<ol>
+<li>numbers variables by first occurrence: outputs, then head, then body;</li>
+<li>numbers predicates by first mention, starting from the select’s body in literal order;</li>
+<li>visits predicates in that order and lists each one’s rules sorted by their bytes, with not-yet-numbered predicates masked;</li>
+<li>lets rules that tie under the mask (they differ only in which unnumbered predicates they call) come in any order, and tries every such order.</li>
+</ol>
+<p>So for every permutation π of predicates and rules, every renaming, every duplicated rule and every added unreachable predicate, <code>canon(πQ) = canon(Q)</code>. This is the same construction as recursive groups in <code>sophia-hash</code> (minimum over roots, SPEC-001 §4.1).</p>
+<p>The search is exhaustive within a budget (<code>CANON_BUDGET</code> = 4096 traversals). A query more symmetric than that is <strong>refused</strong>, never given an unstable id.</p>
+<p>Tested by property tests:</p>
+<ul>
+<li>2000 random queries (20 000 in a stress run) under random predicate permutation, rule shuffling, duplication, unreachable predicates and renaming;</li>
+<li>plus decode(encode) and idempotence.</li>
+</ul>
+<p><strong>Not normalised: the order of literals inside a body,</strong> nor commutations of <code>==</code> and <code>!=</code>. Two bodies that differ only in literal order get different ids, just as <code>f(a, b)</code> and <code>f(b, a)</code> do in code. The reasons:</p>
+<ul>
+<li>full canonisation of conjunctive queries is graph canonisation;</li>
+<li>a quotient would cost the readability of the stored form.</li>
+</ul>
+<p>Equivalences between such queries are <strong>facts with evidence</strong> (§8), as for programs (<a href="/Moonkale/sophia/vault/Problems/SP-009-Canonical-form-of-queries" class="internal alias" data-slug="sophia/vault/Problems/SP-009-Canonical-form-of-queries">SP-009 Canonical form of queries</a>).</p>
+<h3 id="42-bytes-and-id">4.2 Bytes and id<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#42-bytes-and-id" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The canonical bytes use WP-66 tag-length-value framing:</p>
+<ul>
+<li><code>sophia: query-v0</code>, <code>schema: store-base-v0</code>;</li>
+<li>the parameter sorts;</li>
+<li>per predicate: its arity and its rules’ bytes;</li>
+<li>the select.</li>
+</ul>
+<p>The <strong>query id</strong> is <code>member_digest(component_digest("sophia-query", "sophia-query@0", bytes), 0)</code>. That is the store’s identity rule for a one-member component (SPEC-001 §4). So a stored query verifies with <code>Record::verify</code> like any definition.</p>
+<h3 id="43-result-identity-and-caching">4.3 Result identity and caching<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#43-result-identity-and-caching" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>ResultId = H("query-result-v0", query id, snapshot, parameter values)</code>. Two runs with the same result id must return the same rows.</p>
+<p><strong>Snapshot v1</strong> (2026-11-18, B-016) = H(store instance id, the epoch of each base relation the query reads). The instance id is a random nonce kept in meta. A relation’s epoch is a log seq at or after its last logged change and at or before the last seq, kept in meta and written in the transaction of the change; a store without epochs reads the last seq. The relations a query reads are those its rules and select mention, plus <code>def</code> and <code>nominal</code> with <code>annotation</code> or <code>fact</code> (their scans enumerate subjects through them). So a profile switch moves no snapshot, and an annotation moves only the snapshots of queries that read <code>annotation</code>. v0 was H(store instance id, last log seq), which any logged change moved. Still open: read sets of keys rather than relations, and a content-addressed snapshot of names and worlds (SPEC-006 §2) (<a href="/Moonkale/sophia/vault/Problems/SP-010-Query-snapshots-are-coarse" class="internal alias" data-slug="sophia/vault/Problems/SP-010-Query-snapshots-are-coarse">SP-010 Query snapshots are coarse</a>, steps 2 and 3).</p>
+<p><code>run_cached</code> (corrected 2026-10-20 after the M3a review):</p>
+<ul>
+<li><strong>One snapshot.</strong> The snapshot id, the cache lookup and, on a miss, the evaluation run inside <strong>one read transaction</strong>. So rows stored under a result id were computed from exactly that snapshot. The first version used two transactions, and could store rows of a newer state under an older snapshot’s id.</li>
+<li><strong>Semantic result versus execution policy.</strong> The result id is semantic: H(query, snapshot, parameters). Only <strong>complete</strong> results are cached, so a cached result is the answer regardless of the limits it was computed under. The caller’s row cap is applied when the result is returned, with <code>truncated</code> set as if it had been evaluated. Step, tuple, byte and time limits are resource limits: a hit costs less than any of them. If execution policy ever changes the answer (sampling, approximate evaluation), it becomes part of an <strong>execution id</strong> next to the result id; nothing does today.</li>
+<li>Cached rows live in meta rows, which are not logged, so writing them does not move the snapshot. Truncated and failed runs are not cached.</li>
+</ul>
+<h2 id="5-syntax">5. Syntax<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-syntax" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>The default profile, <code>julia</code>,</strong> parses and prints. <code>print(parse(t))</code> is a fixed point, and parsing the printed text gives the same IR (tested on every construct):</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="julia" data-theme="github-light github-dark"><code data-language="julia" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">query </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">transitive_dependants</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(target</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">Id</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#6A737D;--shiki-dark:#6A737D">    # direct and transitive users of `target`</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">    dep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(a, b) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> refs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(a, b)</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">    dep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(a, c) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> refs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(a, b) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> dep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(b, c)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    select a </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> dep</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(a, target)</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span></code></pre></figure>
+<p>A bare <code>select … where …</code> is an anonymous query without parameters or rules:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="julia" data-theme="github-light github-dark"><code data-language="julia" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">select k, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">count</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(d) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> def</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(d, k)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">select p </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">where</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> name</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(p, d) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> startswith</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(p, </span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">"core."</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">&#x26;&#x26;</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> !</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">refs</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(_, d)</span></span></code></pre></figure>
+<p>Constants:</p>
+<ul>
+<li><code>"text"</code>;</li>
+<li><code>:Symbol</code> (also text; the printer uses it for identifier-like text);</li>
+<li>integers;</li>
+<li><code>0x</code> followed by 64 hex digits for an id.</li>
+</ul>
+<p><code>_</code> is a fresh variable at each occurrence. Rules use <code>=</code> because a rule reads like a method definition: several rules for one name add up, as Julia’s methods do.</p>
+<p><strong>The <code>datalog</code> profile</strong> prints only. Variables are capitalised, parameters are <code>$name</code>, a fact is <code>head.</code>, and the select is <code>?- select(…) :- body.</code>. It is also how <code>explain</code> shows the program the executor runs.</p>
+<p>Profiles for queries live beside the code profiles (SPEC-005). Choosing the query profile by the reader’s setting is part of §8’s open work.</p>
+<h2 id="6-execution">6. Execution<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#6-execution" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="60-the-native-executor">6.0 The native executor<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#60-the-native-executor" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The native executor runs on every backend, inside one read transaction:</p>
+<ul>
+<li>
+<p><strong>Strata</strong> run in dependency order. Recursive strata use <strong>semi-naive</strong> iteration: each round, every rule runs once per recursive literal, with that literal reading only the last round’s new tuples.</p>
+</li>
+<li>
+<p><strong>Base literals</strong> go through an access path when a lookup column is bound (memoised per run), through a <strong>prefix range</strong> for <code>name(p, _)</code> with a bound <code>startswith(p, s)</code>, and through a full scan otherwise.</p>
+</li>
+<li>
+<p><strong>Negated base literals</strong> are probed per solution; after 256 probes on one column set, the executor scans the relation once and probes a hash set of its projection (an <strong>anti-join</strong>), when the literal’s unbound arguments are distinct variables (B-014).</p>
+</li>
+<li>
+<p><strong>Local relations</strong> keep hash indexes on the column sets the plans look them up by.</p>
+</li>
+<li>
+<p><strong>The resource budget (<code>Limits</code>):</strong></p>
+<ul>
+<li>join steps;</li>
+<li>a row cap: the select stops early and marks the result truncated;</li>
+<li>derived tuples (5 M by default): a logical limit;</li>
+<li><strong>estimated bytes</strong> (1 GiB by default): derived tuples with their list, set and index copies, memoised and scanned base tuples, and select rows, estimated from value sizes;</li>
+<li>a <strong>wall-clock deadline</strong> (30 s by default);</li>
+<li>a <strong>cancel flag</strong> (<code>run_cancellable</code>) that another thread can set.</li>
+</ul>
+<p>The step budget alone did not bound memory: without magic sets, a closure over 10⁵ definitions passed 14 GB before reaching 50 M steps. The byte budget is an <strong>estimate, not a guarantee</strong>: it counts what the executor keeps, not every temporary or allocator overhead. <strong>The hard bound</strong> for untrusted queries is a separate process (B-017, Daniel’s choice on 2026-11-18): <code>bounded::run_bounded</code> runs the query in <code>sophia-query-worker</code> under <code>RLIMIT_DATA</code>, and going over it returns <code>Error::MemoryBound</code> without harming the caller (<a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a>). Linux only. The worker opens the store read-only; redb and DuckDB lock their file, so it can read them only while no other process holds them for writing. The agent server (M3b) is to run untrusted queries this way.</p>
+</li>
+<li>
+<p><code>Stats</code> report lookups, scans, derived tuples, rounds and estimated bytes.</p>
+</li>
+</ul>
+<h3 id="61-planning">6.1 Planning<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#61-planning" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A greedy planner orders each body:</p>
+<ol>
+<li>filters as soon as their variables are bound;</li>
+<li>then equations that bind;</li>
+<li>then base literals with an access path on a bound column;</li>
+<li>then local literals with bound arguments;</li>
+<li>full scans last.</li>
+</ol>
+<p>A <code>name(p, _)</code> with a bound <code>startswith(p, s)</code> in the body is a prefix range and ranks like a wide lookup (B-014).</p>
+<p>The same planner decides the sideways information passing of §6.2.</p>
+<p><strong>Selectivity classes (2026-10-20, from set.mm).</strong> An access path is <em>narrow</em> (by id or path) or <em>wide</em>: every definition of a kind (<code>def(_, k)</code>), every member of a collection (<code>member(c, _)</code>). Wide lookups come after local literals, bound or free. A free local predicate is computed once from the query’s parameters, while binding a goal from a wide lookup makes magic sets search backwards from every match. On set.mm that was the difference between 2 ms and over 30 s. This is a static guess; cost-based planning replaces it.</p>
+<p>This is the extensible point (SR-98). A cost-based planner using backend statistics replaces <code>plan::order</code> without touching the IR.</p>
+<h3 id="62-magic-sets-an-optimisation-as-ir--ir">6.2 Magic sets: an optimisation as IR → IR<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#62-magic-sets-an-optimisation-as-ir--ir" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><strong>The problem.</strong> Bottom-up evaluation of <code>dep(a, target)</code> computes <code>dep</code> for the whole store before filtering. That is the transitive closure of every definition: O(n²).</p>
+<p><strong>The fix.</strong> The magic-set rewrite turns the query into another query:</p>
+<ul>
+<li>each predicate called with bound arguments gets an adorned copy and a magic predicate holding the values asked about;</li>
+<li>evaluation then explores only what the target reaches.</li>
+</ul>
+<p><strong>Its result is a query again.</strong> So:</p>
+<ul>
+<li>both executors run it;</li>
+<li>the SQL translation becomes goal-directed too;</li>
+<li>its equivalence to the original is a checkable claim, tested today and provable later.</li>
+</ul>
+<p><strong>Negation:</strong></p>
+<ul>
+<li>Negated calls with bound arguments get magic sets too (since 2026-10-20). Without them, <code>!proved(a)</code> computed <code>proved</code> for all 64 000 proofs of set.mm.</li>
+<li>Negations are dropped from magic-rule bodies, which only enlarges the magic set and is sound.</li>
+<li>If the result is not stratified, the rewrite is retried with negated calls unadorned. If that fails too, the query runs as written.</li>
+<li>The differential property test covers all three cases.</li>
+</ul>
+<p><code>Strategy::Auto</code> uses the rewrite when it applies; <code>Strategy::Plain</code> runs the query as written. B-17 measures the difference: about 0.17 ms against 6 s per probe at 10⁴ definitions (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>).</p>
+<h2 id="7-sql-translation">7. SQL translation<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#7-sql-translation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>to_sql</code> translates a program (plain or magic) into one SQLite statement:</p>
+<ul>
+<li><code>WITH RECURSIVE</code>, with one CTE per local predicate, in dependency order;</li>
+<li>positive literals become <code>FROM</code> items over the base tables, and shared variables become equalities;</li>
+<li>negation becomes <code>NOT EXISTS</code>;</li>
+<li><code>count</code> becomes <code>count(DISTINCT …)</code> with <code>GROUP BY</code>;</li>
+<li>parameters are inlined as literals.</li>
+</ul>
+<p>It runs through <code>Sqlite::query_compiled</code>:</p>
+<ul>
+<li>it may read the base tables <code>t_*</code>, so their indexes apply;</li>
+<li>it keeps the authorizer (only <code>SELECT</code>, no writes, no <code>sqlite_master</code>) and the step budget;</li>
+<li>it is not for user text: user SQL still goes through the view-restricted <code>sql</code> dialect.</li>
+</ul>
+<p><strong>What SQL cannot express is refused,</strong> not approximated: mutual recursion and non-linear recursion return <code>Unsupported</code>. The native executor runs those queries. This is the concrete sense of “SQL is a target, not the definition” (SR-90).</p>
+<p>DuckDB has no translation yet; it uses the native executor. A DuckDB translation (§11) would make it the analytics engine for queries too.</p>
+<h2 id="8-queries-in-the-graph-in-moonkale-and-for-agents">8. Queries in the graph, in Moonkale, and for agents<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#8-queries-in-the-graph-in-moonkale-and-for-agents" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Stored.</strong> <code>save(store, query, name)</code> stores the query as a record:</p>
+<ul>
+<li>lang <code>sophia-query</code>, kind <code>Query</code>;</li>
+<li>its id constants that are definitions or nominals become <code>refs</code> and <code>nominal_refs</code>, so a query <strong>is a dependant</strong> of what it names;</li>
+<li><code>load</code> reads it back by id or name and checks that it is canonical.</li>
+</ul>
+<p>Queries are queryable themselves: <code>select q where def(q, :Query)</code>.</p>
+<p><strong>Attached.</strong> Annotations and facts attach to a query id like to any definition:</p>
+<ul>
+<li>a proof that two queries are equivalent;</li>
+<li>a compiled plan for a backend (an artifact, SPEC-006 §3);</li>
+<li>benchmark results;</li>
+<li>a cached result: v0 keeps it in meta (§4.3); a fact form comes with precise snapshots.</li>
+</ul>
+<p><strong>Moonkale (SPEC-004).</strong></p>
+<ul>
+<li><strong>The <code>query</code> dialect.</strong> <code>Interface::query(text, limits)</code> returns the table and a subgraph of the definitions in id cells, on every backend. <code>classify("query")</code> is <code>ReadOnly</code>.</li>
+<li><strong>Creating.</strong> Text that starts with <code>query</code> or <code>select</code>, created under a namespace, is stored as a query under that name.</li>
+<li><strong>Reading and editing.</strong> Fetching a query’s name prints it in the query syntax. Writing it re-parses it, checks the edit token, and moves the name to the new query id, like any edit. Parse errors are diagnostics with byte positions.</li>
+</ul>
+<p><strong>Agents</strong> reach the same language through the MCP server’s <code>query</code> tool (<code>sophia-mcp</code>, B-062, <a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>), not through backend SQL (SR-100). Every agent query runs in a worker under a hard memory bound (<a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a>). Agents store queries with <code>save_query</code> (behind <code>--allow-edits</code>) and run them by name with parameters through <code>run</code> (B-063).</p>
+<h2 id="9-relation-to-sophialang-s-adr-0012-the-query-ir-is-a-separate-ir-on-shared-primitives">9. Relation to sophialang (<a href="/Moonkale/sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives" class="internal alias" data-slug="sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives">S-ADR-0012 The query IR is a separate IR on shared primitives</a>)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#9-relation-to-sophialang-s-adr-0012-the-query-ir-is-a-separate-ir-on-shared-primitives" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Now: a separate IR on shared primitives.</strong> It shares:</p>
+<ul>
+<li>WP-66 framing and the canonical writer;</li>
+<li>the component and member digest rule;</li>
+<li>Tarjan’s components (used for strata);</li>
+<li>records, names, lineage and the change log;</li>
+<li>the rendering-profile approach.</li>
+</ul>
+<p>Its own are the evaluation semantics (fixpoints, not reduction) and the sorts.</p>
+<p><strong>Later: also a quoted DSL node in the core.</strong> A sophialang term will be able to contain a query as a value, something like <code>Query{S, A}</code> with the query IR as payload. sophialang code can then build, pass, compose and run queries. The IR stays the meaning; the node is how programs hold one.</p>
+<p><strong>Self-hosting (SR-97).</strong> The parser, canonicaliser, planner, magic-set rewrite and executor are ordinary code over finite maps. Writing them in sophialang is a milestone-6 target, after the interpreter (M4). The Rust version is the reference.</p>
+<h2 id="10-relation-to-typeql-cql-and-datalog">10. Relation to TypeQL, CQL and Datalog<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#10-relation-to-typeql-cql-and-datalog" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Summarised from <a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia" class="internal alias" data-slug="sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a>:</p>
+<ul>
+<li><strong>From Datalog:</strong> the core: recursion, stratified negation, semi-naive evaluation, magic sets. CodeQL and Glean show that Datalog-family languages are what code-analysis systems converge on.</li>
+<li><strong>From TypeQL:</strong>
+<ul>
+<li>typed n-ary relations with <strong>roles</strong>: a candidate for <code>store-base-v1</code>, where <code>annotation(a, kind, s)</code> would become a relation with named roles;</li>
+<li>polymorphic queries over a type hierarchy: kinds as a hierarchy rather than flat text.</li>
+</ul>
+</li>
+<li><strong>From CQL:</strong>
+<ul>
+<li>schemas as categories, and queries as functors;</li>
+<li><strong>Σ/Δ/Π migrations</strong> as the model for moving data between schema versions (<code>store-base-v0</code> → <code>v1</code>) and between language normal forms, kept separate from semantic equivalence, which needs its own evidence (SR-84).</li>
+</ul>
+</li>
+</ul>
+<h2 id="11-open">11. Open<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#11-open" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Precise snapshots</strong> (SP-010): per-relation epochs are done (§4.3, B-016); content-addressed name and world snapshots and key-level read sets are not.</li>
+<li><strong>Incremental view maintenance:</strong> semi-naive evaluation is already the delta rule; DBSP or differential dataflow keep results up to date as the change feed arrives.</li>
+<li><strong>Cost-based planning</strong> from backend statistics, and a <strong>DuckDB translation</strong>.</li>
+<li><strong>Aggregates</strong> beyond <code>count</code> (<code>sum</code>, <code>min</code>, <code>max</code>); arithmetic is a query function (§13.8).</li>
+<li><strong>Query functions</strong> (review of M3a, §6; SR-111): designed in §13 (proposal, 2026-11-18): one mechanism for typed, pure, deterministic, cost-annotated functions called with bound arguments, replacing the <code>startswith</code> literal; sophialang functions join it after M4. Not built (B-067 to B-070).</li>
+<li><strong>More base relations:</strong> log, lineage, sizes, statuses; roles (TypeQL).</li>
+<li><strong>Proof-backed rewrites:</strong> query equivalences as facts with evidence (e-graphs, as in egglog), so that an optimiser’s rewrite needs no trust in the optimiser.</li>
+<li><strong>Queries as compiled functions,</strong> partial evaluation against database state, materialised views as reusable computations (SR-106). This waits until the small algebra works on at least two backends, which it now does.</li>
+<li><strong>Zero-copy reads</strong> (<a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs" class="internal alias" data-slug="sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a>).</li>
+</ul>
+<h2 id="12-implementation-status-2026-10-20">12. Implementation status (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#12-implementation-status-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>crates/sophia-query</code>:</p>
+<ul>
+<li>the parser, the printers (<code>julia</code>, <code>datalog</code>), canonical form and ids;</li>
+<li>the checks: sorts, safety, stratification;</li>
+<li>the planner, the magic-set rewrite, the native executor, the SQL translation;</li>
+<li>result ids and caching; storing and loading queries.</li>
+</ul>
+<p><code>sophia-interface</code>: the <code>query</code> dialect; stored queries print and edit through <code>fetch_text</code> and <code>write_text</code>.</p>
+<p><code>sophia</code> CLI: <code>query Q [ARG..] [--explain|--sql|--plain|--save NAME]</code>.</p>
+<p>Tests: 11 identity tests, an execution suite, and property tests.</p>
+<ul>
+<li><strong>Property tests (after the M3a review):</strong>
+<ul>
+<li>canonical-form invariance on 2000 random queries;</li>
+<li>a differential test of magic sets on random safe programs (repeated variables, mutual recursion, stratified negation, several bound arguments, <code>count</code>): plain, magic and SQL evaluation agree. The default run checks 719 valid programs, 476 of them rewritten, in 3051 SQL runs; a stress run checked 9561 programs.</li>
+<li>It found one bug: SQLite reports a read of a CTE that a rule uses without reading a column of it, and the compiled-SQL guard refused it. The guard now also allows the translation’s CTE names.</li>
+</ul>
+</li>
+<li><strong>Execution suite:</strong> plain and magic programs agree on every backend; SQL agrees with native for both programs; reach matches a graph walk; magic sets do no full scans; caching per snapshot; a change outside a query’s relations keeps its cached result (<code>changes_elsewhere_keep_cached_results</code>); stored queries are definitions and dependants; step limits.</li>
+<li><strong>Interface:</strong> an acceptance test on every backend.</li>
+</ul>
+<p>Benchmarks: B-17 in <a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>.</p>
+<h2 id="13-query-functions-proposal-2026-11-18-b-019">13. Query functions (proposal, 2026-11-18, B-019)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#13-query-functions-proposal-2026-11-18-b-019" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>A design by Claude for SR-111, not yet accepted by Daniel and not built.</strong> It answers point 6 of <a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a>: rather than adding a special literal for each built-in (today there is one, <code>startswith</code>), queries call <strong>typed, pure, cost-annotated functions through one mechanism</strong>. Everything here is a proposal; nothing in it has been measured.</p>
+<h3 id="131-what-a-query-function-is">13.1 What a query function is<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#131-what-a-query-function-is" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A query function is <code>f: A₁ × … × Aₙ → B</code>, where each <code>Aᵢ</code> is a sort (<code>Id</code>, <code>Text</code>, <code>Int</code>) and <code>B</code> is a sort or <code>Bool</code>. A <code>Bool</code> function is a <strong>test</strong>; any other is a <strong>map</strong>. Every function carries a <strong>signature record</strong>:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>field</th>
+<th>meaning</th>
+<th>used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>its name in the query syntax (<code>startswith</code>, <code>length</code>)</td>
+<td>parser, printers</td>
+</tr>
+<tr>
+<td><code>params</code>, <code>result</code></td>
+<td>the sorts above</td>
+<td><code>check</code> (sorts)</td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td>whether it is undefined on some inputs (<code>div</code> by zero, overflow)</td>
+<td>executor, SQL translation</td>
+</tr>
+<tr>
+<td><code>cost</code></td>
+<td>a cost class: <code>Const</code> (O(1)), <code>Linear</code> (O(size of the arguments)), <code>Heavy</code> (anything else, with a declared bound in steps per call)</td>
+<td>planner, budget</td>
+</tr>
+<tr>
+<td><code>recursion</code></td>
+<td><code>Safe</code> or <code>Inventive</code> (defined in §13.4)</td>
+<td><code>check</code> (termination, §13.4)</td>
+</tr>
+<tr>
+<td><code>sql</code></td>
+<td>an optional SQLite expression template that computes exactly the same value</td>
+<td>SQL translation (§13.6)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Required of every function, not declared:</strong> it is <strong>pure</strong> (no I/O, no mutation, no reading of the store, no clock, no randomness) and <strong>deterministic</strong> (the same arguments give the same result on every platform and in every run). The signature does not offer an “impure” setting, because an impure function would break result identity: <code>ResultId = H(query, snapshot, parameters)</code> (§4.3) is only sound if a query’s answer is fixed by the store’s state and the parameters. Anything that reads the store (a record’s size, its status) is a <strong>base relation</strong> and enters through a schema version (<code>store-base-v1</code>), never as a function.</p>
+<p>Determinism rules out floating point whose result depends on the platform, and Unicode operations whose result depends on a Unicode version (case folding, normalisation) unless the version is part of the function’s name. Text functions work on bytes or on Unicode scalar values, and each one says which.</p>
+<h3 id="132-in-the-ir-and-its-identity">13.2 In the IR and its identity<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#132-in-the-ir-and-its-identity" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>Literal::StartsWith</code> is replaced by one literal:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="rust" data-theme="github-light github-dark"><code data-language="rust" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">Literal</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">Call</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { f</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> FnRef</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, args</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Vec</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">Term</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">>, out</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> Option</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">&#x3C;</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">Term</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">>, neg</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> bool</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> }</span></span></code></pre></figure>
+<ul>
+<li>a <strong>test</strong> has <code>out = None</code>; <code>neg</code> negates it (<code>!startswith(p, "core.")</code>);</li>
+<li>a <strong>map</strong> has <code>out = Some(t)</code> and <code>neg = false</code>: <code>t == f(args…)</code>. If <code>t</code> is an unbound variable the call <strong>binds</strong> it; otherwise the call checks it.</li>
+</ul>
+<p><code>FnRef</code> names a function:</p>
+<ul>
+<li><code>Builtin(name)</code>: a function of Sophia’s built-in library, versioned as a whole (<code>sophia-fn-v0</code>);</li>
+<li><code>Def(id)</code> (later, §13.7): a stored sophialang definition, by content id.</li>
+</ul>
+<p><strong>Identity.</strong> The canonical bytes become <code>query-v1</code>: the header adds <code>functions: sophia-fn-v0</code> next to <code>schema: store-base-v0</code>, and a call is encoded as tag <code>call</code>, the reference (a builtin’s name, or a definition id), <code>neg</code>, the arguments and the output. So a change to the meaning of any built-in function is a new library version and gives new query ids, as a schema change does (§2). The library version is in every query’s header, whether or not it calls a function, so that one rule fixes the meaning of every name.</p>
+<p>This changes every query id: a <strong>migration</strong>, carried out as SPEC-006 §6 says: <code>migrated_to(old id, new id, query-v0, query-v1)</code> for every stored query, a new world, and facts or proofs on the old ids marked stale. <code>decode</code> keeps reading <code>query-v0</code> (its <code>startswith</code> tag becomes a call of the builtin), and <code>load</code>’s canonicity check is made version-aware (today <code>canon::decode</code> refuses anything but <code>query-v0</code>), so a v0 record still loads and runs. Nobody uses Sophia yet (SR-118), so the migration can run once per store when B-067 lands. Cached results are keyed by query id and simply miss.</p>
+<p>A <code>Def(id)</code> reference is to be a <code>ref</code> of the stored query, so that a query <strong>is a dependant of the functions it calls</strong> (§8), as it is of the definitions it names. Today <code>Prepared::record</code> takes refs from <code>canon::constants</code>, which sees only id constants in terms; B-070 must add <code>FnRef::Def</code> there.</p>
+<h3 id="133-semantics">13.3 Semantics<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#133-semantics" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A call adds no new semantics beyond Datalog with a finite set of built-in relations: the map <code>f</code> is the (possibly infinite) relation <code>{(x₁, …, xₙ, f(x…))}</code>, and a call is a positive or negated literal over it whose input columns must be bound. So:</p>
+<ul>
+<li><strong>Bound inputs only</strong> (as §3.4 required): every argument of a call must be bound before it, in the sense <code>plan::bind</code> already uses: by a positive literal, a parameter, a constant, an equation with a bound side, or an earlier call’s output. A call is never unified against: <code>x == f(y)</code> with <code>y</code> unbound and <code>x</code> bound is refused, not inverted. Safety (§3.3) is extended: a variable is bound by a positive literal <strong>or by being the output of a call whose inputs are bound</strong>.</li>
+<li><strong>Partial functions:</strong> where <code>f</code> is undefined, the call’s literal is false and the row is dropped, as for a relation with no tuple. For a test this holds <strong>negated or not</strong>: a partial test has three outcomes, <code>f(x…)</code> holds only where it is defined and true, <code>!f(x…)</code> only where it is defined and false. This is never an error. <code>Stats</code> counts undefined calls, so that a query which drops rows by overflow can be seen to do so.</li>
+<li><strong>Negation:</strong> <code>!f(x…)</code> is allowed only for tests. It needs no stratification, because a function does not depend on any predicate.</li>
+<li><strong>Errors</strong> are only resource limits (§6.0).</li>
+</ul>
+<h3 id="134-termination">13.4 Termination<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#134-termination" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A map in a recursive rule can <strong>invent values</strong>: <code>n(y) = n(x) &#x26;&#x26; y == x + 1</code> never reaches a fixpoint. The derived-tuple, byte and time limits stop such a query, but they report a limit, not an answer.</p>
+<p><strong><code>Safe</code> (corrected after Mistral’s review, 2026-11-18).</strong> A function is <code>Safe</code> when there is a closure <code>C</code> from values to <strong>finite</strong> sets of values of its result sort such that <code>f(x₁, …, xₙ) ∈ C(x₁) ∪ … ∪ C(xₙ)</code> for all arguments, and <code>C</code> is closed under itself (<code>w ∈ C(v)</code> implies <code>C(w) ⊆ C(v)</code>). For text, <code>C(t)</code> is the set of substrings of <code>t</code>: <code>parent</code>, <code>basename</code> and prefixes are <code>Safe</code>. For ints, <code>C(i)</code> is <code>{0, …, i}</code> for <code>i ≥ 0</code>. Then from finitely many starting values, iterating <code>Safe</code> calls reaches only finitely many values, so recursion through them terminates. Every other map is <code>Inventive</code> (<code>+</code>, <code>sizeof</code>, <code>concat</code>). Each builtin declared <code>Safe</code> states its <code>C</code>, and a property test checks <code>f(x…) ∈ ⋃ C(xᵢ)</code> on random inputs.</p>
+<p><strong>The check.</strong> In each rule whose head is in a recursive stratum (it depends on itself), build the rule’s flow graph over variables: a call’s inputs flow to its output, and an equation <code>a == b</code> flows both ways. <code>check</code> refuses the rule if a variable bound by an <code>Inventive</code> call reaches a head argument through this graph (so <code>z == x + 1 &#x26;&#x26; y == z</code> with <code>y</code> in the head is refused, as is passing <code>z</code> through a <code>Safe</code> call). A non-recursive rule may call anything (<code>length(p)</code>, <code>x + 1</code>).</p>
+<h3 id="135-planning-execution-and-the-budget">13.5 Planning, execution and the budget<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#135-planning-execution-and-the-budget" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ul>
+<li><strong>Planner</strong> (§6.1): a call is ready once its inputs are bound. A ready <code>Const</code> or <code>Linear</code> call scores like <code>!=</code> today (100, <code>Const</code> before <code>Linear</code>), a map that binds an output like a binding equation (90), and a ready <code>Heavy</code> call below every narrow lookup (under 60), so it runs after them. The <code>name(p, _)</code> prefix range of §6.0 (<code>plan::name_prefix</code>) and the parser’s <code>startswith</code> keyword are re-keyed on the call of the builtin <code>startswith</code>; B-067’s test is that the prefix range still applies, since without it a name scan is wide (§6.1’s 2 ms against 30 s).</li>
+<li><strong>Magic sets</strong> (§6.2): unchanged in principle. Calls are kept in magic-rule bodies, since the prefix of a planned body binds their inputs by construction; the sideways passing treats a call’s output as bound after it.</li>
+<li><strong>Executor:</strong> a call evaluates its function on the bound arguments. Each call costs steps from the budget: one for <code>Const</code>, the argument bytes divided by a constant for <code>Linear</code>, the declared bound for <code>Heavy</code>. Heavy calls are memoised per run by their arguments, and the deadline and cancel flag are checked between calls. So no function escapes <code>Limits</code>.</li>
+<li><strong>Bounded runs</strong> (<code>run_bounded</code>, B-017) need nothing new: the worker is the same executor.</li>
+</ul>
+<h3 id="136-sql-translation">13.6 SQL translation<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#136-sql-translation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A call translates only if its function has a <code>sql</code> template <strong>and</strong> the template computes exactly the native value on every input, including where the function is undefined: a partial function’s template yields <code>NULL</code> there. A test translates as <code>tpl IS NOT NULL AND tpl</code>, a negated test as <code>tpl IS NOT NULL AND NOT tpl</code> (not <code>NOT tpl</code>, which SQLite’s three-valued logic turns into <code>NULL</code>), and a map’s output adds <code>tpl IS NOT NULL</code>. A map’s output variable is replaced by its expression in the statement. A call without an exact template makes the query <code>Unsupported</code>, as mutual recursion does (§7), and the native executor runs it. Exactness is a claim, so the differential property test (§12) runs plain, magic and SQL evaluation on random programs <strong>with calls</strong>, and compares.</p>
+<p>Known traps that decide which templates exist: SQLite’s <code>length</code> counts characters, not bytes; its integer arithmetic turns overflow into floating point; <code>LIKE</code> is case-insensitive for ASCII. So in the first library, integer arithmetic has no SQL template, and text functions are defined to match what SQLite can compute exactly.</p>
+<h3 id="137-sophialang-functions-later">13.7 sophialang functions (later)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#137-sophialang-functions-later" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>A stored sophialang definition can be a query function, <code>FnRef::Def(id)</code>, when:</p>
+<ul>
+<li>its type maps to query sorts (<code>Id</code>, <code>Text</code>, <code>Int</code>, <code>Bool</code>);</li>
+<li>its effect row is empty and it is total, or partial in the sense of §13.3, shown by a <strong>fact with evidence</strong> from sophialang’s effect checker (SPEC-002, <a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources" class="internal alias" data-slug="sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a>); an annotation (trust) is not enough;</li>
+<li>its cost class and recursion safety are facts or annotations on it; without them it is <code>Heavy</code> with the default bound, and <code>Inventive</code>.</li>
+</ul>
+<p>It is evaluated by the sophialang interpreter (M4), inside the query’s budget, and never gains I/O or mutation by being called from a query. Its content id is in the query’s bytes, but that pins only its code: a change in the interpreter’s semantics would change answers under the same result id. So a query with a <code>Def</code> call also carries the evaluator’s semantic version (<code>eval: sophialang-eval-vN</code>) in its header, as builtins carry <code>sophia-fn-v0</code>. This is where the query language and sophialang meet without merging their semantics (§3.4). It waits for M4. Functions in Julia, Rust or Python stored through Moonkale are <strong>not</strong> callable: Sophia does not run foreign code in queries.</p>
+<h3 id="138-the-first-library-sophia-fn-v0-proposal">13.8 The first library, <code>sophia-fn-v0</code> (proposal)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#138-the-first-library-sophia-fn-v0-proposal" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Only what a stored or planned query needs, each with its stated meaning and its SQL template where exact. <code>C</code> is the closure of §13.4 for <code>Safe</code> maps:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>function</th>
+<th>sig</th>
+<th>cost</th>
+<th>recursion</th>
+<th>SQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>startswith(t, p)</code></td>
+<td>Text × Text → Bool</td>
+<td>Linear</td>
+<td>—</td>
+<td><code>substr(t, 1, length(p)) = p</code> (as today)</td>
+</tr>
+<tr>
+<td><code>endswith(t, s)</code>, <code>contains(t, s)</code></td>
+<td>Text × Text → Bool</td>
+<td>Linear</td>
+<td>—</td>
+<td>to be checked byte-exact</td>
+</tr>
+<tr>
+<td><code>sizeof(t)</code></td>
+<td>Text → Int (bytes, Julia’s name)</td>
+<td>Const</td>
+<td>Inventive</td>
+<td>none (SQLite counts characters)</td>
+</tr>
+<tr>
+<td><code>parent(p)</code>, <code>basename(p)</code></td>
+<td>Text → Text, on dotted names; undefined at the root</td>
+<td>Linear</td>
+<td>Safe, <code>C</code> = substrings</td>
+<td>to be checked</td>
+</tr>
+<tr>
+<td><code>&#x3C;</code>, <code>&#x3C;=</code> on Int and on Text (bytewise)</td>
+<td>→ Bool</td>
+<td>Const / Linear</td>
+<td>—</td>
+<td><code>&#x3C;</code>, <code>&#x3C;=</code> (Text under <code>BINARY</code> collation)</td>
+</tr>
+<tr>
+<td><code>+</code>, <code>-</code>, <code>*</code> on Int, checked</td>
+<td>Int × Int → Int, undefined on overflow</td>
+<td>Const</td>
+<td>Inventive</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Aggregates (<code>sum</code>, <code>min</code>, <code>max</code>) are not functions: they belong to <code>select</code> beside <code>count</code> (§11).</p>
+<h3 id="139-syntax">13.9 Syntax<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#139-syntax" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p><code>julia</code> profile: a test is written as a call, <code>startswith(p, "core.")</code>, <code>!contains(p, "test")</code>; a map as an equation, <code>n == sizeof(p)</code>; comparisons and arithmetic infix, <code>n &#x3C; 10</code>, <code>m == n + 1</code>. Calls do not nest in v1 (<code>f(g(x))</code> is a parse error; write <code>y == g(x) &#x26;&#x26; f(y)</code>), so that print(parse(t)) stays a fixed point. A local predicate may not take a function’s name, and a function may not take a base relation’s name. <code>datalog</code> profile: <code>Y = f(X)</code> and <code>f(X)</code>.</p>
+<h3 id="1310-open-for-daniel">13.10 Open, for Daniel<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1310-open-for-daniel" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<ol>
+<li><strong>The migration:</strong> bump every query id to <code>query-v1</code> (proposed), or keep <code>query-v0</code> bytes for queries without calls? The proposal bumps, because one rule for every query is simpler than two encodings that agree.</li>
+<li><strong>Undefined is false</strong> (proposed) or an error? False keeps Datalog’s semantics and SQL’s <code>NULL</code>; an error would surface overflow.</li>
+<li><strong>The first library:</strong> is §13.8 the right set, or should the first build carry only <code>startswith</code> and comparisons?</li>
+<li><strong>Inventive recursion refused</strong> (proposed), or allowed under the budget with a warning?</li>
+</ol>
+<h3 id="1311-build-plan">13.11 Build plan<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1311-build-plan" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Rows B-067 to B-070 in <a href="/Moonkale/sophia/vault/Backlog/Backlog-Query-Engine" class="internal alias" data-slug="sophia/vault/Backlog/Backlog-Query-Engine">Backlog Query Engine</a>. B-067 is the mechanism with <code>startswith</code> as its only function and no change of behaviour except the ids; the library, the termination check and sophialang functions follow.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-purpose-and-principles">1. Purpose and principles</a></li><li><a href="#2-base-relations-schema-store-base-v0">2. Base relations (schema store-base-v0)</a></li><li><a href="#3-the-ir">3. The IR</a></li><li style="padding-left:1rem"><a href="#31-terms-and-literals">3.1 Terms and literals</a></li><li style="padding-left:1rem"><a href="#32-rules-and-select">3.2 Rules and select</a></li><li style="padding-left:1rem"><a href="#33-semantics-and-restrictions">3.3 Semantics and restrictions</a></li><li style="padding-left:1rem"><a href="#34-queries-are-not-sophialang-expressions-sr-99">3.4 Queries are not sophialang expressions (SR-99)</a></li><li><a href="#4-identity">4. Identity</a></li><li style="padding-left:1rem"><a href="#41-canonical-form">4.1 Canonical form</a></li><li style="padding-left:1rem"><a href="#42-bytes-and-id">4.2 Bytes and id</a></li><li style="padding-left:1rem"><a href="#43-result-identity-and-caching">4.3 Result identity and caching</a></li><li><a href="#5-syntax">5. Syntax</a></li><li><a href="#6-execution">6. Execution</a></li><li style="padding-left:1rem"><a href="#60-the-native-executor">6.0 The native executor</a></li><li style="padding-left:1rem"><a href="#61-planning">6.1 Planning</a></li><li style="padding-left:1rem"><a href="#62-magic-sets-an-optimisation-as-ir--ir">6.2 Magic sets: an optimisation as IR → IR</a></li><li><a href="#7-sql-translation">7. SQL translation</a></li><li><a href="#8-queries-in-the-graph-in-moonkale-and-for-agents">8. Queries in the graph, in Moonkale, and for agents</a></li><li><a href="#9-relation-to-sophialang-s-adr-0012-the-query-ir-is-a-separate-ir-on-shared-primitives">9. Relation to sophialang (S-ADR-0012 The query IR is a separate IR on shared primitives)</a></li><li><a href="#10-relation-to-typeql-cql-and-datalog">10. Relation to TypeQL, CQL and Datalog</a></li><li><a href="#11-open">11. Open</a></li><li><a href="#12-implementation-status-2026-10-20">12. Implementation status (2026-10-20)</a></li><li><a href="#13-query-functions-proposal-2026-11-18-b-019">13. Query functions (proposal, 2026-11-18, B-019)</a></li><li style="padding-left:1rem"><a href="#131-what-a-query-function-is">13.1 What a query function is</a></li><li style="padding-left:1rem"><a href="#132-in-the-ir-and-its-identity">13.2 In the IR and its identity</a></li><li style="padding-left:1rem"><a href="#133-semantics">13.3 Semantics</a></li><li style="padding-left:1rem"><a href="#134-termination">13.4 Termination</a></li><li style="padding-left:1rem"><a href="#135-planning-execution-and-the-budget">13.5 Planning, execution and the budget</a></li><li style="padding-left:1rem"><a href="#136-sql-translation">13.6 SQL translation</a></li><li style="padding-left:1rem"><a href="#137-sophialang-functions-later">13.7 sophialang functions (later)</a></li><li style="padding-left:1rem"><a href="#138-the-first-library-sophia-fn-v0-proposal">13.8 The first library, sophia-fn-v0 (proposal)</a></li><li style="padding-left:1rem"><a href="#139-syntax">13.9 Syntax</a></li><li style="padding-left:1rem"><a href="#1310-open-for-daniel">13.10 Open, for Daniel</a></li><li style="padding-left:1rem"><a href="#1311-build-plan">13.11 Build plan</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-store/src/backend">backend</a><p>Access paths for the query executor (2026-10-20, <b>SPEC-007 Sophia Query Language</b> §2): <code>kind_of</code>, <code>refs_of</code>, <code>all_kinds</code>, <code>all_refs</code> and <code>nominal_ids</code> have default implementations built on the other reads, so …</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Query-Engine">Backlog Query Engine</a><p>SR-111; <b>SPEC-007 Sophia Query Language</b> §13</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/bounded">bounded</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §6.0; Review 2026-11-10 Fable (external) S-3; Linux <code>setrlimit(2)</code> (<code>RLIMIT_DATA</code> covers private writable mappings since Linux 4.7). code: <code>bounded.rs</code>, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/canon">canon</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §4; SPEC-001 Sophia Store v0 §4 (the shared identity rule). code: <code>canon.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/check">check</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §3.3, §4.2. code: <code>check.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a><p>… of SQLite, LMDB and redb under the proposed query model: Sophia’s own algebra on top, backends as access paths (<b>SPEC-007 Sophia Query Language</b>, S-ADR-0011 Sophia has its own query algebra).</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/eval">eval</a><p>Sources: Ullman, Principles of Database and Knowledge-Base Systems (semi-naive evaluation); <b>SPEC-007 Sophia Query Language</b> §6. code: <code>eval.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/ir">ir</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §2–§3. code: <code>ir.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/magic">magic</a><p>… and Ullman, Magic Sets and Other Strange Ways to Implement Logic Programs, PODS 1986; Beeri and Ramakrishnan, On the Power of Magic, JLP 1991; <b>SPEC-007 Sophia Query Language</b> §6.2. code: <code>magic.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a><p>Sophia’s own query language: IR, Julia-flavoured syntax, canonical ids, native executor, magic sets, SQL translation (<b>SPEC-007 Sophia Query Language</b>)</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/plan">plan</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §6.1. code: <code>plan.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a><p>… them, adds the systems closest to Sophia’s problem (code queries over a key-value store: CodeQL, Glean, Datomic, Soufflé, egglog), and says what <b>SPEC-007 Sophia Query Language</b> takes from each.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a><p>The specification is <b>SPEC-007 Sophia Query Language</b>.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a><p>A defect-only review of the B-019 design, <b>SPEC-007 Sophia Query Language</b> §13 (query functions), by Mistral Large 4 through the <code>vibe</code> CLI (<code>ask</code> agent, read-only, 2026-11-18).</p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra">S-ADR-0011 Sophia has its own query algebra</a></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0012-The-query-IR-is-a-separate-IR-on-shared-primitives">S-ADR-0012 The query IR is a separate IR on shared primitives</a><p>Related: <b>SPEC-007 Sophia Query Language</b> §3.4, §9; SPEC-003 Sophialang Core v0; SR-97, SR-99.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Design only: <b>SPEC-007 Sophia Query Language</b> §13 (proposal), SR-111 updated, build rows B-067 to B-070 (proposed, waiting on §13.10).</p></li><li><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/Sophia-Query-Overview">Sophia Query Overview</a><p>Sources: <b>SPEC-007 Sophia Query Language</b>; S-ADR-0011 Sophia has its own query algebra; S-ADR-0012 The query IR is a separate IR on shared primitives (proposed); <code>crates/sophia-query</code>.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>✅ Query language: <code>sophia-query</code>, Datalog with a Julia-flavoured syntax (<b>SPEC-007 Sophia Query Language</b>).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p><code>sophia-query</code>: stratified Datalog over base relations, a Julia-flavoured syntax, content ids, a native executor on all four backends, magic sets, SQL translation (<b>SPEC-007 Sophia Query Language</b>);</p></li><li><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a><p>The <code>query</code> dialect (2026-10-20, <b>SPEC-007 Sophia Query Language</b> §8): <code>query(text, limits)</code> runs Sophia’s own query language on any backend and returns the table (ids as hex text) plus a node for every id …</p></li><li><a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a><p>… LLMs and Mixed-Language Code §2; SPEC-004 Moonkale Interface §3; <b>SPEC-007 Sophia Query Language</b> §8; SR-62, SR-100, SR-108. code: <code>sophia_mcp.rs</code>, <code>backends.rs</code>, <code>bin/sophia-mcp.rs</code>, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/sophia_query">sophia_query</a><p>Sources: <b>SPEC-007 Sophia Query Language</b>; S-ADR-0011 Sophia has its own query algebra; S-ADR-0012 The query IR is a separate IR on shared primitives. code: <code>sophia_query.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-009-Canonical-form-of-queries">SP-009 Canonical form of queries</a><p>Related: <b>SPEC-007 Sophia Query Language</b> §4.1, <code>crates/sophia-query/src/canon.md</code>.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-010-Query-snapshots-are-coarse">SP-010 Query snapshots are coarse</a><p>Related: <b>SPEC-007 Sophia Query Language</b> §4.3, SR-54, SR-94.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-014-The-query-result-cache-is-never-evicted">SP-014 The query result cache is never evicted</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a><p>Now (2026-10-20): <code>query</code>, Sophia’s own language (<b>SPEC-007 Sophia Query Language</b>, S-ADR-0011 Sophia has its own query algebra).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-004-Moonkale-Interface">SPEC-004 Moonkale Interface</a><p><code>Query::Text { dialect: &quot;query&quot; }</code> (2026-10-20) runs Sophia’s own query language (<b>SPEC-007 Sophia Query Language</b>) on every backend.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/Specifications">Specifications</a><p><b>SPEC-007 Sophia Query Language</b> · Sophia’s own storage-independent query language: stratified Datalog over base relations, Julia-flavoured syntax, content ids, result ids, native executor, magic sets, …</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/sql">sql</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §7; SQLite, The WITH Clause. code: <code>sql.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p>The budget work in <code>sophia-query</code> already does this for queries: a byte estimate and a deadline bound the peak, and nothing of the working set survives the call (<b>SPEC-007 Sophia Query Language</b> §6.0).</p></li><li><a href="/Moonkale/sophia/crates/sophia-query/src/syntax">syntax</a><p>Sources: <b>SPEC-007 Sophia Query Language</b> §5; SPEC-005 Rendering Profiles (the round-trip guarantee). code: <code>syntax.rs</code></p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

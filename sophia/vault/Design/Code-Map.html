@@ -1,0 +1,656 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Code Map</title><meta name="description" content="overview implementation Sources: index of the per-file design notes Every source file in the repository has a markdown sibling of the same name describing what it is for."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Code Map"><meta property="og:type" content="website"><meta property="og:description" content="overview implementation Sources: index of the per-file design notes Every source file in the repository has a markdown sibling of the same name describing what it is for."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Design/Code-Map"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Design/Code-Map"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul><li><a href="/Moonkale/sophia/vault/Design/Code-Map" aria-current="page">Code Map</a></li><li><a href="/Moonkale/sophia/vault/Design/Compilation-as-Query">Compilation as Query</a></li><li><a href="/Moonkale/sophia/vault/Design/Content-Addressed-Precompilation">Content-Addressed Precompilation</a></li><li><a href="/Moonkale/sophia/vault/Design/Core-Calculus">Core Calculus</a></li><li><a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a></li><li><a href="/Moonkale/sophia/vault/Design/Design-Overview">Design Overview</a></li><li><a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a></li><li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li><li><a href="/Moonkale/sophia/vault/Design/Glossary">Glossary</a></li><li><a href="/Moonkale/sophia/vault/Design/Graph-Schema">Graph Schema</a></li><li><a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a></li><li><a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a></li><li><a href="/Moonkale/sophia/vault/Design/Naming-and-Change-Propagation">Naming and Change Propagation</a></li><li><a href="/Moonkale/sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a></li><li><a href="/Moonkale/sophia/vault/Design/Query-Cookbook">Query Cookbook</a></li><li><a href="/Moonkale/sophia/vault/Design/Repository-Layout">Repository Layout</a></li><li><a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a></li><li><a href="/Moonkale/sophia/vault/Design/Tests-and-Documentation-as-Nodes">Tests and Documentation as Nodes</a></li><li><a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Design/">Design</a><span aria-current="page">Code Map</span></nav><h1 class="article-title">Code Map</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 10 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/overview">overview</a></li><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/overview" class="tag-link internal alias" data-slug="tags/overview">overview</a> <a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a></p>
+<blockquote>
+<p>Sources: index of the per-file design notes</p>
+</blockquote>
+<p>Every source file in the repository has a markdown sibling of the same name describing what it is for. Because the vault root is the repository root, those siblings are ordinary vault notes and link into the rest of the design. This note is the index of them.</p>
+<p>The crates under <code>crates/</code> and the scripts under <code>experiments/</code> are implemented code; only <code>attic/</code> is comments only. See <a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap" class="internal alias" data-slug="sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a> for what comes next.</p>
+<h2 id="rust--crates-implemented-2026-10-20">Rust — <code>crates/</code> (implemented, 2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#rust--crates-implemented-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>File</th>
+<th>Note</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sophia-hash</code></td>
+<td><code>sophia_hash.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-hash/src/sophia_hash" class="internal" data-slug="sophia/crates/sophia-hash/src/sophia_hash">sophia_hash</a></td>
+<td>identity: framing, digests, components; language-agnostic</td>
+</tr>
+<tr>
+<td></td>
+<td><code>canonical.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical" class="internal" data-slug="sophia/crates/sophia-hash/src/canonical">canonical</a></td>
+<td>the tag-length-value framing shared with Moonkale</td>
+</tr>
+<tr>
+<td></td>
+<td><code>component.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-hash/src/component" class="internal" data-slug="sophia/crates/sophia-hash/src/component">component</a></td>
+<td>SCCs and the canonical order of recursive groups</td>
+</tr>
+<tr>
+<td></td>
+<td><code>merkle.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-hash/src/merkle" class="internal" data-slug="sophia/crates/sophia-hash/src/merkle">merkle</a></td>
+<td>component, member and nominal digests; <code>Record</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>digest.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-hash/src/digest" class="internal" data-slug="sophia/crates/sophia-hash/src/digest">digest</a></td>
+<td>the 256-bit digest type</td>
+</tr>
+<tr>
+<td><code>sophialang-core</code></td>
+<td><code>sophialang_core.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/sophialang_core" class="internal" data-slug="sophia/crates/sophialang-core/src/sophialang_core">sophialang_core</a></td>
+<td>sophialang’s core calculus and normaliser</td>
+</tr>
+<tr>
+<td></td>
+<td><code>debug.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/debug" class="internal" data-slug="sophia/crates/sophialang-core/src/debug">debug</a></td>
+<td><code>Debug</code> in derive’s layout without recursion (SP-015)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>term.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/term" class="internal" data-slug="sophia/crates/sophialang-core/src/term">term</a></td>
+<td>core terms</td>
+</tr>
+<tr>
+<td></td>
+<td><code>definition.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/definition" class="internal" data-slug="sophia/crates/sophialang-core/src/definition">definition</a></td>
+<td>definition kinds and bodies</td>
+</tr>
+<tr>
+<td></td>
+<td><code>encode.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/encode" class="internal" data-slug="sophia/crates/sophialang-core/src/encode">encode</a></td>
+<td>canonical encoding, decoding, display data</td>
+</tr>
+<tr>
+<td></td>
+<td><code>normalise.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/normalise" class="internal" data-slug="sophia/crates/sophialang-core/src/normalise">normalise</a></td>
+<td>batches of drafts → records</td>
+</tr>
+<tr>
+<td></td>
+<td><code>samples.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/samples" class="internal" data-slug="sophia/crates/sophialang-core/src/samples">samples</a></td>
+<td>the 16-definition sample program</td>
+</tr>
+<tr>
+<td></td>
+<td><code>named.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/named" class="internal" data-slug="sophia/crates/sophialang-core/src/named">named</a></td>
+<td>nominal ids from full names, for stores built from files</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/identity.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-core/src/sophialang_core" class="internal" data-slug="sophia/crates/sophialang-core/src/sophialang_core">sophialang_core</a></td>
+<td>identity properties of the normaliser</td>
+</tr>
+<tr>
+<td><code>sophia-store</code></td>
+<td><code>sophia_store.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/sophia_store" class="internal" data-slug="sophia/crates/sophia-store/src/sophia_store">sophia_store</a></td>
+<td>the store over interchangeable backends</td>
+</tr>
+<tr>
+<td><code>sophia-store</code></td>
+<td><code>folder.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a></td>
+<td>folder stores (SPEC-009): <code>replace_files</code>, file manifests, the derived mode, <code>text_source</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>source_build.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/source_build" class="internal" data-slug="sophia/crates/sophia-store/src/source_build">source_build</a></td>
+<td>stores built from <code>.sph</code> files: <code>replace_sources</code></td>
+</tr>
+<tr>
+<td><code>sophia-store</code></td>
+<td><code>tests/folder.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a></td>
+<td><code>replace_files</code> on four backends</td>
+</tr>
+<tr>
+<td><code>sophia-store</code></td>
+<td><code>examples/folder_garbage.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/examples/folder_garbage" class="internal" data-slug="sophia/crates/sophia-store/examples/folder_garbage">folder_garbage</a></td>
+<td>how much of a folder store no current file reaches (before garbage collection)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>backend.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/backend" class="internal" data-slug="sophia/crates/sophia-store/src/backend">backend</a></td>
+<td>the backend traits</td>
+</tr>
+<tr>
+<td></td>
+<td><code>logic.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/logic" class="internal" data-slug="sophia/crates/sophia-store/src/logic">logic</a></td>
+<td>the store’s rules</td>
+</tr>
+<tr>
+<td></td>
+<td><code>types.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/types" class="internal" data-slug="sophia/crates/sophia-store/src/types">types</a></td>
+<td>names, log, nominal entities, lineages, annotations, facts</td>
+</tr>
+<tr>
+<td></td>
+<td><code>codec.rs</code>, <code>query.rs</code>, <code>error.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/codec" class="internal" data-slug="sophia/crates/sophia-store/src/codec">codec</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/query" class="internal" data-slug="sophia/crates/sophia-store/src/query">query</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/error" class="internal" data-slug="sophia/crates/sophia-store/src/error">error</a></td>
+<td>value encoding, query results, errors</td>
+</tr>
+<tr>
+<td></td>
+<td><code>sqlite.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/sqlite" class="internal" data-slug="sophia/crates/sophia-store/src/sqlite">sqlite</a></td>
+<td>SQLite backend with the read-only guard</td>
+</tr>
+<tr>
+<td></td>
+<td><code>redb_store.rs</code>, <code>lmdb_store.rs</code>, <code>kv.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/redb_store" class="internal" data-slug="sophia/crates/sophia-store/src/redb_store">redb_store</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/lmdb_store" class="internal" data-slug="sophia/crates/sophia-store/src/lmdb_store">lmdb_store</a>, <a href="/Moonkale/sophia/crates/sophia-store/src/kv" class="internal" data-slug="sophia/crates/sophia-store/src/kv">kv</a></td>
+<td>key-value backends and their shared logic</td>
+</tr>
+<tr>
+<td></td>
+<td><code>duckdb_store.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/duckdb_store" class="internal" data-slug="sophia/crates/sophia-store/src/duckdb_store">duckdb_store</a></td>
+<td>DuckDB backend (analytics)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/conformance.rs</code>, <code>tests/symmetric.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-store/src/sophia_store" class="internal" data-slug="sophia/crates/sophia-store/src/sophia_store">sophia_store</a></td>
+<td>the same tests on every backend; symmetric recursive components</td>
+</tr>
+<tr>
+<td><code>sophialang-syntax</code></td>
+<td><code>sophialang_syntax.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/sophialang_syntax" class="internal" data-slug="sophia/crates/sophialang-syntax/src/sophialang_syntax">sophialang_syntax</a></td>
+<td>profiles, printer, parser; the round-trip guarantee</td>
+</tr>
+<tr>
+<td></td>
+<td><code>lexer.rs</code>, <code>parser.rs</code>, <code>ast.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/lexer" class="internal" data-slug="sophia/crates/sophialang-syntax/src/lexer">lexer</a>, <a href="/Moonkale/sophia/crates/sophialang-syntax/src/parser" class="internal" data-slug="sophia/crates/sophialang-syntax/src/parser">parser</a>, <a href="/Moonkale/sophia/crates/sophialang-syntax/src/ast" class="internal" data-slug="sophia/crates/sophialang-syntax/src/ast">ast</a></td>
+<td>text → surface tree</td>
+</tr>
+<tr>
+<td></td>
+<td><code>elab.rs</code>, <code>resolve.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/elab" class="internal" data-slug="sophia/crates/sophialang-syntax/src/elab">elab</a>, <a href="/Moonkale/sophia/crates/sophialang-syntax/src/resolve" class="internal" data-slug="sophia/crates/sophialang-syntax/src/resolve">resolve</a></td>
+<td>surface tree → core; shared name resolution</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tree.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/tree" class="internal" data-slug="sophia/crates/sophialang-syntax/src/tree">tree</a></td>
+<td><code>.sph</code> files: the <code>namespace</code> line, a whole tree elaborated together</td>
+</tr>
+<tr>
+<td></td>
+<td><code>read_back.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/read_back" class="internal" data-slug="sophia/crates/sophialang-syntax/src/read_back">read_back</a></td>
+<td>reads a printed text back and compares ids (B-110)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>print.rs</code>, <code>profile.rs</code>, <code>diagnostic.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/print" class="internal" data-slug="sophia/crates/sophialang-syntax/src/print">print</a>, <a href="/Moonkale/sophia/crates/sophialang-syntax/src/profile" class="internal" data-slug="sophia/crates/sophialang-syntax/src/profile">profile</a>, <a href="/Moonkale/sophia/crates/sophialang-syntax/src/diagnostic" class="internal" data-slug="sophia/crates/sophialang-syntax/src/diagnostic">diagnostic</a></td>
+<td>core → text; profiles; diagnostics</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/deep.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/parser" class="internal" data-slug="sophia/crates/sophialang-syntax/src/parser">parser</a></td>
+<td>every pass at depth 100 000 on a 256 KiB stack</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/round_trip.rs</code>, <code>tests/review_gemini.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophialang-syntax/src/sophialang_syntax" class="internal" data-slug="sophia/crates/sophialang-syntax/src/sophialang_syntax">sophialang_syntax</a></td>
+<td>the round-trip guarantee; regression probes of the Gemini review</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>sophia_interface.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+<td>what Moonkale’s adapter wraps (SPEC-004)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>edit.rs</code>, <code>profiles.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/edit" class="internal" data-slug="sophia/crates/sophia-interface/src/edit">edit</a>, <a href="/Moonkale/sophia/crates/sophia-interface/src/profiles" class="internal" data-slug="sophia/crates/sophia-interface/src/profiles">profiles</a></td>
+<td>edits through text; profiles in the database</td>
+</tr>
+<tr>
+<td></td>
+<td><code>propose.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/propose" class="internal" data-slug="sophia/crates/sophia-interface/src/propose">propose</a></td>
+<td>an outside edit of an exported sophialang file as a proposal (SPEC-010 §5)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/propose_text.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/propose" class="internal" data-slug="sophia/crates/sophia-interface/src/propose">propose</a></td>
+<td><code>propose_text</code> against the specification, compared with real edits (Mistral’s review probes)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/acceptance.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+<td>SPEC-004 §9 on Sophia’s side, both backends</td>
+</tr>
+<tr>
+<td><code>sophia-query</code></td>
+<td><code>sophia_query.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/sophia_query" class="internal" data-slug="sophia/crates/sophia-query/src/sophia_query">sophia_query</a></td>
+<td>Sophia’s own query language (SPEC-007): prepare, run, SQL, cache, store</td>
+</tr>
+<tr>
+<td><code>sophia-query</code></td>
+<td><code>bounded.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a></td>
+<td>a hard memory bound for untrusted queries: a worker process under <code>RLIMIT_DATA</code> (B-017)</td>
+</tr>
+<tr>
+<td><code>sophia-query</code></td>
+<td><code>bin/sophia-query-worker.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/bin/sophia-query-worker" class="internal" data-slug="sophia/crates/sophia-query/src/bin/sophia-query-worker">sophia-query-worker</a></td>
+<td>the worker binary of <code>bounded</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>ir.rs</code>, <code>syntax.rs</code>, <code>canon.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/ir" class="internal" data-slug="sophia/crates/sophia-query/src/ir">ir</a>, <a href="/Moonkale/sophia/crates/sophia-query/src/syntax" class="internal" data-slug="sophia/crates/sophia-query/src/syntax">syntax</a>, <a href="/Moonkale/sophia/crates/sophia-query/src/canon" class="internal" data-slug="sophia/crates/sophia-query/src/canon">canon</a></td>
+<td>the IR; Julia-flavoured syntax and printers; canonical form and ids</td>
+</tr>
+<tr>
+<td></td>
+<td><code>check.rs</code>, <code>plan.rs</code>, <code>magic.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/check" class="internal" data-slug="sophia/crates/sophia-query/src/check">check</a>, <a href="/Moonkale/sophia/crates/sophia-query/src/plan" class="internal" data-slug="sophia/crates/sophia-query/src/plan">plan</a>, <a href="/Moonkale/sophia/crates/sophia-query/src/magic" class="internal" data-slug="sophia/crates/sophia-query/src/magic">magic</a></td>
+<td>sorts, safety, strata; literal ordering; the magic-set rewrite</td>
+</tr>
+<tr>
+<td></td>
+<td><code>eval.rs</code>, <code>sql.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/eval" class="internal" data-slug="sophia/crates/sophia-query/src/eval">eval</a>, <a href="/Moonkale/sophia/crates/sophia-query/src/sql" class="internal" data-slug="sophia/crates/sophia-query/src/sql">sql</a></td>
+<td>the native executor; the SQL translation</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/set_oriented.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/eval" class="internal" data-slug="sophia/crates/sophia-query/src/eval">eval</a></td>
+<td>the prefix path and anti-joins against tuple at a time (every backend) and SQL (B-014)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/review_gemini_bounded.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/bounded" class="internal" data-slug="sophia/crates/sophia-query/src/bounded">bounded</a></td>
+<td>what the caller keeps of a worker’s pipes, and which aborts are the memory bound (issue 40)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>sophia-mcp</code>, <code>sophia-cli</code>, <code>sophia-bench</code>: <code>tests/review_gemini.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a>, <a href="/Moonkale/sophia/crates/sophia-cli/src/main" class="internal" data-slug="sophia/crates/sophia-cli/src/main">main</a>, <a href="/Moonkale/sophia/crates/sophia-bench/src/sophia_bench" class="internal" data-slug="sophia/crates/sophia-bench/src/sophia_bench">sophia_bench</a></td>
+<td>the findings of issues 40 and 41, through the built programs</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/review_mistral_b016.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/sophia_query" class="internal" data-slug="sophia/crates/sophia-query/src/sophia_query">sophia_query</a></td>
+<td>every op invalidates the cached results that read what it changes, and only those (SP-010 step 1, B-016; Mistral’s review probes)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/execution.rs</code>, <code>tests/identity.rs</code>, <code>tests/properties.rs</code>, <code>tests/bounded.rs</code>, <code>tests/review_gemini.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-query/src/sophia_query" class="internal" data-slug="sophia/crates/sophia-query/src/sophia_query">sophia_query</a></td>
+<td>execution on every backend; syntax and identity; property tests; the memory bound; regression probes</td>
+</tr>
+<tr>
+<td><code>sophia-mcp</code></td>
+<td><code>sophia_mcp.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a></td>
+<td>the agent server: MCP tools on stdio, built on <code>rmcp</code>, in permission classes behind startup flags; queries through <code>bounded</code> (B-062, B-063)</td>
+</tr>
+<tr>
+<td><code>sophia-mcp</code></td>
+<td><code>backends.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/backends" class="internal" data-slug="sophia/crates/sophia-mcp/src/backends">backends</a></td>
+<td>the store on any of the four backends behind one <code>Backend</code> enum; which backends serve writes (B-064)</td>
+</tr>
+<tr>
+<td><code>sophia-mcp</code></td>
+<td><code>bin/sophia-mcp.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/bin/sophia-mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/bin/sophia-mcp">sophia-mcp</a></td>
+<td>the <code>sophia-mcp</code> command</td>
+</tr>
+<tr>
+<td><code>sophia-mcp</code></td>
+<td><code>bin/sophia-mcp-worker.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/bin/sophia-mcp-worker" class="internal" data-slug="sophia/crates/sophia-mcp/src/bin/sophia-mcp-worker">sophia-mcp-worker</a></td>
+<td>the server’s copy of the query worker</td>
+</tr>
+<tr>
+<td><code>sophia-mcp</code></td>
+<td><code>tests/stdio.rs</code>, <code>tests/backends.rs</code>, <code>tests/review_mistral.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-mcp/src/sophia_mcp" class="internal" data-slug="sophia/crates/sophia-mcp/src/sophia_mcp">sophia_mcp</a></td>
+<td>the real binary over stdio; every backend; the permission classes</td>
+</tr>
+<tr>
+<td><code>sophia-ingest</code></td>
+<td><code>sophia_ingest.rs</code>, <code>metamath.rs</code>, <code>code.rs</code>, <code>module.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/sophia_ingest" class="internal" data-slug="sophia/crates/sophia-ingest/src/sophia_ingest">sophia_ingest</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/metamath" class="internal" data-slug="sophia/crates/sophia-ingest/src/metamath">metamath</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/code" class="internal" data-slug="sophia/crates/sophia-ingest/src/code">code</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/module" class="internal" data-slug="sophia/crates/sophia-ingest/src/module">module</a></td>
+<td>frontends for real code (B-16): Metamath into statements, proofs and library collections; Julia, Rust and Python through Moonkale’s shared WP-66 normal form; generic functions keyed by (module, name)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>source.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/source" class="internal" data-slug="sophia/crates/sophia-ingest/src/source">source</a></td>
+<td>source files as records and the ingest manifest; <code>reconstruct</code> rebuilds and compares every record</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/bindings.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/code" class="internal" data-slug="sophia/crates/sophia-ingest/src/code">code</a></td>
+<td>Julia names equal Moonkale’s golden <code>bindings.tsv</code> (SPEC-009 §8)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/code.rs</code>, <code>tests/metamath.rs</code>, <code>tests/module.rs</code>, <code>tests/generics.rs</code>, <code>tests/reconstruct.rs</code>, <code>tests/review_gemini.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/code" class="internal" data-slug="sophia/crates/sophia-ingest/src/code">code</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/metamath" class="internal" data-slug="sophia/crates/sophia-ingest/src/metamath">metamath</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/module" class="internal" data-slug="sophia/crates/sophia-ingest/src/module">module</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/src/sophia_ingest" class="internal" data-slug="sophia/crates/sophia-ingest/src/sophia_ingest">sophia_ingest</a></td>
+<td>golden ids and references per language; the Metamath frontend; generic functions as (module, name); records rebuilt from the store; regression probes</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/generic_calls.rs</code>, <code>examples/mm_overlap.rs</code>, <code>examples/refusals.rs</code>, <code>examples/sexp.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/generic_calls" class="internal" data-slug="sophia/crates/sophia-ingest/examples/generic_calls">generic_calls</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/mm_overlap" class="internal" data-slug="sophia/crates/sophia-ingest/examples/mm_overlap">mm_overlap</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/refusals" class="internal" data-slug="sophia/crates/sophia-ingest/examples/refusals">refusals</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/sexp" class="internal" data-slug="sophia/crates/sophia-ingest/examples/sexp">sexp</a></td>
+<td>which generic-call spans are local names; overlap of set.mm and iset.mm; refused definitions by reason; tree-sitter S-expressions</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/lean_export_stats.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_export_stats" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_export_stats">lean_export_stats</a></td>
+<td>measures a lean4export file (statements, programs, proofs)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/lean_statements.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_statements" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_statements">lean_statements</a></td>
+<td>E-10: repeated Lean statements by level of equality and cause; statement vs proof dependencies; axioms behind theorems</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/lean_layout.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_layout" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_layout">lean_layout</a></td>
+<td>M-1, M-2: lean copies of a SQLite store, verified by rebuilding from their sources; rebuild costs per file and definition</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/fact_cache.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/fact_cache" class="internal" data-slug="sophia/crates/sophia-ingest/examples/fact_cache">fact_cache</a></td>
+<td>B-035: fact cache hit rates over git histories and fresh checkouts; cache store size and lookup time</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/lean_elab_costs.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/lean_elab_costs" class="internal" data-slug="sophia/crates/sophia-ingest/examples/lean_elab_costs">lean_elab_costs</a></td>
+<td>B-035 part 2: Lean elaboration cost per command and declaration on a Mathlib sample, through <a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs" class="internal" data-slug="sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a></td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/gemm_structure.rs</code>, <code>examples/gemm_structure.tsv</code> (role labels)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/gemm_structure" class="internal" data-slug="sophia/crates/sophia-ingest/examples/gemm_structure">gemm_structure</a></td>
+<td>E-2: name-free loop predicates on Rust and Julia gemm code, on the source and in the store, against role labels (<a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure" class="internal alias" data-slug="sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a>)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>examples/julia_conformance.rs</code>, <code>tests/julia-semantics/methods.jl</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_conformance" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_conformance">julia_conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/methods" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/methods">methods</a></td>
+<td>Sophia’s generic-function grouping against Julia’s own method table (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/conformance.rs</code>, <code>examples/julia_dispatch.rs</code>, <code>tests/dispatch.rs</code>, <code>tests/julia-semantics/calls.jl</code>, <code>tests/julia-semantics/dispatch/</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_dispatch" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_dispatch">julia_dispatch</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a></td>
+<td>part 3 of the conformance suite: what Sophia says a name in a body refers to, against Julia’s lowered code (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/world.rs</code>, <code>tests/julia-semantics/world/</code> (<code>world_ledger</code> in <code>src/conformance.rs</code>)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/calls" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/calls">calls</a></td>
+<td>part 4: what a method or an import added after loading does to Sophia’s facts</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/macros.rs</code>, <code>tests/julia-semantics/macros.jl</code>, <code>tests/julia-semantics/macros/</code>, <code>examples/julia_macros.rs</code> (<code>macro_ledger</code> in <code>src/conformance.rs</code>)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/macros" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/macros">macros</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_macros" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_macros">julia_macros</a></td>
+<td>part 5: what a module-level macro call makes in Julia against Sophia’s definitions, and whether the id sees the macro</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/closures.rs</code>, <code>tests/julia-semantics/closures.jl</code>, <code>tests/julia-semantics/closures/</code>, <code>examples/julia_closures.rs</code> (<code>closure_ledger</code> in <code>src/conformance.rs</code>)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/closures" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/closures">closures</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_closures" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_closures">julia_closures</a></td>
+<td>part 6: how Sophia’s encoding binds each name in a closure (captured, the closure’s own, a module name) against Julia’s closure; keyword names the encoding loses</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/globals.rs</code>, <code>tests/julia-semantics/globals.jl</code>, <code>tests/julia-semantics/globals/</code>, <code>examples/julia_globals.rs</code> (<code>global_ledger</code> in <code>src/conformance.rs</code>)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/globals" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/globals">globals</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_globals" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_globals">julia_globals</a></td>
+<td>part 7: whether Sophia treats each global binding that holds data as content (a <code>const</code>) or state (a mutable global), against Julia’s binding partition; locals spelled like a binding</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/parse.rs</code> (+ <code>parse.md</code>), <code>tests/julia-semantics/parse.jl</code> (+ <code>parse.md</code>), <code>tests/julia-semantics/parse/Project.toml</code>, <code>parse/src/Pars.jl</code>, <code>parse/src/More.jl</code> (+ their notes), <code>parse/truth.tsv</code>, <code>examples/julia_parse.rs</code> (+ <code>julia_parse.md</code>); <code>parse_ledger</code> in <code>src/conformance.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/parse" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/parse">parse</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_parse" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_parse">julia_parse</a></td>
+<td>part 8: per-definition JuliaSyntax/tree-sitter parser agreement, refusals, silent differences and recovery diagnostics</td>
+</tr>
+<tr>
+<td></td>
+<td><code>tests/includes.rs</code> (+ <code>includes.md</code>), <code>tests/julia-semantics/includes.jl</code> (+ <code>includes.md</code>), <code>tests/julia-semantics/includes/Project.toml</code>, <code>includes/src/Inc.jl</code> (+ <code>Inc.md</code>) and the files it includes, <code>includes/truth.tsv</code>, <code>examples/julia_includes.rs</code> (+ <code>julia_includes.md</code>); <code>include_ledger</code> in <code>src/conformance.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance" class="internal" data-slug="sophia/crates/sophia-ingest/src/conformance">conformance</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/includes" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/includes">includes</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_includes" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_includes">julia_includes</a></td>
+<td>part 9: include order, files and methods placed by Sophia’s include graph against Julia’s <code>include_callbacks</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/expansion.rs</code>, <code>tests/expansions.rs</code>, <code>tests/julia-semantics/expansions.jl</code>, <code>tests/julia-semantics/expansions/</code> (<code>src/Exp.jl</code> + <code>Exp.md</code>, <code>truth.tsv</code>, <code>macros.tsv</code>), <code>examples/julia_expansions.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/expansion" class="internal" data-slug="sophia/crates/sophia-ingest/src/expansion">expansion</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/expansions" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/expansions">expansions</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_expansions" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_expansions">julia_expansions</a></td>
+<td>E-4: Julia’s expansions of module-level macro calls, spliced in and ingested; methods recovered, transformation records with input addresses (<a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> §E-4)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/derivative.rs</code>, <code>tests/derivatives.rs</code>, <code>tests/julia-semantics/derivatives.jl</code>, <code>tests/julia-semantics/rules/</code> (<code>Project.toml</code>, <code>Manifest.toml</code>, <code>Rules.md</code>, <code>variants/*/</code>, <code>truth.tsv</code>), <code>examples/julia_derivatives.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/derivative" class="internal" data-slug="sophia/crates/sophia-ingest/src/derivative">derivative</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/derivatives" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/derivatives">derivatives</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/rules/Rules" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/rules/Rules">Rules</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_derivatives" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_derivatives">julia_derivatives</a></td>
+<td>E-5: three keys for Zygote’s derived programs, computed without running it, scored against what Zygote builds</td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/layers.rs</code>, <code>tests/layers.rs</code>, <code>tests/julia-semantics/layer_programs.jl</code>, <code>tests/julia-semantics/layers/</code> (<code>Project.toml</code>, <code>Manifest.toml</code>, <code>truth.tsv</code>, <code>reverse.tsv</code>), <code>examples/julia_layers.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/layers" class="internal" data-slug="sophia/crates/sophia-ingest/src/layers">layers</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/layer_programs" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/layer_programs">layer_programs</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_layers" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_layers">julia_layers</a></td>
+<td>E-6: one derivative at two layers (Zygote at Julia IR, Enzyme at LLVM IR) stored as records with a fact and a <code>tested</code> equivalence annotation; Enzyme’s module text with addresses and session numbers normalised</td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/invalidation.rs</code> (+ <code>invalidation.md</code>), <code>tests/invalidation.rs</code>, <code>tests/julia-semantics/dispatch_facts.jl</code> (+ <code>dispatch_facts.md</code>), <code>tests/julia-semantics/invalidation/</code> (<code>Inval.jl</code>, <code>setup.jl</code>, <code>changes/</code>, <code>truth/</code>; <code>linalg/setup.jl</code> and <code>linalg/changes/</code> for LinearAlgebra), <code>examples/julia_invalidation.rs</code> (+ <code>julia_invalidation.md</code>)</td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/invalidation" class="internal" data-slug="sophia/crates/sophia-ingest/src/invalidation">invalidation</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts">dispatch_facts</a>, <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_invalidation" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_invalidation">julia_invalidation</a></td>
+<td>E-3: dispatch facts recorded from Julia; Sophia’s stale set for an added method by signature overlap (and specificity) against what changed and Julia’s invalidation log</td>
+</tr>
+<tr>
+<td></td>
+<td><code>src/trust.rs</code>, <code>tests/trust.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-ingest/src/trust" class="internal" data-slug="sophia/crates/sophia-ingest/src/trust">trust</a></td>
+<td>proof trust records (SPEC-006 §5, E-0): a checker’s verdict per proof as annotations; the queries “rests only on checked proofs” and its complement</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>examples/edit_timing.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/examples/edit_timing" class="internal" data-slug="sophia/crates/sophia-interface/examples/edit_timing">edit_timing</a></td>
+<td>B-15’s steps on <code>Interface</code> directly, to separate Sophia’s share</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>examples/listing_timing.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/examples/listing_timing" class="internal" data-slug="sophia/crates/sophia-interface/examples/listing_timing">listing_timing</a></td>
+<td><code>children</code> and <code>all</code> on a large store (Moonkale’s Explorer calls)</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>tests/wasm_read.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+<td>the read path on wasm32 under Node, from a store’s bytes (SPEC-009 §4)</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>tests/wasm_deep.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+<td>every pass at depth 100 000 in wasm (Node, Firefox)</td>
+</tr>
+<tr>
+<td><code>sophia-interface</code></td>
+<td><code>tests/wasm_fixture.rs</code>, <code>tests/fixtures/web.sophia</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-interface/src/sophia_interface" class="internal" data-slug="sophia/crates/sophia-interface/src/sophia_interface">sophia_interface</a></td>
+<td>the fixture store, and <code>from_bytes</code> natively</td>
+</tr>
+<tr>
+<td><code>experiments/b15-edit-loop</code></td>
+<td><code>run.sh</code></td>
+<td><a href="/Moonkale/sophia/experiments/b15-edit-loop/run" class="internal" data-slug="sophia/experiments/b15-edit-loop/run">run</a></td>
+<td>B-15: Moonkale’s <code>edit_loop</code> on synthetic stores of 10³–10⁵ definitions</td>
+</tr>
+<tr>
+<td><code>sophia-bench</code></td>
+<td><code>sophia_bench.rs</code>, <code>bin/sophia-bench-report.rs</code>, <code>bin/sophia-bench-mcp.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-bench/src/sophia_bench" class="internal" data-slug="sophia/crates/sophia-bench/src/sophia_bench">sophia_bench</a>, <a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-report" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-bench-report">sophia-bench-report</a>, <a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-mcp" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-bench-mcp">sophia-bench-mcp</a></td>
+<td>the benchmark suite</td>
+</tr>
+<tr>
+<td></td>
+<td><code>bin/sophia-mm-check.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-check" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-mm-check">sophia-mm-check</a></td>
+<td>Metamath dependency answers against metamath.exe</td>
+</tr>
+<tr>
+<td></td>
+<td><code>bin/sophia-mm-trust.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-mm-trust" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-mm-trust">sophia-mm-trust</a></td>
+<td>E-0: checks set.mm with metamath.exe, records trust annotations, times the trusted-closure query</td>
+</tr>
+<tr>
+<td></td>
+<td><code>bin/sophia-bench-print.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-bench/src/bin/sophia-bench-print" class="internal" data-slug="sophia/crates/sophia-bench/src/bin/sophia-bench-print">sophia-bench-print</a></td>
+<td>B-110: what reading printed text back costs</td>
+</tr>
+<tr>
+<td></td>
+<td><code>benches/micro.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-bench/src/sophia_bench" class="internal" data-slug="sophia/crates/sophia-bench/src/sophia_bench">sophia_bench</a></td>
+<td>micro-benchmarks B-01, B-02, B-04 (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a>)</td>
+</tr>
+<tr>
+<td><code>experiments/ad-materialization</code></td>
+<td><code>ad_costs.jl</code></td>
+<td><a href="/Moonkale/sophia/experiments/ad-materialization/ad_costs" class="internal" data-slug="sophia/experiments/ad-materialization/ad_costs">ad_costs</a></td>
+<td>E-AD-0: cost of producing vs running a derivative (Julia)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>reactant_persist.jl</code></td>
+<td><a href="/Moonkale/sophia/experiments/ad-materialization/reactant_persist" class="internal" data-slug="sophia/experiments/ad-materialization/reactant_persist">reactant_persist</a></td>
+<td>E-AD-1: split the first call; restore a compiled derivative in a fresh process</td>
+</tr>
+<tr>
+<td></td>
+<td><code>pkgimage_reuse.jl</code>, <code>pkgimage_control.jl</code>, <code>ADCache/</code></td>
+<td><a href="/Moonkale/sophia/experiments/ad-materialization/pkgimage_reuse" class="internal" data-slug="sophia/experiments/ad-materialization/pkgimage_reuse">pkgimage_reuse</a>, <a href="/Moonkale/sophia/experiments/ad-materialization/pkgimage_control" class="internal" data-slug="sophia/experiments/ad-materialization/pkgimage_control">pkgimage_control</a>, <a href="/Moonkale/sophia/experiments/ad-materialization/ADCache/src/ADCache" class="internal" data-slug="sophia/experiments/ad-materialization/ADCache/src/ADCache">ADCache</a></td>
+<td>E-AD-1: the same through Julia’s package image (fails)</td>
+</tr>
+<tr>
+<td><code>experiments/staged-compilation</code></td>
+<td><code>lux_train_step.jl</code></td>
+<td><a href="/Moonkale/sophia/experiments/staged-compilation/lux_train_step" class="internal" data-slug="sophia/experiments/staged-compilation/lux_train_step">lux_train_step</a></td>
+<td>E-7: a Lux training step compiled by Reactant: compile vs step time, sizes, reproducibility, restore</td>
+</tr>
+<tr>
+<td></td>
+<td><code>executable_objects.py</code></td>
+<td><a href="/Moonkale/sophia/experiments/staged-compilation/executable_objects" class="internal" data-slug="sophia/experiments/staged-compilation/executable_objects">executable_objects</a></td>
+<td>E-7: compares XLA CPU executables after sorting their object files</td>
+</tr>
+<tr>
+<td><code>experiments/lean-recheck</code></td>
+<td><code>recheck.sh</code></td>
+<td><a href="/Moonkale/sophia/experiments/lean-recheck/recheck" class="internal" data-slug="sophia/experiments/lean-recheck/recheck">recheck</a></td>
+<td>E-10: re-checks every Mathlib module with Lean’s kernel (<code>leanchecker</code>), per module</td>
+</tr>
+<tr>
+<td><code>experiments/lean-elab-costs</code></td>
+<td><code>elab_costs.lean</code></td>
+<td><a href="/Moonkale/sophia/experiments/lean-elab-costs/elab_costs" class="internal" data-slug="sophia/experiments/lean-elab-costs/elab_costs">elab_costs</a></td>
+<td>B-035 part 2: times each source command of one Lean file through Lean’s frontend, synchronously</td>
+</tr>
+<tr>
+<td><code>sophia-cli</code></td>
+<td><code>main.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-cli/src/main" class="internal" data-slug="sophia/crates/sophia-cli/src/main">main</a></td>
+<td>the <code>sophia</code> command</td>
+</tr>
+<tr>
+<td><code>sophia-build</code></td>
+<td><code>sophia_build.rs</code>, <code>config.rs</code></td>
+<td><a href="/Moonkale/sophia/crates/sophia-build/src/sophia_build" class="internal" data-slug="sophia/crates/sophia-build/src/sophia_build">sophia_build</a>, <a href="/Moonkale/sophia/crates/sophia-build/src/config" class="internal" data-slug="sophia/crates/sophia-build/src/config">config</a></td>
+<td><code>sophia build</code> (SPEC-012): a folder of <code>.sph</code> files and <code>sophialang.toml</code> as a store</td>
+</tr>
+</tbody>
+</table></div>
+<p>The comment-only crates of the first vault (<code>sophia-core</code>, <code>sophia-equiv</code>, <code>sophia-emit</code>, <code>sophia-frontend-metamath</code>) are kept as ideas in <code>attic/</code>: <a href="/Moonkale/sophia/attic/sophia-core/src/sophia_core" class="internal" data-slug="sophia/attic/sophia-core/src/sophia_core">sophia_core</a>, <a href="/Moonkale/sophia/attic/sophia-core/src/elaborate" class="internal" data-slug="sophia/attic/sophia-core/src/elaborate">elaborate</a>, <a href="/Moonkale/sophia/attic/sophia-core/src/effects" class="internal" data-slug="sophia/attic/sophia-core/src/effects">effects</a>, <a href="/Moonkale/sophia/attic/sophia-equiv/src/sophia_equiv" class="internal" data-slug="sophia/attic/sophia-equiv/src/sophia_equiv">sophia_equiv</a>, <a href="/Moonkale/sophia/attic/sophia-equiv/src/egraph" class="internal" data-slug="sophia/attic/sophia-equiv/src/egraph">egraph</a>, <a href="/Moonkale/sophia/attic/sophia-equiv/src/witness" class="internal" data-slug="sophia/attic/sophia-equiv/src/witness">witness</a>, <a href="/Moonkale/sophia/attic/sophia-emit/src/sophia_emit" class="internal" data-slug="sophia/attic/sophia-emit/src/sophia_emit">sophia_emit</a>, <a href="/Moonkale/sophia/attic/sophia-frontend-metamath/src/attic_metamath" class="internal" data-slug="sophia/attic/sophia-frontend-metamath/src/attic_metamath">attic_metamath</a>.</p>
+<h2 id="julia">Julia<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#julia" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The comment-only Julia skeleton (<code>src/*.jl</code>, <code>Project.toml</code>) was deleted on 2026-10-20 (S-ADR-0004: Rust only). Julia may come back much later, for analytics on the code graph (SR-24).</p>
+<h2 id="reading-order-for-someone-new">Reading order for someone new<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#reading-order-for-someone-new" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><a href="/Moonkale/sophia/vault/Sophia-Status" class="internal alias" data-slug="sophia/vault/Sophia-Status">Sophia Status</a> and <a href="/Moonkale/sophia/vault/Specifications/SPEC-001-Sophia-Store-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-001-Sophia-Store-v0">SPEC-001 Sophia Store v0</a>: what the system is now</li>
+<li><a href="/Moonkale/sophia/crates/sophia-hash/src/sophia_hash" class="internal" data-slug="sophia/crates/sophia-hash/src/sophia_hash">sophia_hash</a> → <a href="/Moonkale/sophia/crates/sophia-hash/src/canonical" class="internal" data-slug="sophia/crates/sophia-hash/src/canonical">canonical</a> → <a href="/Moonkale/sophia/crates/sophia-hash/src/component" class="internal" data-slug="sophia/crates/sophia-hash/src/component">component</a> → <a href="/Moonkale/sophia/crates/sophia-hash/src/merkle" class="internal" data-slug="sophia/crates/sophia-hash/src/merkle">merkle</a>: how identity works, and what can go wrong with it</li>
+<li><a href="/Moonkale/sophia/crates/sophialang-core/src/sophialang_core" class="internal" data-slug="sophia/crates/sophialang-core/src/sophialang_core">sophialang_core</a> → <a href="/Moonkale/sophia/crates/sophialang-core/src/term" class="internal" data-slug="sophia/crates/sophialang-core/src/term">term</a> → <a href="/Moonkale/sophia/crates/sophialang-core/src/encode" class="internal" data-slug="sophia/crates/sophialang-core/src/encode">encode</a> → <a href="/Moonkale/sophia/crates/sophialang-core/src/normalise" class="internal" data-slug="sophia/crates/sophialang-core/src/normalise">normalise</a>: the first language</li>
+<li><a href="/Moonkale/sophia/crates/sophia-store/src/sophia_store" class="internal" data-slug="sophia/crates/sophia-store/src/sophia_store">sophia_store</a> → <a href="/Moonkale/sophia/crates/sophia-store/src/backend" class="internal" data-slug="sophia/crates/sophia-store/src/backend">backend</a> → <a href="/Moonkale/sophia/crates/sophia-store/src/logic" class="internal" data-slug="sophia/crates/sophia-store/src/logic">logic</a> → <a href="/Moonkale/sophia/crates/sophia-store/src/sqlite" class="internal" data-slug="sophia/crates/sophia-store/src/sqlite">sqlite</a> / <a href="/Moonkale/sophia/crates/sophia-store/src/redb_store" class="internal" data-slug="sophia/crates/sophia-store/src/redb_store">redb_store</a>: how it is stored, and the measurements (<a href="/Moonkale/sophia/vault/Plans/Benchmark-Results" class="internal alias" data-slug="sophia/vault/Plans/Benchmark-Results">Benchmark Results</a>)</li>
+</ol>
+<h2 id="where-the-risk-is-concentrated">Where the risk is concentrated<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#where-the-risk-is-concentrated" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Three files, for three different reasons:</p>
+<ul>
+<li><a href="/Moonkale/sophia/crates/sophia-hash/src/canonical" class="internal" data-slug="sophia/crates/sophia-hash/src/canonical">canonical</a> and <a href="/Moonkale/sophia/crates/sophialang-core/src/encode" class="internal" data-slug="sophia/crates/sophialang-core/src/encode">encode</a> — the only silent failure mode in the system. An over-coarse canonical form identifies two different programs and nothing downstream detects it.</li>
+<li><a href="/Moonkale/sophia/crates/sophia-store/src/sophia_store" class="internal" data-slug="sophia/crates/sophia-store/src/sophia_store">sophia_store</a> — carries the empirical questions of <a href="/Moonkale/sophia/vault/Research/Database-Comparison" class="internal alias" data-slug="sophia/vault/Research/Database-Comparison">Database Comparison</a> and that could invalidate the architecture: whether querying IR back out is competitive with regenerating it (<a href="/Moonkale/sophia/vault/Design/Open-Problems-and-Risks" class="internal alias" data-slug="sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a>).</li>
+<li><a href="/Moonkale/sophia/attic/sophia-equiv/src/sophia_equiv" class="internal" data-slug="sophia/attic/sophia-equiv/src/sophia_equiv">sophia_equiv</a> — where a careless default turns the project into a miscompilation generator, via the congruence problem in <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>.</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="/Moonkale/sophia/vault/Design/Repository-Layout" class="internal alias" data-slug="sophia/vault/Design/Repository-Layout">Repository Layout</a> · <a href="/Moonkale/sophia/vault/Design/Design-Overview" class="internal alias" data-slug="sophia/vault/Design/Design-Overview">Design Overview</a> · <a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap" class="internal alias" data-slug="sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Tests-and-Documentation-as-Nodes" class="internal alias" data-slug="sophia/vault/Design/Tests-and-Documentation-as-Nodes">Tests and Documentation as Nodes</a> — these paired files are a manual, filesystem-level version of the <code>DOCUMENTS</code> edge</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#rust--crates-implemented-2026-10-20">Rust — crates/ (implemented, 2026-10-20)</a></li><li><a href="#julia">Julia</a></li><li><a href="#reading-order-for-someone-new">Reading order for someone new</a></li><li><a href="#where-the-risk-is-concentrated">Where the risk is concentrated</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>One minimum Rust version, 1.95, for every workspace crate; Sophia’s <b>Code Map</b>, benchmark table and contributor links repaired; no ambiguous wikilink is left (issue 45)</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>Repository Layout — where code and notes live; <b>Code Map</b> — the per-file design notes</p></li><li><a href="/Moonkale/sophia/vault/Design/Repository-Layout">Repository Layout</a><p>The current layout is in the README and in <b>Code Map</b>.</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a><p>§5.2 · Code Map omits <code>folder.rs</code> · wrong · listed in <b>Code Map</b></p></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a><p><b>Code Map</b> — index of the per-file design notes.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12">Sophia Backlog Done 2026-12</a><p>One minimum Rust version for the workspace (1.95, <code>workspace.package</code>), <b>Code Map</b> repaired, no ambiguous wikilink left (issue #45); the contributor guide and README links fixed with it</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

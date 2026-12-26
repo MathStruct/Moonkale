@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Query Languages for Sophia</title><meta name="description" content="comparison design Daniel asked (SR-103) for a study of TypeQL, CQL and Datalog as inputs to Sophia’s own query language, without adopting any of them wholesale."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Query Languages for Sophia"><meta property="og:type" content="website"><meta property="og:description" content="comparison design Daniel asked (SR-103) for a study of TypeQL, CQL and Datalog as inputs to Sophia’s own query language, without adopting any of them wholesale."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Query-Languages-for-Sophia"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia" aria-current="page">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Query Languages for Sophia</span></nav><h1 class="article-title">Query Languages for Sophia</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/comparison">comparison</a></li><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/comparison" class="tag-link internal alias" data-slug="tags/comparison">comparison</a> <a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>Daniel asked (SR-103) for a study of <strong>TypeQL, CQL and Datalog</strong> as inputs to Sophia’s own query language, without adopting any of them wholesale. This note compares them, adds the systems closest to Sophia’s problem (code queries over a key-value store: CodeQL, Glean, Datomic, Soufflé, egglog), and says what <a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a> takes from each. <strong>Short answer:</strong></p>
+<ul>
+<li><strong>Datalog is the core.</strong> Every serious code-query system converges on it.</li>
+<li><strong>TypeQL</strong> contributes typed relations with roles and polymorphic queries over a type hierarchy.</li>
+<li><strong>CQL</strong> contributes the right model for schema evolution and translation between representations (Σ/Δ/Π), kept separate from semantic equivalence.</li>
+</ul>
+<p>Sources:</p>
+<ul>
+<li>Abiteboul, Hull and Vianu, <em>Foundations of Databases</em>, 1995, chs. 12–15.</li>
+<li>Green, Huang, Loo and Zhou, <em>Datalog and Recursive Query Processing</em>, FnT Databases 2013.</li>
+<li>Avgustinov, de Moor, Peyton Jones and Schäfer, <em>QL: Object-oriented Queries on Relational Data</em>, ECOOP 2016.</li>
+<li>Meta, <em>Glean</em> and its <em>Angle</em> language (glean.software).</li>
+<li>Hickey et al., <em>Datomic</em> documentation (indexes, Datalog).</li>
+<li>Jordan, Scholz and Subotić, <em>Soufflé: On Synthesis of Program Analyzers</em>, CAV 2016.</li>
+<li>Zhang et al., <em>Better Together: Unifying Datalog and Equality Saturation</em> (egglog), PLDI 2023.</li>
+<li>Spivak, <em>Functorial Data Migration</em>, Information and Computation 2012.</li>
+<li>Schultz, Spivak, Vasilakopoulou and Wisnesky, <em>Algebraic Databases</em>, TAC 2017.</li>
+<li>Spivak and Wisnesky, <em>Relational Foundations for Functorial Data Migration</em>, DBPL 2015.</li>
+<li>TypeDB, <em>TypeQL</em> documentation (TypeDB 3.x).</li>
+<li>McSherry et al., <em>Differential Dataflow</em>, CIDR 2013.</li>
+<li>Budiu et al., <em>DBSP</em>, VLDB 2023.</li>
+</ul>
+<p>code: <code>crates/sophia-query</code>. Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/E-Graph" class="external">E-Graph<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>.</p>
+</blockquote>
+<h2 id="1-the-candidates">1. The candidates<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#1-the-candidates" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Datalog</strong> (family)</th>
+<th><strong>TypeQL</strong> (TypeDB)</th>
+<th><strong>CQL</strong> (categorical query language)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data model</td>
+<td>relations (sets of tuples)</td>
+<td>entities, relations with <strong>roles</strong>, attributes; a type hierarchy</td>
+<td>a schema is a finitely presented category; an instance is a functor into sets (with path equations as constraints)</td>
+</tr>
+<tr>
+<td>Query</td>
+<td>Horn clauses; least fixpoint</td>
+<td>pattern matching (<code>match … fetch</code>), typed and polymorphic over subtypes; functions (TypeDB 3 replaced rules with functions)</td>
+<td>queries are (co)limits and data migrations along schema mappings</td>
+</tr>
+<tr>
+<td>Recursion</td>
+<td>central</td>
+<td>through functions</td>
+<td>not the focus</td>
+</tr>
+<tr>
+<td>Negation</td>
+<td>stratified (or well-founded)</td>
+<td><code>not { … }</code></td>
+<td>via the categorical constructions; not a primitive</td>
+</tr>
+<tr>
+<td>Optimisation</td>
+<td>semi-naive, magic sets, join planning, incremental (DDlog, DBSP)</td>
+<td>engine-internal</td>
+<td>algebraic: rewrite the migration, then evaluate</td>
+</tr>
+<tr>
+<td>Theory</td>
+<td>first-order logic with fixpoints; with negation and a linear order it captures PTIME</td>
+<td>typed hypergraph patterns</td>
+<td>category theory: the adjoint triple Σ_F ⊣ Δ_F ⊣ Π_F of data migrations along a schema mapping F</td>
+</tr>
+<tr>
+<td>Strength for Sophia</td>
+<td>recursive code queries (dependants, reachability, dispatch closure, cycles), evaluation strategy</td>
+<td>modelling n-ary facts (an annotation with a subject, a checker, evidence) and kind hierarchies</td>
+<td>moving data between schema versions and between representations without ad-hoc scripts</td>
+</tr>
+<tr>
+<td>Weakness for Sophia</td>
+<td>untyped classically; roles positional</td>
+<td>a whole server and data model to adopt; no content identity</td>
+<td>not built for recursion or code-sized graph traversal; few implementations</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-the-systems-closest-to-sophias-problem">2. The systems closest to Sophia’s problem<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#2-the-systems-closest-to-sophias-problem" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>CodeQL (QL).</strong></p>
+<ul>
+<li>Code is extracted into a relational database, and queried in QL: an object-oriented surface (classes are characteristic predicates, methods are predicates) that compiles to Datalog.</li>
+<li><em>Lesson:</em> a friendly surface over Datalog works for code at scale. Sophia’s Julia-flavoured syntax is the same move, with Julia instead of Java-like classes.</li>
+</ul>
+<p><strong>Glean (Meta, the Angle language).</strong></p>
+<ul>
+<li>Facts about code are stored in RocksDB, a key-value store, and queried in Angle, a Datalog-like language with derived predicates.</li>
+<li><em>Lesson:</em> a key-value store plus a Datalog-family language is a proven architecture for code-scale indexes. That is exactly Sophia’s LMDB and redb case. Glean’s facts are identified by content within a database, which is close to Sophia’s ids.</li>
+</ul>
+<p><strong>Datomic.</strong></p>
+<ul>
+<li>Datalog over four covering indexes (EAVT, AEVT, AVET, VAET) on a key-value storage service.</li>
+<li><em>Lesson:</em> <strong>the indexes are the access paths.</strong> A Datalog engine needs nothing from the store except ordered lookups by each bound column. SPEC-007 §2 is the same design: each base relation lists the columns it can be looked up by.</li>
+</ul>
+<p><strong>Soufflé.</strong></p>
+<ul>
+<li>Datalog compiled to parallel C++ for static analysis (Doop’s points-to analysis).</li>
+<li><em>Lesson:</em> compiling a query to native code is how Datalog gets fast. That matches “queries as compiled functions” (SR-106), and Sophia’s own compiler (M5) could do it.</li>
+</ul>
+<p><strong>egglog.</strong></p>
+<ul>
+<li>Datalog unified with equality saturation (e-graphs).</li>
+<li><em>Lesson:</em> this is the natural home for <strong>proof-backed query optimisation</strong> and for the program/query convergence of SR-106. Rewrites are equalities, and the e-graph keeps the evidence.</li>
+</ul>
+<p><strong>Differential Dataflow and DBSP.</strong></p>
+<ul>
+<li>Incremental evaluation of recursive queries under changes.</li>
+<li><em>Lesson:</em> Sophia’s change feed is the input stream. Results stay current without re-running (SPEC-007 §11, SP-010).</li>
+</ul>
+<h2 id="3-what-sophia-takes-from-each">3. What Sophia takes from each<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3-what-sophia-takes-from-each" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>Taken</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Datalog</td>
+<td>Horn clauses, least fixpoints, stratified negation, safety, semi-naive evaluation, magic sets</td>
+<td>SPEC-007 §3, §6 (implemented)</td>
+</tr>
+<tr>
+<td>CodeQL</td>
+<td>a friendlier surface over Datalog; queries as reusable library code</td>
+<td>the Julia-flavoured syntax (§5); stored, named queries (§8)</td>
+</tr>
+<tr>
+<td>Datomic, Glean</td>
+<td>access paths per bound column; Datalog over a key-value store</td>
+<td>§2, §6 (implemented on all four backends)</td>
+</tr>
+<tr>
+<td>TypeQL</td>
+<td><strong>roles</strong> for n-ary relations; queries polymorphic over a <strong>kind hierarchy</strong></td>
+<td>proposed for <code>store-base-v1</code>: <code>annotation(a, kind, subject)</code> becomes a relation with named roles, and kinds form a hierarchy (<code>Method &#x3C;: Definition</code>)</td>
+</tr>
+<tr>
+<td>CQL</td>
+<td>schemas as categories, data migration as Σ/Δ/Π along a schema mapping</td>
+<td>proposed for schema evolution (<code>store-base-v0</code> → <code>v1</code>) and for mapping a language’s normal form into Sophia’s (SR-84), always with a separate <strong>semantic</strong> equivalence obligation</td>
+</tr>
+<tr>
+<td>Soufflé</td>
+<td>compiled queries</td>
+<td>later: queries lowered to native code by Sophia’s own compiler (M5+, SR-106)</td>
+</tr>
+<tr>
+<td>egglog</td>
+<td>equalities with evidence; Datalog plus e-graphs</td>
+<td>later: query equivalences as facts, proof-backed rewrites (SPEC-007 §11)</td>
+</tr>
+<tr>
+<td>Differential Dataflow, DBSP</td>
+<td>incremental maintenance over a change stream</td>
+<td>later: SP-010, SPEC-007 §11</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-what-cql-does-and-does-not-give">4. What CQL does and does not give<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#4-what-cql-does-and-does-not-give" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The review stressed this, and it is right:</p>
+<ul>
+<li><strong>CQL’s guarantee:</strong> a schema mapping <code>F: S → T</code> and its migrations preserve <strong>the schema’s structure and equations</strong>.</li>
+<li><strong>What it does not guarantee:</strong> a Julia function migrated into a Rust-shaped schema still <em>behaves</em> the same. Behaviour is a property of the language semantics, not of the database schema.</li>
+</ul>
+<p>So Sophia uses CQL ideas for <strong>moving facts between representations</strong>, and keeps <strong>semantic equivalence</strong> as a separate, evidenced relation (SPEC-006, <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>).</p>
+<h2 id="5-what-was-not-chosen-and-why">5. What was not chosen, and why<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#5-what-was-not-chosen-and-why" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>
+<p><strong>SQL as the definition.</strong></p>
+<ul>
+<li>Recursion is limited: SQLite has no mutual recursion in CTEs.</li>
+<li>Its meaning depends on bag semantics and NULLs.</li>
+<li>It ties the query language to one storage model.</li>
+</ul>
+<p>It stays as a translation target (SPEC-007 §7) and as the <code>sql</code> dialect for ad hoc analytics.</p>
+</li>
+<li>
+<p><strong>GQL and Cypher</strong> (property-graph pattern languages). They are good for path patterns, but weaker on recursion with negation and aggregation, and their pattern semantics (trail and walk modes) are complex. Moonkale draws graphs, but Sophia’s facts are relational. Path patterns can be sugar over Datalog later.</p>
+</li>
+<li>
+<p><strong>TypeDB itself.</strong> A separate server, data model and runtime, without content identity or Sophia’s records. The ideas are taken, not the system.</p>
+</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#1-the-candidates">1. The candidates</a></li><li><a href="#2-the-systems-closest-to-sophias-problem">2. The systems closest to Sophia’s problem</a></li><li><a href="#3-what-sophia-takes-from-each">3. What Sophia takes from each</a></li><li><a href="#4-what-cql-does-and-does-not-give">4. What CQL does and does not give</a></li><li><a href="#5-what-was-not-chosen-and-why">5. What was not chosen, and why</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· Q §2, Q msg · now · done (<b>Query Languages for Sophia</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a><p>It missed the closer prior art: CodeQL, Glean (Datalog over a key-value store, for code), Datomic (Datalog over index access paths), Soufflé, egglog · <b>Query Languages for Sophia</b></p></li><li><a href="/Moonkale/sophia/vault/Decisions/S-ADR-0011-Sophia-has-its-own-query-algebra">S-ADR-0011 Sophia has its own query algebra</a><p>Ideas from TypeQL (roles, typed relations) and CQL (functorial migration) are adopted where they fit (<b>Query Languages for Sophia</b>), not the systems.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a><p>… Spivak and Wisnesky, Relational Foundations for Functorial Data Migration, DBPL 2015 (CQL); TypeDB, TypeQL documentation; <b>Query Languages for Sophia</b>. code: <code>crates/sophia-query</code> (implemented, see §12).</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

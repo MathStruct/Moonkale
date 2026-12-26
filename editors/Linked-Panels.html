@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linked panels — a node&#39;s content and its context, together and marked as belonging together</title><meta name="description" content="Panels that belong together (a node's content and the local graph around it, its backlinks, its rows, its plot) form a link group. They follow one subject, stay in sync, and are visibly marked (a shared tab colour plus a marker, never colour alone). Requested 2026-10-14; the plan, decided defaults, and the implementation steps."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Linked panels — a node's content and its context, together and marked as belonging together"><meta property="og:type" content="website"><meta property="og:description" content="Panels that belong together (a node's content and the local graph around it, its backlinks, its rows, its plot) form a link group. They follow one subject, stay in sync, and are visibly marked (a shared tab colour plus a marker, never colour alone). Requested 2026-10-14; the plan, decided defaults, and the implementation steps."><meta property="og:url" content="https://mathstruct.org/Moonkale/editors/Linked-Panels"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="editors/Linked-Panels"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/editors/">editors</a></summary><ul><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a></li><li><a href="/Moonkale/editors/Flow-Editor">Flow Editor</a></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a></li><li><a href="/Moonkale/editors/Linked-Panels" aria-current="page">Linked panels — a node&#039;s content and its context, together and marked as belonging together</a></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a></li><li><a href="/Moonkale/editors/Math-Delimiters-and-Renderers">Math — any delimiter, LaTeX or Typst, error only when both fail</a></li><li><a href="/Moonkale/editors/Notebook-Editor">Notebook editor (.ipynb) — plan</a></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Engine Spike</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a></li><li><a href="/Moonkale/editors/Table-Editor">Table Editor</a></li><li><a href="/Moonkale/editors/Terminal">Terminal</a></li><li><a href="/Moonkale/editors/Unicode-Input">Unicode input — \name → symbol, everywhere</a></li></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/editors/">editors</a><span aria-current="page">Linked panels — a node&#39;s content and its context, together and marked as belonging together</span></nav><h1 class="article-title">Linked panels — a node&#39;s content and its context, together and marked as belonging together</h1><p class="content-meta"><time datetime="2026-10-30">Oct 30, 2026</time>, 9 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/editors">editors</a></li><li><a class="tag-link" href="/Moonkale/tags/workbench">workbench</a></li><li><a class="tag-link" href="/Moonkale/tags/graph">graph</a></li><li><a class="tag-link" href="/Moonkale/tags/spec">spec</a></li><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li></ul></header><article class="popover-hint"><p><strong>From Daniel (2026-10-14):</strong> certain panels should be linked, for example the context graph of a node (the graph locally around it) and the node’s content. Tabs that belong together share a colour, or are otherwise visibly marked.</p>
+<p><strong>Implemented and validated (WP-59, 2026-10-29):</strong> steps 1–5 are built. The global graph retains active-editor following; named groups own independent local graph views. The Links panel still follows the active document. Validation and later work are recorded in the implementation notes below.</p>
+<h2 id="concepts">Concepts<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#concepts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>A link group</strong> is a set of panels that show one <strong>subject</strong>: a node, or a selection of nodes. One member is the <strong>lead</strong> (usually the content: a document, a table, a flow); the others are <strong>followers</strong> that show the subject’s context:
+<ul>
+<li>its local graph;</li>
+<li>its backlinks;</li>
+<li>its outline;</li>
+<li>its rows;</li>
+<li>its runs and plots;</li>
+<li>its comments.</li>
+</ul>
+</li>
+<li><strong>How a follower follows:</strong>
+<ul>
+<li><strong>group:</strong> it shows whatever its group’s lead shows (the default);</li>
+<li><strong>pinned:</strong> it stays on one node even when the lead moves on (“keep this neighbourhood while I read elsewhere”);</li>
+<li><strong>active:</strong> it follows whichever editor is active, which is today’s behaviour, kept as the mode of the one ungrouped graph panel.</li>
+</ul>
+</li>
+<li><strong>Several groups at once:</strong> two documents, each with its own local graph, side by side. This needs <strong>graph panel instances</strong>, one per group. The engine already supports several views (<code>window.moonkale.graphViews</code> is a map), so each instance is its own view with its own camera and stash.</li>
+</ul>
+<h2 id="behaviour">Behaviour<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#behaviour" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The lead moves, followers follow:</strong>
+<ul>
+<li>opening another node in the lead (a link, quick open, back and forward) recentres the local graph and refreshes backlinks;</li>
+<li>the cursor’s symbol in a code file (spec <a href="/Moonkale/specifications/024" class="internal" data-slug="specifications/024">024</a>) is an optional, finer subject.</li>
+</ul>
+</li>
+<li><strong>A follower can steer, without surprises:</strong>
+<ul>
+<li><strong>click</strong> a node in the group’s graph: it’s selected and highlighted, and the lead’s view of it is revealed if it’s the subject itself;</li>
+<li><strong>double-click:</strong> the group’s lead opens that node (the group navigates, back returns);</li>
+<li><strong>Alt+double-click:</strong> it opens in a new group (peek, keep this one).</li>
+</ul>
+</li>
+<li><strong>Selections sync</strong> both ways where the lead can show one: a table row selected in the lead is the node selected in the graph, and a block selected in a flow is the node selected in its graph.</li>
+<li><strong>Closing:</strong>
+<ul>
+<li>closing the lead closes its group-mode followers;</li>
+<li>pinned followers stay, become ungrouped, and keep their colour until they’re closed;</li>
+<li>closing a follower leaves the group intact.</li>
+</ul>
+</li>
+<li><strong>Moving:</strong> group members can sit in any tile or window. Dragging one elsewhere keeps the link. A group can span windows (the session bus already moves documents between windows).</li>
+<li><strong>Persistence:</strong> groups, members, roles, pins and colours are part of the session (<a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state" class="internal alias" data-slug="decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 Sessions are the outermost state</a>), so they come back on restart and on switching sessions.</li>
+</ul>
+<h2 id="how-a-group-is-marked-decided">How a group is marked (decided)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-a-group-is-marked-decided" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>A colour per group</strong> from a palette of eight theme tokens (<code>--mk-link-1</code> … <code>--mk-link-8</code>, defined in the theme for dark and light, so the colour check stays clean). The palette is distinct from the source colours (Projects) and from git’s status colours, so a group stripe can’t be read as “modified”.</li>
+<li><strong>The tab</strong> of every member gets a 3 px stripe in the group’s colour along its top edge, plus a small <strong>marker</strong> (the group’s number, ①–⑧, or a letter), because colour alone fails colour-blind users and grey-scale screenshots.</li>
+<li><strong>Hovering a member’s tab</strong> outlines the other members’ tabs, in every tile, so “which ones belong together” is one hover away.</li>
+<li><strong>The panel itself</strong> gets a faint tint of the colour on its header bar. The content stays untinted.</li>
+<li><strong>The tab’s tooltip and its accessible name</strong> say “linked with <em>X</em>, <em>Y</em> (group 3)”, so a screen reader hears it too.</li>
+<li><strong>Ungrouped panels</strong> have no stripe. The one panel in “active” mode shows a small ↯ marker: “follows the active editor”.</li>
+</ul>
+<h2 id="making-and-breaking-groups">Making and breaking groups<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#making-and-breaking-groups" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>“Open with context”</strong> (command palette, the Explorer’s context menu, Ctrl+Alt+Enter, and the graph’s double-click with a modifier): opens the node’s content and its local graph side by side as a new group. A setting chooses which followers come with it (local graph by default; backlinks, outline, comments optional).</li>
+<li><strong>Link to…</strong> on a tab’s context menu: join this panel to a group as a follower, or pin it.</li>
+<li><strong>Dragging a tab onto another while holding Alt</strong> links them.</li>
+<li><strong>Unlink</strong> on the context menu ends a panel’s membership; the group keeps the others.</li>
+<li><strong>At most eight groups</strong> get distinct colours; beyond that colours repeat with distinct numbers.</li>
+</ul>
+<h2 id="beyond-the-graph">Beyond the graph<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#beyond-the-graph" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The same mechanism links other pairs, each a lead with followers:</p>
+<ul>
+<li>a <strong>flow</strong> and its generated code (<code>circuit.jl</code>, <code>inference.jl</code>): select a block, see its lines;</li>
+<li>a <strong>table</strong> and the node page of the selected row;</li>
+<li>a <strong>conversation</strong> and the files its agent touched;</li>
+<li>a <strong>run</strong> and its plots (<a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements" class="internal alias" data-slug="architecture/Lenticulum-Frontend-Requirements">Lenticulum Frontend Requirements</a> LT-12: one time cursor across the group);</li>
+<li>a <strong>proposal</strong> and its diff panels (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a> SW-23);</li>
+<li>a <strong>commit</strong> in history and the files it changed.</li>
+</ul>
+<h2 id="implementation-steps">Implementation steps<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implementation-steps" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>The model:</strong> <code>ext-api</code> gains <code>LinkGroup { id, colour, members: [(panel id, Role, Follow)] }</code> and <code>Workspace::link_subject(panel_id) -> Option&#x3C;Subject></code>. Panels that follow read their subject from it instead of from “the active document”. The groups are stored in the session.</li>
+<li><strong>The shell marks tabs:</strong> through <code>dioxus-workbench</code>’s <code>Panel::with_class</code> (the stripe and tint come from a <code>mk-link-N</code> class), <code>with_tab_accessory</code> (the marker), the hover outline, and the accessible name. Theme tokens are added for the eight colours.</li>
+<li><strong>Graph panel instances:</strong> the graph extension contributes one panel per group (<code>graph:&#x3C;group></code>) beside the global one; each owns its view, camera and Local stash.</li>
+<li><strong>Open with context,</strong> Link to, Alt-drag, Unlink, close rules.</li>
+<li><strong>Selection sync and steering</strong> for the document, table and flow leads.</li>
+<li><strong>The other pairs</strong> of “Beyond the graph”, as their packages land.</li>
+</ol>
+<p>Acceptance (browser suite <code>linked-panels.mjs</code>):</p>
+<ul>
+<li>Open with context on <code>Home.md</code> gives two tabs with one stripe colour and one marker;</li>
+<li>following a wiki-link in the note recentres the group’s graph, while a second group on <code>Alpha.md</code> keeps its own graph;</li>
+<li>double-clicking a node in the graph navigates the group, and Back returns;</li>
+<li>closing the note closes its graph;</li>
+<li>the groups survive a reload.</li>
+</ul>
+<p>Work package: WP-59 in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>.</p>
+<h2 id="wp-59-implementation-notes-2026-10-29">WP-59 implementation notes (2026-10-29)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-59-implementation-notes-2026-10-29" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The ext-api link model owns subjects, members, lead/follower roles, following
+modes and bounded group navigation. <code>SavedWorkspace</code> record version 2 adds groups
+and graph view/camera metadata plus lead-to-document identities; version 1
+migrates on read through defaulted
+fields. Content remains in its document signal. Each group has a stable lead
+panel identity, allowing two groups to view the same document independently.
+The shell resolves these identities through the winning editor contribution.</p>
+<p>Tab accessories carry numbered markers; eight light/dark theme tokens provide
+the stripe, hover outline and faint toolbar tint. Accessible names name the
+other members and group number. The original Graph tab carries ↯. Commands
+use the effective keymap; the Explorer and tab context menus provide pointer
+routes. Shift+F10 opens a focused tab’s menu. Alt-drag links tabs without
+changing their placement. Unlinking a graph retains its view and subject.</p>
+<p>Graph instances use separate engine views, cameras and Whole/Local stashes.
+Wiki navigation and graph steering update their originating group. Table
+results and flow blocks supply their own context graph and selection identities.
+Group Back/Forward retains node and block/row selection independently of edit
+history. Closing a lead removes its
+group-following graphs; pinned contexts retain their subject and colour.</p>
+<p>Automatic side-by-side placements are persisted with the workbench layout;
+restoration also reconstructs pairs for records lacking those placements. Editor
+DOM hosts are keyed by panel instance. CodeMirror loads its bundled module once
+per document and checks mount ownership before applying messages or destroying
+a host, so remounts cannot remove a replacement editor.</p>
+<p>Validation passes: model, version-1 migration, navigation, pin/unlink, import
+bounds and close-rule unit tests; <code>linked-panels.mjs</code> (including opening an
+existing lead behind Settings, session switch and reload with both editors
+visible); all AGENTS gates; and the full smoke, structural, Sophia and
+platform-default graph browser matrix. A private desktop screenshot was
+inspected with two restored, marked note/graph pairs side by side; persisted
+metadata and unchanged source files were checked. The remount fixes also pass
+sessions, keyboard/mouse journeys, properties and CodeMirror search regressions.
+The original validation covered one workspace window; the 2026-10-30 follow-up
+below adds cross-window group transport.</p>
+<p><strong>Step 6, “Beyond the graph”, remains later work:</strong> generated-code pairs,
+conversations/files, runs/plots, proposals/diffs and commits/files are not added
+by WP-59.</p>
+<h2 id="cross-window-groups-wp-59-follow-up-2026-10-30">Cross-window groups (WP-59 follow-up, 2026-10-30)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cross-window-groups-wp-59-follow-up-2026-10-30" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Implemented and validated on 2026-10-30. The outer-session bus carries per-group
+changes and removals. Received changes update the local comparison baseline, so
+unchanged peers do not echo them. A window keeps only its own content and graph
+instances; learning a remote group never opens duplicate panels. A source-backed
+tab move carries that instance’s group, marker, colour, pinned subject and graph
+camera. Relinquishing its local instance leaves group membership intact. The
+lead’s navigation and selection update followers in other windows. A remote
+lead reads a new source-backed target through already-attached sources when a
+follower steers it; no editor buffer crosses the bus.</p>
+<p>The existing desktop bus and browser BroadcastChannel both support this. Named
+outer sessions filter traffic before applying any catalogue, group, move or
+focus operation. Switching sessions clears transient peer/drag state and tells
+old peers to remove this window. Independent unsaved content is never transferred;
+a dirty tab refuses a move, and an edit made during a drag is retained at the
+origin even if an acknowledgement arrives. Session metadata still persists groups
+and each window’s owned views through the existing saved-workspace mechanism.</p>
+<p>The follow-up also distinguishes local ownership from received membership. A
+plain copy of a file in another window does not inherit the group’s subject or
+selection, and closing that copy never closes the remote lead. Moving an
+instance preserves its content-alias identity; moving an ordinary document
+keeps it ordinary. Model tests cover conventional lead ids as well as source
+identity, local-copy closure, remote-lead closure and outer-session refusal.</p>
+<p>Validation: all AGENTS gates pass. The 62-case smoke/structural/CodeMirror/
+Sophia/default-graph matrix passes with one targeted CodeMirror graph-rename
+startup retry; the six affected browser suites pass again after the ownership
+fix. <code>window-panels.mjs</code> uses a real mouse drag for a remote overview card and
+checks source/graph moves, wiki following, markers, activation and isolation.
+Private two-window desktop screenshots were inspected; compositor policy and
+source-file checks are recorded in the handoff. The private display is stopped.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#concepts">Concepts</a></li><li><a href="#behaviour">Behaviour</a></li><li><a href="#how-a-group-is-marked-decided">How a group is marked (decided)</a></li><li><a href="#making-and-breaking-groups">Making and breaking groups</a></li><li><a href="#beyond-the-graph">Beyond the graph</a></li><li><a href="#implementation-steps">Implementation steps</a></li><li><a href="#wp-59-implementation-notes-2026-10-29">WP-59 implementation notes (2026-10-29)</a></li><li><a href="#cross-window-groups-wp-59-follow-up-2026-10-30">Cross-window groups (WP-59 follow-up, 2026-10-30)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a><p>Linked to the desktop: selecting a node in the headset selects it in the desktop’s panels (<b>Linked Panels</b>), so a person can explore in 3D and read the content on the monitor, or two people can share …</p></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a><p>open a node with its context (a linked group, <b>Linked Panels</b>);</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>Linked panels, steps 1 to 5 and across windows (<b>Linked Panels</b>).</p></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a><p>Local graphs per document, linked to their content and marked by a shared tab colour: <b>Linked Panels</b> (planned 2026-10-14).</p></li><li><a href="/Moonkale/platform/Input-Layouts">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a><p>back through the session’s navigation history: documents visited, the graph camera, a link group’s subject (<b>Linked Panels</b>)</p></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a><p>its link group’s colour and marker (<b>Linked Panels</b>);</p></li><li><a href="/Moonkale/specifications/README">Specifications — small requests and bugs</a><p>Plan in <b>Linked Panels</b>, WP-59.</p></li><li><a href="/Moonkale/Status">Status</a><p>tab cards across windows (Overview), link groups (<b>Linked Panels</b>); drag-to-dock and other follower kinds are later work</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

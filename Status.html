@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Status</title><meta name="description" content="What Moonkale can do today, area by area — built, partly built, designed only — checked against the code on 2026-12-26, with the open problems that matter most. The one place where status is kept."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Status"><meta property="og:type" content="website"><meta property="og:description" content="What Moonkale can do today, area by area — built, partly built, designed only — checked against the code on 2026-12-26, with the open problems that matter most. The one place where status is kept."><meta property="og:url" content="https://mathstruct.org/Moonkale/Status"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="Status"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status" aria-current="page">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><span aria-current="page">Status</span></nav><h1 class="article-title">Status</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 7 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/status">status</a></li><li><a class="tag-link" href="/Moonkale/tags/moc">moc</a></li></ul></header><article class="popover-hint"><p><strong>This page is the single place for “where are we”.</strong> The landing page, <a href="/Moonkale/Home" class="internal" data-slug="Home">Home</a>, the README and the <a href="/Moonkale/problems/Roadmap" class="internal" data-slug="problems/Roadmap">Roadmap</a> link here instead of repeating it. Checked against the code on <strong>2026-12-26</strong>. It says what is there now; when and how each piece was verified is in the done notes of <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a> and on the feature’s page.</p>
+<h2 id="next-session">Next session<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next-session" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><em>Written by the orchestrator (see <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a>).</em> <strong>2026-12-26.</strong> New today: a model runs from the flow editor (<em>Run</em>, WP-10); recorded runs stand on their flow and two are compared (WP-38); <code>sophia build</code> makes a store from <code>.sph</code> files (<a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a>); most findings of <a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a> are fixed. Sophia’s content ids changed (<code>sophialang-core@1</code>, content-id normaliser 9) and there is no migration (Daniel, <a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a> §6): rebuild a sophialang store made before.</p>
+<p><strong>What to work on</strong> is the queue in <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a>. A session takes the task the orchestrator gives it.</p>
+<p><strong>Known, still open:</strong> P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.</p>
+<p>Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 📝 designed only, no code</p>
+<h2 id="by-area">By area<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#by-area" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="the-workbench">The workbench<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-workbench" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Workbench</strong> (docking, rail, menus, palette, quick open, keybindings, phone shell)</td>
+<td>✅</td>
+<td><a href="/Moonkale/decisions/ADR-0010-dioxus-workbench-for-layout" class="internal alias" data-slug="decisions/ADR-0010-dioxus-workbench-for-layout">ADR-0010 dioxus-workbench for layout</a>; Simple and Detailed densities, shortcuts shown in place (<a href="/Moonkale/decisions/ADR-0027-Simple-by-default" class="internal alias" data-slug="decisions/ADR-0027-Simple-by-default">ADR-0027 Simple by default</a>); keymap presets and mouse maps (<a href="/Moonkale/platform/Input-Layouts" class="internal alias" data-slug="platform/Input-Layouts">Input Layouts</a>); <a href="/Moonkale/platform/Languages-and-Themes" class="internal alias" data-slug="platform/Languages-and-Themes">English, German, Chinese and themes</a> (German and Chinese await a native review)</td>
+</tr>
+<tr>
+<td><strong>Sessions, recovery, crash safety</strong></td>
+<td>✅</td>
+<td>named sessions (<a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state" class="internal alias" data-slug="decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 Sessions are the outermost state</a>), unsaved-buffer recovery (<a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store" class="internal alias" data-slug="decisions/ADR-0026-Memory-and-the-store">ADR-0026 Memory and the store</a>), safe mode and per-extension panic guards (<a href="/Moonkale/architecture/Crash-Safety" class="internal alias" data-slug="architecture/Crash-Safety">Crash Safety</a>)</td>
+</tr>
+<tr>
+<td><strong>Overview and linked panels</strong></td>
+<td>✅</td>
+<td>tab cards across windows (<a href="/Moonkale/editors/Overview" class="internal alias" data-slug="editors/Overview">Overview</a>), link groups (<a href="/Moonkale/editors/Linked-Panels" class="internal alias" data-slug="editors/Linked-Panels">Linked Panels</a>); drag-to-dock and other follower kinds are later work</td>
+</tr>
+<tr>
+<td><strong>Folders</strong> (several, watched, file operations, trash, find and replace)</td>
+<td>✅</td>
+<td>content-checked saves; two narrow races remain (#15, <a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a>)</td>
+</tr>
+<tr>
+<td><strong>Remote folders over SSH</strong>, desktop as a server’s client</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Projects</strong> (saved sets of sources)</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Projects-and-Sources" class="internal alias" data-slug="architecture/Projects-and-Sources">Projects and Sources</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="editors-and-views">Editors and views<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#editors-and-views" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Code editor</strong>, CodeMirror (LSP, highlighting, wiki-links, presence)</td>
+<td>✅</td>
+<td>full-text LSP sync</td>
+</tr>
+<tr>
+<td><strong>Code editor</strong>, Rust (opt-in)</td>
+<td>◐</td>
+<td>editing, LSP, search, folds, previews, accessibility; not the default: the frame-rate gate and Android acceptance are open (<a href="/Moonkale/editors/Rust-Code-Editor-Roadmap" class="internal alias" data-slug="editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a>, <a href="/Moonkale/Backlog/Backlog-Deferred" class="internal alias" data-slug="Backlog/Backlog-Deferred">Backlog Deferred</a>)</td>
+</tr>
+<tr>
+<td><strong>Markdown</strong> (rich and source, wiki-links, math, front matter) and <strong>Typst preview</strong></td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Diagram fences</strong> (Typst math, Mermaid, TikZ)</td>
+<td>📝</td>
+<td><a href="/Moonkale/editors/Markdown-Diagrams-and-Math" class="internal alias" data-slug="editors/Markdown-Diagrams-and-Math">Markdown Diagrams and Math</a></td>
+</tr>
+<tr>
+<td><strong>Graph view</strong> (wgpu 2D/3D, local mode, several folders, e-graph drawing)</td>
+<td>✅</td>
+<td>coarse tiers for large sources; cached cuts and nested navigation are open (<a href="/Moonkale/editors/Case-Selector" class="internal alias" data-slug="editors/Case-Selector">Case Selector</a>, <a href="/Moonkale/editors/Graph-View" class="internal alias" data-slug="editors/Graph-View">Graph View</a>)</td>
+</tr>
+<tr>
+<td><strong>Flow editor</strong></td>
+<td>◐</td>
+<td>editing, code generation, subsystems, plates and typed spaces (<a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces" class="internal alias" data-slug="decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 Plates and typed spaces</a>), components on the canvas; libraries are separate (Lux.jl behind <code>julia</code>). <em>Run</em> starts a generated model in a terminal after a second click; tried with a stand-in for Julia only (<a href="/Moonkale/editors/Flow-Editor" class="internal alias" data-slug="editors/Flow-Editor">Flow Editor</a>)</td>
+</tr>
+<tr>
+<td><strong>Live runs</strong></td>
+<td>◐</td>
+<td>a run in a Moonkale terminal shows its values on its flow, with a slider over steps; the opt-in <em>Runs</em> extension keeps records, shows one on its flow and compares two. Missing: the generated programs do not send their values yet, values inside subsystems, messages on wires. Tried in the web build only</td>
+</tr>
+<tr>
+<td><strong>Table editor</strong> and <strong>Plot</strong></td>
+<td>✅</td>
+<td>sort, filter and keyset pages in the database, typed cells, SQL cell edits with undo (<a href="/Moonkale/editors/Table-Editor" class="internal alias" data-slug="editors/Table-Editor">Table Editor</a>); plots with database aggregation, saved specs, SVG export and live data (<a href="/Moonkale/research/Plotting-Requirements" class="internal alias" data-slug="research/Plotting-Requirements">Plotting Requirements</a>). No PDF/PNG export</td>
+</tr>
+<tr>
+<td><strong>Image viewer</strong></td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Terminal</strong>, xterm and Rust</td>
+<td>✅</td>
+<td>traces become graphs; password prompts are not shared</td>
+</tr>
+<tr>
+<td><strong>Notebook editor</strong></td>
+<td>📝</td>
+<td><a href="/Moonkale/editors/Notebook-Editor" class="internal alias" data-slug="editors/Notebook-Editor">Notebook Editor</a></td>
+</tr>
+<tr>
+<td><strong>Reviews</strong> (opt-in flashcards of the MathStruct sites)</td>
+<td>◐</td>
+<td>tried in the web build only; later: decks from a vault, program cards, sync without a file</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="people-agents-and-version-control">People, agents and version control<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#people-agents-and-version-control" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent</strong> (sessions, saved agents, policy gate, MCP, server sessions, Claude Code)</td>
+<td>✅</td>
+<td>it can reveal, select and show results (<a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph" class="internal alias" data-slug="architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the Graph</a>)</td>
+</tr>
+<tr>
+<td><strong>Proposals</strong> (an agent’s text and SQL row changes, reviewed)</td>
+<td>◐</td>
+<td>missing: author and time on a proposal, a durable inbox</td>
+</tr>
+<tr>
+<td><strong>Git</strong> (changes, hunk staging, blame, branches, stash, sync, text conflicts)</td>
+<td>✅</td>
+<td>binary and mode conflicts need external Git (<a href="/Moonkale/architecture/Version-Control-Requirements" class="internal alias" data-slug="architecture/Version-Control-Requirements">Version Control Requirements</a>)</td>
+</tr>
+<tr>
+<td><strong>History</strong> (entity log, restore, compaction)</td>
+<td>✅</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Presence</strong> (who is here, cursors, graph pointers, follow)</td>
+<td>✅</td>
+<td>opt-in sharing; keyboard sharing waits for accounts</td>
+</tr>
+<tr>
+<td><strong>Shared editing</strong> (CRDT)</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Collaboration" class="internal" data-slug="architecture/Collaboration">Collaboration</a></td>
+</tr>
+<tr>
+<td><strong>Annotations</strong> (in the UI)</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Annotations" class="internal" data-slug="architecture/Annotations">Annotations</a>; Sophia stores can hold them</td>
+</tr>
+<tr>
+<td><strong>Unicode input</strong></td>
+<td>📝</td>
+<td><a href="/Moonkale/editors/Unicode-Input" class="internal alias" data-slug="editors/Unicode-Input">Unicode Input</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="code-graph-and-search">Code graph and search<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#code-graph-and-search" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Index</strong>: wiki-links; Rust, Julia and Python definitions</td>
+<td>✅</td>
+<td>one schema, ids that survive body edits (<a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a>)</td>
+</tr>
+<tr>
+<td><strong>Calls, references, imports</strong> (Rust, Julia, Python)</td>
+<td>◐</td>
+<td>syntactic, within a file and through explicit folder imports; no compiler-backed dispatch (<a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>)</td>
+</tr>
+<tr>
+<td><strong>Content ids</strong></td>
+<td>◐</td>
+<td>default-off, on request; a conservative syntax subset, not semantic equivalence</td>
+</tr>
+<tr>
+<td><strong>Sophia folder cache</strong></td>
+<td>✅</td>
+<td>desktop, mobile and server: <code>.moonkale/code.sophia</code>, the default code graph, with a visible fallback to the in-memory index (<a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives" class="internal alias" data-slug="decisions/ADR-0030-Where-the-truth-lives">ADR-0030 Where the truth lives</a>)</td>
+</tr>
+<tr>
+<td><strong>Folders whose truth is the store</strong></td>
+<td>◐</td>
+<td>detected and labelled, read-only for the code graph; nothing creates one yet</td>
+</tr>
+<tr>
+<td><strong>Structural edits from the graph</strong> (Rust)</td>
+<td>◐</td>
+<td>default-off: rename and moves within a file; moves to another file are missing (<a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches" class="internal alias" data-slug="architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a>)</td>
+</tr>
+<tr>
+<td><strong>Index</strong>: other languages</td>
+<td>📝</td>
+<td><a href="/Moonkale/platform/Core-Languages" class="internal alias" data-slug="platform/Core-Languages">Core Languages</a></td>
+</tr>
+<tr>
+<td><strong>Search</strong> (BM25 and embeddings)</td>
+<td>✅</td>
+<td>in memory, rebuilt on open</td>
+</tr>
+<tr>
+<td><strong>Sophia and sophialang</strong> (store, query language, MCP server, ingestion)</td>
+<td>◐</td>
+<td>developed in <code>sophia/</code>; no dispatch, interpreter or compiler yet (<a href="/Moonkale/sophia/vault/Sophia-Status" class="internal alias" data-slug="sophia/vault/Sophia-Status">Sophia Status</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="extensions-server-and-publishing">Extensions, server and publishing<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#extensions-server-and-publishing" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>area</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Extensions, static</strong> (Rust crates, tiers, permissions, settings)</td>
+<td>✅</td>
+<td>the catalogue is compiled in (<a href="/Moonkale/extensions/Extension-Catalogue" class="internal alias" data-slug="extensions/Extension-Catalogue">Extension Catalogue</a>)</td>
+</tr>
+<tr>
+<td><strong>Extensions, wasm</strong> (JSON ABI, commands and tools)</td>
+<td>◐</td>
+<td>no UI contributions, no manifest file (<a href="/Moonkale/decisions/ADR-0013-JSON-ABI-before-components" class="internal alias" data-slug="decisions/ADR-0013-JSON-ABI-before-components">ADR-0013 JSON ABI before components</a>)</td>
+</tr>
+<tr>
+<td><strong>Manifest, activation events, more contribution points</strong></td>
+<td>📝</td>
+<td><a href="/Moonkale/extensions/Contribution-Points" class="internal alias" data-slug="extensions/Contribution-Points">Contribution Points</a>, <a href="/Moonkale/extensions/Manifest-Reference" class="internal alias" data-slug="extensions/Manifest-Reference">Manifest Reference</a>, <a href="/Moonkale/extensions/Host-API-Reference" class="internal alias" data-slug="extensions/Host-API-Reference">Host API Reference</a></td>
+</tr>
+<tr>
+<td><strong>Server</strong> (<code>moonkale-server</code>: token, TLS, jail, audit, terminal switch)</td>
+<td>◐</td>
+<td>one token, no accounts</td>
+</tr>
+<tr>
+<td><strong>Reader mode</strong> (published sources)</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Publishing-Sources" class="internal alias" data-slug="architecture/Publishing-Sources">Publishing Sources</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sources">Sources<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sources" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>source</th>
+<th>state</th>
+<th>notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Folder</td>
+<td>✅ watched</td>
+<td>all platforms; Android: private storage only</td>
+</tr>
+<tr>
+<td>SQLite, DuckDB (and CSV/TSV/Parquet folders)</td>
+<td>✅ typed row writes</td>
+<td>desktop, server; data-folder views are read-only</td>
+</tr>
+<tr>
+<td>Turso</td>
+<td>✅ typed row writes</td>
+<td>desktop, server</td>
+</tr>
+<tr>
+<td>redb, RocksDB, HelixDB (embedded)</td>
+<td>◐ read-only</td>
+<td>desktop, server</td>
+</tr>
+<tr>
+<td>LadybugDB</td>
+<td>✅ read-only</td>
+<td>Linux only (P-144)</td>
+</tr>
+<tr>
+<td>Sophia stores (<code>*.sophia</code>)</td>
+<td>◐</td>
+<td>names, definitions, text edits, read-only <code>sql</code> and <code>query</code>; no annotation edits (<a href="https://github.com/MathStruct/Moonkale/blob/master/packages/sources/sophia/sources-sophia.md" class="external">sources-sophia<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>)</td>
+</tr>
+<tr>
+<td>Unison codebase</td>
+<td>✅ read-only, default-off</td>
+<td>needs <code>ucm</code>; a snapshot, reopen for updates</td>
+</tr>
+<tr>
+<td>Postgres/Supabase, Redis, TypeDB, FalkorDB, HelixDB over HTTP</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Data-Sources" class="internal alias" data-slug="architecture/Data-Sources">Data Sources</a></td>
+</tr>
+<tr>
+<td>Git-host repositories, REST/GraphQL APIs, Julia depot</td>
+<td>📝</td>
+<td><a href="/Moonkale/architecture/Projects-and-Sources" class="internal alias" data-slug="architecture/Projects-and-Sources">Projects and Sources</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="platforms">Platforms<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#platforms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The latest release is <code>261118-proto</code> (<a href="/Moonkale/packaging/Install" class="internal" data-slug="packaging/Install">Install</a>).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>platform</th>
+<th>state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux desktop, web, server</td>
+<td>✅ tested</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>✅ release APK, tried on a Galaxy S10e; no database drivers, PTY or wasm runtime on the phone</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>◐ released; library tests run in CI; the UI is not checked here</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>◐ released; library tests run in CI; <a href="/Moonkale/testing/Windows-check" class="internal alias" data-slug="testing/Windows-check">Windows check</a> is open</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>📝</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="numbers">Numbers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#numbers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Counted on 2026-12-26: 64 workspace crates (10 of them Sophia) · about 155 000 lines of Rust under <code>packages/</code> without vendored code, 55 000 under <code>sophia/</code> · about 1 300 Rust test functions · 104 browser suites in <code>run-all.sh</code>, 38 of them in CI · Rust 1.95 or newer.</p>
+<p>CI runs on <code>master</code>: formatting and layering rules, tests, clippy and the wasm check, the Sophia crates, dependency and vendored-file checks, short fuzzing and Windows/macOS library tests (both advisory), and the browser suites.</p>
+<h2 id="most-important-open-problems">Most important open problems<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#most-important-open-problems" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Security.</strong> #15 (two narrow folder races) and #20 (three low server findings, waiting for accounts). No accounts, no CSP: don’t expose a server beyond a trusted network (<a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a>, <a href="/Moonkale/problems/Audit-2026-09-23" class="internal alias" data-slug="problems/Audit-2026-09-23">Audit 2026-09-23</a>).</li>
+<li><strong>Desktop, phone and Windows checks</strong> need a person: the frame rate of the Rust editor, the <a href="/Moonkale/testing/Windows-check" class="internal alias" data-slug="testing/Windows-check">Windows check</a>, Review and Runs outside the browser (<a href="/Moonkale/Backlog/Backlog-Deferred" class="internal alias" data-slug="Backlog/Backlog-Deferred">Backlog Deferred</a>).</li>
+<li><strong><code>Workspace</code> is one large facade</strong> (R-37, <a href="/Moonkale/milestones/Milestone-18---Library-Refactor" class="internal alias" data-slug="milestones/Milestone-18---Library-Refactor">Milestone 18 - Library Refactor</a>).</li>
+<li><strong>Nothing syncs internal state</strong> between devices (R-36, <a href="/Moonkale/architecture/Internal-State" class="internal alias" data-slug="architecture/Internal-State">Internal State</a>).</li>
+<li><strong>Installed desktop builds</strong> have no log file or panic dialog (P-032, <a href="/Moonkale/architecture/Debugging-and-Logging" class="internal alias" data-slug="architecture/Debugging-and-Logging">Debugging and Logging</a>).</li>
+</ol>
+<h2 id="next">Next<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The queue in <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a> is the order of work; the <a href="/Moonkale/problems/Roadmap" class="internal" data-slug="problems/Roadmap">Roadmap</a> is the longer view.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#next-session">Next session</a></li><li><a href="#by-area">By area</a></li><li style="padding-left:1rem"><a href="#the-workbench">The workbench</a></li><li style="padding-left:1rem"><a href="#editors-and-views">Editors and views</a></li><li style="padding-left:1rem"><a href="#people-agents-and-version-control">People, agents and version control</a></li><li style="padding-left:1rem"><a href="#code-graph-and-search">Code graph and search</a></li><li style="padding-left:1rem"><a href="#extensions-server-and-publishing">Extensions, server and publishing</a></li><li><a href="#sources">Sources</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#numbers">Numbers</a></li><li><a href="#most-important-open-problems">Most important open problems</a></li><li><a href="#next">Next</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog">Backlog</a><p>The orchestrator merges, updates the queue and the graph, and writes the “Next session” section of <b>Status</b>.</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-10">Backlog Done 2026-10</a><p>“Verified” is the row’s done when; the detailed validation is in <b>Status</b> and the commit messages.</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-11">Backlog Done 2026-11</a><p>40 (step 2) · 2026-11-18 · 51e83519 · Source aggregation (PLT-11), <code>.plot.json</code> specs (PLT-04), SVG export · see <b>Status</b> and P-243 Plot step 2 review findings</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p><b>Status</b> checked against the code and shortened.</p></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a><p>See Table Editor, Shared Work and <b>Status</b> for validation and limits.</p></li><li><a href="/Moonkale/Development">Development</a><p>Status is kept in one place, <b>Status</b>, updated at the end of every milestone; the landing page, Home and the Roadmap link to it rather than repeating it.</p></li><li><a href="/Moonkale/platform/Input-Layouts">Input layouts — the five-button mouse, keymap presets, and keyboards other than US</a><p>See <b>Status</b> and the handoff for validation; the tables below retain the broader target, including actions whose owning feature does not exist yet.</p></li><li><a href="/Moonkale/milestones/Milestone-18---Library-Refactor">Milestone 18 — Library refactor (plan)</a><p>The vault half is done (<b>Status</b> is the new single page for “where are we”).</p></li><li><a href="/Moonkale/">Moonkale</a><p>Everything, area by area, with what is missing: <b>Status</b>.</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Status</b> — what is built today, area by area, and what is not.</p></li><li><a href="/Moonkale/architecture/Overview">Overview</a><p>Area by area: <b>Status</b>.</p></li><li><a href="/Moonkale/problems/Problem-Ranking">Problem Ranking</a><p>Problems actually hit while building are logged in the Problem Log as <code>P-nnn</code>; what is being worked on next is the Roadmap; the current state per area is <b>Status</b>.</p></li><li><a href="/Moonkale/research/External-Code-Intelligence-Projects">Recoco and Thread — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/problems/Roadmap">Roadmap</a><p>Where things stand today is <b>Status</b>; the anticipated hard problems and their state are the Problem Ranking (<code>R-nn</code>).</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover">Rust Code Editor Accessibility and Cutover</a><p>Re-run full platform, fidelity, accessibility, large-file, frame, size/build and dependency gates; update Code Editor, Code Editor Implementations, Extension Catalogue, <b>Status</b> and crate notes.</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a><p>Update Code Editor, Code Editor Implementations, Code Editor Requirements, <b>Status</b>, crate implementation notes and E2E docs to reflect what is actually built; delete obsolete claims only after …</p></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a><p>Details are in <b>Status</b> and the NEXT-39 handoff.</p></li><li><a href="/Moonkale/problems/Work-Packages">Work Packages</a><p>The Roadmap is the order and <b>Status</b> is where things stand.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

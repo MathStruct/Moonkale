@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rust Code Editor Accessibility and Cutover</title><meta name="description" content="WP-03 M5: automated accessibility, lossless backend selection, build evidence and staged CodeMirror retirement."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Rust Code Editor Accessibility and Cutover"><meta property="og:type" content="website"><meta property="og:description" content="WP-03 M5: automated accessibility, lossless backend selection, build evidence and staged CodeMirror retirement."><meta property="og:url" content="https://mathstruct.org/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="editors/Rust-Code-Editor-Accessibility-and-Cutover"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/editors/">editors</a></summary><ul><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/editors/Case-Selector">Case selector — the right backend for the size at hand</a></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a></li><li><a href="/Moonkale/editors/Code-Editor-Requirements">Code Editor Replacement Requirements</a></li><li><a href="/Moonkale/editors/Flow-Editor">Flow Editor</a></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a></li><li><a href="/Moonkale/editors/Linked-Panels">Linked panels — a node&#039;s content and its context, together and marked as belonging together</a></li><li><a href="/Moonkale/editors/Markdown-Diagrams-and-Math">Markdown — Typst math, TikZ, Mermaid, tabs</a></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a></li><li><a href="/Moonkale/editors/Math-Delimiters-and-Renderers">Math — any delimiter, LaTeX or Typst, error only when both fail</a></li><li><a href="/Moonkale/editors/Notebook-Editor">Notebook editor (.ipynb) — plan</a></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Accessibility-and-Cutover" aria-current="page">Rust Code Editor Accessibility and Cutover</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Live-Preview-Plan">Rust Code Editor Live Preview Plan</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-M0-Spike">Rust Code Editor M0 Engine Spike</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a></li><li><a href="/Moonkale/editors/Table-Editor">Table Editor</a></li><li><a href="/Moonkale/editors/Terminal">Terminal</a></li><li><a href="/Moonkale/editors/Unicode-Input">Unicode input — \name → symbol, everywhere</a></li></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/editors/">editors</a><span aria-current="page">Rust Code Editor Accessibility and Cutover</span></nav><h1 class="article-title">Rust Code Editor Accessibility and Cutover</h1><p class="content-meta"><time datetime="2026-10-17">Oct 17, 2026</time>, 14 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/editors">editors</a></li><li><a class="tag-link" href="/Moonkale/tags/accessibility">accessibility</a></li><li><a class="tag-link" href="/Moonkale/tags/testing">testing</a></li></ul></header><article class="popover-hint"><p>Status: acceptance work on 2026-10-15. <strong>The release default is still CodeMirror.</strong>
+This page records the gates that do not need Daniel’s desktop or phone. See
+<a href="/Moonkale/editors/Rust-Code-Editor-Roadmap" class="internal alias" data-slug="editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a>, <a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance" class="internal alias" data-slug="editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a>,
+<a href="/Moonkale/editors/Code-Editor-Requirements" class="internal alias" data-slug="editors/Code-Editor-Requirements">Code Editor Requirements</a> and <a href="/Moonkale/problems/P-198-Rust-editor-accessibility-and-backend-activation" class="internal alias" data-slug="problems/P-198-Rust-editor-accessibility-and-backend-activation">P-198 Rust editor accessibility and backend activation</a>.</p>
+<h2 id="accessibility-contract">Accessibility contract<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#accessibility-contract" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The Rust engine owns the text, caret, selection and history. The input textarea
+is a transport, not a second text document. Its accessible name includes the file
+path. It is the single editable textbox; the virtualized source is a named reading
+region. One stable polite, atomic status exposes the canonical caret and selection
+endpoints plus a bounded current-line excerpt (at most 160 source scalars and a
+leading ellipsis). Long lines never create a full accessible textarea mirror.
+The hidden input remains empty; this does <strong>not</strong> implement the full native
+editable-text document API. Reading arbitrary source uses engine arrow navigation
+and its canonical context, or the mounted source reading region.</p>
+<p>Primary-M toggles Tab between indentation and focus movement, announced in the
+status and explained by the input’s help. The default remains indentation.
+Shift-Tab can return to the input after leaving it. The transport has a fixed
+viewport position so programmatic focus does not scroll the page mid-gesture. Search, rename, completion,
+references/actions and hover have keyboard paths; Escape returns to source.
+Primary-Enter follows a wiki-link, or a Markdown link/standalone image with preview enabled, at the caret through the same guarded resolver
+as pointer navigation. Preview controls retain their own native button/input
+behavior. Focus uses theme tokens, and <code>prefers-reduced-motion</code> disables editor
+animations/transitions and smooth scrolling.</p>
+<p><code>native-editor-accessibility.mjs</code> checks the actual Chromium accessibility tree,
+not only DOM labels, and a mouse-free editing/tool/focus journey. It checks source
+contrast under the production built-in palette with reduced motion: observed
+minima <strong>5.54:1 light, 4.58:1 dark</strong>. These are sampled source/gutter colors in the
+fixture, not a guarantee for arbitrary user themes or every rendered widget.</p>
+<p><code>native-editor-accessibility.py</code> creates a private session/accessibility bus and
+owned headless display, then inspects GTK WebKit’s actual AT-SPI tree. It verifies
+the named input/help and a status-bar text interface containing caret/selection
+context with <code>live=polite</code>. WebKit exposes dynamic context in the status text;
+its input description may contain only the static help. The runner uses the
+installed GI/Atspi typelib and <code>dbus-daemon</code> and uses short temporary socket paths
+(never a temporary build target). It stops its display and session bus and retains
+logs under this worktree’s target. It never inspects the user’s bus or screen.</p>
+<p>These checks establish accessibility semantics and keyboard behavior. They are
+not a speech-engine transcript, a real OS-input/IME test, or acceptance on Android,
+macOS or Windows. Earlier Linux physical-input/IME evidence remains in
+<a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance" class="internal alias" data-slug="editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a>.</p>
+<h2 id="one-setting-no-destructive-migration">One setting, no destructive migration<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#one-setting-no-destructive-migration" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The existing <code>editor.implementation</code> is the only user backend setting:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Stored value</th>
+<th>Resolved behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>absent or unknown</td>
+<td><code>settings::DEFAULT_CODE_EDITOR</code>, currently <code>codemirror</code></td>
+</tr>
+<tr>
+<td><code>codemirror</code></td>
+<td>explicit CodeMirror preference</td>
+</tr>
+<tr>
+<td><code>native</code></td>
+<td>Rust; implicitly activates its shipped extension unless explicitly disabled</td>
+</tr>
+<tr>
+<td>explicit Rust extension disable</td>
+<td>fallback to CodeMirror, including when the global backend preference is Rust</td>
+</tr>
+</tbody>
+</table></div>
+<p>Resolution does not rewrite the stored file or extension lists. Explicit
+per-document toolbar choices win for the current session; they are not new
+persisted state. User/workspace/environment precedence is unchanged. The core
+Code extension also honors Rust selection when the optional adapter is absent in
+a minimal distribution. This keeps the future release-default flip in one public
+constant, without requiring a second extension-default edit or another UI switch.
+A test deliberately asserts that the release constant is still <code>codemirror</code>.</p>
+<p>Canonical open documents keep their <code>NodeId</code>, source, text and dirty state while
+panels change. The Rust view restores the active canonical UTF-16 caret/range on
+mount, including reversed selections and CRLF/non-BMP text. Its Workspace history
+continues for subsequent Rust edits; CodeMirror’s private pre-switch undo stack is
+not converted into Rust transactions. Existing Rust history can be invalidated by
+external CodeMirror edits according to the existing revision contract. No save,
+reload or source write is a side effect of a backend change.</p>
+<p><code>editor-migration.mjs</code> checks two live unsaved buffers, exact Unicode/CRLF saves,
+active reversed selection, one-setting activation without an extension enable
+list, per-document fallback across global changes, and saved-document/layout
+restoration after reopening the folder. A browser reload restores saved tabs;
+it does not promise crash recovery for unsaved buffers (WP-56 owns that).</p>
+<h2 id="build-and-size-evidence">Build and size evidence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#build-and-size-evidence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>editor-build-cost.py</code> builds the production-panel desktop fixture into a <strong>new
+worktree-local target</strong>, then measures no-change and application-only rebuilds in
+the same target/profile/features. Dependencies are already downloaded; the
+compiler/toolchain and filesystem caches are not asserted cold. It records wall
+time and compiler/linker maximum RSS, not application resident memory. It also
+records raw/gzip sizes of the native fixture, current release web server/wasm and
+the CodeMirror bundle. The optional <code>--desktop</code> phase also builds the actual
+<code>moonkale</code> desktop binary in the existing, partially cached target, recording its own time,
+compiler/linker RSS and raw/gzip size. Reserve bench.lock and both heavy slots; use heavy.sh.</p>
+<p>The web bundle directory retains old fingerprinted assets between builds, so its
+accumulated disk usage is not the shipped client size. Use the current wasm
+artifact and its reachable asset set, not <code>du</code> over old fingerprints. Both
+backends still ship. The matched CodeMirror-versus-Rust setting comparison uses
+<strong>the same artifacts and build</strong>: backend selection is runtime configuration,
+not a Cargo feature or rebuild, so switching alone changes build/size cost by
+zero. These measurements cannot predict savings from a future native-only build;
+that comparison belongs after the zero-consumer removal audit.
+The first fresh-target attempt failed after 257.54 s because upstream
+<code>dioxus-code</code> writes its generated CSS into the read-only Cargo registry. That
+failed attempt is retained in <code>target/next4-build-cost-20261015.json</code>; it is not a
+clean-build pass. The retry uses <code>--prebuilt-theme-assets</code> (upstream’s <code>DOCS_RS=1</code>
+skip-generation branch) with already-generated registry CSS. The variable applies
+to the fixture and a separate <code>cargo build -p dioxus-code</code> theme seed in the
+product target. The actual desktop phase removes it because native database
+build scripts also interpret it. Cargo reuses this upstream script’s output
+(it does not watch DOCS_RS); both normal product compilation and linking still
+run. The first normal desktop attempt also failed at the registry write after
+511.99 s, retained in <code>target/next4-build-cost-assets-final.json</code>; that time is
+not a successful desktop clean-build result. No registry files/permissions are changed.
+The surviving NEXT-4 report ends at that failed desktop phase: its fixture
+fresh-target/no-change/application-only phases completed in 213.365/0.217/4.683 s,
+with compiler/linker maxima 1,533,996/128,116/673,292 KiB. Its artifacts table is
+empty. Those fixture timings were not the final isolated repeat and remain
+diagnostic evidence. The proposed isolated repeat, final native report and actual desktop
+release binary were never produced; they are not acceptance results. The initial
+AT-SPI pass remains <code>target/next4-native-accessibility-5.json</code>. The post-link gate
+log also ends during compilation; the earlier complete gate log and Claude’s
+subsequent green merged-base gates/CI are separate evidence.</p>
+<p>NEXT-5 fixes the build-cost tool’s obsolete <code>public/wasm/web_bg.wasm</code> assumption.
+It follows <code>index.html</code> to its shipped bootstrap and the bootstrap’s explicit wasm
+reference, rejecting missing/ambiguous paths before building. Reports include
+exact artifact paths and SHA-256 hashes, so stale fingerprinted assets cannot
+silently become the measurement.</p>
+<p>The NEXT-4 release-web frame run is <strong>20/21 strict</strong>, not an accepted matrix:
+preview-on Rust scrollbar dragging p95/max 33.335 ms missed 16.7 ms. Other cases
+passed. Raw <code>target/next4-fps-web/editor-fps.json</code> retains every frame; the bench
+lock and both heavy slots were reserved. It preceded only the final keyboard
+link/image follow addition. Earlier 21/21 WP-02 evidence is a separate run; do not
+replace this failed case with that result. Physical desktop frames remain open.</p>
+<h2 id="final-isolated-build-and-size-results">Final isolated build and size results<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#final-isolated-build-and-size-results" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Report: <code>target/next5-build-cost.json</code>; logs/RSS files: <code>target/next5-build-cost-logs/</code>, orchestration <code>/tmp/moonkale-next5-build-cost-final.log</code>. Bench lock and both heavy slots held through every phase and size capture. Worktree-local fresh target <code>target/next5-isolated-native</code>; jobs=2, release, locked/offline; downloaded dependencies and warm filesystem/compiler caches are allowed. Report HEAD is base <code>6cd65e30</code> plus the uncommitted NEXT-5 changes. The initial product attempt fails at the upstream Ladybug registry metadata write/source fallback (P-199); the identical normal retry is separately measured in <code>target/next5-desktop-retry.json</code>, with compiler output <code>target/next5-desktop-retry.log</code>. No failed time is substituted or relabeled as success.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>phase</th>
+<th style="text-align:right">wall seconds</th>
+<th style="text-align:right">max compiler/linker RSS (KiB)</th>
+<th style="text-align:right">exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fresh fixture target</td>
+<td style="text-align:right">207.450</td>
+<td style="text-align:right">1,423,244</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>No-change fixture</td>
+<td style="text-align:right">0.206</td>
+<td style="text-align:right">128,020</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Application-only fixture rebuild</td>
+<td style="text-align:right">4.679</td>
+<td style="text-align:right">680,908</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Desktop theme seed (cached target)</td>
+<td style="text-align:right">0.381</td>
+<td style="text-align:right">197,320</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>Actual desktop initial attempt (FAILED)</td>
+<td style="text-align:right">1108.119</td>
+<td style="text-align:right">2,566,292</td>
+<td style="text-align:right">101</td>
+</tr>
+<tr>
+<td>Actual desktop identical retry (existing target)</td>
+<td style="text-align:right">161.730</td>
+<td style="text-align:right">1,971,796</td>
+<td style="text-align:right">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>RSS is the maximum compiler/linker child process, not application RSS. The actual desktop phase uses its existing partially cached product target; it is not a clean-product build. The fixture fresh/no-change/application phases share one profile/features/target. <code>DOCS_RS=1</code> skips only theme generation for the fixture and separate dioxus-code seed; it is removed for the normal actual desktop build. Native database compilation/linking still runs. The first product attempt installed the pinned prebuilt archive in its Cargo OUT_DIR, then its registry-local metadata write failed and triggered a source fallback needing absent CMake. The unchanged retry accepts that complete archive before invoking the downloader and preserves configured symbol localization (P-199). No registry source or permissions changed. This first-attempt/retry behavior remains an upstream issue, not a clean-product build pass.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>artifact</th>
+<th style="text-align:right">raw bytes</th>
+<th style="text-align:right">gzip bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native production-panel fixture</td>
+<td style="text-align:right">70,631,264</td>
+<td style="text-align:right">10,708,526</td>
+</tr>
+<tr>
+<td>Web server, both backends</td>
+<td style="text-align:right">350,457,024</td>
+<td style="text-align:right">103,755,259</td>
+</tr>
+<tr>
+<td>Shipped main web wasm, both backends</td>
+<td style="text-align:right">49,183,577</td>
+<td style="text-align:right">7,068,720</td>
+</tr>
+<tr>
+<td>CodeMirror JS bundle</td>
+<td style="text-align:right">1,048,196</td>
+<td style="text-align:right">353,733</td>
+</tr>
+<tr>
+<td>Actual desktop app, both backends</td>
+<td style="text-align:right">350,116,432</td>
+<td style="text-align:right">103,817,056</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are individual artifacts, not total package/installed/download sizes. Exact artifact paths and SHA-256 hashes are in the JSON. Main wasm is followed through the shipped HTML/bootstrap, not selected by mtime or by summing stale asset fingerprints. Both backends still ship; choosing either setting uses these same artifacts and changes build/size cost by zero. These measurements do not predict native-only retirement savings.</p>
+<p>The freshly measured release fixture also passes GTK WebKit/AT-SPI and the visible focus-border probe: <code>target/next5-isolated-native-accessibility.json</code>, log <code>/tmp/moonkale-next5-isolated-a11y.log</code>. This independently executes the fresh/prebuilt-theme-assets artifact; the earlier final native report tested the ordinary release fixture. Both owned displays/buses are stopped.</p>
+<p>Reproduce with fresh target/report names:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">flock</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ~/.cache/moonkale-slots/bench.lock</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  env</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> MOONKALE_SLOTS=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ~/.claude/projects/-home-daniel-Code-Moonkale/scratchpad/heavy.sh</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  flock</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> ~/.cache/moonkale-slots/2</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">  python3</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> packages/web/tests/e2e/editor-build-cost.py</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --target</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> target/next5-repeat-fresh</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --report</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> target/next5-repeat-build-cost.json</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --desktop</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --prebuilt-theme-assets</span></span></code></pre></figure>
+<h2 id="release-web-focus-decoration-regression">Release-web focus decoration regression<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#release-web-focus-decoration-regression" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>NEXT-5 reproduced NEXT-4’s failure on the unchanged release build:
+<code>target/next5-fps-baseline/editor-fps.json</code> is 20/21 strict; preview scrollbar
+p95/max 33.335/33.340 ms. A quiet-machine diagnostic CPU/timeline capture is in
+<code>target/next5-fps-profile/{scrollbar.cpuprofile,scrollbar-trace.json}</code>. Native DOM
+<code>replaceWith</code> accounts for about 955 ms of sampled self time over the gesture;
+the timeline records only 83 ms layout and 51 ms style updates.</p>
+<p>Same-build CSS removal/restoration isolates the new surface focus outline.
+Changing only the selector, focus-visible matching and overlay/composited rings
+all failed first-drag acceptance; those experiments are discarded. In particular,
+a repeated drag must refocus the input and reset caret/viewport just as the full
+matrix does. Repeating a drag without that reset can hide the initial failure.
+The focus-state trace is <code>target/next5-fps-focus-states/scroll-focus.json</code>.</p>
+<p>The final design reserves a transparent 2 px border on all four surface edges and
+changes only its color on <code>:focus-within</code>. Focus cannot change layout. The surface
+is excluded from the generic control outline selector; individual controls retain
+their outlines. This preserves the visible source ring for both keyboard and
+pointer focus, including descendant tools, without ever outlining the ancestor
+of the virtual rows. The viewport has 4 px less content space in each dimension;
+its existing mounted-rectangle geometry remains authoritative. Live accessibility
+context, canonical selection restoration, input location and reduced motion are
+unchanged. No Rust input/rendering logic is modified.</p>
+<p>The routed-CSS diagnostic <code>target/next5-fps-border/editor-fps.json</code> passes all
+seven preview gestures. Its log <code>/tmp/moonkale-next5-border.log</code> additionally
+retains three independently refocused/reset scrollbar drags, all p95/max
+16.670/16.670 ms. This subset is not full release acceptance. The keyboard suite
+checks ring entry, exit, return and descendant hover focus; the native accessibility
+probe verifies the same border in GTK WebKit.</p>
+<p>The rebuilt <strong>full 21-case strict release-web matrix passes 21/21</strong>:
+<code>target/next5-fps-final/editor-fps.json</code>, Chromium153.0.8010.12, no page errors.
+Every p95 is <span>⇐</span>16.670 ms; maximum frame is 33.335 ms. Preview scrollbar:
+132 frames, interacted=true, p95/max 16.670/33.335 ms. The unchanged full runner
+retains the input/caret/viewport reset before every gesture and all interaction
+assertions. Bench lock and both heavy slots were held; bounded CPU settling
+samples are in the adjacent <code>preflight.json</code>. No failed case or warm-up sample
+was removed. This is web acceptance only; physical-desktop and Android remain
+separate gates.</p>
+<p>The after-change diagnostic profile is
+<code>target/next5-fps-final-profile/{scrollbar.cpuprofile,scrollbar-trace.json}</code>.
+It runs the same 12-case source/preview prefix through scrollbar dragging, not
+the full matrix. Sampled <code>replaceWith</code> self time is about 726 ms versus 955 ms
+before; timeline layout/style totals are 43/26 ms versus 83/51 ms. Scroll event
+coalescing differs, so these gesture totals are not a per-event speedup claim.
+The profile itself also passes that scrollbar case; only the separate unprofiled
+21-case report is used for full web acceptance.</p>
+<p>NEXT-5 repository gates pass (<code>/tmp/moonkale-next5-gates-final.log</code>): fmt,
+dependency/color/string/frontmatter checks, <strong>673 tests passed, 5 ignored</strong>,
+workspace all-target Clippy with warnings denied, minimal/Julia distribution,
+public rustdoc and web wasm. The desktop fixture release build and all-target
+Clippy pass too. The fresh native WebKit/AT-SPI report
+<code>target/next5-native-accessibility-final.json</code> passes named input/help, polite
+caret/selection text and a visible 2 px solid source border. Its private display
+and buses are stopped. All <strong>41 native-editor Chromium suites pass</strong> on the rebuilt
+fixture (<code>/tmp/moonkale-next5-native-accepted.log</code>, per-suite output under
+<code>target/next5-native-e2e</code>). The earlier browser attempt overlapped a fixture
+rebuild and hit a missing wasm bootstrap; it is not final acceptance evidence. No physical desktop, speech transcript or Android
+acceptance is implied.</p>
+<h2 id="retirement-sequence">Retirement sequence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#retirement-sequence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Now:</strong> keep CodeMirror as the release default and explicit fallback. Both
+implementations, the switch UI and generated bundle remain. Test accessibility,
+migration, builds and release web frames. No setting or saved layout is erased.</li>
+<li><strong>After Daniel’s desktop and Android gates:</strong> change <code>DEFAULT_CODE_EDITOR</code> to
+<code>native</code> and update its deliberate guard test. Unspecified preferences use Rust;
+explicit CodeMirror settings and per-document fallbacks continue to work.
+Keep the fallback for an accepted release while checking remaining consumers.</li>
+<li><strong>After that fallback release and a zero-consumer audit:</strong> make the core Code
+extension’s stable <code>editor:</code> identity the Rust owner; retain an alias for old
+<code>editor-native:</code> layout IDs during restoration. Map legacy implementation values
+deliberately rather than discarding open documents. Markdown Source and SVG
+source views must be on the Rust path first.</li>
+<li>Remove <code>code-view/src/backend/codemirror.rs</code>, CodeMirror-specific panel/bridge
+paths, <code>code-view/assets/codemirror.js</code>, <code>packages/js/codemirror</code> and its build
+scripts/dependencies only after <code>window.moonkale.codemirror</code> has no production
+consumers. Move shared toolbar/LSP/URI/edit contracts rather than deleting them.
+Convert control-only browser tests/selectors to the Rust semantic hooks; keep
+shared UTF-16 conversion, revision, source and workspace tests. Remove obsolete
+extension/switch/settings UI only after persisted IDs have an explicit mapping.</li>
+<li>Re-run full platform, fidelity, accessibility, large-file, frame, size/build and
+dependency gates; update <a href="/Moonkale/editors/Code-Editor" class="internal alias" data-slug="editors/Code-Editor">Code Editor</a>, <a href="/Moonkale/editors/Code-Editor-Implementations" class="internal alias" data-slug="editors/Code-Editor-Implementations">Code Editor Implementations</a>,
+<a href="/Moonkale/extensions/Extension-Catalogue" class="internal alias" data-slug="extensions/Extension-Catalogue">Extension Catalogue</a>, <a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a> and crate notes. Milkdown, xterm and other JS
+views remain outside this retirement.</li>
+</ol>
+<p>This is a conditional retirement plan, not a deletion or a default flip in this
+change. ADR-0029 is unused; the plan implements the accepted Rust-editor direction.</p>
+<h2 id="what-remains-for-daniel-before-the-flip">What remains for Daniel before the flip<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-remains-for-daniel-before-the-flip" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Physical Linux desktop frames:</strong> the existing 21-case CED-R22 checklist in the
+handoff, using release builds, the real GPU/session, highlighted 5000-line Rust
+with Doc preview off/on and the 3 MB line. Seven gestures per mode. Retain raw
+strict/calibrated results, inspect the earlier ~210 ms preview-wheel pause and
+confirm smooth real input. Do not substitute the headless software-GL result.</li>
+<li><strong>Android:</strong> test the integrated shipped app after selecting Rust with the one
+setting. Open/reopen source tabs; type and select Unicode; exercise a real soft
+keyboard and Chinese IME, copy/cut/paste, undo/redo and exact save/reload. Check
+touch selection/wrap/scroll, Markdown Source/wiki behavior and accessibility
+names/focus. Missing local LSP must leave editing usable; remote-server LSP is a
+separate supported connection path. Record device/OS/app build, failures and
+saved bytes. No Android install or acceptance is claimed here.</li>
+</ul>
+<p>macOS/Windows remain explicitly unverified. Optional spoken-reader review can
+improve the bounded-context experience; the automated reports do not claim to
+capture spoken output.</p>
+<h2 id="wp-69-toolbar-follow-up--2026-10-17">WP-69 toolbar follow-up — 2026-10-17<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-69-toolbar-follow-up--2026-10-17" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Activating a command in the ⋯ menu restores its trigger when the command does not move focus to editing or a dialog. Show hover leaves that trigger focused; Tab traversal across gutter buttons preserves the popup until it can receive focus, and Escape restores the input sink. The browser keyboard journey asserts trigger restoration explicitly. Native comments use the shell’s readable hint token, and selected source uses its code foreground token, covering the actual light/dark code and selection backgrounds at the existing 4.5:1 threshold. This adds no speech-engine or physical-device acceptance claim.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#accessibility-contract">Accessibility contract</a></li><li><a href="#one-setting-no-destructive-migration">One setting, no destructive migration</a></li><li><a href="#build-and-size-evidence">Build and size evidence</a></li><li><a href="#final-isolated-build-and-size-results">Final isolated build and size results</a></li><li><a href="#release-web-focus-decoration-regression">Release-web focus decoration regression</a></li><li><a href="#retirement-sequence">Retirement sequence</a></li><li><a href="#what-remains-for-daniel-before-the-flip">What remains for Daniel before the flip</a></li><li><a href="#wp-69-toolbar-follow-up--2026-10-17">WP-69 toolbar follow-up — 2026-10-17</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a><p>See Rust Code Editor Implementation and <b>Rust Code Editor Accessibility and Cutover</b> for its contract and remaining physical-desktop/Android gates.</p></li><li><a href="/Moonkale/editors/Code-Editor-Implementations">Code editor implementations — CodeMirror and the Rust one</a><p>See <b>Rust Code Editor Accessibility and Cutover</b> for exact migration behavior, accessibility limitations, build/size evidence, the one-constant release gate and the conditional CodeMirror retirement …</p></li><li><a href="/Moonkale/problems/P-198-Rust-editor-accessibility-and-backend-activation">P-198 — Rust editor accessibility and backend activation</a><p>Status: resolved 2026-10-15 · Related: Rust Code Editor Roadmap, ADR-0027 Simple by default, <b>Rust Code Editor Accessibility and Cutover</b></p></li><li><a href="/Moonkale/problems/P-199-Ladybug-prebuilt-metadata-writes-a-read-only-registry">P-199 — Ladybug prebuilt metadata writes a read-only registry</a><p>Status: open upstream; local normal-build retry works · Related: <b>Rust Code Editor Accessibility and Cutover</b>, P-144 bundled-symbol collisions</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Implementation">Rust Code Editor Implementation</a><p>See <b>Rust Code Editor Accessibility and Cutover</b> for retained diagnostic reports and the final release matrix.</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Native-Acceptance">Rust Code Editor Native Acceptance</a><p>Bounded context, not a full editable-text API or speech transcript; see <b>Rust Code Editor Accessibility and Cutover</b>.</p></li><li><a href="/Moonkale/editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a><p>Chromium keyboard/AX and native AT-SPI semantics now pass; bounded-context and spoken-reader/platform limits are in <b>Rust Code Editor Accessibility and Cutover</b>.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

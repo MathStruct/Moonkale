@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Languages</title><meta name="description" content="overview One folder per language Sophia stores, plans to store, or is: how it is parsed, normalised and resolved; what its semantics are and how much of them Sophia models; how it relates to sophialang; and what is known not to work."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Languages"><meta property="og:type" content="website"><meta property="og:description" content="overview One folder per language Sophia stores, plans to store, or is: how it is parsed, normalised and resolved; what its semantics are and how much of them Sophia models; how it relates to sophialang; and what is known not to work."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Languages/Languages"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Languages/Languages"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lisp/">Lisp</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Metamath/">Metamath</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Python/">Python</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Rust/">Rust</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/">Sophia Query</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/SophiaLang/">SophiaLang</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Languages/Languages" aria-current="page">Languages</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Languages/">Languages</a><span aria-current="page">Languages</span></nav><h1 class="article-title">Languages</h1><p class="content-meta"><time datetime="2026-12-07">Dec 07, 2026</time>, 4 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/overview">overview</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/overview" class="tag-link internal alias" data-slug="tags/overview">overview</a></p>
+<blockquote>
+<p><strong>One folder per language</strong> Sophia stores, plans to store, or is: how it is parsed, normalised and resolved; what its semantics are and how much of them Sophia models; how it relates to sophialang; and what is known not to work. Started 2026-10-20 at Daniel’s request (SR-122, SR-123).</p>
+<p>Sources: the language pages below; <a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a>; <a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora" class="internal alias" data-slug="sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a>; <a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards" class="internal alias" data-slug="sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a>.</p>
+</blockquote>
+<h2 id="support-is-a-ladder-not-a-percentage">Support is a ladder, not a percentage<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#support-is-a-ladder-not-a-percentage" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>“99 % of LinearAlgebra gets ids” says the first two rungs work. It says nothing about the rest. Every claim about a language names its rung and the test that backs it.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Meaning</th>
+<th>Evidence that counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L1 Parsed</strong></td>
+<td>the syntax is recognised without loss</td>
+<td>round-trip or golden parse tests; refusal counts on real corpora</td>
+</tr>
+<tr>
+<td><strong>L2 Normalised</strong></td>
+<td>a stable canonical form and content id exist</td>
+<td>ids invariant under renaming and formatting; identical ids in Moonkale and Sophia (SR-116)</td>
+</tr>
+<tr>
+<td><strong>L3 Resolved</strong></td>
+<td>names, bindings and references are identified as the language means them</td>
+<td>agreement with the language’s own resolver on real code (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>)</td>
+</tr>
+<tr>
+<td><strong>L4 Lowered</strong></td>
+<td>represented in a shared semantic IR (sophialang core, or a stated IR layer)</td>
+<td>elaboration tests; translation validation</td>
+</tr>
+<tr>
+<td><strong>L5 Executable</strong></td>
+<td>can be run with its intended semantics</td>
+<td>differential runs against the language’s own implementation</td>
+</tr>
+<tr>
+<td><strong>L6 Verified</strong></td>
+<td>translation or execution is proved, or checked per instance</td>
+<td>certificates, checked proofs, or a verified toolchain</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two rules:</p>
+<ul>
+<li><strong>A level is claimed per feature, not per language.</strong> Julia is L3 for module-level names and generic-function ownership, L2 for macros (they are hashed as written, not expanded), and L0 for generated functions.</li>
+<li><strong>Unresolved is a valid answer.</strong> A frontend that says “this I do not know” (a refusal, an approximation flag, a <code>dynamic</code> include) is correct. One that guesses silently is not.</li>
+</ul>
+<h2 id="the-matrix-2026-10-20-normaliser-versions-and-rust-refusals-updated-2026-11-21">The matrix (2026-10-20, normaliser versions and Rust refusals updated 2026-11-21)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-matrix-2026-10-20-normaliser-versions-and-rust-refusals-updated-2026-11-21" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Folder</th>
+<th>L1 Parsed</th>
+<th>L2 Normalised</th>
+<th>L3 Resolved</th>
+<th>L4 Lowered</th>
+<th>L5 Executable</th>
+<th>L6 Verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>sophialang</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/SophiaLang/SophiaLang-Overview" class="internal alias" data-slug="sophia/vault/Languages/SophiaLang/SophiaLang-Overview">SophiaLang Overview</a></td>
+<td>yes (Julia and Rust profiles round-trip)</td>
+<td>yes (<code>sophialang-core@1</code>)</td>
+<td>yes (elaboration against the store)</td>
+<td>it <em>is</em> the core</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>Sophia query</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/Sophia-Query-Overview" class="internal alias" data-slug="sophia/vault/Languages/Sophia-Query/Sophia-Query-Overview">Sophia Query Overview</a></td>
+<td>yes</td>
+<td>yes (exact canonical form)</td>
+<td>yes (checked, stratified)</td>
+<td>yes (IR; SQL translation)</td>
+<td><strong>yes</strong> (native and SQL, four backends)</td>
+<td>differential tests only</td>
+</tr>
+<tr>
+<td><strong>Julia</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a></td>
+<td>yes (tree-sitter)</td>
+<td>yes (WP-66 v9, shared with Moonkale)</td>
+<td>partly: module scope, imports, generic ownership 95.1 % agreement with Julia</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>Rust</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Rust/Rust-Overview" class="internal alias" data-slug="sophia/vault/Languages/Rust/Rust-Overview">Rust Overview</a></td>
+<td>yes</td>
+<td>partly (WP-66 v9): definitions without <code>for</code>, <code>match</code>, closures, <code>while let</code> or <code>let</code>-<code>else</code>; matrixmultiply: 0 of 18 functions with a loop (<a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure" class="internal alias" data-slug="sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a>)</td>
+<td>same-file names only</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>Python</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Python/Python-Overview" class="internal alias" data-slug="sophia/vault/Languages/Python/Python-Overview">Python Overview</a></td>
+<td>yes</td>
+<td>yes (WP-66)</td>
+<td>same-file names only</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>Metamath</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Metamath/Metamath-Overview" class="internal alias" data-slug="sophia/vault/Languages/Metamath/Metamath-Overview">Metamath Overview</a></td>
+<td>yes (full format, except file inclusion)</td>
+<td>yes (<code>sophia-metamath@2</code>)</td>
+<td>yes (labels are global)</td>
+<td>stored as statements and proofs</td>
+<td>no (proofs are not checked by Sophia)</td>
+<td><strong>dependency analysis checked against metamath.exe</strong></td>
+</tr>
+<tr>
+<td><strong>LLVM IR</strong></td>
+<td><a href="/Moonkale/sophia/vault/Background/LLVM/LLVM-IR" class="internal alias" data-slug="sophia/vault/Background/LLVM/LLVM-IR">LLVM IR</a></td>
+<td>no: stored as text (Enzyme’s modules, E-6)</td>
+<td>no: the text with Julia’s addresses and session numbers replaced (<code>sophia-e6/llvm-module@0</code>) is reproducible, but it is not a canonical form</td>
+<td>no</td>
+<td>is a lowered layer; nothing lowers into it</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><strong>Lisp</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Lisp/Lisp-Overview" class="internal alias" data-slug="sophia/vault/Languages/Lisp/Lisp-Overview">Lisp Overview</a></td>
+<td>planned (S-ADR-0008)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Lean 4</strong></td>
+<td><a href="/Moonkale/sophia/vault/Languages/Lean/Lean-Overview" class="internal alias" data-slug="sophia/vault/Languages/Lean/Lean-Overview">Lean Overview</a></td>
+<td>measured, not read into the store (lean4export files analysed by examples; rung 5)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Mathlib re-checked here by Lean’s kernel (<code>leanchecker</code>, E-10); not by Sophia</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-each-language-page-contains">What each language page contains<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-each-language-page-contains" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Overview:</strong> status by level, with tests and numbers.</li>
+<li><strong>Parsing and normalisation:</strong> the parser, the canonical form, what is refused and why.</li>
+<li><strong>Name resolution:</strong> what a name means in the language, what Sophia resolves, what it approximates, what it leaves open.</li>
+<li><strong>Semantics:</strong> types, dispatch, effects and runtime as far as they affect identity or dependencies.</li>
+<li><strong>Interoperability with sophialang:</strong> how a definition of this language relates to sophialang definitions (references, equivalence claims, lowering).</li>
+<li><strong>Limitations:</strong> known wrong answers and deliberate gaps.</li>
+</ol>
+<p>Julia has a page per topic because it is the language that matters most (SR-114). Languages with less work have one page.</p>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a> (what each frontend’s output costs to keep) · <a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments" class="internal alias" data-slug="sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a> (the experiments that move languages up the ladder) · <a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards" class="internal alias" data-slug="sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a></p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#support-is-a-ladder-not-a-percentage">Support is a ladder, not a percentage</a></li><li><a href="#the-matrix-2026-10-20-normaliser-versions-and-rust-refusals-updated-2026-11-21">The matrix (2026-10-20, normaliser versions and Rust refusals updated 2026-11-21)</a></li><li><a href="#what-each-language-page-contains">What each language page contains</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a><p>Lowering Julia code is L4 of <b>Languages</b> and stays limited to a fragment (Julia SophiaLang Interoperability).</p></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a><p>… van de Geijn, “BLIS” (2015), for the roles; Semantic Boundary Experiments §E-2; Rust Overview; <b>Languages</b>. code: <code>crates/sophia-ingest/examples/gemm_structure.rs</code> (gemm_structure), …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a><p>Status by level (<b>Languages</b>), with the tests behind each claim.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a><p>Levels L1 and L2 of <b>Languages</b>.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a><p>Level L4 of <b>Languages</b>.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>Languages (support levels L1–L6, one folder each): <b>Languages</b> · Julia: Julia Overview, Julia Parsing and Normalization, Julia Name Resolution, Julia Multiple Dispatch and World Age, Julia Macros and …</p></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a><p>new vault sections Storage and Materialization and <b>Languages</b>;</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>· Daniel · now · done (<b>Languages</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p>New section <b>Languages</b>: support levels L1–L6 and a matrix; Julia in eight pages; sophialang, the query language, Rust, Python, Metamath, Lisp and Lean in one each</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p><b>Languages</b> and Rust Overview corrected (Rust L2 is partial).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a><p>The support level of each language is in <b>Languages</b>; Metamath agrees with metamath.exe (Metamath Overview), Julia with Julia’s method table (Julia Conformance).</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>new sections: Storage and Materialization (finding: the store is about 10× its source and mostly derivable) and <b>Languages</b> (support levels per language);</p></li><li><a href="/Moonkale/sophia/vault/Languages/SophiaLang/SophiaLang-Overview">SophiaLang Overview</a><p>sophialang, Sophia’s own language: what exists, by level (<b>Languages</b>), and how other languages relate to it.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p>… · SP-011 Reference edges dominate storage on real code · SP-014 The query result cache is never evicted · <b>Languages</b> (which facts each language frontend produces) · Semantic Boundary Experiments</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

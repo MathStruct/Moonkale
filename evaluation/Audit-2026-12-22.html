@@ -1,0 +1,215 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Audit 2026-12-22 — Moonkale, Sophia and sophialang</title><meta name="description" content="A read-only audit of master at 6b754a0 and a review of the branch sophia-review-gemini-triage at ad33785: what was found and reproduced, which issue and backlog row carries each fix, and what was not checked."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Audit 2026-12-22 — Moonkale, Sophia and sophialang"><meta property="og:type" content="website"><meta property="og:description" content="A read-only audit of master at 6b754a0 and a review of the branch sophia-review-gemini-triage at ad33785: what was found and reproduced, which issue and backlog row carries each fix, and what was not checked."><meta property="og:url" content="https://mathstruct.org/Moonkale/evaluation/Audit-2026-12-22"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="evaluation/Audit-2026-12-22"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul><li><a href="/Moonkale/evaluation/Audit-2026-12-22" aria-current="page">Audit 2026-12-22 — Moonkale, Sophia and sophialang</a></li></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/evaluation/">evaluation</a><span aria-current="page">Audit 2026-12-22 — Moonkale, Sophia and sophialang</span></nav><h1 class="article-title">Audit 2026-12-22 — Moonkale, Sophia and sophialang</h1><p class="content-meta"><time datetime="2026-12-23">Dec 23, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/evaluation">evaluation</a></li><li><a class="tag-link" href="/Moonkale/tags/audit">audit</a></li><li><a class="tag-link" href="/Moonkale/tags/security">security</a></li><li><a class="tag-link" href="/Moonkale/tags/sophia">sophia</a></li></ul></header><article class="popover-hint"><p>A read-only audit by Claude, requested by Daniel on 2026-12-22. It covers <code>master</code> at <code>6b754a0</code>, then the branch <code>sophia-review-gemini-triage</code> at <code>ad33785</code>. No code was changed. The earlier external audit is <a href="/Moonkale/problems/Audit-2026-09-23" class="internal alias" data-slug="problems/Audit-2026-09-23">Audit 2026-09-23</a>; the trust model is <a href="/Moonkale/architecture/Security" class="internal" data-slug="architecture/Security">Security</a>.</p>
+<p><strong>Result.</strong> The engineering is sound overall, with a few serious bugs. The most urgent are a read-only database source that can be written to, and file saves that drop permissions. The triage branch fixes the worst Sophia bug (content ids that change when nothing changed).</p>
+<p><strong>How to read it.</strong> <em>Reproduced</em> means a program or test showed it. <em>From the code</em> means it was only read, so check it before building on it.</p>
+<h2 id="findings-in-moonkale">Findings in Moonkale<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#findings-in-moonkale" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>These are open on both <code>master</code> and the triage branch.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>severity</th>
+<th>finding</th>
+<th>evidence</th>
+<th>issue</th>
+<th>backlog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>high</td>
+<td><strong>“Read-only” Turso databases can be written to.</strong> The SQL and Cypher check does not skip comments, so a quote inside a comment hides the write. A gap left by issue 9</td>
+<td>reproduced on disk for Turso; Ladybug’s check is fooled too, but its engine was not tested; that agent calls skip approval is from the code</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/47" class="external">47<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-74, done 2026-12-23</td>
+</tr>
+<tr>
+<td>2</td>
+<td>high</td>
+<td><strong>Saving drops a file’s mode and replaces symlinks</strong>: <code>0755</code> and <code>0600</code> both become <code>0644</code>, and a link becomes a regular file. No <code>fsync</code> before the rename</td>
+<td>reproduced; the missing <code>fsync</code> from the code</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/48" class="external">48<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-75</td>
+</tr>
+<tr>
+<td>3</td>
+<td>high</td>
+<td><strong>The Rust dependency gate fails</strong>: six new advisories (serde_json 1.0.151, wasmtime 48.0.11) and three yanked serde crates. RUSTSEC-2026-0650, a stack overflow on untrusted JSON, matters most</td>
+<td>reproduced (<code>tools/check-security.py rust</code>)</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/49" class="external">49<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-76</td>
+</tr>
+<tr>
+<td>4</td>
+<td>medium</td>
+<td><strong>A folder’s git config runs programs</strong> (<code>core.fsmonitor</code>) when Moonkale runs <code>git status</code>. The Git extension is off by default</td>
+<td>reproduced with Moonkale’s flags</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/50" class="external">50<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-77</td>
+</tr>
+<tr>
+<td>5</td>
+<td>medium</td>
+<td><strong><code>MOONKALE_TERMINAL=0</code> does not fully remove shell access</strong>: <code>.git/config</code> can be written through the source API, and the client chooses Claude Code’s <code>permission_mode</code> and tools</td>
+<td>the write reproduced; the rest from the code</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/50" class="external">50<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-77</td>
+</tr>
+<tr>
+<td>6</td>
+<td>low</td>
+<td>Deleting through a symlinked <code>.moonkale/trash</code> moves files outside the folder</td>
+<td>reproduced</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/51" class="external">51<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-78</td>
+</tr>
+<tr>
+<td>7</td>
+<td>low</td>
+<td>A corrupt <code>secrets.json</code> is overwritten; <code>/mcp</code> with its own token skips the failure limit; one slow folder open blocks the others; a panic disables extensions until restart</td>
+<td>from the code</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/51" class="external">51<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-78</td>
+</tr>
+<tr>
+<td>8</td>
+<td>low</td>
+<td>A 56 MB binary is tracked; actions are pinned by tag; the site is built with the engine’s moving <code>main</code> (Quartz when audited; icosahedrite since PR 46, merged the same day, also from <code>main</code>)</td>
+<td>read</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/55" class="external">55<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>WP-79</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="findings-in-sophia-and-sophialang">Findings in Sophia and sophialang<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#findings-in-sophia-and-sophialang" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>severity</th>
+<th>finding</th>
+<th>evidence</th>
+<th>issue</th>
+<th>backlog</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>9</td>
+<td>critical on <code>master</code>, <strong>fixed on the branch</strong></td>
+<td>Some symmetric recursive groups get new content ids when saved unchanged. Moonkale’s own <code>content-id</code> crate had the same bug</td>
+<td>reproduced, see the table below</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/25" class="external">25<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>on the branch</td>
+</tr>
+<tr>
+<td>10</td>
+<td>high</td>
+<td>Printing and parsing changes a definition: <code>i64::MIN</code> does not parse back, implicit <code>Many</code> binders and <code>match</code> motives change the id</td>
+<td>reproduced</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/28" class="external">28<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, <a href="https://github.com/MathStruct/Moonkale/issues/29" class="external">29<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, <a href="https://github.com/MathStruct/Moonkale/issues/30" class="external">30<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>B-097, on the branch</td>
+</tr>
+<tr>
+<td>11</td>
+<td>medium</td>
+<td><code>Record::verify</code> does not check that a group’s members agree on size, index and normaliser</td>
+<td>from the code</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/26" class="external">26<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>B-104</td>
+</tr>
+<tr>
+<td>12</td>
+<td>low</td>
+<td>A <code>##</code> comment is a syntax error, and the round-trip property test excludes the cases of finding 10</td>
+<td>reproduced; the generator read</td>
+<td><a href="https://github.com/MathStruct/Moonkale/issues/52" class="external">52<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></td>
+<td>B-101</td>
+</tr>
+</tbody>
+</table></div>
+<p>The issues 25 to 45 were filed against an older Sophia revision (<code>ec58583</code>). At <code>6b754a0</code>, 28, 29, 30, 39 and 43 were reproduced. The code behind parts of 26, 31, 32, 33, 35, 38, 40, 41 and 42 was still there when read. Issue 27 did not reproduce with the one input tried here; the branch has a test that does show it.</p>
+<h2 id="review-of-sophia-review-gemini-triage">Review of <code>sophia-review-gemini-triage</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#review-of-sophia-review-gemini-triage" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Eight commits ahead of <code>master</code>, none behind. The same checks were run on both:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>check</th>
+<th><code>master</code></th>
+<th>branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id mismatches, <code>sophia-hash</code> (128,393 generated groups)</td>
+<td>5,332</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>id mismatches, <code>content-id</code> (83,374 generated groups)</td>
+<td>2,929</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>an unchanged group keeps its ids through a store round trip</td>
+<td>no</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td>invalid rules that the query does not use</td>
+<td>accepted</td>
+<td><strong>refused</strong></td>
+</tr>
+<tr>
+<td>malformed Metamath (unclosed comment or block, overflowing proof number)</td>
+<td>accepted, or a panic</td>
+<td><strong>refused</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The remaining fixes were read, not run separately: Julia includes, the DuckDB check, concurrent group edits, re-ingest. No faults were found in them.</p>
+<p><strong>To settle before merging:</strong></p>
+<ol>
+<li><strong>Every sophialang id changes, and there is no migration.</strong> The fix raises the normaliser from <code>sophialang-core@0</code> to <code>@1</code>. SPEC-006 §6 asks such a change to record <code>migrated_to</code> relations; the branch has no code for that. Issue <a href="https://github.com/MathStruct/Moonkale/issues/53" class="external">53<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, B-102. <strong>Daniel decides.</strong></li>
+<li><strong>A rule left the agent instructions.</strong> <code>AGENTS.md</code> on the branch no longer says “Contributor branches merge into master only when Daniel says so”, nor that Codex never pushes. <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a> still states the merge rule. If the removal was not meant, put it back.</li>
+<li><strong>One browser suite failed in the branch’s CI</strong> (<a href="https://github.com/MathStruct/Moonkale/actions/runs/51050273835" class="external">run<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>): <code>live-preview-properties</code>. Every other job that ran passed. The branch does not touch the live preview, and <code>master</code> passed on 2026-12-07, so it may be a flake; it was not rerun or investigated.</li>
+</ol>
+<p><strong>Can wait:</strong> annotations on an annotation or a nominal entity have no incoming edge, issue <a href="https://github.com/MathStruct/Moonkale/issues/54" class="external">54<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, B-103.</p>
+<h2 id="what-was-checked-and-what-was-not">What was checked, and what was not<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-was-checked-and-what-was-not" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>On <code>master</code>:</strong></p>
+<ul>
+<li><strong>Tests:</strong> 1,567 passed, 1 failed, 9 ignored. The failure is <code>lsp-local</code>’s rust-analyzer test, because the container had only the rustup shim.</li>
+<li><strong>Passed:</strong> formatting, layering, colours, strings, front matter, the JavaScript advisories, the content-id audit, the wasm check, both distribution checks and the docs build.</li>
+<li><strong>Clippy 1.97:</strong> one lint, <code>manual_option_zip</code> at <code>packages/editors/flow/src/panel.rs:2041</code>; nothing else with that lint allowed.</li>
+</ul>
+<p><strong>Not done:</strong></p>
+<ul>
+<li>The browser suites were not run locally; CI passed them on <code>6b754a0</code>.</li>
+<li>macOS, Windows, Android and a real desktop window were not tried.</li>
+<li>The branch’s own test suite was left to CI.</li>
+<li>The graph renderer, the flow editor and the language servers were only skimmed.</li>
+</ul>
+<h2 id="suggested-order">Suggested order<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#suggested-order" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>WP-76, the dependencies.</li>
+<li>WP-74 and WP-75, the two high-severity bugs.</li>
+<li>Settle the points above and merge the triage branch.</li>
+<li>WP-77, git and the server boundary.</li>
+<li>B-097 with B-101, the sophialang round trips.</li>
+<li>The rest.</li>
+</ol></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#findings-in-moonkale">Findings in Moonkale</a></li><li><a href="#findings-in-sophia-and-sophialang">Findings in Sophia and sophialang</a></li><li><a href="#review-of-sophia-review-gemini-triage">Review of sophia-review-gemini-triage</a></li><li><a href="#what-was-checked-and-what-was-not">What was checked, and what was not</a></li><li><a href="#suggested-order">Suggested order</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>Repository and CI hygiene (issue #55, <b>Audit 2026-12-22</b> finding 8).</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Audit 2026-12-22</b> — evaluation of Moonkale, Sophia and sophialang: findings, issues #47–#55, and the review of the Sophia triage branch (folder <code>evaluation/</code>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

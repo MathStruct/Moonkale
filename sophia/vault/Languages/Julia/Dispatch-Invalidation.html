@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dispatch Invalidation</title><meta name="description" content="measurement julia E-3 (B-024): dispatch facts recorded from Julia, and the facts an added method makes stale, against Julia’s own invalidations."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Dispatch Invalidation"><meta property="og:type" content="website"><meta property="og:description" content="measurement julia E-3 (B-024): dispatch facts recorded from Julia, and the facts an added method makes stale, against Julia’s own invalidations."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Languages/Julia/Dispatch-Invalidation"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Languages/Julia/Dispatch-Invalidation"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a></summary><ul><li><a href="/Moonkale/sophia/vault/Languages/Julia/Dispatch-Invalidation" aria-current="page">Dispatch Invalidation</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-AD-and-Compiler-Backends">Julia AD and Compiler Backends</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution">Julia Name Resolution</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Types">Julia Types</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lisp/">Lisp</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Metamath/">Metamath</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Python/">Python</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Rust/">Rust</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/">Sophia Query</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/SophiaLang/">SophiaLang</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Languages/">Languages</a><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a><span aria-current="page">Dispatch Invalidation</span></nav><h1 class="article-title">Dispatch Invalidation</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 9 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li><li><a class="tag-link" href="/Moonkale/tags/julia">julia</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a> <a href="/Moonkale/tags/julia" class="tag-link internal alias" data-slug="tags/julia">julia</a></p>
+<blockquote>
+<p><strong>E-3 (B-024): dispatch facts recorded from Julia, and the facts an added method makes stale, against Julia’s own invalidations.</strong> Recall is complete: on a fixture (11 changes) and on LinearAlgebra (9 changes a downstream package typically makes), no call whose reachable methods changed and no compiled instance relying on one is left out of Sophia’s stale set, under either rule. Signature overlap alone is coarse where a new method is <em>less</em> specific than the existing ones (<code>area(::Any)</code>: precision 0.12 on calls); adding a specificity check (a method the call already reaches covers it and is strictly more specific than the new one) makes the calls exact on both: 35 of 35 on the fixture, 10 of 10 on LinearAlgebra, no false ones. At the level of compiled instances the fixture differs from Julia in one instance of 2 028 (103 of 103 invalidations found). On LinearAlgebra Julia invalidated <strong>none</strong> of the 4 259 recorded instances in any of the nine changes, because every call that changed is runtime dispatch on <code>Any</code> (or on an unknown <code>Type{T}</code>) whose result inference never used; Sophia’s specificity rule marks 13 instances over the nine changes (at most 6 of 4 259 in one change), exactly the instances that rely on a changed call. The failure clause (“signature overlap far coarser than Julia’s backedges”) is <strong>not met</strong> for <em>dispatch facts</em> (which method a call can reach) and <strong>met in part</strong> for <em>compiled code</em>: what a compiled instance relies on is narrower than what its calls can reach, and only Julia’s inference knows the difference.</p>
+<p>Sources: Belyakova et al., “World Age in Julia” (OOPSLA 2020); <a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a>; <a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a>; Julia 1.13 <code>src/gf.c</code> (<code>jl_debug_method_invalidation</code>). code: <code>crates/sophia-ingest/tests/julia-semantics/dispatch_facts.jl</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts">dispatch_facts</a>), <code>src/invalidation.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/src/invalidation" class="internal" data-slug="sophia/crates/sophia-ingest/src/invalidation">invalidation</a>), <code>tests/invalidation.rs</code>, <code>examples/julia_invalidation.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_invalidation" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_invalidation">julia_invalidation</a>); <a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)" class="internal alias" data-slug="sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a>.</p>
+</blockquote>
+<h2 id="what-was-measured">What was measured<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-was-measured" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A <strong>dispatch fact</strong> is one call in the inferred code of one compiled method instance: the caller, the argument types Julia inferred, and the methods a call with those types can reach (<code>Base._methods_by_ftype</code>, in a world). <code>dispatch_facts.jl</code> records every such fact for a module’s compiled instances and for the instances their single-target calls reach (Base’s included), plus each instance’s own argument types (a <code>self</code> fact) and <code>invoke</code> calls (the one method chosen for the invoked signature). Then it adds one change and prints three things: what each call can reach afterwards, the call edges, and every instance in Julia’s invalidation log (the log SnoopCompile’s <code>@snoop_invalidations</code> reads; SnoopCompile is not needed).</p>
+<p>Sophia’s side (<code>invalidation.rs</code>) sees only the facts and the new methods’ signatures, and decides with a small type lattice built from the recorded hierarchy:</p>
+<ul>
+<li><strong>Overlap:</strong> a fact is stale when its signature may intersect a new method’s (the rule <a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing" class="internal alias" data-slug="sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a> proposed).</li>
+<li><strong>Specific:</strong> overlap, unless a method the call already reaches covers the whole call and is strictly more specific than the new one; for <code>invoke</code>, also unless the new method is strictly smaller than the invoked signature.</li>
+</ul>
+<p>Both are scored at two levels: <strong>calls</strong>, against the calls whose reachable methods changed; <strong>instances</strong>, the stale facts’ instances and everything that calls them through recorded edges, against Julia’s log.</p>
+<h2 id="fixture-in-ci">Fixture (in CI)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#fixture-in-ci" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>tests/julia-semantics/invalidation/</code> (<code>Inval.jl</code>, <code>setup.jl</code> with a module <code>Helper</code> reached only by <code>invoke</code>, one change per file), truth from Julia 1.13.1 committed, <code>tests/invalidation.rs</code>. 386 call facts, 169 instances (<code>Inval</code>’s own and the Base and <code>Helper</code> instances reached from them).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>change</th>
+<th>changed calls</th>
+<th>Overlap (calls)</th>
+<th>Specific (calls)</th>
+<th>Julia invalidates</th>
+<th>Specific (instances vs Julia)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>area(::Sq)</code>, more specific</td>
+<td>6</td>
+<td>6/1/0</td>
+<td>6/0/0</td>
+<td>18</td>
+<td>18/0/0</td>
+</tr>
+<tr>
+<td><code>area(::Any)</code>, less specific than all</td>
+<td>1</td>
+<td><strong>1/7/0</strong></td>
+<td>1/0/0</td>
+<td>2</td>
+<td>2/0/0 (Overlap: 2/20/0)</td>
+</tr>
+<tr>
+<td><code>area(::Circle)</code> replaced</td>
+<td>6</td>
+<td>6/1/0</td>
+<td>6/0/0</td>
+<td>17</td>
+<td>17/<strong>1</strong>/0</td>
+</tr>
+<tr>
+<td><code>area(::Shape)</code> replaced, from another file</td>
+<td>7</td>
+<td>7/1/0</td>
+<td>7/0/0</td>
+<td>20</td>
+<td>20/0/0</td>
+</tr>
+<tr>
+<td><code>area(::Shape)</code> replaced at its own file and line (as Revise does)</td>
+<td>7</td>
+<td>7/1/0</td>
+<td>7/0/0</td>
+<td>20</td>
+<td>20/0/0</td>
+</tr>
+<tr>
+<td>new subtype <code>Tri &#x3C;: Shape</code> with <code>area(::Tri)</code></td>
+<td>5</td>
+<td>5/1/0</td>
+<td>5/0/0</td>
+<td>16</td>
+<td>16/0/0</td>
+</tr>
+<tr>
+<td><code>Helper.h(::Int)</code>, inside a function <code>Inval</code> reaches only by <code>invoke</code></td>
+<td>1</td>
+<td>1/0/0</td>
+<td>1/0/0</td>
+<td>4</td>
+<td>4/0/0</td>
+</tr>
+<tr>
+<td><code>scale(::Vector{Int})</code> beside <code>scale(::Vector{Float64})</code></td>
+<td>1</td>
+<td>1/0/0</td>
+<td>1/0/0</td>
+<td>3</td>
+<td>3/0/0</td>
+</tr>
+<tr>
+<td><code>first_or(::Vector{Int}, ::Int)</code> beside a <code>where</code> method</td>
+<td>1</td>
+<td>1/0/0</td>
+<td>1/0/0</td>
+<td>3</td>
+<td>3/0/0</td>
+</tr>
+<tr>
+<td><code>convert(::Type{Meters}, ::Int)</code></td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0</td>
+<td>0/0/0</td>
+</tr>
+<tr>
+<td><code>perimeter(::Sq)</code>, <code>length(::Circle)</code>: other functions</td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0</td>
+<td>0/0/0</td>
+</tr>
+<tr>
+<td><strong>sum (12 changes)</strong></td>
+<td><strong>35</strong></td>
+<td>35/12/0 (P 0.74)</td>
+<td><strong>35/0/0</strong></td>
+<td>103</td>
+<td>103/1/0 (P 0.99)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scores are true/false/missed positives. The one disagreement with Julia is explained and tested:</p>
+<ul>
+<li><strong>Sophia more:</strong> when <code>area(::Circle)</code> is replaced, an <code>area(::Shape)</code> call can reach a different method, so Sophia marks the instance compiled for <code>area(::Shape)</code>; Julia keeps it, because the replaced method was already more specific than <code>area(::Shape)</code> and still is. The instances relying on a changed fact include it too (<code>changed~julia</code> is 103/1/0, identical to Specific), so the difference is in what “changed” means for an instance’s own dispatch, not in the rule.</li>
+<li><code>total(v) = sum(area, v)</code> is invalidated only through Base’s <code>mapreduce</code> chain; the recorded edges carry the staleness to it (test <code>a_more_specific_method_is_found_exactly</code>).</li>
+<li><code>invoke(area, Tuple{Shape}, c)</code> makes an instance of the method <code>area(::Shape)</code> for <code>Circle</code>, printed exactly like the instance of <code>area(::Circle)</code>; instance names carry their method so the two are kept apart (before that, Julia seemed to invalidate an instance whose dispatch had not changed: test <code>the_instance_invoke_makes_is_its_own</code>).</li>
+</ul>
+<h2 id="linearalgebra">LinearAlgebra<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#linearalgebra" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Julia 1.13.1, <code>invalidation/linalg/setup.jl</code> (a workload of about 30 operations: products, solves, factorisations, norms, structured matrices), <code>TARGET = LinearAlgebra</code>: 948 compiled LinearAlgebra instances, 4 259 with the closure into Base, 14 605 call facts, 47 calls with a callee that is not a constant (skipped). One change per run, about 21 s and 8 MB per run; the runs are in <code>$SOPHIA_CORPORA/e3/</code> (commands in <a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts" class="internal" data-slug="sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts">dispatch_facts</a>).</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>change (what a downstream package adds)</th>
+<th>changed calls</th>
+<th>Overlap (calls)</th>
+<th>Specific (calls)</th>
+<th>Julia invalidates (recorded / outside)</th>
+<th>Specific (instances)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abs(x) = x</code> (piracy, less specific than all)</td>
+<td>0</td>
+<td><strong>0/16/0</strong></td>
+<td>0/0/0</td>
+<td>0 / 0</td>
+<td>0 (Overlap: 135)</td>
+</tr>
+<tr>
+<td><code>MyNum &#x3C;: Number</code> with <code>*</code>, <code>+</code>, <code>zero</code></td>
+<td>8</td>
+<td>8/0/0</td>
+<td>8/0/0</td>
+<td>0 / 0</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>MyMat &#x3C;: AbstractMatrix{Float64}</code> with <code>size</code>, <code>getindex</code></td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0 / 0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>MyOp</code> with a five-argument <code>mul!</code></td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0 / 0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>convert(::Type{Float64}, ::MyReal)</code></td>
+<td>1</td>
+<td>1/0/0</td>
+<td>1/0/0</td>
+<td>0 / 4</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>promote_rule(::Type{MyFloat}, ::Type{Float64})</code></td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0 / 0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>==(::Tag, b)</code> (loose second argument)</td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0 / <strong>714</strong></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>dot(::Vector{Float64}, ::Vector{Float64})</code> (piracy)</td>
+<td>0</td>
+<td>0/0/0</td>
+<td>0/0/0</td>
+<td>0 / 0</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>iterate</code>, <code>length</code> for <code>Count3</code></td>
+<td>1</td>
+<td>1/0/0</td>
+<td>1/0/0</td>
+<td>0 / 0</td>
+<td>3</td>
+</tr>
+<tr>
+<td><strong>sum (9 changes)</strong></td>
+<td><strong>10</strong></td>
+<td>10/16/0 (P 0.38)</td>
+<td><strong>10/0/0</strong></td>
+<td>0 / 718</td>
+<td>13 (Overlap: 148)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Every changed call is on <code>Any</code> or an unknown <code>Type{T}</code></strong>: <code>+(::Any, ::Any)</code> and <code>zero(::Any)</code> in the generic matrix-vector product, <code>*</code>, <code>+</code>, <code>zero</code> in <code>lutype(::Type)</code> and <code>eigtype(::Type)</code>, <code>length(::Any)</code>, <code>convert(::Type{Float64}, ::Any)</code> in <code>setindex!</code>. What these calls can reach did change, but inference had already given up on them, so no compiled code relied on the set of methods, and Julia records no backedge to invalidate.</li>
+<li><strong>The 13 instances the specificity rule marks are exactly the ones relying on those calls</strong> (<code>changed~julia</code> 13 as well): the rule is as precise as dispatch facts allow; the gap to Julia’s 0 is between “what a call can reach” and “what compiled code relied on”.</li>
+<li><strong><code>dot</code> piracy:</strong> the one marked instance is <code>dot(::Vector{Float64}, ::Vector{Float64})</code> itself, whose own dispatch now goes to the new method; only the workload calls it, so Julia has no caller to invalidate.</li>
+<li><strong><code>==(::Tag, b)</code>:</strong> Julia invalidates 714 instances, all outside LinearAlgebra’s closure (Base’s comparison code compiled before); none of LinearAlgebra’s 14 605 calls changed.</li>
+<li><strong>Two lattice refinements came from these runs</strong> (both with unit tests, recall unchanged): two known <code>Type{X}</code> overlap only when equal (a struct’s constructor had matched every <code>AbstractArray{Float64}(x)</code> call: matrix and <code>mul!</code> changes, 12 false calls each, now 0); a closed <code>UnionAll</code> inside <code>Type{…}</code> keeps its spelling (<code>Type{AbstractArray{Float64}}</code>). Overlap’s remaining 16 false calls are all <code>abs(x)</code>.</li>
+</ul>
+<h2 id="what-this-says">What this says<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-this-says" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>For dispatch facts, signature overlap plus specificity is enough</strong> on everything measured: complete recall at both levels, exact on the fixture’s calls. Overlap alone fails precisely where SP-006 feared, on a method less specific than the existing ones (<code>area(::Any)</code>, <code>abs(x)</code>): every call of the function overlaps it, and only the specificity check sees that the new method can never win.</li>
+<li><strong>For compiled code, a fact store over-approximates Julia by construction.</strong> A call on <code>Any</code> can reach a new method, so its dispatch fact is stale, but if inference never used its result no compiled code depends on it, and Julia records no backedge. Sophia cannot tell these apart from the facts recorded here; it would need what inference used (the backedges themselves, or the inferred return type per call). That is the difference between a <em>dispatch fact</em> and a <em>compilation fact</em>, and the two need separate records.</li>
+<li><strong>The type lattice decides the precision.</strong> Before two refinements found on LinearAlgebra (two known <code>Type{X}</code> overlap only when equal; a closed <code>UnionAll</code> inside <code>Type{…}</code> keeps its spelling), a new struct’s constructor made 12 calls falsely stale per change. Each refinement must keep <code>overlap</code> sound: one of them first was not (<code>Tuple{T} where T&#x3C;:Real</code> is <code>Tuple{Real}</code>; Codex’s second review), and equality is now trusted only for spellings without tuples, unions or <code>where</code>.</li>
+</ul>
+<h2 id="limits">Limits<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#limits" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The facts are recorded from unoptimised inferred code; calls that exist only after optimisation (inlining, <code>invoke</code> inserted by the optimiser) are not separate facts, but the edges follow single-target calls, so their instances are recorded.</li>
+<li>The closure stops at single-target calls; an instance reached only by runtime dispatch is recorded only if it is the module’s own. On LinearAlgebra Julia’s log names instances outside the closure (<code>unrecorded</code>: 718 over the nine changes, 714 of them for <code>==(::Tag, b)</code>); they are Base’s code, outside what LinearAlgebra’s facts cover.</li>
+<li>Ambiguities a new method creates are not detected. Method ids put two constructors of one line together (no fact reached such a pair).</li>
+<li>Facts are not stored in Sophia yet: recording them as <code>tested</code> evidence citing a world, with what inference relied on beside what a call can reach, is the step this experiment justifies (proposal B-087).</li>
+<li>One workload and nine changes on one package; the lattice ignores type parameters except for equality of concrete types, which has been enough here and may not be on code with heavier parametric dispatch.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#what-was-measured">What was measured</a></li><li><a href="#fixture-in-ci">Fixture (in CI)</a></li><li><a href="#linearalgebra">LinearAlgebra</a></li><li><a href="#what-this-says">What this says</a></li><li><a href="#limits">Limits</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Sophialang">Backlog Sophialang</a><p>Dispatch facts in the store, from E-3 (<b>Dispatch Invalidation</b>): record per compiled instance its calls (argument types, reachable methods, citing a world) as <code>tested</code> evidence, kept apart from what …</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/tests/julia-semantics/dispatch_facts">dispatch_facts</a><p>Source: <code>dispatch_facts.jl</code>; results in <b>Dispatch Invalidation</b>.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/invalidation">invalidation</a><p>E-3 of Semantic Boundary Experiments (B-024); the results are in <b>Dispatch Invalidation</b>. <code>dispatch_facts.jl</code> records the facts; this module decides, from the facts and the new methods’ signatures alone, …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a><p>measured, not stored: recorded from Julia per compiled call by E-3’s oracle (<b>Dispatch Invalidation</b>); storing it is proposal B-087</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_invalidation">julia_invalidation</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a><p>… brief naming the requirement and the files (no reasoning sent). code: <code>crates/sophia-ingest/tests/julia-semantics/dispatch_facts.jl</code>, <code>src/invalidation.rs</code>, <code>tests/invalidation.rs</code>; <b>Dispatch Invalidation</b>.</p></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a><p>dispatch facts recorded from Julia (calls in compiled instances, citing a world) against Julia’s invalidation log, fixture and LinearAlgebra (2026-11-19, B-024, <b>Dispatch Invalidation</b>)</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-11">Sophia Backlog Done 2026-11</a><p>Result written up: <b>Dispatch Invalidation</b>.</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-006-Open-method-tables-versus-content-addressing">SP-006 Open method tables versus content addressing</a><p>Measured (2026-11-19, E-3, <b>Dispatch Invalidation</b>): on a fixture and on LinearAlgebra, with dispatch facts recorded from Julia, the overlap rule never missed a changed call or an instance Julia …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

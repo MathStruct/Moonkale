@@ -1,0 +1,760 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Indexing</title><meta name="description" content="Crate: index. The index turns files and rows into a graph by deriving what sources don’t know: symbols, links, outlines, embeddings, stack frames."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Indexing"><meta property="og:type" content="website"><meta property="og:description" content="Crate: index. The index turns files and rows into a graph by deriving what sources don’t know: symbols, links, outlines, embeddings, stack frames."><meta property="og:url" content="https://mathstruct.org/Moonkale/architecture/Indexing"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/callouts.D6OSpqZm.css"><link rel="stylesheet" href="/Moonkale/static/build/mermaid.BBzgGyuY.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="architecture/Indexing"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details open><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul><li><a href="/Moonkale/architecture/Agent-Sessions-and-Profiles">Agent Sessions and Profiles</a></li><li><a href="/Moonkale/architecture/Agents-in-the-UI-and-on-the-Graph">Agents in the UI and on the graph — showing, sharing control, and private input</a></li><li><a href="/Moonkale/architecture/Annotations">Annotations — comments on anything, and issues from elsewhere</a></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a></li><li><a href="/Moonkale/architecture/Collaboration">Collaboration</a></li><li><a href="/Moonkale/architecture/Core-and-Extensions">Core and extensions — a discussion</a></li><li><a href="/Moonkale/architecture/Crash-Safety">Crash safety — containment and startup recovery</a></li><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a></li><li><a href="/Moonkale/architecture/Debugging-and-Logging">Debugging and Logging</a></li><li><a href="/Moonkale/architecture/Extension-System">Extension System</a></li><li><a href="/Moonkale/architecture/Graph-Native-Model">Graph-Native Model</a></li><li><a href="/Moonkale/architecture/Indexing" aria-current="page">Indexing</a></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a></li><li><a href="/Moonkale/architecture/JavaScript-Inventory">JavaScript inventory — what is left, and how far from zero</a></li><li><a href="/Moonkale/architecture/JS-Interop-Boundary">JS Interop Boundary</a></li><li><a href="/Moonkale/architecture/Julia-and-Lenticulum">Julia and Lenticulum.jl — the goal behind Moonkale</a></li><li><a href="/Moonkale/architecture/Lenticulum-Frontend-Requirements">Lenticulum frontend — requirements</a></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a></li><li><a href="/Moonkale/architecture/Overview">Overview</a></li><li><a href="/Moonkale/architecture/Platform-Matrix">Platform Matrix</a></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/architecture/Projects-and-Sources">Projects and Sources — desired behaviour</a></li><li><a href="/Moonkale/architecture/Publishing-Sources">Publishing sources — reader mode, not a static site</a></li><li><a href="/Moonkale/architecture/Remote-and-Server-Modes">Remote and server modes — SSH, a Moonkale server, collaboration</a></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/architecture/Security">Security — the trust model and the security document</a></li><li><a href="/Moonkale/architecture/Shared-Work">Shared work — several people and agents in one session, on one graph</a></li><li><a href="/Moonkale/architecture/Version-Control-Requirements">Version control — the full frontend requirement list</a></li><li><a href="/Moonkale/architecture/Version-Management">Version Management</a></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a></li></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/architecture/">architecture</a><span aria-current="page">Indexing</span></nav><h1 class="article-title">Indexing</h1><p class="content-meta"><time datetime="2026-11-11">Nov 11, 2026</time>, 25 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/">index</a></li></ul></header><article class="popover-hint"><p>Crate: <code>index</code>. The index turns <em>files and rows</em> into a <em>graph</em> by deriving what sources don’t know: symbols, links, outlines, embeddings, stack frames. It is exposed as <code>IndexSource</code>, so its output is just more nodes and edges.</p>
+<blockquote class="callout note" data-callout="note">
+<div class="callout-title"><div class="callout-icon"></div><div class="callout-title-inner"><p>Index storage rechecked 2026-10-27 (ADR-0030); extractor coverage from 2026-10-24 (WP-21/WP-65/WP-22/WP-66) </p></div></div>
+<div class="callout-content">
+<ul>
+<li><strong>Extractors</strong>: wiki-links and tree-sitter definitions for Rust, Julia and Python. The three languages run through the same dispatch. Definitions have location ids, names, ranged occurrences, lexical containment and provenance; syntactic calls/references resolve unique same-file names and explicit folder imports (WP-22, 2026-10-28), preserving other targets as <code>Unresolved</code>. See <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> for exact coverage and limitations. No headings/front matter nodes yet.</li>
+<li><strong>Parsing</strong> is native tree-sitter through <code>arborium</code> (shared with the Rust code editor, P-113) — not <code>.wasm</code> grammars; the index runs on desktop and the server, and the web/phone query the server’s.</li>
+<li><strong>Default code graph reads use Sophia</strong> in files-truth folders on desktop/mobile and the server. The in-memory graph, BM25 postings (<code>search.rs</code>) and embeddings (brute-force cosine, reciprocal-rank fusion) rebuild on open; search and explicit/fallback graph reads use them. Marked store-truth folders use the read-only stopgap below. No tantivy, usearch or recoco dependency.</li>
+<li><strong>Content identities</strong>: experimental <code>moonkale-index/content-ids</code>, off by default. Explicit async requests hash normalized Rust/Julia/Python syntax and same-file recursive dependencies; a bounded memory cache and optional state-store adapter are available. Unsupported syntax fails explicitly. No eager workspace hashing or UI activation. See <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> for normalizer v7 and its conservative syntax subset.</li>
+<li><strong>Rust L1 foundation</strong>: default-off <code>lossless-syntax</code> snapshots preserve exact bytes/trivia and return guarded pure patch plans. The separate default-off <code>structural-edits</code> host feature now connects these plans to revision-aware document buffers and graph preview/conflict controls on desktop/web, plus complete same-folder reference-aware Rename via the existing LSP manager (coordinated buffer history, separate per-file saves); see <a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches" class="internal alias" data-slug="architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a>.</li>
+<li><strong>LSP as a second extractor</strong> and the <code>precision</code> field are not built.</li>
+<li>Stack traces live in their own crate, <code>moonkale-trace</code> (<code>TraceSource</code>), not in <code>index::trace</code>.</li>
+</ul>
+</div>
+</blockquote>
+<h2 id="folder-truth-adr-0030-implemented-2026-10-27">Folder truth (ADR-0030, implemented 2026-10-27)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#folder-truth-adr-0030-implemented-2026-10-27" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Opening a folder detects <code>.moonkale/truth.json</code>: <code>{"truth":"store","since":"2026-10-27"}</code>
+means store truth; no marker (or explicit <code>truth: files</code>) means file truth. The
+folder and index descriptors carry this mode. The shared folder detector bounds
+the JSON to 4 KiB and refuses invalid, unreadable or linked metadata; it never
+silently authorizes cache disposal when metadata cannot be trusted. See
+<a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives" class="internal alias" data-slug="decisions/ADR-0030-Where-the-truth-lives">ADR-0030 Where the truth lives</a> for the format and future migration commands.</p>
+<p>The status bar and explorer root show “Truth: files” or “Truth: Sophia store”
+in English, German and Chinese. The status item follows the active document or
+Explorer selection, falling back to the first folder. Its tooltip lists each
+open folder’s name, truth, backend and fallback/read-only reason.
+Until SPEC-010 is implemented, marked folders
+show “Code graph read-only: store editing is not available yet”. Their graph and
+search read the in-memory index; the code store is left untouched. Plain file
+editing remains available, without propagating changes into the authoritative
+store. There is no marker-creation or truth-move command yet.</p>
+<p><code>FolderStore</code> refuses all writer/check/repair entry points for store truth,
+before SQLite is opened or any store/sidecar/ignore file is created or removed.
+This covers automatic broken-cache repair, manual <strong>Check the cache</strong> and
+normalizer changes, even when the existing store is unreadable. The writer
+retains store truth and rechecks the marker on each entry point. The cache
+behavior below applies only to files-truth folders.</p>
+<p>Verification (2026-10-27): all AGENTS gates pass, with 871 workspace tests
+(seven ignored). The focused project-fs/index/Sophia run passes 118 tests,
+including 18 folder-store regressions; <code>sophia-folder</code> passes with unmarked
+and marked-folder status/explorer assertions and corrupt-store preservation.
+Logs: <code>target/next21-gates.log</code>, <code>target/next21-focused-final.log</code>,
+<code>target/next21-final-checks.log</code> and <code>target/next21-browser.log</code>.</p>
+<h2 id="sophia-folder-cache-wp-21-implemented-2026-10-24">Sophia folder cache (WP-21, implemented 2026-10-24)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#sophia-folder-cache-wp-21-implemented-2026-10-24" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>With <code>sophia</code> enabled by default on desktop/mobile and by the server feature, opening a files-truth folder writes the index’s code
+records into <code>.moonkale/code.sophia</code> (SQLite, enforced derived mode). The existing
+in-memory index and its search remain available. The extra Sophia Source offers
+names, definitions, references, generic Calls, SQL and Sophia queries to the
+graph view and agent. It is read-only and declares file truth (ADR-0029).</p>
+<p>Only the index’s admitted Rust/Julia/Python code enters it: not hidden or
+ignored, under 512 KiB per file; 5,000 walked files and 64 MiB aggregate bound.
+Metadata files are read only for naming, never copied into the store. The walk
+explicitly excludes <code>.moonkale/</code>; the cache adds its own ignore file.
+Reopen hashes text against manifests and skips unchanged code without parsing
+or ingesting it. Julia uses the shared module/include resolver; its dependants
+are recomputed when needed and only changed manifests are written. Rust uses
+nearest Cargo package names and conventional file modules; Python uses package
+roots. Nonstandard Rust <code>#[path]</code> / custom target module trees are not inferred
+by this first writer. Shared naming and content-id limits remain authoritative.</p>
+<p>One watcher debounce window crosses <code>Source::refresh_batch</code> and the server
+proxy intact, then becomes one <code>replace_files</code> transaction, including both
+sides of a rename. Structured name conflicts add owners with a 16-owner bound;
+empty/repeated owners fail visibly. Normalizer mismatch rebuilds the derived
+cache. Removing it loses no authored content. Sophia manifest @1 owns facts
+and their per-file reference counts, including atomic rollback.</p>
+<p>The adapter checks current file hashes on text fetch. Matching definitions use
+exact source spans; stale spans fall back to the current whole file and mark
+the path stale. No reprinted code is written back. A derived reader reopens
+its cache connection per call so it can follow cache recreation. Rebuilding
+preserves definition content ids and names; generic nominal ids are allocated
+by Sophia and may change. ADR-0030 makes this the default for legacy code graph reads; search remains in memory.</p>
+<p><code>code_graph.source</code> in the regular user/workspace settings store selects
+<code>auto</code> (default) or <code>in-memory</code>. The graph’s bounded <code>code-graph</code> query envelope
+carries this preference per request; it never changes search or another client’s
+choice. The index delegates code graph queries to its read-only Sophia adapter.
+File/note nodes and wiki-links remain index-owned; Local code-file queries use
+manifest spans to reach stored definitions. The status bar always names the
+backend, including an explicit reason for fallback. A cache directory/open,
+sync or read error preserves the current index. A corrupt database is rebuilt
+once per open; an authored store at the reserved path is never deleted.</p>
+<p><strong>Check the cache</strong> in the command palette takes a new bounded, ignore-aware
+snapshot of current files, builds a fresh store in a temporary directory under
+<code>.moonkale/</code>, and compares the shared <code>folder_store::digest</code> full-digest-v1
+implementation used by the history replay. It checks manifests, names, live
+generic memberships, canonical record bytes, text pointers and facts. A fresh
+cache reports <code>same</code>; differences name keys, rebuild the cache, and file a
+problem in the runtime log and status notification. Temporary stores are cleaned
+on return. Cache export awaits SPEC-010’s text form.</p>
+<p>Rust acceptance tests live in <code>packages/services/index/tests/folder_store.rs</code>;
+producer/mapping details in <code>packages/services/index/index.md</code>, reader details
+in <code>packages/sources/sophia/sources-sophia.md</code>. Reproduce the repository
+measurement with <code>cargo run -p moonkale-index --example folder_store --features sophia -- .</code> (native debug; reads current working-tree code).</p>
+<figure class="diagram"><svg xmlns="http://www.w3.org/2000/svg" id="d5fb367fb" class="mermaid mermaid-flowchart" viewBox="0 0 1314 574" width="100%" role="img" aria-roledescription="flowchart" data-mermaid-version="13.0.0" style="max-width:1314px;--_ff:var(--mermaid-fontFamily,JetBrains Mono Variable);--_fs:var(--mermaid-fontSize,16px);--_mb:var(--mermaid-mainBkg,var(--_p));--_p:var(--mermaid-primaryColor,#fff4dd);--_nb:var(--mermaid-nodeBorder,var(--_pb));--_pb:var(--mermaid-primaryBorderColor,color-mix(in srgb,var(--_p) 85%,black));--_nt:var(--mermaid-nodeTextColor,color(from color(from var(--_mb) srgb-linear clamp(0,((0.2126*r + 0.7152*g + 0.0722*b) - 0.231668)*1e9,1) 0 0 / 1) srgb calc(0.956863 + -0.756863*r) calc(0.956863 + -0.756863*r) calc(0.956863 + -0.756863*r)));--_sw:var(--mermaid-strokeWidth,1px);--_l:var(--mermaid-lineColor,color(from var(--_bg) srgb calc(1 - r) calc(1 - g) calc(1 - b) / alpha));--_bg:var(--mermaid-background,#f4f4f4);--_ah:var(--mermaid-arrowheadColor,var(--_l))" font-family="var(--_ff)" font-size="var(--_fs)"><g class="edgePaths" fill="none" stroke="var(--_l)" stroke-width="var(--_sw)" stroke-linecap="round"><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_EV_P_0" data-ast="e:EV&gt;P"><path d="M188,361.32L231,361.32" fill="none"/><path class="marker" d="M238,361.32L230,365.32L230,357.32Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_P_PA_0" data-ast="e:P&gt;PA"><path d="M418,341.56L438,341.56A5,5 0 0,0 443,336.56L443,183.52A5,5 0 0,1 448,178.52L461,178.52" fill="none"/><path class="marker" d="M468,178.52L460,182.52L460,174.52Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_PA_X1_0" data-ast="e:PA&gt;X1"><path d="M648,158.76L668,158.76A5,5 0 0,0 673,153.76L673,78.64A5,5 0 0,1 678,73.64L691,73.64" fill="none"/><path class="marker" d="M698,73.64L690,77.64L690,69.64Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_PA_X2_0" data-ast="e:PA&gt;X2"><path d="M648,174.76L691,174.76" fill="none"/><path class="marker" d="M698,174.76L690,178.76L690,170.76Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_PA_X3_0" data-ast="e:PA&gt;X3"><path d="M648,190.76L668,190.76A5,5 0 0,1 673,195.76L673,281.44A5,5 0 0,0 678,286.44L691,286.44" fill="none"/><path class="marker" d="M698,286.44L690,290.44L690,282.44Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_P_X4_0" data-ast="e:P&gt;X4"><path d="M418,357.56L461,357.56" fill="none"/><path class="marker" d="M468,357.56L460,361.56L460,353.56Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_P_X5_0" data-ast="e:P&gt;X5"><path d="M418,373.56L438,373.56A5,5 0 0,1 443,378.56L443,474.8A5,5 0 0,0 448,479.8L461,479.8" fill="none"/><path class="marker" d="M468,479.8L460,483.8L460,475.8Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_LSP_ST_0" data-ast="e:LSP&gt;ST"><path d="M878,540.36L911,540.36A5,5 0 0,0 916,535.36L916,352.09A5,5 0 0,1 921,347.09L934,347.09" fill="none"/><path class="marker" d="M941,347.09L933,351.09L933,343.09Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X1_ST_0" data-ast="e:X1&gt;ST"><path d="M878,77.64L911,77.64A5,5 0 0,1 916,82.64L916,291.92A5,5 0 0,0 921,296.92L934,296.92" fill="none"/><path class="marker" d="M941,296.92L933,300.92L933,292.92Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X2_ST_0" data-ast="e:X2&gt;ST"><path d="M878,174.76L901,174.76A5,5 0 0,1 906,179.76L906,301.95A5,5 0 0,0 911,306.95L934,306.95" fill="none"/><path class="marker" d="M941,306.95L933,310.95L933,302.95Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X3_ST_0" data-ast="e:X3&gt;ST"><path d="M878,286.44L891,286.44A5,5 0 0,1 896,291.44L896,311.99A5,5 0 0,0 901,316.99L934,316.99" fill="none"/><path class="marker" d="M941,316.99L933,320.99L933,312.99Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X4_ST_0" data-ast="e:X4&gt;ST"><path d="M648,357.56L891,357.56A5,5 0 0,0 896,352.56L896,332.02A5,5 0 0,1 901,327.02L934,327.02" fill="none"/><path class="marker" d="M941,327.02L933,331.02L933,323.02Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X5_ST_0" data-ast="e:X5&gt;ST"><path d="M648,479.8L901,479.8A5,5 0 0,0 906,474.8L906,342.05A5,5 0 0,1 911,337.05L934,337.05" fill="none"/><path class="marker" d="M941,337.05L933,341.05L933,333.05Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_X1_SC_0" data-ast="e:X1&gt;SC"><path d="M878,61.64L934,61.64" fill="none"/><path class="marker" d="M941,61.64L933,65.64L933,57.64Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_SC_SS_0" data-ast="e:SC&gt;SS"><path d="M1076,61.64L1119,61.64" fill="none"/><path class="marker" d="M1126,61.64L1118,65.64L1118,57.64Z" fill="var(--_ah)" stroke="none"/></g><g class="edge flowchart-link edge-thickness-normal edge-pattern-solid" data-id="L_ST_IS_0" data-ast="e:ST&gt;IS"><path d="M1076,322L1119,322" fill="none"/><path class="marker" d="M1126,322L1118,326L1118,318Z" fill="var(--_ah)" stroke="none"/></g></g><g class="edgeLabels"/><g class="nodes" fill="var(--_nt)"><g class="node default" data-id="EV" data-ast="n:EV" transform="translate(98,361.32)"><rect x="-90" y="-25.56" width="180" height="51.12" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text x="0" y="5.76" text-anchor="middle">SourceEvent</text></g><g class="node default" data-id="P" data-ast="n:P" transform="translate(328,361.32)"><rect x="-90" y="-57.24" width="180" height="114.48" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-25.92">pipeline:</tspan><tspan x="0" y="-4.8">debounce,</tspan><tspan x="0" y="16.32">prioritise</tspan><tspan x="0" y="37.44">visible</tspan></text></g><g class="node default" data-id="PA" data-ast="n:PA" transform="translate(558,178.52)"><rect x="-90" y="-46.68" width="180" height="93.36" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.36">parse: tree-</tspan><tspan x="0" y="5.76">sitter wasm</tspan><tspan x="0" y="26.88">grammars</tspan></text></g><g class="node default" data-id="X1" data-ast="n:X1" transform="translate(788,73.64)"><rect x="-90" y="-25.56" width="180" height="51.12" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text x="0" y="5.76" text-anchor="middle">Symbols</text></g><g class="node default" data-id="X2" data-ast="n:X2" transform="translate(788,174.76)"><rect x="-90" y="-25.56" width="180" height="51.12" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text x="0" y="5.76" text-anchor="middle">WikiLinks</text></g><g class="node default" data-id="X3" data-ast="n:X3" transform="translate(788,286.44)"><rect x="-90" y="-36.12" width="180" height="72.24" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.8">Headings /</tspan><tspan x="0" y="16.32">Frontmatter</tspan></text></g><g class="node default" data-id="X4" data-ast="n:X4" transform="translate(558,357.56)"><rect x="-90" y="-25.56" width="180" height="51.12" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text x="0" y="5.76" text-anchor="middle">Imports</text></g><g class="node default" data-id="X5" data-ast="n:X5" transform="translate(558,479.8)"><rect x="-90" y="-46.68" width="180" height="93.36" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-15.36">Embeddings</tspan><tspan x="0" y="5.76">via</tspan><tspan x="0" y="26.88">llm::embed</tspan></text></g><g class="node default" data-id="LSP" data-ast="n:LSP" transform="translate(788,540.36)"><rect x="-90" y="-25.56" width="180" height="51.12" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text x="0" y="5.76" text-anchor="middle">lsp::graph</text></g><g class="node default" data-id="ST" data-ast="n:ST" transform="translate(1008.5,322)"><path d="M-67.5,-33.44A67.5,9.64 0 0,1 67.5,-33.44L67.5,33.44A67.5,9.64 0 0,1 -67.5,33.44Z" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><path d="M-67.5,-33.44A67.5,9.64 0 0,0 67.5,-33.44" stroke="var(--_nb)" stroke-width="var(--_sw)" fill="none"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="0.02">in-memory</tspan><tspan x="0" y="21.14">index</tspan></text></g><g class="node default" data-id="SC" data-ast="n:SC" transform="translate(1008.5,61.64)"><path d="M-67.5,-44A67.5,9.64 0 0,1 67.5,-44L67.5,44A67.5,9.64 0 0,1 -67.5,44Z" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><path d="M-67.5,-44A67.5,9.64 0 0,0 67.5,-44" stroke="var(--_nb)" stroke-width="var(--_sw)" fill="none"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-10.54">optional</tspan><tspan x="0" y="10.58">Sophia</tspan><tspan x="0" y="31.7">folder cache</tspan></text></g><g class="node default" data-id="SS" data-ast="n:SS" transform="translate(1216,61.64)"><rect x="-90" y="-36.12" width="180" height="72.24" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.8">Sophia</tspan><tspan x="0" y="16.32">Source</tspan></text></g><g class="node default" data-id="IS" data-ast="n:IS" transform="translate(1216,322)"><rect x="-90" y="-36.12" width="180" height="72.24" fill="var(--_mb)" stroke="var(--_nb)" stroke-width="var(--_sw)"/><text text-anchor="middle" xml:space="preserve"><tspan x="0" y="-4.8">IndexSource</tspan><tspan x="0" y="16.32">→ GraphView</tspan></text></g></g></svg></figure>
+<h2 id="decisions">Decisions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#decisions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>tree-sitter grammars as <code>.wasm</code></strong> — one artefact for desktop, web and mobile; contributed by language extensions (<a href="/Moonkale/extensions/Contribution-Points" class="internal alias" data-slug="extensions/Contribution-Points">Contribution Points</a>).</li>
+<li><strong>Two symbol extractors</strong>: tree-sitter (fast, always available, approximate) and LSP (precise, needs a server). Derived edges carry <code>precision</code>; views prefer LSP when both exist.</li>
+<li><strong>Incremental by node</strong>: a change re-runs extractors for that node only and re-links only its edges. Priority goes to nodes that are visible in some editor.</li>
+<li><strong>Storage is native/server</strong>: <code>tantivy</code> + <code>usearch</code> don’t target the browser; the web build queries the server’s index. Parsing still runs client-side for highlighting.</li>
+<li><strong>Sophia</strong> is the persisted code graph and query engine (ADR-0029). Recoco/Thread remain requirements prior art, not pipeline dependencies.</li>
+</ul>
+<h2 id="stack-traces-and-asts">Stack traces and ASTs<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#stack-traces-and-asts" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>index::trace</code> parses rustc/Julia/Go/Python trace formats into <code>Frame</code> nodes with <code>Calls</code> edges, linked to <code>Symbol</code> nodes. A panic in the <a href="/Moonkale/editors/Terminal" class="internal" data-slug="editors/Terminal">Terminal</a> becomes a clickable subgraph in the <a href="/Moonkale/editors/Graph-View" class="internal alias" data-slug="editors/Graph-View">Graph View</a> with a hierarchical layout. Function ASTs are the tree-sitter tree exposed as a <code>GraphView</code> (nodes = syntax nodes) — free once parsing exists.</p>
+<h2 id="embeddings-and-rag">Embeddings and RAG<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#embeddings-and-rag" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>See <a href="/Moonkale/architecture/LLM-and-RAG" class="internal alias" data-slug="architecture/LLM-and-RAG">LLM and RAG</a>. Chunking is per symbol / heading / row; vectors are stored locally (<code>usearch</code>) or in the source when it has <code>VECTOR</code> (<code>pgvector</code>, HelixDB). Hybrid search = BM25 (<code>tantivy</code>) ∪ vector, fused.</p>
+<h2 id="wp-21-repository-measurement-2026-10-24">WP-21 repository measurement (2026-10-24)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-21-repository-measurement-2026-10-24" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Measured on this Linux worktree at master <code>9bedc5ab</code> plus WP-21, native <strong>debug</strong>
+build, Sophia <code>c3c48e02</code>, fresh cache, owned target/slot and shared benchmark lock. The example reopens the
+folder Source and rereads code on both passes; these are folder-store times,
+not full UI startup times. Browser servers were stopped for the measurement.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>pass</th>
+<th style="text-align:right">total</th>
+<th style="text-align:right">walk/read snapshot</th>
+<th style="text-align:right">hash/produce/store</th>
+<th style="text-align:right">store size</th>
+<th>parsed / replaced / skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cold build</td>
+<td style="text-align:right">8.830 s</td>
+<td style="text-align:right">0.729 s</td>
+<td style="text-align:right">8.101 s</td>
+<td style="text-align:right">36,704,256 bytes</td>
+<td>478 / 478 / 0</td>
+</tr>
+<tr>
+<td>reopen</td>
+<td style="text-align:right">0.664 s</td>
+<td style="text-align:right">0.635 s</td>
+<td style="text-align:right">0.030 s</td>
+<td style="text-align:right">36,704,256 bytes</td>
+<td>0 / 0 / 478</td>
+</tr>
+</tbody>
+</table></div>
+<p>The snapshot was 6,111,526 source bytes. The cold pass added 4,962 distinct
+records, 5,552 names, 3,740 memberships and three generic-call facts. It refused
+2,787 definitions outside the conservative normal form and reported 12 ambiguous
+named bindings (including conditional <code>SERVICES</code> definitions). Ambiguous names
+are omitted rather than arbitrarily choosing a conditional branch; records
+remain available. <code>folder_store_report</code> and the index root’s
+<code>sophia_refused</code> / <code>sophia_naming_diagnostics</code> properties report such partial
+coverage. Timing columns are rounded independently. These are observations, not performance assertions or proof of full
+repository/compiler coverage. Evidence: <code>target/next17-measured-final.log</code>.</p>
+<p>Verification: all 18 mandatory/feature gate commands passed in
+<code>target/next17-verified-gates.log</code> (826 workspace tests, seven ignored;
+73 feature-focused tests, including ten folder-store regressions). Browser
+<code>sophia-folder</code>, <code>graph</code>, <code>watch</code> and <code>search-trace</code> pass with the feature enabled
+on owned port 8117; the renderer suites use Chromium/SwiftShader.</p>
+<h2 id="spec-010-acceptance-2-the-truth-moves-into-the-store-halfway-2026-10-28">SPEC-010 acceptance 2: the truth moves into the store halfway (2026-10-28)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#spec-010-acceptance-2-the-truth-moves-into-the-store-halfway-2026-10-28" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Sophia v0.1.5 (<code>686f8e0</code>; the runs used <code>08e6ffb</code>, the same code). <code>MOONKALE_REPLAY_TRUTH_AT=half history_replay REPO RANGE SCRATCH</code> replays the first half as a derived cache.
+Then the replayed store and a twin built fresh at the same commit both call
+<code>take_truth</code>. The later commits are appended to both through
+<code>FolderStore::append_selected</code>, which writes with <code>replace_files_checked</code> and
+the tokens from <code>file_token</code>, so every version stays. Each later checkpoint
+compares the replay with the twin and with a fresh derived build (full-digest-v1).
+At the end the replay calls <code>give_truth</code> with every current file, and must then
+equal a fresh build, record count included.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository</th>
+<th style="text-align:right">commits</th>
+<th style="text-align:right">switch</th>
+<th style="text-align:right">checkpoints</th>
+<th style="text-align:right">differences</th>
+<th style="text-align:right">errors / retries</th>
+<th>records before → after give_truth (fresh)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lenticulum (→ <code>488ce636</code>)</td>
+<td style="text-align:right">130</td>
+<td style="text-align:right">65</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0 / 0</td>
+<td>2,473 → 1,770 (1,770)</td>
+</tr>
+<tr>
+<td>moonkale (→ <code>44c40663</code>)</td>
+<td style="text-align:right">471</td>
+<td style="text-align:right">236</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0 / 0</td>
+<td>7,840 → 5,940 (5,940)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The store-truth Moonkale store grows to 64,995,328 bytes with its history (it is
+41.4 MB derived). The raw reports are
+<code>packages/services/index/measurements/history-2026-10-28-{lenticulum,moonkale}-spec010.jsonl</code>.
+The hermetic five-commit test also switches after commit 3.</p>
+<p><strong>Rerun on Sophia v0.1.6</strong> (<code>e84baa3</code>, 2026-10-28: fixes from Codex’s review of
+SPEC-010): the same counts, 0 differences and 0 errors in both histories. Raw
+reports: <code>history-2026-10-28-{lenticulum,moonkale}-v0.1.6.jsonl</code>.</p>
+<p><strong>Rerun on Sophia v0.1.7</strong> (<code>5310d80</code>, 2026-10-29: fixes from a second Codex
+review of SPEC-010): the same counts again, 0 differences and 0 errors in both
+histories. Raw reports: <code>history-2026-10-29-{lenticulum,moonkale}-v0.1.7.jsonl</code>.</p>
+<p><strong>Rerun on Sophia v0.1.9 and v0.1.11</strong> (2026-11-08, normaliser
+<code>moonkale-wp66-imports-v1@8</code>): the same counts, 0 differences and 0 errors in
+both histories on both tags. v0.1.10 was skipped: it re-hashed records whose
+normaliser didn’t start with <code>moonkale-wp66@</code>, so the folder store’s
+definitions verified as Invalid; v0.1.11 also accepts <code>moonkale-wp66-</code>. Raw
+reports: <code>history-2026-11-08-{lenticulum,moonkale}-{v0.1.9,v0.1.11}.jsonl</code>.</p>
+<p><strong>Rerun on Sophia v0.1.12</strong> (2026-11-11, after Fable’s review: counters fail
+on malformed or underflowing values instead of reading 0, <code>InvalidBatch</code> for
+malformed batches, <code>set_settings</code> limited to its own prefixes): the same
+per-commit counts as v0.1.11, the switch at the same commits, give_truth
+2,473 → 1,770 (Lenticulum.jl) and 7,840 → 5,940 (Moonkale), 0 differences and
+0 errors; no counter or batch error. Raw reports:
+<code>history-2026-11-11-{lenticulum,moonkale}-v0.1.12.jsonl</code>.</p>
+<h2 id="adr-0029-gate-4-history-replay-2026-10-24">ADR-0029 gate 4: history replay (2026-10-24)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#adr-0029-gate-4-history-replay-2026-10-24" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Current: Sophia v0.1.4</strong> (<code>919d723</code>, 2026-10-26): <code>replace_files</code> refuses
+records that none of the file’s names, spans or generic memberships reach
+(<code>StoreError::UnreachedRecord</code>, Sophia RQ-002), so a derived store can’t drift
+from a fresh build. Replayed on its code (<code>dcf8660</code>): 0 UnreachedRecord errors,
+0 differences, Moonkale 5,940 records / 41,422,848 bytes; raw reports
+<code>history-2026-10-26-{moonkale,lenticulum}-v0.1.4.jsonl</code>.</p>
+<p>Sophia v0.1.3 (<code>79f6429</code>, 2026-10-25): in derived stores, facts
+no longer keep records alive, and a file listing a generic twice counts once.
+Replayed again on v0.1.3: 0 differences, Moonkale 41,467,904 bytes, All(1000)
+43.5 ms debug; raw reports <code>history-2026-10-25-{moonkale,lenticulum}-v0.1.3.jsonl</code>.
+The table below is v0.1.2 (<code>3c4b4a9</code>; the replays ran on <code>7680bed</code>, the same
+code without the version bump). It adds folder-store garbage collection (Sophia
+SR-146: <code>replace_files</code> removes what only the batch’s old manifests reached) and
+the P-232 fixes. Both histories: <strong>0 differences</strong>, 0 errors, 0 retries.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository</th>
+<th style="text-align:right">commits</th>
+<th style="text-align:right">batch median / p95</th>
+<th style="text-align:right">sum of batch times</th>
+<th style="text-align:right">final store bytes</th>
+<th style="text-align:right">records / live facts</th>
+<th style="text-align:right">All(1000) median / p95</th>
+<th style="text-align:right">text_source median</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>moonkale (→ <code>44c40663</code>)</td>
+<td style="text-align:right">471</td>
+<td style="text-align:right">72.5 / 552.5 ms</td>
+<td style="text-align:right">78.6 s</td>
+<td style="text-align:right">41,472,000</td>
+<td style="text-align:right">5,940 / 3</td>
+<td style="text-align:right">43.1 / 44.4 ms</td>
+<td style="text-align:right">2.39 ms</td>
+</tr>
+<tr>
+<td>lenticulum (→ <code>488ce636</code>)</td>
+<td style="text-align:right">130</td>
+<td style="text-align:right">215.2 / 1097.5 ms</td>
+<td style="text-align:right">52.8 s</td>
+<td style="text-align:right">11,390,976</td>
+<td style="text-align:right">1,770 / 408</td>
+<td style="text-align:right">13.6 / 14.5 ms</td>
+<td style="text-align:right">0.71 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Against v0.1.1 over the same ranges: Moonkale’s store shrinks from 92.6 to
+41.5 MB (fresh build 36.9 MB), batch times are unchanged within noise, and
+All(1000) drops from 6.2 s to 43 ms in debug (release: 1.85 s to 16 ms, by
+<code>query_profile</code>). Raw reports:
+<code>packages/services/index/measurements/history-2026-10-24-{moonkale,lenticulum}-v0.1.2.jsonl</code>.</p>
+<p><strong>Rerun with the P-231 fix: clean.</strong> Sophia <code>77f5c1c9</code> (tagged v0.1.1,
+<code>def22b0c</code>, now pinned) fixes both causes of P-231: duplicate old member ids, and
+names changing kind. With the same tool, checker <code>full-digest-v1</code> and debug
+build, both histories show <strong>0 differences at every checkpoint</strong>, with no write
+or fresh-build errors and no retries:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository</th>
+<th style="text-align:right">commits</th>
+<th style="text-align:right">batch median / p95</th>
+<th style="text-align:right">sum of batch times</th>
+<th style="text-align:right">final store bytes</th>
+<th style="text-align:right">records / live facts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>moonkale (→ <code>edcf3c86</code>)</td>
+<td style="text-align:right">469</td>
+<td style="text-align:right">122.1 / 932.9 ms</td>
+<td style="text-align:right">119.6 s</td>
+<td style="text-align:right">92,475,392</td>
+<td style="text-align:right">11,536 / 3</td>
+</tr>
+<tr>
+<td>lenticulum (→ <code>488ce636</code>)</td>
+<td style="text-align:right">130</td>
+<td style="text-align:right">187.3 / 1089.2 ms</td>
+<td style="text-align:right">49.3 s</td>
+<td style="text-align:right">20,258,816</td>
+<td style="text-align:right">2,775 / 408</td>
+</tr>
+</tbody>
+</table></div>
+<p>Final-checkpoint reads (median / p95 ms): Moonkale lookup 0.009 / 0.010,
+text_source 4.78 / 5.95, All(1000) 6180 / 6226; Lenticulum lookup 0.006 / 0.007,
+text_source 1.37 / 1.46, All(1000) 128.0 / 128.7. The All(1000) growth is
+unchanged by the fix; the P-232 profile below identifies its upstream cause. Raw reports:
+<code>packages/services/index/measurements/history-2026-10-24-{moonkale,lenticulum}-77f5c1c9.jsonl</code>.
+The run header now names the Sophia source from Cargo.lock.</p>
+<h3 id="all1000-profile-p-232-2026-10-24">All(1000) profile: P-232 (2026-10-24)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#all1000-profile-p-232-2026-10-24" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The delay is in <strong>Sophia’s namespace reads</strong>. The opt-in adapter timing now
+separates <code>Interface::all</code> from generic-call expansion; node/edge conversion
+remains a separate span. The new <code>sources/sophia</code> example <code>query_profile</code>
+reproduces both the Interface and Source reads, then probes individual nodes,
+namespace children and ReadTx prefix operations. No production query semantics,
+Sophia dependency pin or default backend changed.</p>
+<p>The measurements use disposable copies of the kept <strong>v0.1.1 (<code>def22b0c</code>)</strong>
+stores, rather than replaying history again: Moonkale’s 471-commit replay
+through <code>44c40663</code> (11,541 definitions, 5,569 names, 15,951 metadata rows), and
+Lenticulum’s 130 commits through <code>488ce636</code> (2,775 / 1,011 / 4,654).
+Linux, Rust 1.98.1, native debug and release, own <code>target/agent</code>, heavy slot and
+shared bench lock, after builds/checks finished. Run 0 warms each phase;
+medians below use runs 1–5. These diagnostic probes are separate operations,
+not exclusive subspans to add together.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>phase (median ms)</th>
+<th style="text-align:right">Moonkale debug</th>
+<th style="text-align:right">Moonkale release</th>
+<th style="text-align:right">Lenticulum debug</th>
+<th style="text-align:right">Lenticulum release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source total</td>
+<td style="text-align:right">6226.105</td>
+<td style="text-align:right">1847.296</td>
+<td style="text-align:right">126.209</td>
+<td style="text-align:right">31.962</td>
+</tr>
+<tr>
+<td>Sophia all (Source span)</td>
+<td style="text-align:right">6221.367</td>
+<td style="text-align:right">1845.872</td>
+<td style="text-align:right">122.008</td>
+<td style="text-align:right">30.404</td>
+</tr>
+<tr>
+<td>Generic-call expansion</td>
+<td style="text-align:right">0.024</td>
+<td style="text-align:right">0.012</td>
+<td style="text-align:right">0.017</td>
+<td style="text-align:right">0.010</td>
+</tr>
+<tr>
+<td>Adapter conversion</td>
+<td style="text-align:right">3.017</td>
+<td style="text-align:right">0.915</td>
+<td style="text-align:right">2.915</td>
+<td style="text-align:right">1.017</td>
+</tr>
+<tr>
+<td>Interface all (direct probe)</td>
+<td style="text-align:right">6174.008</td>
+<td style="text-align:right">1825.720</td>
+<td style="text-align:right">120.975</td>
+<td style="text-align:right">29.582</td>
+</tr>
+<tr>
+<td>Individual nodes (probe)</td>
+<td style="text-align:right">604.355</td>
+<td style="text-align:right">123.697</td>
+<td style="text-align:right">15.245</td>
+<td style="text-align:right">5.191</td>
+</tr>
+<tr>
+<td>Namespace children (probe)</td>
+<td style="text-align:right">5595.927</td>
+<td style="text-align:right">1701.048</td>
+<td style="text-align:right">104.916</td>
+<td style="text-align:right">24.901</td>
+</tr>
+<tr>
+<td>Metadata prefixes (probe)</td>
+<td style="text-align:right">4353.745</td>
+<td style="text-align:right">1408.430</td>
+<td style="text-align:right">81.618</td>
+<td style="text-align:right">18.072</td>
+</tr>
+<tr>
+<td>Names under prefix (probe)</td>
+<td style="text-align:right">592.313</td>
+<td style="text-align:right">120.335</td>
+<td style="text-align:right">8.684</td>
+<td style="text-align:right">1.852</td>
+</tr>
+<tr>
+<td>Names from prefix (probe)</td>
+<td style="text-align:right">541.570</td>
+<td style="text-align:right">103.005</td>
+<td style="text-align:right">8.693</td>
+<td style="text-align:right">1.939</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Interface::all</code> first builds Contains edges, then asks <code>edges_at(Out)</code> for each
+retained namespace. That calls <code>children_in</code>, rebuilds child views and Contains
+edges, and finally <code>all</code> discards those edges through its dependency filter.
+The Moonkale answer has <strong>1,000 namespaces, no definitions/names, 999 Contains
+edges</strong>, and is truncated; generic-call expansion therefore has no subjects.
+The namespace child probes construct 4,871 children, despite the answer’s cap.
+Lenticulum’s same-sized answer has only 74 namespaces; its child probes build
+1,085 children. Namespace count and metadata-table size explain the difference
+in work despite the identical 1,000-node cap.
+No text rendering or per-definition lookup is needed for this answer.</p>
+<p><code>children_in</code> calls <code>meta_prefix</code> once per namespace. Its SQLite <code>substr</code>
+predicate scans all metadata; EXPLAIN reports <code>SCAN t_meta</code>. The corresponding
+1,000 prefix probes return <strong>zero rows</strong> yet take most of the all-read time.
+<code>namespace_exists</code> also uses <code>names_under(path, 2)</code>, whose OR predicate reports
+<code>SCAN t_name</code>. <code>names_from</code> instead reports an indexed primary-key search.
+The metadata/file-manifest scan explains why deleting historical definitions
+alone did not remove the delay.</p>
+<p><strong>Before/after:</strong> the slow read is reproduced and localized; it remains
+unfixed upstream. Moonkale’s change only adds diagnostic spans and the example,
+so there is no post-fix speedup to report. The exact upstream request is in
+<code>HANDOFF-from-codex.md</code>: avoid namespace dependency expansion whose edges are
+immediately discarded; make metadata and namespace-existence prefix reads
+indexed; preserve graph semantics and add operation-count/query-plan tests.
+See <a href="/Moonkale/problems/P-232-Sophia-capped-graph-reads-scan-namespace-metadata" class="internal alias" data-slug="problems/P-232-Sophia-capped-graph-reads-scan-namespace-metadata">P-232 Sophia capped graph reads scan namespace metadata</a>.</p>
+<p>Reproduce on a disposable copy with
+<code>MOONKALE_GRAPH_PROFILE=1 cargo run [--release] -p moonkale-sources-sophia --example query_profile -- &#x3C;copy.sophia></code>
+(use <code>--release</code> for the optimized build). Raw samples and SQL query plans:
+<a href="https://github.com/MathStruct/Moonkale/blob/master/packages/services/index/measurements/query-profile-2026-10-24.txt" class="external">query-profile-2026-10-24.txt<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>.
+All AGENTS gates and feature-specific index/Sophia tests/clippy pass; this
+profiling-only change has no browser UI surface.</p>
+<p>The v0.1.0 run below is kept as the evidence for P-231.</p>
+<h3 id="first-run-sophia-v010">First run, Sophia v0.1.0<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#first-run-sophia-v010" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The opt-in <code>history_replay</code> example runs behind <code>sophia</code>; its shared test helper
+also drives the hermetic five-commit CI test. Both real repositories were read
+through Git blobs, without checkout or writes to either repository or Sophia’s
+checkout. Owned scratch/target directories, the heavy slot and the shared bench
+lock were used. Native debug build, Sophia <strong>v0.1.0 (<code>c3c48e02</code>)</strong>, normalizer v7,
+Linux, Rust 1.98.1. These are observed timings, not performance assertions.
+Compilation/checks were excluded from the measured runs.</p>
+<p>Each adjacent tree in reverse topological order is one watcher-shaped
+<code>sync_selected</code> window, using the production <code>replace_files</code>/<code>NameClaimed</code>
+retry path. The full eligible snapshot supplies dependency/owner recovery.
+Only regular Rust/Julia/Python blobs and naming/ignore metadata are materialized;
+the ordinary ignore-aware Source walk selects the code. Limits remain 512 KiB
+per file, 5,000 walked files and 64 MiB admitted code. Unsupported/hidden/ignored
+files, symlinks and internal cache/build directories do not enter the store.
+This measures the folder writer, not OS event delivery or full app startup.
+Equivalence checks consistency within today’s conservative producer, not full
+compiler-level definition/extraction coverage.</p>
+<p>At every 50 commits and the end, a separate snapshot/store is built fresh.
+Comparison covers full content ids/canonical bytes, actual names, text-source
+pointers, file manifests, live generic memberships (including orphan relations),
+and facts even on historical record subjects. Immutable historical records,
+logs, randomly allocated nominal ids and first-writer display labels are
+excluded from equivalence. Record counts below include retained history;
+fact counts count actual live facts, not manifest claims. Differences are
+reported without repairing or resynchronizing the incremental store.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository</th>
+<th style="text-align:right">commits</th>
+<th style="text-align:right">batch median / p95</th>
+<th style="text-align:right">sum of batch times</th>
+<th style="text-align:right">retries</th>
+<th style="text-align:right">final store bytes</th>
+<th style="text-align:right">retained records / live facts</th>
+<th style="text-align:right">checkpoint differences / write or fresh-build errors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>moonkale</td>
+<td style="text-align:right">467</td>
+<td style="text-align:right">105.462 / 795.053 ms</td>
+<td style="text-align:right">106.232 s</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">92,307,456</td>
+<td style="text-align:right">11,514 / 3</td>
+<td style="text-align:right">10 / 0</td>
+</tr>
+<tr>
+<td>lenticulum</td>
+<td style="text-align:right">130</td>
+<td style="text-align:right">200.187 / 1193.086 ms</td>
+<td style="text-align:right">54.676 s</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">20,254,720</td>
+<td style="text-align:right">2,775 / 408</td>
+<td style="text-align:right">35 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ranges and evidence (JSONL contains every commit, count, error, difference and checkpoint timing):</p>
+<ul>
+<li><strong>moonkale</strong>: <code>master</code>, <code>0bf404d7b42f998a06a3b28f09e1cf5b84df59f0</code> → <code>6d2afa4aaf2c63a8f501518747b4137acf3a5ee4</code>; <a href="https://github.com/MathStruct/Moonkale/blob/master/packages/services/index/measurements/history-2026-10-24-moonkale.jsonl" class="external">raw report<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>.</li>
+<li><strong>lenticulum</strong>: <code>HEAD</code>, <code>6267a1576ec1d055572cdafb370903f018e7c31d</code> → <code>488ce636f193f95afb5ccbbbf92d34ea711e5e2a</code>; <a href="https://github.com/MathStruct/Moonkale/blob/master/packages/services/index/measurements/history-2026-10-24-lenticulum.jsonl" class="external">raw report<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>.</li>
+</ul>
+<p>Checkpoint queries use 100 name resolutions, 100 fixed-seed random definition
+<code>text_source</code> reads with replacement (seed <code>4d6f6f6e6b616c65</code>), and ten graph
+<code>Source::query(All { limit: 1000 })</code> reads. Each cell below is median / p95 in
+milliseconds. p95 uses nearest rank. Empty stores have no lookup/text samples.
+These graph reads are capped snapshots, not whole-store traversal timings.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>repository / checkpoint</th>
+<th style="text-align:right">name lookup</th>
+<th style="text-align:right">text_source</th>
+<th style="text-align:right">graph All(1000)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>moonkale / 50</td>
+<td style="text-align:right">0.006 / 0.007</td>
+<td style="text-align:right">0.859 / 0.936</td>
+<td style="text-align:right">503.495 / 511.265</td>
+</tr>
+<tr>
+<td>moonkale / 100</td>
+<td style="text-align:right">0.007 / 0.007</td>
+<td style="text-align:right">1.076 / 1.176</td>
+<td style="text-align:right">745.031 / 747.243</td>
+</tr>
+<tr>
+<td>moonkale / 150</td>
+<td style="text-align:right">0.006 / 0.007</td>
+<td style="text-align:right">1.318 / 1.380</td>
+<td style="text-align:right">1070.522 / 1074.204</td>
+</tr>
+<tr>
+<td>moonkale / 200</td>
+<td style="text-align:right">0.007 / 0.007</td>
+<td style="text-align:right">1.464 / 1.537</td>
+<td style="text-align:right">1225.233 / 1231.006</td>
+</tr>
+<tr>
+<td>moonkale / 250</td>
+<td style="text-align:right">0.007 / 0.007</td>
+<td style="text-align:right">2.433 / 2.574</td>
+<td style="text-align:right">2734.605 / 2749.230</td>
+</tr>
+<tr>
+<td>moonkale / 300</td>
+<td style="text-align:right">0.007 / 0.007</td>
+<td style="text-align:right">2.522 / 2.669</td>
+<td style="text-align:right">2895.382 / 2949.424</td>
+</tr>
+<tr>
+<td>moonkale / 350</td>
+<td style="text-align:right">0.007 / 0.008</td>
+<td style="text-align:right">2.826 / 3.023</td>
+<td style="text-align:right">3310.263 / 3356.621</td>
+</tr>
+<tr>
+<td>moonkale / 400</td>
+<td style="text-align:right">0.009 / 0.010</td>
+<td style="text-align:right">4.592 / 5.891</td>
+<td style="text-align:right">5986.299 / 6013.897</td>
+</tr>
+<tr>
+<td>moonkale / 450</td>
+<td style="text-align:right">0.009 / 0.010</td>
+<td style="text-align:right">5.004 / 6.206</td>
+<td style="text-align:right">6161.308 / 6257.106</td>
+</tr>
+<tr>
+<td>moonkale / 467</td>
+<td style="text-align:right">0.009 / 0.010</td>
+<td style="text-align:right">4.782 / 6.017</td>
+<td style="text-align:right">6240.104 / 6372.789</td>
+</tr>
+<tr>
+<td>lenticulum / 50</td>
+<td style="text-align:right">0.006 / 0.007</td>
+<td style="text-align:right">0.754 / 0.787</td>
+<td style="text-align:right">67.256 / 68.306</td>
+</tr>
+<tr>
+<td>lenticulum / 100</td>
+<td style="text-align:right">0.006 / 0.007</td>
+<td style="text-align:right">1.205 / 1.318</td>
+<td style="text-align:right">110.904 / 111.521</td>
+</tr>
+<tr>
+<td>lenticulum / 130</td>
+<td style="text-align:right">0.007 / 0.007</td>
+<td style="text-align:right">1.357 / 1.458</td>
+<td style="text-align:right">127.903 / 129.483</td>
+</tr>
+</tbody>
+</table></div>
+<p>The actual Search-panel read (<code>Text { dialect: "search", text: "main" }</code>,
+ten attempts per checkpoint) is <strong>unsupported</strong> by SophiaSource. The raw reports
+record its rejection latency and error; these are not successful search
+measurements. Graph-read errors, if any, are separate checkpoint fields.
+Search still uses the existing in-memory index, not this Sophia read path.</p>
+<p><strong>Findings — gate 4 remains unmet.</strong> P-231 affects both Rust and Julia:
+Sophia deduplicates new generic contributions by content id but subtracts
+repeated old manifest ids without deduplicating. Live generic names/members
+can disappear even though file manifests agree. Old nominal relations can also
+remain orphaned after a name becomes Content; that transition needs upstream
+review. The exact request is in <code>HANDOFF-from-codex.md</code>; a minimal ignored
+contract regression fails on v0.1.0. No cache repair or workaround is included.</p>
+<p>Checkpoint difference counts are counts of differing state keys, not independent
+bugs (a missing generic can affect its name and membership, and a persistent
+error can recur at later checkpoints). Exact commits and owning paths are in
+the raw reports. Differing checkpoints:</p>
+<ul>
+<li>moonkale #300 <code>2fe0c7f216c965f90ac2241a3494072d540f5071</code>: 2 differing keys.</li>
+<li>moonkale #350 <code>5a2cb07de26b793e0ad29ee18d3f589d2a679242</code>: 2 differing keys.</li>
+<li>moonkale #400 <code>48d17bff874a2fabd94e35202592135568280ad4</code>: 2 differing keys.</li>
+<li>moonkale #450 <code>02bf57ba285c537a18fb9bc0730966488defe27f</code>: 2 differing keys.</li>
+<li>moonkale #467 <code>6d2afa4aaf2c63a8f501518747b4137acf3a5ee4</code>: 2 differing keys.</li>
+<li>lenticulum #50 <code>cf7e331b23fb3464004ac8b1cd4ab36a97a85fc4</code>: 1 differing keys.</li>
+<li>lenticulum #100 <code>53b8b15b29ce0cf0698d4f7cc99271fbac3332ac</code>: 10 differing keys.</li>
+<li>lenticulum #130 <code>488ce636f193f95afb5ccbbbf92d34ea711e5e2a</code>: 24 differing keys.</li>
+</ul>
+<p>All reported differences are name/membership keys: Moonkale has five missing
+name keys and five missing membership keys across its checkpoints; Lenticulum
+has 13 name and 22 membership differences. No content-record, manifest,
+text-source or stored-fact differences were observed. A <code>paths=[]</code> orphan has
+no current owning file manifest; its full member id and commit remain in the
+report. The orphan is already present at Lenticulum checkpoint 50.</p>
+<p>The fixed graph read gets slower across Moonkale’s replay: median 503 ms at
+checkpoint 50 and 6,240 ms at the end (p95 6,373 ms), despite its 1,000-node cap.
+This is a debug observation against the accumulated store, not a full UI
+measurement or a diagnosed cause; profiling the retained-history read path is
+follow-up work. Lenticulum ends at 128 ms median / 129 ms p95.</p>
+<p>Verification: all mandatory AGENTS gates passed, including separate fuzz fmt,
+826 workspace tests (seven ignored), clippy, both distribution checks, rustdoc
+and wasm. Sophia feature tests pass (74 tests, one ignored), including the new
+five-commit replay, non-root range and scratch-refusal checks. Feature clippy
+passes after fixing a byte-slice style lint in the new helper. The explicitly
+run ignored P-231 contract regression fails as expected with two missing state
+keys. Evidence: <code>target/next18-gates.log</code>, <code>target/next18-final-checks.log</code>,
+<code>target/next18-p231-regression.log</code>, and the two checked-in JSONL reports above.
+No production UI changed, so no browser suite was added or rerun.</p>
+<h2 id="legacy-default-verification-2026-10-27">Legacy default verification (2026-10-27)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#legacy-default-verification-2026-10-27" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>NEXT-20 completes ADR-0030’s legacy-folder default. All AGENTS gates pass:
+workspace and fuzz formatting, layering, colours, translated strings,
+frontmatter, <strong>867 workspace tests (seven ignored)</strong>, strict workspace/all-targets
+Clippy, distribution checks both without defaults and with Julia, strict
+core/extension-API/renderer rustdoc, and the wasm web check. The focused
+index/Sophia suite passes <strong>81 tests</strong>, including <strong>16 folder-cache regressions</strong>.</p>
+<p>Desktop with its desktop feature, the server, mobile on the host and mobile
+with its mobile feature on <code>aarch64-linux-android</code> all pass <code>cargo check</code>.
+The Android check uses NDK 29’s API-24 clang and llvm-ar; it verifies compilation,
+not an APK installation or device runtime. The <code>sophia</code> feature remains default-on
+for mobile as well as desktop, and implied by the server feature.</p>
+<p>The defaults-only browser build (explicitly empty <code>SERVE_FEATURES</code>) passes
+<code>sophia-folder</code> and <code>graph-local</code>. The former verifies cache-backed definition
+ids before choosing a source, watcher updates, the persisted in-memory setting
+changing both the status item and displayed ids, fallback after deleting the
+cache, palette repair, restored cache ids and a subsequent <code>same</code> check.
+<code>graph</code>, <code>watch</code>, <code>search-trace</code>, <code>shell</code>, <code>settings</code> and <code>palette</code> also pass.
+Owned servers were stopped through <code>serve.sh stop</code>.</p>
+<p>The three interrupted-run failures are resolved: cache-open errors initialize
+the report as errors, read failures preserve a bounded diagnostic reason, and
+the Local regression normalizes node/edge order before comparing the graphs.
+Neighbourhood order is unspecified; production traversal order is unchanged.
+The shared full-digest check detects a changed record’s canonical bytes in a
+copy, reports the stale record key, repairs it and then reports <code>same</code>.</p>
+<h2 id="graph-selections-and-file-edits-p-233-2026-10-28">Graph selections and file edits (P-233, 2026-10-28)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#graph-selections-and-file-edits-p-233-2026-10-28" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The visible legacy code graph retains Sophia ids. Consumers requiring an index
+node call <code>Workspace::index_node</code>: unique native key first, otherwise the
+cache’s file and exact byte span with a matching input digest. Structural edit
+and rename controls use this path; search and explicit query views keep their
+existing source routes. A single-member nominal function can resolve to its
+body. Overloads, shared bodies, stale inputs, unrelated stores and bounded-read
+overflow leave the controls without an automatic edit target. The existing
+revision-aware proposal and LSP guards still apply. See <a href="/Moonkale/problems/P-233-Structural-edits-need-index-nodes-in-the-graph" class="internal alias" data-slug="problems/P-233-Structural-edits-need-index-nodes-in-the-graph">P-233 Structural edits need index nodes in the graph</a>.</p>
+<h2 id="cross-file-calls-and-references-wp-22-2026-10-28">Cross-file calls and references (WP-22, 2026-10-28)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cross-file-calls-and-references-wp-22-2026-10-28" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The folder graph resolves a use only through an explicit admitted import and a
+unique indexed target. Rust supports simple <code>use a::b::f</code> and <code>use crate::m::f</code>
+through conventional <code>mod</code> declarations and <code>m.rs</code> / <code>m/mod.rs</code>, rooted at
+<code>lib.rs</code> or <code>main.rs</code>; inline modules contribute namespaces. Python supports
+<code>from m import f</code> and <code>import m</code> followed by <code>m.f</code>, with folder-relative module
+paths. Julia supports <code>using M: f</code>, <code>import M.f</code> and qualified <code>M.f</code> for modules
+defined in the indexed files. Module imports stay in their enclosing module;
+function/conditional imports, aliases, import lists, wildcards, re-exports,
+custom Rust targets/paths and implicit Julia include ownership are outside this
+resolver. Attributed Rust module paths/imports, unsupported import environments, duplicate module owners/targets and possible
+local shadows remain unresolved; no package loader, compiler or execution runs.</p>
+<p>Resolved Calls and References carry <code>resolved_via: import</code>, <code>import</code> (one
+contributing statement), <code>imports</code> (a JSON list of contributing statements) and
+<code>import_target</code>, alongside input provenance, count and occurrence ranges.
+Julia’s directly qualified form records the qualified spelling as its import
+provenance. Same-file edges do not gain these properties. Content normalizer v7
+and lazy identity semantics are unchanged: import edges are annotations, not new
+content-hash inputs.</p>
+<p>Each extraction retains its unresolved base facts. After a watcher batch, a
+folder-wide in-memory reconciliation builds a namespace/name lookup and updates
+changed origin projections. It uses admitted facts and does not fetch or reparse
+unchanged callers. Removing, moving, duplicating or restoring a target therefore
+updates incoming dependencies, including uses that were unresolved before.
+The existing file/text walk bounds apply; the cache snapshot also retains its
+64 MiB aggregate bound. No recursive dependency fetch is added.</p>
+<p>Sophia stores <code>import_edge</code> annotations owned by the caller’s file manifest.
+The annotation identifies the target by file, exact span and source digest;
+its reader requires that matching current manifest before adding a graph edge.
+Annotations cap at 64 KiB; overflow refuses cache sync with a visible fallback
+reason instead of silently dropping a dependency. Import resolution retracts
+cross-file edges if incremental additions exceed the 5,000-file walk budget.
+Content-deduplicated callers share one edge with combined counts/ranges and an
+<code>origins</code> JSON list. A selected debounce batch never combines another dirty
+caller’s new source with old normalized records; that caller waits for its own
+event, while target-source guards suppress outdated edges.
+Only admitted normalized definitions enter this projection; unsupported bodies
+and file-level uses retain the in-memory graph as the fuller fallback. A target
+edit atomically replaces its manifest and affected caller annotations. Reused
+syntax facts avoid reparsing unchanged inputs within a writer lifetime; after a
+no-op reopen the first edit warms that bounded syntax cache. Unchanged callers’
+records are reused rather than normalized again. Manifest-hash reopen still
+performs zero parses/writes. The derived producer stamp is now
+<code>moonkale-wp66-imports-v1@7</code>, causing an ordinary cache rebuild once, while
+preserving existing content digests and all store-truth protections.</p>
+<p>Multi-file Rust/Python/Julia fixtures cover calls, references, qualified forms,
+ambiguity, globs, external imports, shadows, missing module declarations,
+deletions/reappearance, cache reads and fresh/incremental cache equivalence.</p>
+<p>Browser coverage also exercises imported calls over the server/Sophia graph
+boundary, including a changed content id and target deletion. The watch suite’s
+refresh-button assertion targets the watched folder itself; the additional
+Sophia source has an independent refresh control.</p>
+<p>Verification (2026-10-28): all 12 AGENTS gate commands pass
+(<code>target/next25-gates-verified.log</code>); 95 focused index/Sophia tests and feature
+clippy pass (<code>target/next25-feature-ready.log</code>). Fourteen browser executions
+pass across CI’s structural (native and CodeMirror), Sophia and default graph
+feature sets (<code>target/next25-browser-verified.log</code>, <code>target/next25-browser-ci.log</code>).
+These are functional checks, not a large-folder performance measurement.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#folder-truth-adr-0030-implemented-2026-10-27">Folder truth (ADR-0030, implemented 2026-10-27)</a></li><li><a href="#sophia-folder-cache-wp-21-implemented-2026-10-24">Sophia folder cache (WP-21, implemented 2026-10-24)</a></li><li><a href="#decisions">Decisions</a></li><li><a href="#stack-traces-and-asts">Stack traces and ASTs</a></li><li><a href="#embeddings-and-rag">Embeddings and RAG</a></li><li><a href="#wp-21-repository-measurement-2026-10-24">WP-21 repository measurement (2026-10-24)</a></li><li><a href="#spec-010-acceptance-2-the-truth-moves-into-the-store-halfway-2026-10-28">SPEC-010 acceptance 2: the truth moves into the store halfway (2026-10-28)</a></li><li><a href="#adr-0029-gate-4-history-replay-2026-10-24">ADR-0029 gate 4: history replay (2026-10-24)</a></li><li style="padding-left:1rem"><a href="#all1000-profile-p-232-2026-10-24">All(1000) profile: P-232 (2026-10-24)</a></li><li style="padding-left:1rem"><a href="#first-run-sophia-v010">First run, Sophia v0.1.0</a></li><li><a href="#legacy-default-verification-2026-10-27">Legacy default verification (2026-10-27)</a></li><li><a href="#graph-selections-and-file-edits-p-233-2026-10-28">Graph selections and file edits (P-233, 2026-10-28)</a></li><li><a href="#cross-file-calls-and-references-wp-22-2026-10-28">Cross-file calls and references (WP-22, 2026-10-28)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a><p>See <b>Indexing</b> for verification, measurements and the initial module-naming limits.</p></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a><p>… <code>#[path]</code> trees are missing · partial · — · S · medium · ADR-0029 Sophia stores the code graph; <b>Indexing</b> · <code>services/index</code>, <code>services/content-id</code> · a fixture with a <code>#[path]</code> module and a custom target …</p></li><li><a href="/Moonkale/Backlog/Backlog-Done-2026-12">Backlog Done 2026-12</a><p>Calls and references, within a file and through explicit folder imports; unresolved stays unresolved (<b>Indexing</b>).</p></li><li><a href="/Moonkale/editors/Code-Editor">Code Editor</a><p>Decorations are data: <code>Highlight</code>, <code>Fold</code>, <code>Diagnostic</code>, <code>InlayHint</code>, <code>Gutter</code> produced by <b>Indexing</b> (tree-sitter) and LSP and Terminal, consumed by any backend.</p></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a><p><b>Indexing</b>: tree-sitter symbols today;</p></li><li><a href="/Moonkale/research/Database-Backends">Database Backends — driver survey (2026-09-17)</a><p><code>lancedb</code> 0.38 / <code>usearch</code> 2.26 for vectors (<b>Indexing</b>).</p></li><li><a href="/Moonkale/extensions/Example---Language">Example — Language</a><p><b>Indexing</b> loads the grammar, highlights <code>.u</code> files, extracts <code>Symbol</code> nodes via <code>locals.scm</code>.</p></li><li><a href="/Moonkale/architecture/LLM-and-RAG">LLM and RAG</a><p>… come from the default agent’s provider (OpenAI-compatible <code>/embeddings</code>), are kept in memory per chunk and compared by brute-force cosine; nothing is cached across opens (<b>Indexing</b>, Internal State).</p></li><li><a href="/Moonkale/architecture/LSP-and-Terminal">LSP and Terminal</a><p><code>lsp::graph</code> is a second symbol extractor feeding <b>Indexing</b> with <code>precision: Lsp</code>.</p></li><li><a href="/Moonkale/editors/Markdown-and-Typst-Editor">Markdown and Typst Editor</a><p>Every link is a <code>Links</code> edge extracted by <b>Indexing</b>.</p></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Indexing</b> — tree-sitter, links, embeddings</p></li><li><a href="/Moonkale/problems/P-200-Lazy-syntactic-content-identities">P-200 — Lazy syntactic content identities</a><p>Status: resolved for the experimental v1 contract, 2026-10-16 · Related: Code Graph Schema, <b>Indexing</b>, ADR-0026 Memory and the store</p></li><li><a href="/Moonkale/problems/P-231-Sophia-folder-replay-loses-generic-memberships">P-231 — Sophia folder replay loses generic memberships</a><p>Status: resolved upstream (Sophia <code>77f5c1c9</code>, tagged v0.1.1 and pinned) · Related: <b>Indexing</b>, ADR-0029 Sophia stores the code graph</p></li><li><a href="/Moonkale/problems/P-232-Sophia-capped-graph-reads-scan-namespace-metadata">P-232 — Sophia capped graph reads scan namespace metadata</a><p>Status: resolved upstream (Sophia v0.1.2, pinned) · Related: <b>Indexing</b>, ADR-0029 Sophia stores the code graph</p></li><li><a href="/Moonkale/problems/P-233-Structural-edits-need-index-nodes-in-the-graph">P-233 — Structural edits need index nodes in the graph</a><p>Status: resolved 2026-10-28 · Related: ADR-0030 Where the truth lives, ADR-0029 Sophia stores the code graph, <b>Indexing</b></p></li><li><a href="/Moonkale/architecture/Project-Structure">Project Structure</a></li><li><a href="/Moonkale/research/External-Code-Intelligence-Projects">Recoco and Thread — requirements and fit for Moonkale</a><p>The index is in memory and rebuilt on every open (<b>Indexing</b>, as built).</p></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a></li><li><a href="/Moonkale/Status">Status</a><p>syntactic, within a file and through explicit folder imports; no compiler-backed dispatch (<b>Indexing</b>)</p></li><li><a href="/Moonkale/editors/Terminal">Terminal</a><p>Links → graph: <code>path:line:col</code>, URLs, rustc/Julia/Go errors → click opens the node; “open trace as graph” hands a stack trace to <b>Indexing</b>.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="enlarge-button"><button type="button" class="enlarge" aria-label="Enlarge the diagram" title="Enlarge the diagram"></button></template><dialog class="modal diagram-window"><div class="diagram"></div><button type="button" data-zoom="0.8" aria-label="Smaller">−</button><button type="button" data-zoom="1.25" aria-label="Larger">+</button><button type="button" class="close" aria-label="Close"></button></dialog><script type="module" src="/Moonkale/static/build/Diagrams.astro_astro_type_script_index_0_lang.DTo4YGOg.js"></script></body></html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Folder Store Garbage</title><meta name="description" content="measurement design How much of a folder store (SPEC-009 Moonkale Folder Store) no current file reaches after real history, and a proposal for removing it."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Folder Store Garbage"><meta property="og:type" content="website"><meta property="og:description" content="measurement design How much of a folder store (SPEC-009 Moonkale Folder Store) no current file reaches after real history, and a proposal for removing it."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Storage-and-Materialization/Folder-Store-Garbage"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/AD-as-a-Materialization-Case">AD as a Materialization Case</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Compression">Compression</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Current-Inventory">Current Inventory</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Fact-Cache-Experiment">Fact Cache Experiment</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Folder-Store-Garbage" aria-current="page">Folder Store Garbage</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Lean-Layout-Measurements">Lean Layout Measurements</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Materialization-Policy">Materialization Policy</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Categories">Object Categories</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Object-Lifecycle">Object Lifecycle</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a><span aria-current="page">Folder Store Garbage</span></nav><h1 class="article-title">Folder Store Garbage</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/measurement">measurement</a></li><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/measurement" class="tag-link internal alias" data-slug="tags/measurement">measurement</a> <a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>How much of a folder store (<a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a>) no current file reaches after real history, and a proposal for removing it. Measured on Moonkale’s replays of its own history (471 commits) and Lenticulum.jl’s (130). <strong>About 60 % of a replayed store is garbage:</strong> old source texts, old file manifests and old definition versions. Removing them brings a replayed store to within 6 % of a fresh build. Part of <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a>. 2026-10-24.</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a> (roots, reachability, safety); <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a>. code: <code>crates/sophia-store/examples/folder_garbage.rs</code>; the stores from Moonkale’s <code>history_replay</code> (Moonkale <code>27c0face</code>, <code>MOONKALE_REPLAY_KEEP</code>), Sophia <code>def22b0c</code>, SQLite.</p>
+</blockquote>
+<h2 id="method">Method<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#method" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Moonkale replayed each history into a folder store, one <code>replace_files</code> batch per commit, and built a fresh store from the last tree. Its checkpoint comparison found 0 differences. The copies are in <code>~/.cache/sophia-corpora/folder-replay/</code> (README there). I measured copies of those copies:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="sh" data-theme="github-light github-dark"><code data-language="sh" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">cargo</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> run</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --release</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> -p</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> sophia-store</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --example</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> folder_garbage</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> --</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> moonkale.sqlite</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> moonkale.ids.tsv</span></span>
+<span data-line=""><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">sqlite3</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> moonkale.sqlite</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> "SELECT name, sum(pgsize) FROM dbstat GROUP BY name ORDER BY 2 DESC"</span></span></code></pre></figure>
+<p><a href="/Moonkale/sophia/crates/sophia-store/examples/folder_garbage" class="internal" data-slug="sophia/crates/sophia-store/examples/folder_garbage">folder_garbage</a> puts each record in one of three states:</p>
+<ul>
+<li><strong>live</strong>: reached from a current file manifest, a name or a current generic member, then through <code>refs</code>;</li>
+<li><strong>lineage-only</strong>: an earlier version in a live record’s lineage;</li>
+<li><strong>unreached</strong>: neither.</li>
+</ul>
+<p>The simulated collection deletes the non-live records’ rows from <code>t_definition</code>, <code>t_ref</code> and <code>t_nominal_ref</code> on a copy, then runs <code>VACUUM</code>. The script is <code>~/.cache/sophia-corpora/scratch/gc/sim.sh</code>.</p>
+<p><strong>Check:</strong> the live set of each replayed store is the fresh store’s record set. No fresh id is missing, and record counts are equal: 5940 and 1770. 79 and 14 records with equal ids differ only in <code>display</code>, which is not hashed: when two files have identical text, one source record serves both, and its display keeps the path that was written first.</p>
+<h2 id="results">Results<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#results" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Payload bytes = canonical bytes + display + 32 per reference.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Moonkale replayed</th>
+<th>Moonkale fresh</th>
+<th>Lenticulum replayed</th>
+<th>Lenticulum fresh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>records</td>
+<td>11 541</td>
+<td>5 940</td>
+<td>2 775</td>
+<td>1 770</td>
+</tr>
+<tr>
+<td>live: records / payload MB</td>
+<td>5 940 / 22.6</td>
+<td>5 940 / 22.6</td>
+<td>1 770 / 6.3</td>
+<td>1 770 / 6.3</td>
+</tr>
+<tr>
+<td>unreached: source texts</td>
+<td>1 847 / 29.8</td>
+<td>—</td>
+<td>257 / 3.9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>unreached: file manifests</td>
+<td>1 986 / 5.5</td>
+<td>—</td>
+<td>310 / 1.4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>unreached: definitions</td>
+<td>1 034 / 5.6</td>
+<td>—</td>
+<td>412 / 2.3</td>
+<td>—</td>
+</tr>
+<tr>
+<td>lineage-only definitions</td>
+<td>734 / 3.6</td>
+<td>—</td>
+<td>26 / 0.05</td>
+<td>—</td>
+</tr>
+<tr>
+<td>log entries</td>
+<td>33 757</td>
+<td>18 998</td>
+<td>7 793</td>
+<td>5 359</td>
+</tr>
+<tr>
+<td>file after <code>VACUUM</code></td>
+<td>91.2 MB</td>
+<td>36.2 MB</td>
+<td>19.9 MB</td>
+<td>9.8 MB</td>
+</tr>
+<tr>
+<td>unreached removed</td>
+<td>42.8 MB</td>
+<td></td>
+<td>10.2 MB</td>
+<td></td>
+</tr>
+<tr>
+<td>unreached and lineage-only removed</td>
+<td><strong>38.4 MB</strong></td>
+<td></td>
+<td><strong>10.1 MB</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Observations:</strong></p>
+<ul>
+<li><strong>Source texts are most of the garbage</strong>: 73 % of Moonkale’s unreached payload. Every change to a file stores a whole new copy of its text, and Moonkale’s files are large: 481 live sources hold 6.2 MB.</li>
+<li><strong>Growth: about 120 KB per commit on Moonkale</strong>: (92.6 − 36.8) MB / 471 commits. In the editor, <code>replace_files</code> runs on every save, not every commit, so a working day adds more than a commit does. That is an expectation, not measured.</li>
+<li><strong>What remains after collection</strong> is about 2 MB on Moonkale (38.4 against 36.2 MB):
+<ul>
+<li>the longer log (t_log is 3.7 MB);</li>
+<li>closed relation rows;</li>
+<li>retired nominal records.</li>
+</ul>
+</li>
+<li><strong>No facts</strong> are about non-live records: folder facts follow their files.</li>
+</ul>
+<h2 id="proposal">Proposal<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#proposal" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>Accepted and implemented on 2026-10-24 (SR-146), with one change:</strong> the source-of-truth setting decides point 4. When the files are the truth, old versions are collected, as in (a). When the store is the truth, nothing is collected and every version stays. The sweep on the real replays: Moonkale 5 601 records removed in 1.81 s, 39.2 MB after <code>VACUUM</code>; Lenticulum 1 005 in 0.39 s, 10.3 MB. In both, the record set equals the fresh build’s (<a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>).</p>
+<p><strong>Moonkale’s replays with collection</strong> (Sophia <code>aa4b46f</code>, the same commit ranges, debug build; Moonkale’s measurement, reported by its agent, raw reports in <code>~/.cache/sophia-corpora/folder-replay/{moonkale,lenticulum}-gc.jsonl</code>): 0 differences at every checkpoint, 0 errors. Each pair is without collection (v0.1.1) → with it:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Moonkale (471 commits)</th>
+<th>Lenticulum.jl (130 commits)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>batch median</td>
+<td>76.2 → 74.1 ms</td>
+<td>218.9 → 170.8 ms</td>
+</tr>
+<tr>
+<td>batch p95</td>
+<td>565.8 → 562.4 ms</td>
+<td>1086.9 → 1079.5 ms</td>
+</tr>
+<tr>
+<td>sum of batch times</td>
+<td>78.3 → 78.6 s</td>
+<td>50.3 → 49.2 s</td>
+</tr>
+<tr>
+<td>final store size, no <code>VACUUM</code></td>
+<td>92.6 → 41.5 MB</td>
+<td>20.2 → 11.4 MB</td>
+</tr>
+<tr>
+<td>records</td>
+<td>11 541 → 5 940</td>
+<td>2 775 → 1 770</td>
+</tr>
+<tr>
+<td>fresh build</td>
+<td>36.9 MB</td>
+<td>10.1 MB</td>
+</tr>
+</tbody>
+</table></div>
+<p>The incremental check costs nothing measurable: the differences are within noise.</p>
+<ol>
+<li>
+<p><strong>Incremental collection inside <code>replace_files</code></strong>, in the same transaction. The seeds are what the batch’s old manifests referenced: the old manifest itself, its source, and its records. A seed is removed when none of these hold:</p>
+<ul>
+<li>it is a current file manifest (<code>file/</code> values);</li>
+<li>a name targets it (<code>names_of</code>);</li>
+<li>it is a current member of a generic function (<code>memberships_of</code>);</li>
+<li>a stored record references it (<code>dependants</code>, the existing <code>t_ref</code> reverse index);</li>
+</ul>
+<p>As implemented, facts do not keep records. A fresh build of the files would not have a record no file provides, so the store must not keep it either; Codex’s review found the inconsistency (<a href="/Moonkale/sophia/crates/sophia-store/src/folder" class="internal" data-slug="sophia/crates/sophia-store/src/folder">folder</a>). A removed record’s <code>refs</code> become seeds in turn. This is reference counting over indexes that already exist. It adds no table and changes no layout: rows are deleted. It needs one new <code>WriteTx::remove_record</code> on all four backends. Each removal is logged, as <a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a> asks.</p>
+</li>
+<li>
+<p><strong>A one-off sweep, <code>Store::collect_folder()</code></strong>, which computes what <a href="/Moonkale/sophia/crates/sophia-store/examples/folder_garbage" class="internal" data-slug="sophia/crates/sophia-store/examples/folder_garbage">folder_garbage</a> computes, for stores written before (1). It runs in one write transaction.</p>
+</li>
+<li>
+<p><strong>Only in derived mode.</strong> In a store that is not derived, the files are not the truth, so nothing changes there.</p>
+</li>
+<li>
+<p><strong>Lineage history: Daniel’s choice.</strong> In a folder store, git already keeps the history.</p>
+<ul>
+<li>(a) Collect lineage-only records and keep their lineage entries as ids without bodies. The text of an old version is then fetched from git.</li>
+<li>(b) Keep lineage history as a root. Measured cost: +11 % on Moonkale (42.8 against 38.4 MB).</li>
+</ul>
+<p>Recommendation: (a). Moonkale’s editor reads old versions from git, not from Sophia.</p>
+</li>
+<li>
+<p><strong>The log is left as it is</strong> for now. It is 4 % of the replayed store. Compaction (<a href="/Moonkale/sophia/vault/Storage-and-Materialization/Garbage-Collection" class="internal alias" data-slug="sophia/vault/Storage-and-Materialization/Garbage-Collection">Garbage Collection</a> § The log) is a separate step.</p>
+</li>
+</ol>
+<p><strong>Expected effect:</strong> a folder store stays the size of a fresh build plus its log, whatever the history. The tests would compare a replay with collection against a fresh build: equal record sets, on all four backends.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#method">Method</a></li><li><a href="#results">Results</a></li><li><a href="#proposal">Proposal</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-store/src/folder">folder</a><p>After <code>VACUUM</code> the files are 39.2 and 10.3 MB, against 36.2 and 9.8 MB fresh; the rest is the log (<b>Folder Store Garbage</b>).</p></li><li><a href="/Moonkale/sophia/crates/sophia-store/examples/folder_garbage">folder_garbage</a></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>D (2026-10-24, answer to <b>Folder Store Garbage</b>)</p></li><li><a href="/Moonkale/sophia/vault/Research-Questions/RQ-002-When-Incremental-Collection-Equals-a-Fresh-Build">RQ-002 When Incremental Collection Equals a Fresh Build</a><p>… computation · Prerequisites: reference counting, reachability, strongly connected components · Related: folder, <b>Folder Store Garbage</b>, Garbage Collection, SPEC-009 Moonkale Folder Store, SR-146.</p></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a><p>Folder store garbage measured (<b>Folder Store Garbage</b>): about 60 % of a replayed store is unreachable, mostly old source texts.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-009-Moonkale-Folder-Store">SPEC-009 Moonkale Folder Store</a><p>Measured on Moonkale’s replays (<b>Folder Store Garbage</b>): without collection, about 60 % of a replayed store is unreachable.</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-010-Store-Truth-Folders-and-Generated-Files">SPEC-010 Store-Truth Folders and Generated Files</a><p>SPEC-009 Moonkale Folder Store · SPEC-004 Moonkale Interface · SPEC-005 Rendering Profiles · <b>Folder Store Garbage</b> · Requirements (SR-146, SR-148)</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-011-Sharing-a-Store-Truth-Folder">SPEC-011 Sharing a Store-Truth Folder</a><p><b>Folder Store Garbage</b> counts 79 such records on Moonkale’s replay and 14 on Lenticulum.jl’s.</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-and-Materialization">Storage and Materialization</a><p><b>Folder Store Garbage</b> · how much of a replayed folder store is garbage, and a proposal to collect it</p></li><li><a href="/Moonkale/sophia/vault/Storage-and-Materialization/Storage-Measurements">Storage Measurements</a><p>measured 2026-10-24 (<b>Folder Store Garbage</b>): Moonkale 91.2 MB replayed, 38.4 MB after removing non-live records, 36.2 MB fresh; source texts are 73 % of the garbage</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

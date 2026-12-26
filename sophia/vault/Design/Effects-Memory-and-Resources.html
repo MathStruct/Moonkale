@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Effects Memory and Resources</title><meta name="description" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Effects Memory and Resources"><meta property="og:type" content="website"><meta property="og:description" content="design Sources: original to this vault (design and analysis; no single paper); Plotkin &amp; Pretnar, Handling Algebraic Effects, LMCS 9(4) (2013), arXiv:1312.1399; Román, Promonads and String Diagrams for Effectful Categories, arXiv:2205.07664; Benton, A mixed linear and non-linear logic, CSL 1994;..."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/math.CWahApS_.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Design/Effects-Memory-and-Resources"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a></li><li><a href="/Moonkale/sophia/vault/Design/Compilation-as-Query">Compilation as Query</a></li><li><a href="/Moonkale/sophia/vault/Design/Content-Addressed-Precompilation">Content-Addressed Precompilation</a></li><li><a href="/Moonkale/sophia/vault/Design/Core-Calculus">Core Calculus</a></li><li><a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a></li><li><a href="/Moonkale/sophia/vault/Design/Design-Overview">Design Overview</a></li><li><a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources" aria-current="page">Effects Memory and Resources</a></li><li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li><li><a href="/Moonkale/sophia/vault/Design/Glossary">Glossary</a></li><li><a href="/Moonkale/sophia/vault/Design/Graph-Schema">Graph Schema</a></li><li><a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a></li><li><a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a></li><li><a href="/Moonkale/sophia/vault/Design/Naming-and-Change-Propagation">Naming and Change Propagation</a></li><li><a href="/Moonkale/sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a></li><li><a href="/Moonkale/sophia/vault/Design/Query-Cookbook">Query Cookbook</a></li><li><a href="/Moonkale/sophia/vault/Design/Repository-Layout">Repository Layout</a></li><li><a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a></li><li><a href="/Moonkale/sophia/vault/Design/Tests-and-Documentation-as-Nodes">Tests and Documentation as Nodes</a></li><li><a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Design/">Design</a><span aria-current="page">Effects Memory and Resources</span></nav><h1 class="article-title">Effects Memory and Resources</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a></p>
+<blockquote>
+<p>Sources: original to this vault (design and analysis; no single paper); Plotkin &#x26; Pretnar, <em>Handling Algebraic Effects</em>, LMCS 9(4) (2013), <a href="https://arxiv.org/abs/1312.1399" class="external">arXiv:1312.1399<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; Román, <em>Promonads and String Diagrams for Effectful Categories</em>, <a href="https://arxiv.org/abs/2205.07664" class="external">arXiv:2205.07664<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; Benton, <em>A mixed linear and non-linear logic</em>, CSL 1994; code: <code>effects.rs</code></p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Effects-and-Handlers" class="external">Algebraic Effects and Handlers<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Freyd-Category" class="external">Freyd Category<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Call-by-Push-Value" class="external">Call-by-Push-Value<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Linear-Non-Linear-Adjunction" class="external">Linear-Non-Linear Adjunction<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Graded-Monad" class="external">Graded Monad<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<p><a href="/Moonkale/sophia/vault/The-Original-Idea" class="internal alias" data-slug="sophia/vault/The-Original-Idea">The Original Idea</a> mentions annotations that prove “correctness or solve memory management”. This note is about the part of the semantics that is hardest to unify across languages and easiest to forget: what a program <em>does</em> as opposed to what it <em>computes</em>.</p>
+<p><code>Project.toml</code> already lists <code>BorrowChecker</code> as a dependency, which suggests this is live territory rather than speculation.</p>
+<h2 id="effects-as-a-row-on-the-judgement">Effects as a row on the judgement<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#effects-as-a-row-on-the-judgement" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a>’s typing judgement is <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 50.000 19.000" width="4.545454545454546em" height="1.7272727272727273em" data-width="50.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="Gamma ⊢ t : A ! epsilon"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QI" class="outline_glyph" d="M 139 716 C 110 716 83 691 86 661 L 122 211 C 123 194 129 185 139 185 C 149 185 155 193 156 210 L 192 661 C 195 691 168 716 139 716 Z M 192 56 C 192 87 169 113 139 113 C 109 113 86 87 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1Rs" class="outline_glyph" d="M 192 375 C 192 405 169 431 139 431 C 109 431 86 405 86 375 C 86 345 109 319 139 319 C 169 319 192 345 192 375 Z M 192 56 C 192 86 169 112 139 112 C 109 112 86 86 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1XYB" class="outline_glyph" d="M 274 641 L 376 641 C 443 641 487 626 509 596 C 538 555 541 520 550 450 L 583 450 L 554 680 L 33 680 L 33 641 L 61 641 C 96 641 117 639 124 634 C 131 629 135 617 135 599 L 135 81 C 135 63 131 51 124 46 C 117 41 96 39 61 39 L 33 39 L 33 0 C 59 2 110 3 187 3 C 274 3 330 2 356 0 L 356 39 L 320 39 C 267 39 238 44 233 55 C 231 60 230 69 230 82 L 230 606 C 230 641 236 641 274 641 Z "></path><path id="g6wLp1WUE" class="outline_glyph" d="M 532 366 L 103 366 L 103 660 C 103 676 95 684 80 684 C 64 684 56 676 56 660 L 56 24 C 56 8 64 0 80 0 C 95 0 103 8 103 24 L 103 318 L 532 318 C 548 318 556 326 556 342 C 556 355 545 366 532 366 Z "></path><path id="g6wLp1e4K" class="outline_glyph" d="M 137 3 C 155 3 217 0 236 0 C 251 0 258 8 258 23 C 258 32 252 38 239 39 C 210 40 196 50 196 69 C 196 78 205 98 224 128 C 251 173 270 206 283 228 L 526 228 C 526 221 527 207 530 185 C 537 112 541 72 541 67 C 541 48 519 39 474 39 C 455 39 446 31 446 15 C 446 5 452 0 464 0 C 488 0 564 3 588 3 C 608 3 679 0 699 0 C 714 0 721 8 721 24 C 721 34 712 39 694 39 C 666 39 649 41 644 44 C 639 47 635 56 634 71 L 574 689 C 571 708 572 716 551 716 C 539 716 529 710 522 697 L 178 120 C 148 70 108 43 59 39 C 43 38 35 30 35 15 C 35 5 41 0 52 0 C 68 0 121 3 137 3 Z M 492 577 L 522 267 L 307 267 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pkgnrXyGxWWMxdqZJVG45dA" data-page-width="50" data-page-height="19"><g data-tid="gkgnrXyGxWWMxdqZJVG45dA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p/54sZlscl5sQvVGqGKQAWM"><g data-tid="g/54sZlscl5sQvVGqGKQAWM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pZCJWAsJnaDkjZm+hIo6Tl0"><g data-tid="gZCJWAsJnaDkjZm+hIo6Tl0" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="p597j+swxPTQcBTJHPInIeU"><g data-tid="g597j+swxPTQcBTJHPInIeU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1XYB"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="39.06" height="62.50"><h5:div class="tsel" style="font-size: 62px">Γ</h5:div></foreignObject></g></g></g><g transform="translate(9.931,13.013)" data-tid="pD2ENysqea6o4aayQ6cLOzE"><g data-tid="gD2ENysqea6o4aayQ6cLOzE" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1WUE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size: 62px">⊢</h5:div></foreignObject></g></g></g><g transform="translate(19.707,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(26.734,13.013)" data-tid="pclBFEaTYgM0LRiSX4DHfQI"><g data-tid="gclBFEaTYgM0LRiSX4DHfQI" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Rs"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">:</h5:div></foreignObject></g></g></g><g transform="translate(32.847,13.013)" data-tid="pRuJ3JCciIqkMRDBi8hicls"><g data-tid="gRuJ3JCciIqkMRDBi8hicls" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1e4K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="46.88" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝐴</h5:div></foreignObject></g></g></g><g transform="translate(41.097,13.013)" data-tid="p6s7xQwPEPwowQogf17vU8U"><g data-tid="g6s7xQwPEPwowQogf17vU8U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">!</h5:div></foreignObject></g></g></g><g transform="translate(44.155,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝜀</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> where <code>ε</code> is an <strong>effect row</strong> — an unordered set of effect constructors, with row polymorphism so that generic code can be effect-generic:</p>
+<p><svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 66.000 19.000" width="6em" height="1.7272727272727273em" data-width="66.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="epsilon ::= ∅ | l, epsilon | rho"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1Q0" class="outline_glyph" d="M 139 106 C 107 106 86 82 86 50 C 86 20 109 -5 139 -5 C 153 -5 165 -1 174 8 L 175 0 C 175 -63 154 -117 112 -160 C 105 -168 101 -174 101 -178 C 101 -188 105 -193 114 -193 C 123 -193 135 -181 152 -158 C 186 -110 203 -57 203 0 C 203 53 185 106 139 106 Z "></path><path id="g6wLp1V0" class="outline_glyph" d="M 139 -250 C 152 -250 159 -242 159 -226 L 159 726 C 159 742 152 750 139 750 C 126 750 119 742 119 726 L 119 -226 C 119 -242 126 -250 139 -250 Z "></path><path id="g6wLp1cgD" class="outline_glyph" d="M 423 121 C 442 172 452 247 452 345 C 452 374 451 399 450 420 C 443 535 415 618 367 667 L 389 748 C 389 764 381 772 366 772 C 355 772 348 767 344 756 C 336 730 330 710 327 697 C 300 710 275 717 250 717 C 219 717 189 708 160 690 C 85 643 47 528 47 345 C 47 184 75 78 132 27 L 110 -54 C 110 -70 118 -78 133 -78 C 144 -78 151 -73 155 -62 C 163 -36 169 -17 172 -4 C 197 -17 222 -23 249 -23 C 330 -23 388 25 423 121 Z M 250 687 C 274 687 296 679 316 662 L 148 84 C 130 133 121 224 121 357 C 121 454 125 525 134 568 C 151 647 189 687 250 687 Z M 249 7 C 226 7 204 16 184 33 L 351 613 C 378 553 378 459 378 357 C 378 188 375 7 249 7 Z "></path><path id="g6wLp1bAI" class="outline_glyph" d="M 761 368 L 413 368 C 397 368 389 360 389 345 C 389 329 397 321 413 321 L 761 321 C 777 321 785 329 785 345 C 785 357 774 368 761 368 Z M 761 179 L 413 179 C 397 179 389 171 389 155 C 389 140 397 132 413 132 L 761 132 C 777 132 785 140 785 155 C 785 168 774 179 761 179 Z M 335 366 C 335 396 309 422 279 422 C 247 422 222 398 222 366 C 222 335 248 311 279 311 C 309 311 335 336 335 366 Z M 169 366 C 169 397 143 422 112 422 C 81 422 56 397 56 366 C 56 336 82 311 112 311 C 143 311 169 335 169 366 Z M 335 134 C 335 164 309 189 279 189 C 248 189 222 165 222 134 C 222 102 247 78 279 78 C 310 78 335 103 335 134 Z M 169 134 C 169 165 143 189 112 189 C 82 189 56 164 56 134 C 56 103 81 78 112 78 C 144 78 169 102 169 134 Z "></path><path id="g6wLp1RIL" class="outline_glyph" d="M 173 632 L 49 119 C 46 105 44 93 44 84 C 44 31 83 -11 136 -11 C 185 -11 220 41 241 145 C 241 154 236 159 225 159 C 217 159 211 152 208 138 C 188 59 165 19 138 19 C 121 19 113 33 113 60 C 113 75 115 91 119 107 L 258 679 L 258 683 C 255 690 249 694 242 694 C 210 694 136 685 124 684 C 109 682 102 674 102 659 C 102 650 111 645 130 645 C 147 645 173 645 173 632 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path><path id="g6wLp1awN" class="outline_glyph" d="M 361 442 C 248 442 154 320 129 220 L 33 -169 C 31 -177 30 -182 30 -185 C 30 -206 40 -216 61 -216 C 76 -216 89 -208 99 -193 L 160 46 C 183 7 215 -13 256 -13 C 322 -13 380 19 431 84 C 478 145 502 210 502 277 C 502 368 449 442 361 442 Z M 359 412 C 402 412 423 381 423 319 C 423 292 417 257 406 212 C 384 127 353 70 314 40 C 293 24 274 16 255 16 C 236 16 219 23 206 36 C 185 57 175 79 175 100 C 176 107 178 119 182 136 C 205 231 225 292 241 320 C 276 381 315 412 359 412 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pb/XU2JSDzEQPvyXfocF9EM" data-page-width="66" data-page-height="19"><g data-tid="gb/XU2JSDzEQPvyXfocF9EM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pdqPUip3KQtAthT4vcLzOw4"><g data-tid="gdqPUip3KQtAthT4vcLzOw4" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pdI6Qbk2kkHwDJd5+OESOHs"><g data-tid="gdI6Qbk2kkHwDJd5+OESOHs" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝜀</h5:div></foreignObject></g></g></g><g transform="translate(8.182,13.013)" data-tid="pwQYFsWHFMIcSVT1Dw5xTwU"><g data-tid="gwQYFsWHFMIcSVT1Dw5xTwU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1bAI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="52.62" height="62.50"><h5:div class="tsel" style="font-size: 62px">⩴</h5:div></foreignObject></g></g></g><g transform="translate(20.499,5.500)" data-tid="pIZO7EYLItFUVwnwIWuzDqk"><g data-tid="gIZO7EYLItFUVwnwIWuzDqk" class="typst-group"><g transform="translate(0.000,7.513)" data-tid="pFjeNWVIueyYy8XvbRFjLgc"><g data-tid="gFjeNWVIueyYy8XvbRFjLgc" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1cgD"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="31.25" height="62.50"><h5:div class="tsel" style="font-size: 62px">∅</h5:div></foreignObject></g></g></g><g transform="translate(9.152,7.513)" data-tid="pX9YdtWKasB8GWt5lg6NUxQ"><g data-tid="gX9YdtWKasB8GWt5lg6NUxQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1V0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">|</h5:div></foreignObject></g></g></g><g transform="translate(15.862,7.513)" data-tid="pyfX1gRMgeUYJeKN47/F27c"><g data-tid="gyfX1gRMgeUYJeKN47/F27c" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RIL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="18.62" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑙</h5:div></foreignObject></g></g></g><g transform="translate(19.140,7.513)" data-tid="pTHisZG3cVrA3+PvHxzTjcw"><g data-tid="gTHisZG3cVrA3+PvHxzTjcw" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Q0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">,</h5:div></foreignObject></g></g></g><g transform="translate(24.031,7.513)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝜀</h5:div></foreignObject></g></g></g><g transform="translate(32.809,7.513)" data-tid="pX9YdtWKasB8GWt5lg6NUxQ"><g data-tid="gX9YdtWKasB8GWt5lg6NUxQ" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1V0"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">|</h5:div></foreignObject></g></g></g><g transform="translate(39.519,7.513)" data-tid="poUpUC4laAkEo0Wg7kQFrFY"><g data-tid="goUpUC4laAkEo0Wg7kQFrFY" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1awN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="33.12" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝜌</h5:div></foreignObject></g></g></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg></p>
+<p>where <code>ρ</code> is a row variable. The effect labels that matter for this project:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Label</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read(r)</code> / <code>write(r)</code></td>
+<td>reads or writes region <code>r</code></td>
+</tr>
+<tr>
+<td><code>alloc(r)</code></td>
+<td>allocates in region <code>r</code> (GC heap, arena, stack)</td>
+</tr>
+<tr>
+<td><code>free(r)</code></td>
+<td>deallocates — present in C++/Rust frontends, absent in Julia</td>
+</tr>
+<tr>
+<td><code>throw(E)</code></td>
+<td>may raise <code>E</code></td>
+</tr>
+<tr>
+<td><code>div</code></td>
+<td>may not terminate</td>
+</tr>
+<tr>
+<td><code>io</code></td>
+<td>observable interaction with the world</td>
+</tr>
+<tr>
+<td><code>unsafe</code></td>
+<td>escapes the model entirely (inline asm, <code>unsafe</code> blocks, <code>ccall</code>)</td>
+</tr>
+<tr>
+<td><code>nondet</code></td>
+<td>result depends on scheduling, address layout, iteration order</td>
+</tr>
+</tbody>
+</table></div>
+<p>Effects are hashed into the identity of a <code>Decl</code>, because a pure function and an impure function with the same body-shape are not the same function.</p>
+<h2 id="why-this-is-load-bearing-for-equivalence">Why this is load-bearing for equivalence<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#why-this-is-load-bearing-for-equivalence" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Two functions cannot be equivalent if they differ observably, and effects <em>are</em> the observations. Practically:</p>
+<ul>
+<li>Purity is what licenses the most valuable rewrites (CSE, reordering, memoisation, parallelisation). An effect row is the certificate that licenses them.</li>
+<li>Cross-language claims almost always need an effect-modulo. Julia’s allocator behaviour differs from C++‘s; a claim of equivalence “modulo <code>alloc</code>” is honest, a claim of plain equality is false. See the <code>modulo</code> machinery in <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>.</li>
+<li><code>nondet</code> is the one that bites: hash iteration order, pointer-value-dependent behaviour, and floating-point reductions under parallel schedules are all sources of it, and none of them are visible in the syntax.</li>
+</ul>
+<h2 id="memory-three-incompatible-models-under-one-roof">Memory: three incompatible models under one roof<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#memory-three-incompatible-models-under-one-roof" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Model</th>
+<th>What SC must record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Julia</td>
+<td>tracing GC, everything heap-ish, escape analysis may stack-allocate</td>
+<td>region = GC heap; no <code>free</code>; finalisers are <code>io</code>-ish</td>
+</tr>
+<tr>
+<td>C++</td>
+<td>manual, RAII, arbitrary aliasing, UB on misuse</td>
+<td>explicit regions, explicit <code>free</code>, no aliasing guarantees unless <code>restrict</code></td>
+</tr>
+<tr>
+<td>Rust</td>
+<td>affine ownership, borrows with lifetimes, <code>&#x26;mut</code> implies noalias</td>
+<td>regions + borrow forms + lifetime constraints</td>
+</tr>
+<tr>
+<td>Lean</td>
+<td>GC with reference counting and functional-update-in-place</td>
+<td>region = RC heap; uniqueness matters for perf, not semantics</td>
+</tr>
+</tbody>
+</table></div>
+<p>The unifying device is <strong>regions plus a borrow discipline</strong>: <code>ptr(r)</code>, <code>ref(r, A)</code>, <code>mutref(r, A)</code> in <a href="/Moonkale/sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a>, with region variables quantified at function boundaries. This subsumes all four:</p>
+<ul>
+<li>Rust’s lifetimes <em>are</em> region variables; the mapping is nearly mechanical.</li>
+<li>C++ maps in with a single ambient unsafe region unless the frontend can prove better — so C++ code starts life with an <code>unsafe</code> effect and gets refined upward by analysis or annotation.</li>
+<li>Julia maps in with one GC region and a <code>noalias</code> obligation that is <em>false in general</em> (two <code>Array</code>s can alias via <code>view</code>/<code>reshape</code>/<code>unsafe_wrap</code>), so the frontend must be conservative.</li>
+<li>Lean maps in with an RC region where uniqueness is an optimisation hint.</li>
+</ul>
+<p>The important consequence: <strong>going from Julia to Rust is refinement, not equivalence.</strong> Rust’s model forbids programs Julia allows. A <code>REFINES</code> edge is the right relation, not <code>EQUIV</code>. Conflating them is how a system like this would produce a miscompiled aliasing bug.</p>
+<h2 id="aliasing-is-the-hardest-part">Aliasing is the hardest part<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#aliasing-is-the-hardest-part" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Nearly every cross-language memory bug reduces to aliasing assumptions:</p>
+<ul>
+<li>LLVM’s <code>noalias</code> on a parameter is a <em>promise</em>; violating it is UB, and the miscompilation appears far from the cause.</li>
+<li>Rust encodes <code>noalias</code> for <code>&#x26;mut</code> — and the exact rules (Stacked Borrows / Tree Borrows) are still research, which is a sobering data point for anyone hoping to formalise Julia’s.</li>
+<li>Julia has no aliasing model at all beyond “arrays may alias”; <code>@inbounds</code>, <code>@simd</code> and <code>@fastmath</code> are unchecked promises with no formal statement.</li>
+</ul>
+<p>So: a Sophia frontend for Julia can only emit aliasing facts it can prove or that the user has asserted, and every such assertion must be a first-class, attributable <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">witness</a> node rather than a flag on a line of code. That is arguably an improvement over the status quo, where <code>@inbounds</code> is an unattributable promise buried in a source file.</p>
+<h2 id="effects-algebraically">Effects, algebraically<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#effects-algebraically" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><a href="/Moonkale/sophia/vault/Background/Unison/Unison-Abilities" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Abilities">Unison Abilities</a> and the algebraic-effects literature (Koka, Eff, OCaml 5) give the right shape: an effect is an <em>interface</em> of operations, and a handler is an interpretation. This matters here because it turns “does this Julia mutation mean the same thing as this C++ pointer write” into a question about handlers rather than about syntax, and because handlers compose. See <a href="/Moonkale/sophia/vault/Background/Semantics/Effect-System" class="internal alias" data-slug="sophia/vault/Background/Semantics/Effect-System">Effect System</a>.</p>
+<p>Categorically, effects are the Kleisli category of a monad (or, more precisely for multiple interacting effects, of a graded/parameterised monad); pure functions are the base category. That is why the <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Functor" class="external">functor<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> story in <a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering" class="internal alias" data-slug="sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a> must be stated for the <em>effectful</em> category, not the pure one.</p>
+<h2 id="in-categorical-terms">In categorical terms<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#in-categorical-terms" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>An effect row is a grade: the judgement <svg style="vertical-align: -0.5445454545454546em;" class="typst-doc" viewBox="0 0 50.000 19.000" width="4.545454545454546em" height="1.7272727272727273em" data-width="50.000" data-height="19.000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:h5="http://www.w3.org/1999/xhtml" data-typst="Gamma tack.r t : A ! epsilon"><style type="text/css">.typst-text {
+  pointer-events: bounding-box;
+}
+
+.tsel span,
+.tsel {
+  left: 0;
+  position: fixed;
+  text-align: justify;
+  white-space: nowrap;
+  width: 100%;
+  height: 100%;
+  text-align-last: justify;
+  color: transparent;
+  white-space: pre;
+}
+.tsel span::-moz-selection,
+.tsel::-moz-selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.tsel span::selection,
+.tsel::selection {
+  color: transparent;
+  background: #7db9dea0;
+}
+.pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+svg {
+  fill: none;
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
+.outline_glyph path,
+path.outline_glyph {
+  transition: 0.2s fill stroke;
+}
+.hover .typst-text {
+  --glyph_fill: #66bab7;
+  --glyph_stroke: #66bab7;
+}
+
+.typst-jump-ripple,
+.typst-debug-react-ripple {
+  width: 0;
+  height: 0;
+  background-color: transparent;
+  position: absolute;
+  border-radius: 50%;
+}
+.typst-jump-ripple {
+  border: 1px solid #66bab7;
+}
+.typst-debug-react-ripple {
+  border: 1px solid #cb1b45;
+}
+@keyframes typst-jump-ripple-effect {
+  to {
+    width: 10vw;
+    height: 10vw;
+    opacity: 0.01;
+    margin: -5vw;
+  }
+}
+@keyframes typst-debug-react-ripple-effect {
+  to {
+    width: 3vw;
+    height: 3vw;
+    opacity: 0.01;
+    margin: -1.5vw;
+  }
+}
+</style><defs class="glyph"><path id="g6wLp1QI" class="outline_glyph" d="M 139 716 C 110 716 83 691 86 661 L 122 211 C 123 194 129 185 139 185 C 149 185 155 193 156 210 L 192 661 C 195 691 168 716 139 716 Z M 192 56 C 192 87 169 113 139 113 C 109 113 86 87 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1Rs" class="outline_glyph" d="M 192 375 C 192 405 169 431 139 431 C 109 431 86 405 86 375 C 86 345 109 319 139 319 C 169 319 192 345 192 375 Z M 192 56 C 192 86 169 112 139 112 C 109 112 86 86 86 56 C 86 26 109 0 139 0 C 169 0 192 26 192 56 Z "></path><path id="g6wLp1XYB" class="outline_glyph" d="M 274 641 L 376 641 C 443 641 487 626 509 596 C 538 555 541 520 550 450 L 583 450 L 554 680 L 33 680 L 33 641 L 61 641 C 96 641 117 639 124 634 C 131 629 135 617 135 599 L 135 81 C 135 63 131 51 124 46 C 117 41 96 39 61 39 L 33 39 L 33 0 C 59 2 110 3 187 3 C 274 3 330 2 356 0 L 356 39 L 320 39 C 267 39 238 44 233 55 C 231 60 230 69 230 82 L 230 606 C 230 641 236 641 274 641 Z "></path><path id="g6wLp1WUE" class="outline_glyph" d="M 532 366 L 103 366 L 103 660 C 103 676 95 684 80 684 C 64 684 56 676 56 660 L 56 24 C 56 8 64 0 80 0 C 95 0 103 8 103 24 L 103 318 L 532 318 C 548 318 556 326 556 342 C 556 355 545 366 532 366 Z "></path><path id="g6wLp1e4K" class="outline_glyph" d="M 137 3 C 155 3 217 0 236 0 C 251 0 258 8 258 23 C 258 32 252 38 239 39 C 210 40 196 50 196 69 C 196 78 205 98 224 128 C 251 173 270 206 283 228 L 526 228 C 526 221 527 207 530 185 C 537 112 541 72 541 67 C 541 48 519 39 474 39 C 455 39 446 31 446 15 C 446 5 452 0 464 0 C 488 0 564 3 588 3 C 608 3 679 0 699 0 C 714 0 721 8 721 24 C 721 34 712 39 694 39 C 666 39 649 41 644 44 C 639 47 635 56 634 71 L 574 689 C 571 708 572 716 551 716 C 539 716 529 710 522 697 L 178 120 C 148 70 108 43 59 39 C 43 38 35 30 35 15 C 35 5 41 0 52 0 C 68 0 121 3 137 3 Z M 492 577 L 522 267 L 307 267 Z "></path><path id="g6wLp1RoL" class="outline_glyph" d="M 330 419 C 330 428 320 433 299 433 L 218 433 C 244 537 257 591 257 595 C 257 616 246 626 225 626 C 202 626 188 613 182 587 L 145 433 L 56 433 C 34 433 23 432 23 411 C 23 400 33 395 54 395 L 135 395 C 86 200 62 97 62 84 C 62 28 100 -11 156 -11 C 194 -11 227 6 256 41 C 280 70 297 98 308 125 C 312 136 314 142 314 145 C 314 154 309 159 299 159 C 291 159 285 154 281 143 C 247 60 206 19 157 19 C 140 19 131 33 131 60 C 131 75 133 91 137 107 L 208 395 L 297 395 C 323 395 330 397 330 419 Z "></path><path id="g6wLp1aAN" class="outline_glyph" d="M 429 393 C 429 405 416 418 388 432 C 360 446 330 453 299 453 C 250 453 202 441 157 418 C 103 390 76 353 76 308 C 76 282 88 259 112 239 C 71 214 26 165 26 106 C 26 24 104 -22 190 -22 C 239 -22 280 -11 313 10 C 356 37 378 62 378 83 C 378 92 373 97 363 97 C 358 97 354 94 350 88 C 325 44 286 31 199 31 C 176 31 154 33 134 37 C 97 44 59 71 59 112 C 59 161 105 204 143 222 C 165 213 193 209 227 209 C 282 209 310 221 310 244 C 310 264 285 274 235 274 C 201 274 171 268 144 256 C 120 269 108 286 108 308 C 108 339 132 364 179 381 C 214 394 251 400 289 400 C 322 400 352 391 377 373 C 387 366 394 363 399 363 C 414 363 429 378 429 393 Z M 235 245 C 246 245 256 244 266 242 C 256 240 243 239 227 239 C 214 239 202 239 193 240 C 206 243 220 245 235 245 Z "></path></defs><defs class="clip-path"></defs><style type="text/css"></style><g class="typst-page" transform="translate(0, 0)" data-tid="pkgnrXyGxWWMxdqZJVG45dA" data-page-width="50" data-page-height="19"><g data-tid="gkgnrXyGxWWMxdqZJVG45dA" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="p/54sZlscl5sQvVGqGKQAWM"><g data-tid="g/54sZlscl5sQvVGqGKQAWM" class="typst-group"><g transform="translate(0.000,0.000)" data-tid="pZCJWAsJnaDkjZm+hIo6Tl0"><g data-tid="gZCJWAsJnaDkjZm+hIo6Tl0" class="typst-group"><g transform="translate(0.000,13.013)" data-tid="p597j+swxPTQcBTJHPInIeU"><g data-tid="g597j+swxPTQcBTJHPInIeU" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1XYB"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="39.06" height="62.50"><h5:div class="tsel" style="font-size: 62px">Γ</h5:div></foreignObject></g></g></g><g transform="translate(9.931,13.013)" data-tid="pD2ENysqea6o4aayQ6cLOzE"><g data-tid="gD2ENysqea6o4aayQ6cLOzE" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1WUE"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="38.19" height="62.50"><h5:div class="tsel" style="font-size: 62px">⊢</h5:div></foreignObject></g></g></g><g transform="translate(19.707,13.013)" data-tid="pkA/3i9o+0s8AhHPskw+Ju4"><g data-tid="gkA/3i9o+0s8AhHPskw+Ju4" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1RoL"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="22.56" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝑡</h5:div></foreignObject></g></g></g><g transform="translate(26.734,13.013)" data-tid="pclBFEaTYgM0LRiSX4DHfQI"><g data-tid="gclBFEaTYgM0LRiSX4DHfQI" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1Rs"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">:</h5:div></foreignObject></g></g></g><g transform="translate(32.847,13.013)" data-tid="pRuJ3JCciIqkMRDBi8hicls"><g data-tid="gRuJ3JCciIqkMRDBi8hicls" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1e4K"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="46.88" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝐴</h5:div></foreignObject></g></g></g><g transform="translate(41.097,13.013)" data-tid="p6s7xQwPEPwowQogf17vU8U"><g data-tid="g6s7xQwPEPwowQogf17vU8U" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1QI"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="17.38" height="62.50"><h5:div class="tsel" style="font-size: 62px">!</h5:div></foreignObject></g></g></g><g transform="translate(44.155,13.013)" data-tid="pckYBdrVD2OccVrplNaKJ28"><g data-tid="gckYBdrVD2OccVrplNaKJ28" class="typst-text" fill="#000" transform="scale(0.011,-0.011)"><use x="0" href="#g6wLp1aAN"></use><g transform="scale(16,-16)"><foreignObject x="0" y="-50.38" width="29.12" height="62.50"><h5:div class="tsel" style="font-size: 62px">𝜀</h5:div></foreignObject></g></g></g></g></g><g transform="translate(0.000,0.000)" data-tid="pUam+So1nshkzkhqJoH79LI"><g data-tid="gUam+So1nshkzkhqJoH79LI" class="typst-content-hint" data-hint="a"></g></g></g></g></g></g></svg> lives in a graded monad’s Kleisli category, and effect rows that do not interfere are what makes two computations <em>central</em> with respect to each other — the formal content of the <code>ordering</code> modulo tag (<a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Freyd-Category" class="external">Freyd Category<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>, <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Graded-Monad" class="external">Graded Monad<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>).</li>
+<li>Effects as interfaces of operations with handlers as interpretations is Plotkin–Pretnar’s <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Algebraic-Effects-and-Handlers" class="external">algebraic effects<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>; a handler is only <em>correct</em> if it is a model of the effect theory, and deciding that is undecidable in general — so “same meaning under all correct handlers” is a proof obligation, not a check.</li>
+<li>Julia → Rust being refinement rather than equivalence is the structural-rule picture of a <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Linear-Non-Linear-Adjunction" class="external">linear–non-linear adjunction<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>: GC languages live on the cartesian side, where values may be shared freely; Rust lives on the affine side, which only admits values that are explicitly duplicable.</li>
+</ul>
+<h2 id="open-questions">Open questions<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#open-questions" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Is a full region-and-borrow system in the core calculus worth its complexity, or should effects be a coarse annotation layer with the fine-grained story deferred? (Leaning: start coarse, <code>pure</code>/<code>alloc</code>/<code>mut</code>/<code>io</code>/<code>unsafe</code>, and refine.)</li>
+<li>Can Julia’s escape analysis be reused to infer regions, or must they be inferred from scratch?</li>
+<li>How are effect rows for <code>ccall</code>/<code>unsafe</code> handled — a universal bottom effect that poisons everything, or an explicit trusted annotation?</li>
+</ul>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="/Moonkale/sophia/vault/Background/Semantics/Effect-System" class="internal alias" data-slug="sophia/vault/Background/Semantics/Effect-System">Effect System</a></li>
+<li><a href="/Moonkale/sophia/vault/Background/Type-Theory/Linear-and-Affine-Types" class="internal alias" data-slug="sophia/vault/Background/Type-Theory/Linear-and-Affine-Types">Linear and Affine Types</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards" class="internal alias" data-slug="sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li>
+<li><a href="/Moonkale/sophia/vault/Background/Unison/Unison-Abilities" class="internal alias" data-slug="sophia/vault/Background/Unison/Unison-Abilities">Unison Abilities</a></li>
+<li><a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a></li>
+<li><a href="/Moonkale/sophia/attic/sophia-core/src/effects" class="internal" data-slug="sophia/attic/sophia-core/src/effects">effects</a> — the Rust module that would implement this</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#effects-as-a-row-on-the-judgement">Effects as a row on the judgement</a></li><li><a href="#why-this-is-load-bearing-for-equivalence">Why this is load-bearing for equivalence</a></li><li><a href="#memory-three-incompatible-models-under-one-roof">Memory: three incompatible models under one roof</a></li><li><a href="#aliasing-is-the-hardest-part">Aliasing is the hardest part</a></li><li><a href="#effects-algebraically">Effects, algebraically</a></li><li><a href="#in-categorical-terms">In categorical terms</a></li><li><a href="#open-questions">Open questions</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a><p>SPEC-003 §8 reserves this boundary; <b>Effects Memory and Resources</b> still puts the row on the judgement.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Sophialang">Backlog Sophialang</a><p>… interpreter: effects on computations only, the empty row is the plain value, non-termination as an effect, strict left-to-right order; bring SPEC-003 §8 and <b>Effects Memory and Resources</b> to one answer</p></li><li><a href="/Moonkale/sophia/vault/Theory/Computational-Trinitarianism">Computational Trinitarianism</a></li><li><a href="/Moonkale/sophia/vault/Design/Core-Calculus">Core Calculus</a><p>… syntactic category (types are terms), which is what dependency requires. <code>μ</code> is general recursion, <code>prim</code> are machine primitives, and the superscript <code>ε</code> is an effect row (<b>Effects Memory and Resources</b>).</p></li><li><a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards">Cross-Language Semantic Hazards</a><p>Whether a function can throw is part of its type in C++ (<code>noexcept</code>) and in Sophia’s effect row (<b>Effects Memory and Resources</b>), and invisible in Julia.</p></li><li><a href="/Moonkale/sophia/vault/Design/Design-Overview">Design Overview</a><p><b>Effects Memory and Resources</b> · Effect rows, ownership, GC vs. manual memory</p></li><li><a href="/Moonkale/sophia/vault/Background/Semantics/Effect-System">Effect System</a></li><li><a href="/Moonkale/sophia/attic/sophia-core/src/effects">effects</a></li><li><a href="/Moonkale/sophia/vault/Design/Glossary">Glossary</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a><p>mutation and aliasing need sophialang’s effect and region types (<b>Effects Memory and Resources</b>);</p></li><li><a href="/Moonkale/sophia/vault/Background/Type-Theory/Linear-and-Affine-Types">Linear and Affine Types</a><p>For this project’s purposes, the key observation is in <b>Effects Memory and Resources</b>: Julia’s model is unrestricted, Rust’s is affine, so the translation Julia → Rust is not an equivalence.</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p><b>Effects Memory and Resources</b> — effect rows, regions and borrows; four memory models under one roof</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-007-Sophia-Query-Language">SPEC-007 Sophia Query Language</a><p>… empty and it is total, or partial in the sense of §13.3, shown by a fact with evidence from sophialang’s effect checker (SPEC-002, <b>Effects Memory and Resources</b>); an annotation (trust) is not enough;</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-source" data-label="Copy the source"></template><script type="module" src="/Moonkale/static/build/CopySource.astro_astro_type_script_index_0_lang.Bowk6bWJ.js"></script></body></html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ADR-0028 — Files or the graph: what is the truth for code</title><meta name="description" content="Status: accepted 2026-10-15 by Daniel: option B. Graph-side edits on file-backed code are in scope, language by language, Rust first."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="ADR-0028 — Files or the graph: what is the truth for code"><meta property="og:type" content="website"><meta property="og:description" content="Status: accepted 2026-10-15 by Daniel: option B. Graph-side edits on file-backed code are in scope, language by language, Rust first."><meta property="og:url" content="https://mathstruct.org/Moonkale/decisions/ADR-0028-Files-or-the-graph"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="decisions/ADR-0028-Files-or-the-graph"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul><li><a href="/Moonkale/decisions/ADR-0001-Dioxus-instead-of-Lumino-and-Tauri">ADR-0001 — Dioxus instead of Lumino + Tauri</a></li><li><a href="/Moonkale/decisions/ADR-0002-Rust-first,-TypeScript-behind-traits">ADR-0002 — Rust first, TypeScript behind traits</a></li><li><a href="/Moonkale/decisions/ADR-0003-wgpu-for-graph-rendering">ADR-0003 — wgpu for graph rendering</a></li><li><a href="/Moonkale/decisions/ADR-0004-WASM-components-for-extensions">ADR-0004 — WASM components for extensions</a></li><li><a href="/Moonkale/decisions/ADR-0005-Server-functions-as-the-remote-backend">ADR-0005 — Server functions as the remote backend</a></li><li><a href="/Moonkale/decisions/ADR-0006-Native-drivers-only-on-native-targets">ADR-0006 — Native drivers only on native targets</a></li><li><a href="/Moonkale/decisions/ADR-0007-Typst-via-the-native-crate">ADR-0007 — Typst via the native crate</a></li><li><a href="/Moonkale/decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view">ADR-0008 — Rust owns the document; JS is a view</a></li><li><a href="/Moonkale/decisions/ADR-0009-Patches-not-snapshots">ADR-0009 — Patches, not snapshots</a></li><li><a href="/Moonkale/decisions/ADR-0010-dioxus-workbench-for-layout">ADR-0010 — dioxus-workbench for layout</a></li><li><a href="/Moonkale/decisions/ADR-0011-Desktop-graph-surface-strategy">ADR-0011 — Desktop graph surface strategy</a></li><li><a href="/Moonkale/decisions/ADR-0012-Two-histories">ADR-0012 — Two histories: git for files, an entity log for the graph</a></li><li><a href="/Moonkale/decisions/ADR-0013-JSON-ABI-before-components">ADR-0013 — A JSON ABI over core wasm modules before components</a></li><li><a href="/Moonkale/decisions/ADR-0014-One-store-for-internal-state">ADR-0014 — One store for Moonkale&#039;s internal state</a></li><li><a href="/Moonkale/decisions/ADR-0015-The-core-model">ADR-0015 — The core model: properties, no GraphView, content ids, changes_since</a></li><li><a href="/Moonkale/decisions/ADR-0016-Freya-is-a-reference,-not-a-target">ADR-0016 — Freya is a reference, not a target</a></li><li><a href="/Moonkale/decisions/ADR-0017-Markdown-live-preview-on-the-code-editor">ADR-0017 — Markdown live preview on the code editor</a></li><li><a href="/Moonkale/decisions/ADR-0018-One-frontend-graph-engine">ADR-0018 — One frontend graph engine: the flow editor moves onto graph-render</a></li><li><a href="/Moonkale/decisions/ADR-0019-Extension-coordinates-and-block-addressing">ADR-0019 — Extension coordinates and block addressing</a></li><li><a href="/Moonkale/decisions/ADR-0020-Undirected-pins-in-the-flow-model">ADR-0020 — Undirected pins in the flow model: the ladder toward ModelingToolkit</a></li><li><a href="/Moonkale/decisions/ADR-0021-Subflows">ADR-0021 — Subflows: a subsystem is one block whose ports the subflow declares</a></li><li><a href="/Moonkale/decisions/ADR-0022-Bipartite-factor-graphs">ADR-0022 — Bipartite factor graphs: variables and factors as block roles</a></li><li><a href="/Moonkale/decisions/ADR-0023-Native-editor-frame-measurements">ADR-0023 Native editor frame measurements</a></li><li><a href="/Moonkale/decisions/ADR-0024-Block-symbols">ADR-0024 — Block symbols: a kind draws its own schematic</a></li><li><a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 — Sessions are the outermost state, kept in the state store</a></li><li><a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store">ADR-0026 — What lives in memory, what goes to the store, and when</a></li><li><a href="/Moonkale/decisions/ADR-0027-Simple-by-default">ADR-0027 — Simple by default (GNOME-like), detailed on request, shortcuts in plain sight</a></li><li><a href="/Moonkale/decisions/ADR-0028-Files-or-the-graph" aria-current="page">ADR-0028 — Files or the graph: what is the truth for code</a></li><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a></li><li><a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives">ADR-0030 — Where the truth lives: legacy folders keep files, everything else is Sophia</a></li><li><a href="/Moonkale/decisions/ADR-0031-Where-annotations-live">ADR-0031 — Where annotations live: Sophia annotations in store-truth folders, the folder&#039;s jsonl elsewhere</a></li><li><a href="/Moonkale/decisions/ADR-0032-Plates-and-typed-spaces">ADR-0032 — Plates and typed spaces in the flow model</a></li><li><a href="/Moonkale/decisions/ADR-0033-Published-cards-are-rebuilt-before-they-are-shown">ADR-0033 — Reviews take the published cards, and rebuild their HTML before showing it</a></li><li><a href="/Moonkale/decisions/ADR-0034-Run-records">ADR-0034 — A run is a record of the session, in three tables</a></li><li><a href="/Moonkale/decisions/ADR-0035-What-a-running-model-sends">ADR-0035 — A running model sends one JSON line per change</a></li><li><a href="/Moonkale/decisions/ADR-0036-A-run-is-found-in-a-terminal">ADR-0036 — A run is found in the output of a Moonkale terminal</a></li><li><a href="/Moonkale/decisions/ADR-0037-Runs-are-recorded-by-an-extension">ADR-0037 — Runs are recorded by an extension that is off at first</a></li></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/decisions/">decisions</a><span aria-current="page">ADR-0028 — Files or the graph: what is the truth for code</span></nav><h1 class="article-title">ADR-0028 — Files or the graph: what is the truth for code</h1><p class="content-meta"><time datetime="2026-10-15">Oct 15, 2026</time>, 7 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/adr">adr</a></li><li><a class="tag-link" href="/Moonkale/tags/architecture">architecture</a></li><li><a class="tag-link" href="/Moonkale/tags/code-graph">code-graph</a></li><li><a class="tag-link" href="/Moonkale/tags/versioning">versioning</a></li></ul></header><article class="popover-hint"><p><strong>Status:</strong> accepted 2026-10-15 by Daniel: <strong>option B</strong>. Graph-side edits on file-backed code are in scope, language by language, Rust first. Sophia’s storage is deferred (below). Claude wrote the options. Related: <a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a>, <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a> (the draft that depends on this), <a href="/Moonkale/decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view" class="internal alias" data-slug="decisions/ADR-0008-Rust-owns-the-document,-JS-is-a-view">ADR-0008 Rust owns the document, JS is a view</a>, <a href="/Moonkale/decisions/ADR-0009-Patches-not-snapshots" class="internal alias" data-slug="decisions/ADR-0009-Patches-not-snapshots">ADR-0009 Patches not snapshots</a>, <a href="/Moonkale/decisions/ADR-0012-Two-histories" class="internal alias" data-slug="decisions/ADR-0012-Two-histories">ADR-0012 Two histories</a>, <a href="/Moonkale/architecture/Version-Control-Requirements" class="internal alias" data-slug="architecture/Version-Control-Requirements">Version Control Requirements</a>, <a href="/Moonkale/architecture/Graph-Native-Model" class="internal alias" data-slug="architecture/Graph-Native-Model">Graph-Native Model</a>.</p>
+<h2 id="context">Context<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#context" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The <a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> and today’s code point in opposite directions.</p>
+<p><strong>The North Star:</strong></p>
+<ul>
+<li>“Edit a graph whose text is a view.”</li>
+<li>A definition is a node keyed by the hash of its structure, and source text is one projection of it.</li>
+<li>“Prefer the graph store’s model over the file system’s whenever the two disagree.”</li>
+<li>“A file stays the import and export format for a language that lives in files.”</li>
+</ul>
+<p><strong>Today:</strong></p>
+<ul>
+<li>the code editor edits <strong>text files</strong>;</li>
+<li>git versions <strong>files</strong>;</li>
+<li>the index <strong>derives</strong> symbols from files;</li>
+<li>every outside tool (cargo, rust-analyzer, Julia, pytest, CI, GitHub) reads <strong>files</strong>.</li>
+</ul>
+<p>The flow editor is the one exception: its diagram is the document. It’s saved as its own file and never round-tripped through generated code (ADR-0020 to ADR-0022).</p>
+<p>No page decides which one wins for <em>code</em>, and when. The answer changes nearly everything downstream:</p>
+<ul>
+<li>what an edit in a graph view does;</li>
+<li>what happens when a file changes on disk;</li>
+<li>what git sees;</li>
+<li>what collaboration merges;</li>
+<li>whether <a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a>’s content ids are the identity or only an index.</li>
+</ul>
+<p><strong>Three facts constrain the answer:</strong></p>
+<ol>
+<li><strong>The ecosystems live in files.</strong> Compilers, language servers, package managers, CI and code review read and write files. Unison is the one language that doesn’t, and it ships its own tooling for everything as a result.</li>
+<li><strong>Comments and formatting are part of what people wrote.</strong> A graph that drops them can’t print the file back the way its author left it. Keeping them means storing trivia (whitespace, comments, the exact token spelling) beside the structure.</li>
+<li><strong>Other people edit the same files outside Moonkale.</strong> That means another editor, <code>git pull</code>, a formatter or an agent CLI. Whatever is the truth has to absorb that.</li>
+</ol>
+<h2 id="options">Options<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#options" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="a-files-are-the-truth-always-the-graph-is-derived">A. Files are the truth, always; the graph is derived<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#a-files-are-the-truth-always-the-graph-is-derived" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>The graph (definitions, content ids, types, IR layers) is an index over the files. It’s recomputed when a file changes, never edited directly. A graph view can <em>navigate</em> code, but an edit always opens the text.</p>
+<ul>
+<li><strong>For:</strong>
+<ul>
+<li>it’s today’s model, and nothing breaks;</li>
+<li>git and every tool keep working;</li>
+<li>external edits are trivially right: the file wins.</li>
+</ul>
+</li>
+<li><strong>Against:</strong>
+<ul>
+<li>“edit a graph whose text is a view” never happens for code;</li>
+<li>structure editors, projections (<a href="/Moonkale/architecture/North-Star" class="internal alias" data-slug="architecture/North-Star">North Star</a> §11, syntax as a user setting) and e-graph rewrites can’t write back;</li>
+<li>content ids become a cache key, not an identity, so history stays file diffs.</li>
+</ul>
+</li>
+<li><strong>Cost:</strong> none now.</li>
+</ul>
+<h3 id="b-per-source-files-stay-the-truth-where-code-lives-in-files-graph-native-content-keeps-its-truth-in-a-store-edits-on-file-backed-code-print-back-as-text-patches-recommended">B. Per source: files stay the truth where code lives in files; graph-native content keeps its truth in a store; edits on file-backed code print back as text patches (recommended)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#b-per-source-files-stay-the-truth-where-code-lives-in-files-graph-native-content-keeps-its-truth-in-a-store-edits-on-file-backed-code-print-back-as-text-patches-recommended" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Each source declares where its truth lives:</p>
+<ul>
+<li><strong><code>files</code></strong> for the languages of the ecosystems (Rust, Julia, Python, C/C++, …);</li>
+<li><strong><code>store</code></strong> for content that has no file form, or is better without one: Sophia’s definitions, a Unison codebase (WP-18), flows if they ever leave their files, annotations and proofs.</li>
+</ul>
+<p>One graph spans both. Content ids are computed for file-backed definitions too, as a derived identity: a function moved between files keeps its content id.</p>
+<p><strong>An edit in a graph view on file-backed code is allowed when it can print back.</strong> The frontend keeps a <em>lossless</em> syntax tree (tree-sitter plus trivia: every comment and whitespace run attached to its token). A structural edit (rename, move, reorder parameters, a rewrite chosen in an e-graph view, a projection edit) becomes a <strong>minimal text patch</strong> on the file (<a href="/Moonkale/decisions/ADR-0009-Patches-not-snapshots" class="internal alias" data-slug="decisions/ADR-0009-Patches-not-snapshots">ADR-0009 Patches not snapshots</a>). Comments and formatting outside the changed region stay byte-identical. The file is still the truth: the patch goes through the normal document and save path, git sees an ordinary diff, and the graph re-derives from the saved file.</p>
+<p><strong>External changes:</strong></p>
+<ul>
+<li><strong>File-backed:</strong> the file wins, the graph re-derives, and an unsaved graph-side edit that no longer applies becomes a conflict shown to the user (<a href="/Moonkale/architecture/Shared-Work" class="internal alias" data-slug="architecture/Shared-Work">Shared Work</a>’s proposal model). It’s never silently dropped.</li>
+<li><strong>Store-backed:</strong> the store’s own history merges it (a hash DAG, <a href="/Moonkale/architecture/Version-Management" class="internal alias" data-slug="architecture/Version-Management">Version Management</a>).</li>
+</ul>
+<p><strong>History:</strong></p>
+<ul>
+<li>git for file-backed code, as <a href="/Moonkale/decisions/ADR-0012-Two-histories" class="internal alias" data-slug="decisions/ADR-0012-Two-histories">ADR-0012 Two histories</a> already says;</li>
+<li>the hash DAG for store-backed content;</li>
+<li>across both, content ids let history follow a definition through moves and renames.</li>
+</ul>
+<p><strong>For and against:</strong></p>
+<ul>
+<li><strong>For:</strong>
+<ul>
+<li>every ecosystem keeps working;</li>
+<li>graph and projection editing become possible exactly where printing back is safe;</li>
+<li>Sophia and Unison get a real graph-native home;</li>
+<li>it extends today’s architecture (sources, patches, two histories) rather than replacing it.</li>
+</ul>
+</li>
+<li><strong>Against:</strong>
+<ul>
+<li>two kinds of truth to explain;</li>
+<li>a lossless printer per language (tree-sitter gives the tree; the trivia attachment and the patch printer are work per language);</li>
+<li>an edit that can’t print back (a projection that changes the meaning of the layout, for example) has to be refused for file-backed code.</li>
+</ul>
+</li>
+<li><strong>Cost:</strong> a lossless syntax layer and a patch printer per core language, started with Rust, Julia and Python. A <code>truth</code> field on the source descriptor. A conflict path for graph-side edits.</li>
+</ul>
+<h3 id="c-the-graph-is-the-truth-for-everything-files-are-exported-projections">C. The graph is the truth for everything; files are exported projections<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#c-the-graph-is-the-truth-for-everything-files-are-exported-projections" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<p>Unison’s model for all languages: code lives in the store; files are written out for tools and read back in when they change outside.</p>
+<ul>
+<li><strong>For:</strong>
+<ul>
+<li>the North Star in full;</li>
+<li>one identity, one history (a hash DAG), and moves and renames free;</li>
+<li>projections and structure editing everywhere.</li>
+</ul>
+</li>
+<li><strong>Against:</strong>
+<ul>
+<li>every outside edit is an import with a merge, and <code>git pull</code> becomes “re-import and reconcile”;</li>
+<li>comments and formatting must round-trip through the store exactly, or every export rewrites files people share with others;</li>
+<li>code review on GitHub sees exports, so they must be stable byte for byte;</li>
+<li>tools that write files (formatters, <code>cargo fix</code>, agents) fight the store;</li>
+<li>collaborators who don’t use Moonkale see a project that something else keeps rewriting.</li>
+</ul>
+</li>
+<li><strong>Cost:</strong> very large and permanent: the importer and exporter per language, the merge, and the stability guarantees. It also makes Moonkale the owner of people’s repositories, which they didn’t ask for.</li>
+</ul>
+<h2 id="recommendation">Recommendation<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#recommendation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><strong>B.</strong></p>
+<ul>
+<li>It keeps the ecosystems’ files and git as they are, which is what anyone outside Moonkale sees.</li>
+<li>It gives the North Star’s graph editing a real path: the lossless syntax layer plus text patches.</li>
+<li>It gives graph-native code (Sophia, Unison, proofs) a store of its own.</li>
+<li>Option A is B without the printer. B can start as A, since the <code>truth</code> field defaults to <code>files</code> and graph-side edits are refused until a language’s printer exists, so choosing B now costs nothing until the printer is built.</li>
+<li>Option C can be revisited per source later: a source can always declare <code>store</code>.</li>
+</ul>
+<h2 id="decision-daniel-2026-10-15">Decision (Daniel, 2026-10-15)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#decision-daniel-2026-10-15" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>Option B.</strong></li>
+<li><strong>Structural edits on file-backed code are in scope</strong>: rename, move, rewrites from graph and e-graph views, and projection edits. They’re done language by language, <strong>Rust first</strong>.</li>
+<li><strong>Sophia’s own definitions: deferred.</strong> There are no real Sophia definitions yet, so where they live is decided once there are some. Daniel’s alternative is to build a <strong>base Sophia</strong>, even a somewhat non-functional one, to find out what its definitions need. That’s an optional work package (WP-68), not scheduled. The <code>truth: store</code> mode is still built, for the Unison source (WP-18), which needs it anyway.</li>
+</ol>
+<h2 id="consequences">Consequences<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#consequences" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The source descriptor gets <code>truth: files | store</code>.</strong> Default <code>files</code>; every existing source is <code>files</code>.</li>
+<li><strong><a href="/Moonkale/architecture/Code-Graph-Schema" class="internal alias" data-slug="architecture/Code-Graph-Schema">Code Graph Schema</a>:</strong>
+<ul>
+<li>content ids are a derived identity for file-backed definitions and the primary identity for store-backed ones;</li>
+<li>the lossless syntax layer (L1) becomes required for any language that allows graph-side edits.</li>
+</ul>
+</li>
+<li><strong>New work packages:</strong>
+<ul>
+<li>the lossless syntax layer and patch printer for Rust (then Julia, Python);</li>
+<li>the <code>truth</code> field and the conflict path for graph-side edits;</li>
+<li>store-backed definitions for Sophia (after WP-18).</li>
+</ul>
+</li>
+<li><strong><a href="/Moonkale/architecture/Version-Control-Requirements" class="internal alias" data-slug="architecture/Version-Control-Requirements">Version Control Requirements</a>:</strong> unchanged for file-backed code. A “follow this definition” history view across moves, by content id, becomes possible.</li>
+<li><strong>Kept:</strong>
+<ul>
+<li>ADR-0008 (Rust owns the document; a graph-side edit is a patch to that document);</li>
+<li>ADR-0009 (patches);</li>
+<li>ADR-0012 (two histories).</li>
+</ul>
+</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#context">Context</a></li><li><a href="#options">Options</a></li><li style="padding-left:1rem"><a href="#a-files-are-the-truth-always-the-graph-is-derived">A. Files are the truth, always; the graph is derived</a></li><li style="padding-left:1rem"><a href="#b-per-source-files-stay-the-truth-where-code-lives-in-files-graph-native-content-keeps-its-truth-in-a-store-edits-on-file-backed-code-print-back-as-text-patches-recommended">B. Per source: files stay the truth where code lives in files; graph-native content keeps its truth in a store; edits on file-backed code print back as text patches (recommended)</a></li><li style="padding-left:1rem"><a href="#c-the-graph-is-the-truth-for-everything-files-are-exported-projections">C. The graph is the truth for everything; files are exported projections</a></li><li><a href="#recommendation">Recommendation</a></li><li><a href="#decision-daniel-2026-10-15">Decision (Daniel, 2026-10-15)</a></li><li><a href="#consequences">Consequences</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0029-Sophia-stores-the-code-graph">ADR-0029 — Sophia stores the code graph; files stay the truth</a><p><b>ADR-0028 Files or the graph</b> keeps files as the truth for ordinary repositories, with lossless edits.</p></li><li><a href="/Moonkale/decisions/ADR-0030-Where-the-truth-lives">ADR-0030 — Where the truth lives: legacy folders keep files, everything else is Sophia</a><p>Refines <b>ADR-0028 Files or the graph</b> (the <code>truth: files | store</code> field) and ADR-0029 Sophia stores the code graph (the derived folder store).</p></li><li><a href="/Moonkale/Backlog/Backlog-Code-Graph">Backlog Code Graph</a><p>… built, default-off (Rust Lossless Syntax and Patches) · partial · — · M · medium · <b>ADR-0028 Files or the graph</b> · <code>services/index</code>, <code>code-view</code>, <code>editors/graph</code> · a declaration moved to another file …</p></li><li><a href="/Moonkale/architecture/Code-Graph-Schema">Code Graph Schema — definitions, identity and edges for many languages on one graph</a><p>Where the truth lives is <b>ADR-0028 Files or the graph</b>, accepted 2026-10-15 as option B: files stay the truth for file-backed code, graph-side edits print back as text patches (Rust first), and …</p></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p>… type systems) that meets a knowledge graph, with its Code Graph Schema (draft) and <b>ADR-0028 Files or the graph</b> (accepted) and ADR-0029 Sophia stores the code graph (accepted) and ADR-0030 Where …</p></li><li><a href="/Moonkale/architecture/North-Star">North Star — the code graph</a><p>… Graph Schema (definitions, identity, names and edges for many languages; a draft) and <b>ADR-0028 Files or the graph</b> (whether files or the graph are the truth for code; accepted 2026-10-15: per source, …</p></li><li><a href="/Moonkale/problems/P-202-Lossless-edits-must-conserve-syntax-tokens">P-202 — Lossless edits must conserve syntax tokens</a><p>Status: resolved in the default-off WP-67 foundation, 2026-10-16 · Related: Rust Lossless Syntax and Patches, <b>ADR-0028 Files or the graph</b></p></li><li><a href="/Moonkale/architecture/Rust-Lossless-Syntax-and-Patches">Rust Lossless Syntax and Patches</a><p>Implements the foundation of <b>ADR-0028 Files or the graph</b> option B through opt-in graph actions.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

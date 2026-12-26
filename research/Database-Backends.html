@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Database Backends — driver survey (2026-09-17)</title><meta name="description" content="Since this survey (checked 2026-10-01) Built as read-only, embedded sources: SQLite (rusqlite), DuckDB, LadybugDB (lbug 0.21, Linux only — P-144), Turso (turso 0.7), redb 4, RocksDB 0.25, HelixDB embedded (git dependency, spec 002)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Database Backends — driver survey (2026-09-17)"><meta property="og:type" content="website"><meta property="og:description" content="Since this survey (checked 2026-10-01) Built as read-only, embedded sources: SQLite (rusqlite), DuckDB, LadybugDB (lbug 0.21, Linux only — P-144), Turso (turso 0.7), redb 4, RocksDB 0.25, HelixDB embedded (git dependency, spec 002)."><meta property="og:url" content="https://mathstruct.org/Moonkale/research/Database-Backends"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/callouts.D6OSpqZm.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="research/Database-Backends"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/research/">research</a></summary><ul><li><a href="/Moonkale/research/Database-Backends" aria-current="page">Database Backends — driver survey (2026-09-17)</a></li><li><a href="/Moonkale/research/Debugger-Requirements">Debugger — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/dioxus-flow">dioxus-flow — evaluation</a></li><li><a href="/Moonkale/research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)">Editor prior art — Obsidian, VS Code, Zed: what to take, what holds us back</a></li><li><a href="/Moonkale/research/egui-and-Dioxus">egui and Dioxus — what egui would bring, what it would cost, and how to compare them cheaply</a></li><li><a href="/Moonkale/research/Frontend-Graph-Engine-Mapping">Frontend Graph Engine — mapping onto graph-render</a></li><li><a href="/Moonkale/research/Graph-Rendering-Options">Graph Rendering Options</a></li><li><a href="/Moonkale/research/Plotting-Requirements">Plotting — requirements from Plots.jl and Makie up to Tableau</a></li><li><a href="/Moonkale/research/External-Code-Intelligence-Projects">Recoco and Thread — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a></li><li><a href="/Moonkale/research/Scrutiny">Scrutiny — what we did not take from prior art, and why</a></li><li><a href="/Moonkale/research/State-Store-Comparison">State store comparison — redb, SQLite, Turso, RocksDB, HelixDB</a></li><li><a href="/Moonkale/research/Trading-with-Databento">Trading with Databento — requirements for an editor</a></li><li><a href="/Moonkale/research/Use-Cases">Use cases — a collection</a></li><li><a href="/Moonkale/research/Versioning-Prior-Art">Versioning Prior Art</a></li><li><a href="/Moonkale/research/WASM-Extension-Runtimes">WASM Extension Runtimes</a></li><li><a href="/Moonkale/research/Workflow-Automation-(n8n,-Windmill)">Workflow automation — requirements from n8n and Windmill, under scrutiny</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/research/">research</a><span aria-current="page">Database Backends — driver survey (2026-09-17)</span></nav><h1 class="article-title">Database Backends — driver survey (2026-09-17)</h1><p class="content-meta"><time datetime="2026-10-01">Oct 01, 2026</time>, 2 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/research">research</a></li><li><a class="tag-link" href="/Moonkale/tags/sources">sources</a></li></ul></header><article class="popover-hint"><blockquote class="callout note" data-callout="note">
+<div class="callout-title"><div class="callout-icon"></div><div class="callout-title-inner"><p>Since this survey (checked 2026-10-01) </p></div></div>
+<div class="callout-content">
+<p>Built as read-only, embedded sources: SQLite (<code>rusqlite</code>), DuckDB, LadybugDB (<code>lbug</code> 0.21, Linux only — P-144), Turso (<code>turso</code> 0.7), redb 4, RocksDB 0.25, HelixDB embedded (git dependency, spec <a href="/Moonkale/specifications/002" class="internal" data-slug="specifications/002">002</a>). Not started: Postgres/Supabase, Redis/Dragonfly, TypeDB, FalkorDB. The same crates are now also candidates for Moonkale’s own state: <a href="/Moonkale/architecture/Internal-State" class="internal alias" data-slug="architecture/Internal-State">Internal State</a>.</p>
+</div>
+</blockquote>
+<p>Verified on crates.io at time of writing. Re-verify before implementation.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Crate</th>
+<th>Version</th>
+<th>Maturity</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Postgres / Supabase</td>
+<td><code>sqlx</code> (postgres)</td>
+<td>0.9</td>
+<td>high</td>
+<td>async, pure Rust; <code>pgvector</code> via <code>pgvector</code> crate. Supabase REST is a browser-capable alternative (deferred).</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td><code>sqlx</code> (sqlite) / <code>rusqlite</code></td>
+<td>0.9 / —</td>
+<td>high</td>
+<td><code>rusqlite</code> if we need extensions (<code>sqlite-vec</code>).</td>
+</tr>
+<tr>
+<td>DuckDB</td>
+<td><code>duckdb</code></td>
+<td>1.x</td>
+<td>high</td>
+<td>bundled build; columnar; single writer. Also powers “folder of CSV/parquet as tables”.</td>
+</tr>
+<tr>
+<td>Turso / libSQL</td>
+<td><code>libsql</code></td>
+<td>0.10-pre</td>
+<td>medium</td>
+<td>embedded replicas + remote.</td>
+</tr>
+<tr>
+<td>TypeDB</td>
+<td><code>typedb-driver</code></td>
+<td>3.12</td>
+<td>high (official)</td>
+<td>TypeQL; strongly typed schema.</td>
+</tr>
+<tr>
+<td>LadybugDB</td>
+<td><strong><code>lbug</code></strong></td>
+<td>0.20.4</td>
+<td>high (official, <a href="https://docs.rs/crate/lbug/latest" class="external">docs.rs<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a>)</td>
+<td>Formerly Kuzu. Embedded, Cypher, FTS + vector indices. Build: downloads a prebuilt static <code>liblbug</code>, else compiles C++ via cmake (<code>LBUG_SHARED</code>, <code>LBUG_LIBRARY_DIR</code>, <code>LBUG_INCLUDE_DIR</code>, <code>LBUG_BUILD_FROM_SOURCE</code>). Extensions need extra linker flags in binaries. Sync API → <code>spawn_blocking</code>. Also has Wasm bindings (browser-direct embedded graph DB is conceivable later). Best first graph backend.</td>
+</tr>
+<tr>
+<td>HelixDB</td>
+<td><strong><code>helix-db</code></strong> (<code>features = ["embedded"]</code>)</td>
+<td>3.0</td>
+<td>medium</td>
+<td>Two modes: <strong>embedded</strong> (<code>Client::open(HelixDbSource::Disk{root,database}).await</code>; also Memory / S3-compatible) and <strong>server</strong> (<code>helix init local --name dev &#x26;&#x26; helix start dev</code> → <code>POST http://localhost:6969/v2/query</code>, operation-tree body). Same request contract in both. Server mode is plain HTTP → usable from the <em>browser build</em> directly. Graph+vector in one — candidate RAG index backend. (<code>helix-rs</code> 0.0.0 is a dead placeholder.)</td>
+</tr>
+<tr>
+<td>FalkorDB</td>
+<td><code>falkordb</code></td>
+<td>0.10</td>
+<td>medium (official)</td>
+<td>RESP protocol; Cypher. Shares plumbing with Redis.</td>
+</tr>
+<tr>
+<td>Redis / Dragonfly</td>
+<td><code>redis</code></td>
+<td>1.7</td>
+<td>high</td>
+<td>keyspace notifications for events.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="implications">Implications<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#implications" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Embedded engines (SQLite, DuckDB, Ladybug) give a <strong>no-server local-first</strong> experience — implement first.</li>
+<li>All four graph DBs now have usable Rust paths; <code>lbug</code> and <code>helix-db</code> embedded both compile native C/C++ or storage engines, so keep them behind features to protect build times.</li>
+<li>HelixDB server mode is the first candidate for a <strong>browser-direct</strong> source (no <code>api</code> proxy needed).</li>
+<li>All are native-only → <a href="/Moonkale/decisions/ADR-0006-Native-drivers-only-on-native-targets" class="internal alias" data-slug="decisions/ADR-0006-Native-drivers-only-on-native-targets">ADR-0006 Native drivers only on native targets</a>.</li>
+</ul>
+<h2 id="also-considered">Also considered<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#also-considered" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><code>lancedb</code> 0.38 / <code>usearch</code> 2.26 for vectors (<a href="/Moonkale/architecture/Indexing" class="internal" data-slug="architecture/Indexing">Indexing</a>).</li>
+<li><code>tantivy</code> 0.26 for full-text.</li>
+<li><code>recoco</code> 0.2 (Rust-only CocoIndex fork) for the indexing pipeline.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#implications">Implications</a></li><li><a href="#also-considered">Also considered</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/architecture/Data-Sources">Data Sources</a><p>Driver availability is in <b>Database Backends</b>.</p></li><li><a href="/Moonkale/architecture/Internal-State">Internal state — what Moonkale keeps, where, and the one store it should become</a><p>Related: Version Management (the log’s model), ADR-0012 Two histories, Milestone 18 - Library Refactor (phase 5), <b>Database Backends</b>.</p></li><li><a href="/Moonkale/milestones/Milestone-17---Embedded-Stores">Milestone 17 — Embedded stores: the plan</a></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p>State Store Comparison — five engines for Moonkale’s own state, measured (2026-10-02) · <b>Database Backends</b> · Graph Rendering Options · Rust-native Editor Candidates · WASM Extension Runtimes · …</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

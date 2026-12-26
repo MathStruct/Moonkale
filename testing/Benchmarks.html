@@ -1,0 +1,395 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benchmarks — what to measure, how, and against which budget</title><meta name="description" content="The benchmark catalogue for Moonkale: CPU, GPU and frame time, memory, network, storage I/O and load on a shared server. Each has a fixture, a metric, a budget (or &quot;baseline first&quot;) and where it runs. Also the method (quiet machine, medians, results kept in a database) and what exists today. 2026-10-14."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Benchmarks — what to measure, how, and against which budget"><meta property="og:type" content="website"><meta property="og:description" content="The benchmark catalogue for Moonkale: CPU, GPU and frame time, memory, network, storage I/O and load on a shared server. Each has a fixture, a metric, a budget (or &quot;baseline first&quot;) and where it runs. Also the method (quiet machine, medians, results kept in a database) and what exists today. 2026-10-14."><meta property="og:url" content="https://mathstruct.org/Moonkale/testing/Benchmarks"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="testing/Benchmarks"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/testing/">testing</a></summary><ul><li><a href="/Moonkale/testing/Benchmarks" aria-current="page">Benchmarks — what to measure, how, and against which budget</a></li><li><a href="/Moonkale/testing/Desktop-FPS-check">Desktop FPS check</a></li><li><a href="/Moonkale/testing/How-to-Write-Tests">How to Write Tests</a></li><li><a href="/Moonkale/testing/Testing-Strategy">Testing Strategy</a></li><li><a href="/Moonkale/testing/Windows-check">Windows check</a></li></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/testing/">testing</a><span aria-current="page">Benchmarks — what to measure, how, and against which budget</span></nav><h1 class="article-title">Benchmarks — what to measure, how, and against which budget</h1><p class="content-meta"><time datetime="2026-10-17">Oct 17, 2026</time>, 8 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/testing">testing</a></li><li><a class="tag-link" href="/Moonkale/tags/performance">performance</a></li><li><a class="tag-link" href="/Moonkale/tags/benchmarks">benchmarks</a></li></ul></header><article class="popover-hint"><p><strong>Why (Daniel, 2026-10-14):</strong> a document of benchmarking tasks for Moonkale, covering performance on CPU and GPU, memory consumption, internet usage and load balancing. What lives in memory and what goes to the database is decided beside it, in <a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store" class="internal alias" data-slug="decisions/ADR-0026-Memory-and-the-store">ADR-0026 Memory and the store</a>.</p>
+<p><strong>Today:</strong> benchmarks exist, but scattered:</p>
+<ul>
+<li><code>bench.mjs</code> (layout step time, 1 k to 100 k nodes);</li>
+<li><code>bench-draw.mjs</code> (draw time per frame, SwiftShader);</li>
+<li>spec <a href="/Moonkale/specifications/018" class="internal" data-slug="specifications/018">018</a>’s 3 MB typing latency (87 ms per key);</li>
+<li>the code editor’s 60 FPS gate (CED-R22, <a href="/Moonkale/editors/Rust-Code-Editor-Roadmap" class="internal alias" data-slug="editors/Rust-Code-Editor-Roadmap">Rust Code Editor Roadmap</a>);</li>
+<li>ratio bounds inside <code>live-preview-long.mjs</code>;</li>
+<li>the 50 000-row scroll in <code>table-grid.mjs</code>.</li>
+</ul>
+<p>None of them keeps its results over time. This page turns them into one catalogue, <code>BM-nn</code>.</p>
+<h2 id="method">Method<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#method" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>The reference machine</strong> is the development box: 8 cores, 30 GB RAM, an RTX 3080 (10 GB), NVMe, Linux on Wayland. Plus the phone (Galaxy S10e) for mobile budgets, and CI runners <strong>only for coarse regressions</strong> (they’re noisy and have no GPU).</li>
+<li><strong>A quiet machine.</strong> A benchmark takes the bench lock (<code>flock ~/.cache/moonkale-slots/bench.lock</code>, beside the build slots so a sandboxed agent that may write that one directory can take it) and refuses to run while builds or other agents’ browser suites are running (see <a href="/Moonkale/problems/Running-Several-Agents" class="internal alias" data-slug="problems/Running-Several-Agents">Running Several Agents</a>). Numbers from a busy machine are not recorded.</li>
+<li><strong>Medians over runs:</strong> a warm-up first, then N runs (N ≥ 5), recording median, p95 and max. Frame metrics use <code>requestAnimationFrame</code> intervals, latency uses <code>performance.now()</code> around the action, and memory uses RSS (native) and <code>performance.measureUserAgentSpecificMemory</code> (web, where available).</li>
+<li><strong>Results are kept in a database, not in logs:</strong> each run appends a row (benchmark, commit, platform, metric, value, timestamp) to <code>~/.cache/moonkale-bench/results.sqlite</code>. Moonkale opens that file as a source, so the history is a table and, with the plot extension, a chart (<a href="/Moonkale/research/Plotting-Requirements" class="internal alias" data-slug="research/Plotting-Requirements">Plotting Requirements</a>). A release’s summary row goes into this page.</li>
+<li><strong>Budgets:</strong> a benchmark with a budget fails when over it. Where none is set, the first job is a <strong>baseline</strong>; the budget follows from it and from use.</li>
+</ul>
+<h2 id="the-catalogue">The catalogue<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-catalogue" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<h3 id="cpu-and-latency">CPU and latency<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#cpu-and-latency" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Fixture</th>
+<th>Metric</th>
+<th>Budget</th>
+<th>Exists</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>Startup, desktop</td>
+<td>the release app, the Default session with this repository</td>
+<td>to first paint; to interactive (a keystroke lands)</td>
+<td>baseline first</td>
+<td>—</td>
+</tr>
+<tr>
+<td>02</td>
+<td>Startup, web</td>
+<td>the web build, cold cache and warm</td>
+<td>the same, plus bytes loaded (BM-30)</td>
+<td>baseline first</td>
+<td>—</td>
+</tr>
+<tr>
+<td>03</td>
+<td>Open a folder and index it</td>
+<td>this repository; a synthetic 100 k-file tree; a drive root (P-195)</td>
+<td>time to the first tree listing; time to the index’s end; files per second</td>
+<td>first listing &#x3C; 200 ms</td>
+<td>—</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Typing in a large document</td>
+<td>spec 018’s 3 MB file, CodeMirror and the Rust editor</td>
+<td>key to dirty state; key to frame</td>
+<td>87 ms per key recorded; CED-R22 below</td>
+<td>✅ (spec 018)</td>
+</tr>
+<tr>
+<td>05</td>
+<td>Search</td>
+<td>the index of this repository</td>
+<td>query to first results (BM25; hybrid with embeddings)</td>
+<td>&#x3C; 100 ms BM25</td>
+<td>—</td>
+</tr>
+<tr>
+<td>06</td>
+<td>Table operations</td>
+<td>a 50 000-row result</td>
+<td>sort, filter, scroll to the end</td>
+<td>sort &#x3C; 100 ms; scroll frames below</td>
+<td>partly (<code>table-grid.mjs</code> times scroll)</td>
+</tr>
+<tr>
+<td>07</td>
+<td>Flow validate and generate</td>
+<td>a 1 000-block flow, a nested subsystem, the RxInfer coin</td>
+<td><code>validate</code> time; codegen time</td>
+<td>&#x3C; 50 ms for 1 000 blocks</td>
+<td>—</td>
+</tr>
+<tr>
+<td>08</td>
+<td>Markdown render</td>
+<td>a 229 KB note (live preview), a note with 500 formulas</td>
+<td>parse; render; math (KaTeX and Typst, WP-36)</td>
+<td>—</td>
+<td>partly (<code>live-preview-long.mjs</code>)</td>
+</tr>
+<tr>
+<td>09</td>
+<td>Graph layout</td>
+<td>1 k, 10 k, 50 k, 100 k nodes</td>
+<td>ms per layout step</td>
+<td>—</td>
+<td>✅ <code>bench.mjs</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="gpu-and-frame-time">GPU and frame time<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#gpu-and-frame-time" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Fixture</th>
+<th>Metric</th>
+<th>Budget</th>
+<th>Exists</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>Code editor frames (CED-R22)</td>
+<td>an ordinary file and the 3 MB one: typing, held arrows, scrolling, selection drag</td>
+<td>p95 and max frame interval</td>
+<td><strong>p95 ≤ 16.7 ms, max ≤ 50 ms</strong></td>
+<td>planned (WP-01)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Graph draw</td>
+<td>100 k and 1 M nodes (coarse tier), idle, panning, hovering</td>
+<td>draw ms per frame; frames per second</td>
+<td>60 FPS at 100 k on the RTX 3080</td>
+<td>✅ <code>bench-draw.mjs</code> (SwiftShader only)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Graph on the phone</td>
+<td>10 k nodes on the S10e</td>
+<td>FPS while panning and pinching</td>
+<td>30 FPS</td>
+<td>—</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Flow canvas</td>
+<td>1 000 symbol blocks with captions, panning and dragging</td>
+<td>frame interval (the overlay’s 2D strokes are on the CPU)</td>
+<td>p95 ≤ 16.7 ms</td>
+<td>—</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Table scroll</td>
+<td>50 000 rows × 60 columns</td>
+<td>frame interval while scrolling</td>
+<td>p95 ≤ 16.7 ms</td>
+<td>—</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Live run drawing</td>
+<td>a Lenticulum or RxInfer run streaming 10 k belief updates per second (LT-10)</td>
+<td>frames per second; update lag</td>
+<td>60 FPS, lag &#x3C; 100 ms</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="memory">Memory<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#memory" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Fixture</th>
+<th>Metric</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20</td>
+<td>Idle</td>
+<td>the desktop app with the Default session; the server with no client</td>
+<td>RSS</td>
+<td>baseline first</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Per folder</td>
+<td>the index per 10 k files</td>
+<td>bytes per file in the index</td>
+<td>—</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Per graph node</td>
+<td>the engine at 100 k and 1 M nodes</td>
+<td>bytes per node, CPU and GPU side</td>
+<td>—</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Per table row</td>
+<td>50 000 rows</td>
+<td>bytes per row (<code>Value</code>)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>24</td>
+<td>The web client</td>
+<td>the wasm heap after opening this repository and the graph</td>
+<td>bytes</td>
+<td>—</td>
+</tr>
+<tr>
+<td>25</td>
+<td><strong>No growth</strong></td>
+<td>open and close a folder, a graph, a table, a conversation 50 times</td>
+<td>RSS after the 50th minus after the 1st</td>
+<td><strong>≈ 0 (no leak)</strong></td>
+</tr>
+<tr>
+<td>26</td>
+<td>The phone</td>
+<td>the release APK with a vault</td>
+<td>RSS; whether Android kills it in the background</td>
+<td>under the S10e’s per-app limit</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="network">Network<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#network" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Fixture</th>
+<th>Metric</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30</td>
+<td>First load</td>
+<td>the web client, cold</td>
+<td>bytes transferred, compressed (wasm, JS bundles, fonts, KaTeX)</td>
+<td>baseline first, then a budget per bundle</td>
+</tr>
+<tr>
+<td>31</td>
+<td>Per keystroke</td>
+<td>typing in a remote document (spec 018’s splices)</td>
+<td>bytes per key up and down</td>
+<td>splices only, never the document</td>
+</tr>
+<tr>
+<td>32</td>
+<td>Idle</td>
+<td>an open session doing nothing for 10 minutes</td>
+<td>bytes per minute (presence, <code>changes_since</code> long polls, keep-alives)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>33</td>
+<td>Graph and table sync</td>
+<td>opening the graph of this repository; a 50 000-row result</td>
+<td>bytes per sync</td>
+<td>—</td>
+</tr>
+<tr>
+<td>34</td>
+<td>Agent turns</td>
+<td>one conversation turn with tools</td>
+<td>tokens in and out, bytes, cost; shown to the user per conversation</td>
+<td>—</td>
+</tr>
+<tr>
+<td>35</td>
+<td>External data</td>
+<td>a day of futures from Databento (<a href="/Moonkale/research/Trading-with-Databento" class="internal alias" data-slug="research/Trading-with-Databento">Trading with Databento</a>); a cached repeat</td>
+<td>bytes, cost; the repeat costs nothing</td>
+<td>cached repeat = 0</td>
+</tr>
+<tr>
+<td>36</td>
+<td>Bad networks</td>
+<td>3G-like latency and 1 % loss (throttled in Playwright), and offline</td>
+<td>does the UI stay responsive; does it recover</td>
+<td>no frozen frame</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="storage-io">Storage I/O<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#storage-io" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Metric</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>40</td>
+<td>State store writes: settings, layout, an unsaved-buffer snapshot, an entity-log event</td>
+<td>latency median and p95; never on the input path</td>
+</tr>
+<tr>
+<td>41</td>
+<td>Session switch (<a href="/Moonkale/decisions/ADR-0025-Sessions-are-the-outermost-state" class="internal alias" data-slug="decisions/ADR-0025-Sessions-are-the-outermost-state">ADR-0025 Sessions are the outermost state</a>)</td>
+<td>save and restore time for a session with 20 documents</td>
+</tr>
+<tr>
+<td>42</td>
+<td>Caches</td>
+<td>size growth per day of use; eviction keeps them under budget</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="load-on-a-shared-server">Load on a shared server<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#load-on-a-shared-server" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h3>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>BM</th>
+<th>What</th>
+<th>Fixture</th>
+<th>Metric</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td>Many clients</td>
+<td>1, 10, 50 simulated web clients on one server: browse, edit, query</td>
+<td>latency p95 per action; CPU and memory per client</td>
+</tr>
+<tr>
+<td>51</td>
+<td>Many agents</td>
+<td>1, 5, 20 conversations running turns with tools</td>
+<td>turn latency; how fairly they share CPU and the provider’s rate limit</td>
+</tr>
+<tr>
+<td>52</td>
+<td>Tools beside people</td>
+<td>an index rebuild and a compile during editing</td>
+<td>the editing client’s latency stays within its budget (SW-45: humans first)</td>
+</tr>
+<tr>
+<td>53</td>
+<td>Backpressure</td>
+<td>more requests than the server can serve</td>
+<td>queues are bounded; excess is refused with a clear error, never a hang</td>
+</tr>
+<tr>
+<td>54</td>
+<td>Reader mode</td>
+<td>anonymous visitors querying a published source (<a href="/Moonkale/architecture/Publishing-Sources" class="internal alias" data-slug="architecture/Publishing-Sources">Publishing Sources</a>)</td>
+<td>caps hold (rows, bytes, time); one visitor can’t starve others</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="order-proposal">Order (proposal)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#order-proposal" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><strong>The method first:</strong> the bench lock, the results database, and a runner that records.</li>
+<li><strong>Move the existing benchmarks into it:</strong> BM-04, 09, 11, and the scroll part of BM-06.</li>
+<li><strong>The frame gates:</strong> BM-10 (codex’s WP-01), BM-11 on the real GPU, BM-13 and BM-14.</li>
+<li><strong>No growth:</strong> BM-25 catches leaks early and cheaply.</li>
+<li><strong>Network on the web build:</strong> BM-30 to 32.</li>
+<li><strong>Server load:</strong> BM-50 to 54, before a shared server is offered to anyone.</li>
+</ol>
+<p>Work package: WP-55 in <a href="/Moonkale/problems/Work-Packages" class="internal alias" data-slug="problems/Work-Packages">Work Packages</a>.</p>
+<h2 id="wp-69-development-profiles--2026-10-17">WP-69 development profiles — 2026-10-17<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#wp-69-development-profiles--2026-10-17" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Development builds optimize the Tree-sitter runtime and dioxus-code syntax-query dependency at level 2, and the code-view crate at level 1. The standalone native fixture mirrors these overrides because it has its own workspace. This is a developer-experience change: parsing and preview indexing remain responsive while exercising ordinary development builds. It trades some compilation time and precise debug stepping for faster input-path work. Release and graph-wasm profiles are unchanged.</p>
+<p>These overrides are a separate proposal from the code fix in <a href="/Moonkale/problems/P-211-Preview-row-queries-and-folding-repeated-full-text-work" class="internal alias" data-slug="problems/P-211-Preview-row-queries-and-folding-repeated-full-text-work">P-211 Preview row queries and folding repeated full text work</a>. Validate <code>live-preview-long</code> with the code changes and the original development profile first; record the same code with these overrides separately. A compiler-profile improvement must not stand in for fixing repeated document scans or parsing. The per-run medians, p95s, build variants and retained logs are in the WP-69 handoff and commit requests.</p>
+<p>On the final WP-69 code, the fresh-fixture Firefox run measured Preview median/p95 82.84/86.14 ms against Source 72.92/76.20 ms with the original profile. With the overrides, the same suite measured 73.38/77.76 ms against 68.70/70.66 ms. Both pass the unchanged bound; the overrides are retained solely as a separate development-experience improvement. These are local development-build results, not release or physical-device acceptance.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#method">Method</a></li><li><a href="#the-catalogue">The catalogue</a></li><li style="padding-left:1rem"><a href="#cpu-and-latency">CPU and latency</a></li><li style="padding-left:1rem"><a href="#gpu-and-frame-time">GPU and frame time</a></li><li style="padding-left:1rem"><a href="#memory">Memory</a></li><li style="padding-left:1rem"><a href="#network">Network</a></li><li style="padding-left:1rem"><a href="#storage-io">Storage I/O</a></li><li style="padding-left:1rem"><a href="#load-on-a-shared-server">Load on a shared server</a></li><li><a href="#order-proposal">Order (proposal)</a></li><li><a href="#wp-69-development-profiles--2026-10-17">WP-69 development profiles — 2026-10-17</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/editors/3D-Graphs-on-Monitors-and-in-Headsets">3D graphs — one flat monitor, or two eyes (stereo and VR headsets)</a></li><li><a href="/Moonkale/decisions/ADR-0026-Memory-and-the-store">ADR-0026 — What lives in memory, what goes to the store, and when</a><p>The budgets are numbers to set from <b>Benchmarks</b> BM-20 to BM-26, per platform, recorded in this ADR when measured.</p></li><li><a href="/Moonkale/Backlog/Backlog-Deferred">Backlog Deferred</a><p><b>Benchmarks</b> (Daniel, 2026-10-14)</p></li><li><a href="/Moonkale/research/egui-and-Dioxus">egui and Dioxus — what egui would bring, what it would cost, and how to compare them cheaply</a></li><li><a href="/Moonkale/editors/Overview">Overview — every open tab at a glance, then switch</a><p>Measured as a benchmark (BM-01’s family, <b>Benchmarks</b>).</p></li><li><a href="/Moonkale/problems/P-211-Preview-row-queries-and-folding-repeated-full-text-work">P-211 — Preview row queries and folding repeated full text work</a><p>Status: resolved · Related: Rust Code Editor Implementation, Rust Code Editor Roadmap, <b>Benchmarks</b></p></li><li><a href="/Moonkale/problems/Running-Several-Agents">Running several agents — who works on what, with which prompt, and what can go wrong on one machine</a><p><code>CARGO_BUILD_JOBS=2</code> per worker; heavy steps through <code>heavy.sh</code> (two slots, <code>flock</code>), so at most two full builds or suite runs at once; benchmarks only under the bench lock on a quiet machine (<b>Benchmarks</b>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

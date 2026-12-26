@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Adopting from Rattle, Qbiq and julia-in-lean</title><meta name="description" content="comparison reference Three projects published at the end of 2026 have already worked out things Sophia plans: Rattle with its proof assistant AnTT (Anthropic), Qbiq, and julia-in-lean."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Adopting from Rattle, Qbiq and julia-in-lean"><meta property="og:type" content="website"><meta property="og:description" content="comparison reference Three projects published at the end of 2026 have already worked out things Sophia plans: Rattle with its proof assistant AnTT (Anthropic), Qbiq, and julia-in-lean."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean" aria-current="page">Adopting from Rattle, Qbiq and julia-in-lean</a></li><li><a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a></li><li><a href="/Moonkale/sophia/vault/Research/Block-Size-and-Hash-Overhead">Block Size and Hash Overhead</a></li><li><a href="/Moonkale/sophia/vault/Research/Compression-and-Canonical-Form">Compression and Canonical Form</a></li><li><a href="/Moonkale/sophia/vault/Research/Cross-Language-Gemm-Structure">Cross-Language Gemm Structure</a></li><li><a href="/Moonkale/sophia/vault/Research/Database-Comparison">Database Comparison</a></li><li><a href="/Moonkale/sophia/vault/Research/Hardware-for-Sophia">Hardware for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a></li><li><a href="/Moonkale/sophia/vault/Research/Minimal-Binaries">Minimal Binaries</a></li><li><a href="/Moonkale/sophia/vault/Research/Operating-Systems-and-Sophia">Operating Systems and Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Query-Languages-for-Sophia">Query Languages for Sophia</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-(external)">Review 2026-10-20 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-M3a-(external)">Review 2026-10-20 M3a (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Query-Language-(external)">Review 2026-10-20 Query Language (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-2-(external)">Review 2026-10-20 Real Code 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-07-Gemini-(external)">Review 2026-11-07 Gemini (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-08-Mistral-v0.1.9-(external)">Review 2026-11-08 Mistral v0.1.9 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-09-Scope-(external)">Review 2026-11-09 Scope (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-10-Fable-(external)">Review 2026-11-10 Fable (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-002-(external)">Review 2026-11-17 Mistral B-002 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-17-Mistral-B-003-(external)">Review 2026-11-17 Mistral B-003 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-017-(external)">Review 2026-11-18 Codex B-017 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Codex-B-073-(external)">Review 2026-11-18 Codex B-073 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-014-(external)">Review 2026-11-18 Mistral B-014 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-016-(external)">Review 2026-11-18 Mistral B-016 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-019-(external)">Review 2026-11-18 Mistral B-019 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-071-(external)">Review 2026-11-18 Mistral B-071 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-B-074-(external)">Review 2026-11-18 Mistral B-074 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-Mistral-SPEC-011-(external)">Review 2026-11-18 Mistral SPEC-011 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-18-sophia-mcp-(external)">Review 2026-11-18 sophia-mcp (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-B-083-Codex-Mistral-(external)">Review 2026-11-19 B-083 Codex Mistral (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-024-(external)">Review 2026-11-19 Codex B-024 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-025-(external)">Review 2026-11-19 Codex B-025 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-026-(external)">Review 2026-11-19 Codex B-026 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-027-(external)">Review 2026-11-19 Codex B-027 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-028-(external)">Review 2026-11-19 Codex B-028 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Codex-B-078-(external)">Review 2026-11-19 Codex B-078 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-021-B-066-(external)">Review 2026-11-19 Mistral B-021 B-066 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-023-(external)">Review 2026-11-19 Mistral B-023 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-19-Mistral-B-076-(external)">Review 2026-11-19 Mistral B-076 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-029-(external)">Review 2026-11-20 Codex B-029 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-033-(external)">Review 2026-11-20 Codex B-033 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-20-Codex-B-035-(external)">Review 2026-11-20 Codex B-035 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-035-part-2-(external)">Review 2026-11-21 Codex B-035 part 2 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-11-21-Codex-B-094-(external)">Review 2026-11-21 Codex B-094 (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-12-04-Gemini-Carbon-(external)">Review 2026-12-04 Gemini Carbon (external)</a></li><li><a href="/Moonkale/sophia/vault/Research/Zero-Copy-Storage-of-Canonical-Graphs">Zero-Copy Storage of Canonical Graphs</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Research/">Research</a><span aria-current="page">Adopting from Rattle, Qbiq and julia-in-lean</span></nav><h1 class="article-title">Adopting from Rattle, Qbiq and julia-in-lean</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 7 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/comparison">comparison</a></li><li><a class="tag-link" href="/Moonkale/tags/reference">reference</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/comparison" class="tag-link internal alias" data-slug="tags/comparison">comparison</a> <a href="/Moonkale/tags/reference" class="tag-link internal alias" data-slug="tags/reference">reference</a></p>
+<blockquote>
+<p>Three projects published at the end of 2026 have already worked out things Sophia plans: <strong>Rattle</strong> with its proof assistant <strong>AnTT</strong> (Anthropic), <strong>Qbiq</strong>, and <strong>julia-in-lean</strong>. Daniel (2026-12-26): what they figured out need not be figured out twice. This note goes through them as <a href="/Moonkale/sophia/vault/Research/Adopting-from-Unison" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Unison">Adopting from Unison</a> did: what is adopted, later, or not, and the backlog row that carries it. Read from the repositories, nothing was run.</p>
+<p>Sources: <a href="https://github.com/anthropics/rattle" class="external">anthropics/rattle<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> <code>3237c149</code>, Apache-2.0 (<code>antt/docs/parallelism.md</code>, <code>packaging.md</code> §4, <code>printing-what-was-built.md</code> §3, <code>export-format.md</code>, <code>native-extensions.md</code>, <code>overview.md</code>; <code>rattle/docs/THREAT_MODEL.md</code>); <a href="https://github.com/Volland/qbiq" class="external">Volland/qbiq<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> <code>9e71252</code>, <strong>no licence file</strong> (<code>docs/adr/</code>, <code>openspec/specs/</code>); <a href="https://github.com/MilesCranmer/julia-in-lean" class="external">MilesCranmer/julia-in-lean<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> <code>de862b5</code>, Apache-2.0 (<code>README.md</code>, <code>julia-base/JuliaLean/src/</code>); <a href="https://github.com/MathStruct/Lenticulum.jl" class="external">Lenticulum.jl<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> <code>cf39398</code> (<code>lib/Lenticulum.jl/src/precompile.md</code>, <code>benchmark/README.md</code>)</p>
+</blockquote>
+<h2 id="what-each-one-is">What each one is<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-each-one-is" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Rattle:</strong> a Rust-like language whose contracts and proofs are written in AnTT, a cubical type theory with a small kernel. It compiles to x86-64 through backends proved in AnTT. A research preview, not maintained. Its sources are files built by Bazel; content hashes serve the cache, not identity.</li>
+<li><strong>Qbiq:</strong> a cubical language with algebraic effects. Only the design exists (32 ADRs, nine capability specs); no code. Without a licence, take ideas and cite them, copy no text.</li>
+<li><strong>julia-in-lean:</strong> models of Julia Base in Lean 4, written by hand after the source and compared with real Julia, with 8 838 registered properties (7 072 proven, 745 refuted, 1 021 open). It includes Julia’s C code for subtyping, specificity and method lookup.</li>
+</ul>
+<p>None of them has Sophia’s centre: a definition’s identity as the hash of its structure, in a store that several languages share. They are strongest where Sophia has least: checking, caching a verdict, effects, and Julia’s exact behaviour.</p>
+<h2 id="from-rattle-and-antt">From Rattle and AnTT<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-rattle-and-antt" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Their design</th>
+<th>Decision</th>
+<th>Reason</th>
+<th>row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>The printer reads its own output back</strong> and compares; what is read as something else is left out or marked, never printed silently</td>
+<td><strong>adopt</strong></td>
+<td>B-097 was a list of cases where our text silently meant something else. <code>export</code> does not check today</td>
+<td>B-110</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>A verdict keeps a trace of what was read</strong>: the interface hash of everything mentioned, the body hash of only what was unfolded. It is reused while the trace matches</td>
+<td><strong>adopt, with M4</strong></td>
+<td>sharper than “any dependency’s id changed”, since a Sophia id changes with every dependency. It fits facts with recorded inputs (SPEC-001 §8, SR-54)</td>
+<td>B-111</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The hazard they name: a memo shared between definitions hides reads, so a trace is incomplete and a stale verdict is reused</td>
+<td><strong>adopt as a rule</strong> of 2</td>
+<td>easy to get wrong and unsound</td>
+<td>B-111</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Definitions are abstract unless marked</strong>; <code>unfolding f</code> opens one where it is needed (after Gratzer et al., <em>Controlling unfolding in type theory</em>)</td>
+<td><strong>later</strong>, for the dependent checker</td>
+<td>it makes 2 effective: editing a proof re-checks only what unfolds it</td>
+<td>B-112</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Two kernels</strong>, a fast one and a slow, separately verified one, and an export so an outside checker can judge</td>
+<td><strong>later</strong></td>
+<td>matches SPEC-006 §5: the checker is named in the evidence, “checked” is no global flag</td>
+<td>B-112</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>A native operation ships with a definition</strong> that says what it means; the machine version must agree with it, and their contract lists what a breach costs</td>
+<td><strong>adopt</strong> for <code>Prim</code></td>
+<td>sophialang’s <code>Prim(op)</code> has a name and no stated meaning</td>
+<td>B-113</td>
+</tr>
+<tr>
+<td>7</td>
+<td>A <strong>threat model</strong> that lists the trusted parts and the known holes</td>
+<td><strong>adopt</strong> when the first checker runs</td>
+<td>extends <a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base" class="internal alias" data-slug="sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></td>
+<td>B-112</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Contracts on a mid-level IR; the front end from source to IR is trusted</td>
+<td><strong>not adopted</strong> as it stands</td>
+<td>in Sophia the stored core term <em>is</em> the program, so the statement can be about it directly</td>
+<td>—</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Cubical type theory as the core</td>
+<td><strong>not adopted</strong> now</td>
+<td>SPEC-003’s core stays. Univalence speaks to equivalences between types (<a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a>), so it belongs to <a href="/Moonkale/sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems" class="internal alias" data-slug="sophia/vault/Research-Questions/RQ-004-A-Language-for-Defining-Type-Systems">RQ-004 A Language for Defining Type Systems</a></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="from-qbiq">From Qbiq<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-qbiq" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Their design</th>
+<th>Decision</th>
+<th>Reason</th>
+<th>row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td><strong>Effects on computations only</strong>, not on every function type; a computation with an empty row <em>is</em> the plain value</td>
+<td><strong>decide before the interpreter</strong></td>
+<td>SPEC-003 §8 reserves this boundary; <a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources" class="internal alias" data-slug="sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a> still puts the row on the judgement. The interpreter needs one answer</td>
+<td>B-114</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Non-termination is an effect with explicit delay steps</strong>, so evaluation inside the checker always ends</td>
+<td><strong>decide with 10</strong></td>
+<td>lets Julia-like loops and a dependent checker share one language</td>
+<td>B-114</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Strict, left-to-right order written into the core by one translation</td>
+<td><strong>decide with 10</strong></td>
+<td>Julia’s order too</td>
+<td>B-114</td>
+</tr>
+<tr>
+<td>13</td>
+<td>One tree node per operation (free monad) at run time</td>
+<td><strong>not adopted</strong></td>
+<td>too slow for numeric code; the meaning can stay, the compiled form cannot</td>
+<td>—</td>
+</tr>
+<tr>
+<td>14</td>
+<td>No machine integers, floats or mutable references in v1</td>
+<td><strong>not adopted</strong></td>
+<td>Lenticulum is made of them</td>
+<td>—</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Requirements as scenarios that gate a milestone</td>
+<td>nothing to do</td>
+<td>“done when” and the conformance suites do this</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="from-julia-in-lean">From julia-in-lean<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-julia-in-lean" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Their design</th>
+<th>Decision</th>
+<th>Reason</th>
+<th>row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td><strong>Julia’s subtyping, specificity and method tables in Lean</strong> (<code>subtype_c</code>, <code>gf_c</code>, <code>typemap_c</code>, <code>jltypes_c</code>; about 23 000 lines, citing the C source line by line)</td>
+<td><strong>adopt as a reference</strong> for sophialang’s dispatch</td>
+<td>the hardest part of being Julia-like, already transcribed. Real Julia stays the oracle; their test of the dispatch part against Julia is not in the repository</td>
+<td>B-115</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Compare with real Julia before proving anything</strong>, exhaustively for 8-bit integers (656 896 rows), at random elsewhere</td>
+<td><strong>adopt</strong></td>
+<td>the cheapest way to know that <code>Prim</code>s mean what Julia means</td>
+<td>B-113</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>A registry of properties</strong>: source of the promise, status, theorem or counterexample with a script that reproduces it on real Julia</td>
+<td><strong>adopt as evidence</strong></td>
+<td>a real, large case for SPEC-006: the claims are about a hand-written <em>model</em>, and the evidence has to say so</td>
+<td>B-116</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>128 of 130 first memory-safety proofs were empty</strong>: they assumed what they should show, and the kernel accepted them</td>
+<td><strong>adopt the lesson</strong></td>
+<td>“checked” says nothing about whether the statement is the right one. Evidence needs a separate review of the statement</td>
+<td>B-116</td>
+</tr>
+</tbody>
+</table></div>
+<p>“Do the same with sophia” can mean two things. Properties of <em>sophialang</em> definitions belong in the store as evidence (B-116). A Lean model of <em>Sophia itself</em> would start with the normaliser, where the review found two symmetric-group bugs; that is worth it once the normaliser stops changing, and has no row yet.</p>
+<h2 id="the-goal-lenticulum-in-sophia-faster-than-julias-compiler">The goal: Lenticulum in Sophia, faster than Julia’s compiler<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-goal-lenticulum-in-sophia-faster-than-julias-compiler" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Daniel, 2026-12-26 (SR-161). “Faster than the Julia compiler” splits into two claims, and Sophia’s chances differ:</p>
+<ul>
+<li><strong>Time to first result, and time after an edit.</strong> Here the design has an advantage: compiled code keyed by content id survives the session, and an edit invalidates only what depends on it. Lenticulum has measured the opponent (Julia 1.13.4, fresh process, one run each): a first pass takes 13.5 s, 29.5 s with Zygote; with a precompile workload 1.1 s and 21.7 s, for about 60 s of precompiling. After the first pass, a graph of another structure takes 0.4 s.</li>
+<li><strong>Speed of the compiled code.</strong> Both go through LLVM. The aim is parity on kernels (M5 asks for 1.2× of C). A lasting win needs something Julia’s compiler lacks, such as facts proved about aliasing or bounds.</li>
+</ul>
+<p>So the scoreboard comes first (B-117), then the ladder to Lenticulum (B-118): <code>LenticulumCore</code> has 4 320 lines and few dependencies (Adapt, LinearAlgebra, LuxCore, Random). Its <code>small_cholesky.jl</code> and <code>row_qr.jl</code> are self-contained numerics and a natural first rung.</p>
+<p>Lowering Julia code is L4 of <a href="/Moonkale/sophia/vault/Languages/Languages" class="internal" data-slug="sophia/vault/Languages/Languages">Languages</a> and stays limited to a fragment (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a>). Rewriting parts of Lenticulum in sophialang avoids that and needs arrays, mutation and effects in the core, which v0 does not have.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#what-each-one-is">What each one is</a></li><li><a href="#from-rattle-and-antt">From Rattle and AnTT</a></li><li><a href="#from-qbiq">From Qbiq</a></li><li><a href="#from-julia-in-lean">From julia-in-lean</a></li><li><a href="#the-goal-lenticulum-in-sophia-faster-than-julias-compiler">The goal: Lenticulum in Sophia, faster than Julia’s compiler</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Semantic-Experiments">Backlog Semantic Experiments</a><p><b>Adopting from Rattle, Qbiq and julia-in-lean</b> 18, 19; SPEC-006 §5</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Backlog-Sophialang">Backlog Sophialang</a><p>… that accepting the file does not remove it (SR-155) · planned · B-105 · S · <b>Adopting from Rattle, Qbiq and julia-in-lean</b> 1; read_back · a deliberately broken printer case is caught by <code>export</code>, and …</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/crates/sophialang-syntax/src/read_back">read_back</a><p>Sources: <b>Adopting from Rattle, Qbiq and julia-in-lean</b> 1; SPEC-005 Rendering Profiles §5, rule 2. code: <code>read_back.rs</code>, print, elab, <code>tests/read_back.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>done as a comparison (<b>Adopting from Rattle, Qbiq and julia-in-lean</b>); rows B-110 to B-118</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

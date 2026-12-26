@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Graph Rendering Options</title><meta name="description" content="Requirement: fluid at 100k+ nodes, popups, coloured/directed edges, subgraphs, 3D. Decision: ADR-0003 wgpu for graph rendering."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Graph Rendering Options"><meta property="og:type" content="website"><meta property="og:description" content="Requirement: fluid at 100k+ nodes, popups, coloured/directed edges, subgraphs, 3D. Decision: ADR-0003 wgpu for graph rendering."><meta property="og:url" content="https://mathstruct.org/Moonkale/research/Graph-Rendering-Options"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="research/Graph-Rendering-Options"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/research/">research</a></summary><ul><li><a href="/Moonkale/research/Database-Backends">Database Backends — driver survey (2026-09-17)</a></li><li><a href="/Moonkale/research/Debugger-Requirements">Debugger — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/dioxus-flow">dioxus-flow — evaluation</a></li><li><a href="/Moonkale/research/Editor-Prior-Art-(Obsidian,-VS-Code,-Zed)">Editor prior art — Obsidian, VS Code, Zed: what to take, what holds us back</a></li><li><a href="/Moonkale/research/egui-and-Dioxus">egui and Dioxus — what egui would bring, what it would cost, and how to compare them cheaply</a></li><li><a href="/Moonkale/research/Frontend-Graph-Engine-Mapping">Frontend Graph Engine — mapping onto graph-render</a></li><li><a href="/Moonkale/research/Graph-Rendering-Options" aria-current="page">Graph Rendering Options</a></li><li><a href="/Moonkale/research/Plotting-Requirements">Plotting — requirements from Plots.jl and Makie up to Tableau</a></li><li><a href="/Moonkale/research/External-Code-Intelligence-Projects">Recoco and Thread — requirements and fit for Moonkale</a></li><li><a href="/Moonkale/research/Rust-native-Editor-Candidates">Rust-native Editor Candidates</a></li><li><a href="/Moonkale/research/Scrutiny">Scrutiny — what we did not take from prior art, and why</a></li><li><a href="/Moonkale/research/State-Store-Comparison">State store comparison — redb, SQLite, Turso, RocksDB, HelixDB</a></li><li><a href="/Moonkale/research/Trading-with-Databento">Trading with Databento — requirements for an editor</a></li><li><a href="/Moonkale/research/Use-Cases">Use cases — a collection</a></li><li><a href="/Moonkale/research/Versioning-Prior-Art">Versioning Prior Art</a></li><li><a href="/Moonkale/research/WASM-Extension-Runtimes">WASM Extension Runtimes</a></li><li><a href="/Moonkale/research/Workflow-Automation-(n8n,-Windmill)">Workflow automation — requirements from n8n and Windmill, under scrutiny</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/research/">research</a><span aria-current="page">Graph Rendering Options</span></nav><h1 class="article-title">Graph Rendering Options</h1><p class="content-meta"><time datetime="2026-09-17">Sep 17, 2026</time>, 2 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/research">research</a></li><li><a class="tag-link" href="/Moonkale/tags/graph">graph</a></li></ul></header><article class="popover-hint"><p>Requirement: fluid at 100k+ nodes, popups, coloured/directed edges, subgraphs, 3D. Decision: <a href="/Moonkale/decisions/ADR-0003-wgpu-for-graph-rendering" class="internal alias" data-slug="decisions/ADR-0003-wgpu-for-graph-rendering">ADR-0003 wgpu for graph rendering</a>.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Scale ceiling (interactive)</th>
+<th>Compute layouts</th>
+<th>Platforms</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SVG / DOM (Obsidian-style, Cytoscape default)</td>
+<td>~2–5k</td>
+<td>CPU</td>
+<td>all</td>
+<td>❌ the problem we’re solving</td>
+</tr>
+<tr>
+<td>Canvas 2D</td>
+<td>~10–20k</td>
+<td>CPU</td>
+<td>all</td>
+<td>❌ no batching, no compute</td>
+</tr>
+<tr>
+<td>WebGL2 via <code>wgpu</code></td>
+<td>~100k draw, layout CPU-bound past ~10k</td>
+<td>❌ (no compute)</td>
+<td>all webviews</td>
+<td>✅ <strong>fallback</strong></td>
+</tr>
+<tr>
+<td>WebGPU via <code>wgpu</code></td>
+<td>100k–1M</td>
+<td>✅ compute</td>
+<td>Chromium, Safari (recent), WebView2, WKWebView; WebKitGTK ⚠️</td>
+<td>✅ <strong>primary</strong></td>
+</tr>
+<tr>
+<td>Native <code>wgpu</code> window (overlay over webview)</td>
+<td>1M+</td>
+<td>✅</td>
+<td>desktop only</td>
+<td>⚠️ plan B for Linux</td>
+</tr>
+<tr>
+<td><code>dioxus-native</code> (Blitz) with custom wgpu paint</td>
+<td>1M+</td>
+<td>✅</td>
+<td>desktop</td>
+<td>⚠️ 0.8-alpha; no JS ⇒ blocked by <a href="/Moonkale/architecture/JS-Interop-Boundary" class="internal alias" data-slug="architecture/JS-Interop-Boundary">JS Interop Boundary</a></td>
+</tr>
+<tr>
+<td><code>egui_graphs</code></td>
+<td>~10k</td>
+<td>CPU</td>
+<td>egui contexts</td>
+<td>❌ different UI stack</td>
+</tr>
+<tr>
+<td>Sigma.js / Cosmos (JS, WebGL)</td>
+<td>100k+</td>
+<td>Cosmos: GPU</td>
+<td>web</td>
+<td>⚠️ works, but violates Rust-first; keep as reference for shader techniques</td>
+</tr>
+<tr>
+<td>Three.js / 3d-force-graph (JS)</td>
+<td>50k</td>
+<td>CPU</td>
+<td>web</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="techniques-to-adopt-regardless-of-surface">Techniques to adopt (regardless of surface)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#techniques-to-adopt-regardless-of-surface" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Instanced rendering: one draw per pass.</li>
+<li>SDF glyphs for nodes; glyph atlas for labels; label LOD by zoom.</li>
+<li>Pick buffer (render ids) instead of CPU hit-testing.</li>
+<li>Force layout on GPU: grid-binned repulsion (simpler than Barnes-Hut on GPU; good to ~500k).</li>
+<li>Edge bundling and importance-thinning beyond N edges.</li>
+<li>Persist positions per saved view.</li>
+</ul>
+<h2 id="3d">3D<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#3d" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Same instance buffers; perspective camera; z from a third layout dimension or a property (time/layer); depth-sorted transparent edges; fog. Cost is mostly UX (orbit controls, labels facing camera), not rendering.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#techniques-to-adopt-regardless-of-surface">Techniques to adopt (regardless of surface)</a></li><li><a href="#3d">3D</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/decisions/ADR-0003-wgpu-for-graph-rendering">ADR-0003 — wgpu for graph rendering</a><p>Options surveyed in <b>Graph Rendering Options</b>.</p></li><li><a href="/Moonkale/research/Frontend-Graph-Engine-Mapping">Frontend Graph Engine — mapping onto graph-render</a><p>… is deliberately not scheduled: CPU picking over culled segments is O(visible), and the pick-buffer only wins if measurements say otherwise (<b>Graph Rendering Options</b> lists it; decide with data).</p></li><li><a href="/Moonkale/editors/Graph-View">Graph View</a><p>See <b>Graph Rendering Options</b> for the option survey and ADR-0003 wgpu for graph rendering for the decision.</p></li><li><a href="/Moonkale/">Moonkale</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p>… — five engines for Moonkale’s own state, measured (2026-10-02) · Database Backends · <b>Graph Rendering Options</b> · Rust-native Editor Candidates · WASM Extension Runtimes · Versioning Prior Art · …</p></li><li><a href="/Moonkale/architecture/Why-Not-a-Plugin-or-Electron">Why not a VS Code / Obsidian plugin, and why not Electron?</a><p>A graph view that stays fluid at 100k nodes (wgpu, Barnes–Hut, 2D/3D — <b>Graph Rendering Options</b>)</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

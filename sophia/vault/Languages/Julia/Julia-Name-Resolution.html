@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Julia Name Resolution</title><meta name="description" content="design julia What a name means in Julia, what Sophia resolves, what it approximates, and what it leaves open. 2026-10-20."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Julia Name Resolution"><meta property="og:type" content="website"><meta property="og:description" content="design julia What a name means in Julia, what Sophia resolves, what it approximates, and what it leaves open. 2026-10-20."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Languages/Julia/Julia-Name-Resolution"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul><li><details open><summary><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a></summary><ul><li><a href="/Moonkale/sophia/vault/Languages/Julia/Dispatch-Invalidation">Dispatch Invalidation</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-AD-and-Compiler-Backends">Julia AD and Compiler Backends</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Name-Resolution" aria-current="page">Julia Name Resolution</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Parsing-and-Normalization">Julia Parsing and Normalization</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Types">Julia Types</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lean/">Lean</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Lisp/">Lisp</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Metamath/">Metamath</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Python/">Python</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Rust/">Rust</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/Sophia-Query/">Sophia Query</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/SophiaLang/">SophiaLang</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Languages/">Languages</a><a href="/Moonkale/sophia/vault/Languages/Julia/">Julia</a><span aria-current="page">Julia Name Resolution</span></nav><h1 class="article-title">Julia Name Resolution</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/julia">julia</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/julia" class="tag-link internal alias" data-slug="tags/julia">julia</a></p>
+<blockquote>
+<p>What a name means in Julia, what Sophia resolves, what it approximates, and what it leaves open. 2026-10-20. Includes the fix for the review’s P0: <strong>a generic function is (module, name), never a name alone</strong> (SR-127).</p>
+<p>Sources: the Julia manual, <em>Modules</em> and <em>Methods</em> (binding resolution, <code>import</code> vs <code>using</code>, extending functions); <a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a>; Moonkale <code>julia.rs</code> (v6); <code>crates/sophia-ingest/src/code.rs</code> (<code>julia_scopes</code>, <code>locate</code>, <code>julia_extends</code>), <code>sophia_ingest.rs</code> (<code>binding</code>). Tests: <code>tests/generics.rs</code>, <code>tests/module.rs</code>; <a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>.</p>
+</blockquote>
+<h2 id="how-julia-resolves-a-global-name">How Julia resolves a global name<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#how-julia-resolves-a-global-name" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>Every module has its own global scope. A package is one module (plus submodules) spread over <code>include</code>d files, evaluated in order.</li>
+<li>A name used in module M refers to M’s binding of it: one M defines, one M <code>import</code>ed, or one made visible by <code>using</code>. Every module implicitly does <code>using Base</code> (and <code>using Core</code>).</li>
+<li><strong>A generic function is a binding.</strong> <code>f(x) = …</code> in module A creates or extends <code>A.f</code>. The same text in module B creates <code>B.f</code>, a different function.</li>
+<li><strong>Extending another module’s function</strong> takes either a qualified head (<code>Base.show(io, x) = …</code>) or an explicit <code>import Base: show</code> before <code>show(io, x) = …</code>. After only <code>using Base: show</code>, defining a method is an error.</li>
+<li>A binding may be an <strong>alias</strong>: <code>Base.Array</code> is <code>Core.Array</code>, re-exported. The function is the object, not the path.</li>
+</ol>
+<h2 id="what-sophia-resolves-l3">What Sophia resolves (L3)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-sophia-resolves-l3" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Who answers</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which definition does a module-level name refer to?</td>
+<td>the crate (<code>julia::module</code>)</td>
+<td>per module: exactly one binding and nothing imported under that name; across <code>include</code>d files</td>
+</tr>
+<tr>
+<td>Is a use a call to a generic function?</td>
+<td>the crate (<code>calls_generic</code>)</td>
+<td>several methods bind the name in the module; scope-aware since v6</td>
+</tr>
+<tr>
+<td><strong>Which generic function does a method belong to?</strong></td>
+<td>Sophia (<code>binding</code>)</td>
+<td>(module path, name), or the function it extends</td>
+</tr>
+<tr>
+<td>Which module does a qualified head or an <code>import</code> name?</td>
+<td>Sophia (<code>locate</code>)</td>
+<td>below</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The generic key.</strong> <code>binding(def)</code>:</p>
+<ul>
+<li>a method with <code>extends</code> set belongs to that function: <code>Base.show(…)</code>, <code>Base.:+(…)</code>, <code>A.f(…)</code>, or <code>show(…)</code> after <code>import Base: show</code> (or <code>import Base.show</code>);</li>
+<li>otherwise to (its module, its name), the module coming from the crate (file’s include base plus <code>module … end</code> blocks);</li>
+<li>a function named like a type in the same module is that type’s constructor (<code>jl.M.T.new</code>);</li>
+<li>a qualified head that cannot be placed (<code>Base.$f(…)</code> in an <code>@eval</code> loop) belongs to nothing, and that is reported, not guessed.</li>
+</ul>
+<p><strong><code>locate(m, path)</code></strong>, Julia’s lookup of a module path written in module m:</p>
+<ol>
+<li>leading dots: relative (<code>.X</code> is m’s X, <code>..X</code> its parent’s);</li>
+<li>the first segment, innermost module outwards: a declared submodule, or an enclosing module’s own name;</li>
+<li>Base’s exported submodules (<code>Broadcast</code>, <code>Iterators</code>, <code>Threads</code>, …, from <code>names(Base)</code> in Julia 1.13);</li>
+<li>otherwise a top-level module (<code>Base</code>, <code>Core</code>, another package).</li>
+</ol>
+<h2 id="the-bug-this-replaced-2026-10-20">The bug this replaced (2026-10-20)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-bug-this-replaced-2026-10-20" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>store_items</code> grouped methods by the bare name. So:</p>
+<ul>
+<li><code>LinearAlgebra.dot</code>, <code>LinearAlgebra.BLAS.dot</code> were one function; so were <code>axpy!</code>, <code>axpby!</code>, <code>gemv!</code> and <code>check</code> across LinearAlgebra, BLAS and LAPACK;</li>
+<li>LinearAlgebra’s 123 extensions of Base’s functions (<code>*</code>, <code>\</code>, <code>show</code>, <code>getindex</code>, …) were stored as LinearAlgebra’s own functions, so a query for “methods of Base’s <code>*</code>” could never find them;</li>
+<li><code>Base.show(…)</code> became a function literally named <code>`Base.show`</code> inside LinearAlgebra.</li>
+</ul>
+<p>Measured against Julia (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>), the old rule gave the right owner for <strong>53.7 %</strong> of LinearAlgebra’s methods; the new one for <strong>94.5 %</strong> (95.1 % on v7). The external review predicted the same-name case from reading the code; LinearAlgebra had five real instances, and the import and qualified-head cases were far larger. <code>tests/generics.rs</code> now covers unrelated same-named functions in sibling modules, <code>import M: f</code> and <code>import M.f</code>, relative imports (<code>import ..A: f</code>), qualified extensions of Base and of a sibling module, operators (<code>Base.:+</code>) and constructors.</p>
+<h2 id="what-sophia-approximates-and-how-much-it-costs">What Sophia approximates (and how much it costs)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-sophia-approximates-and-how-much-it-costs" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Measured on LinearAlgebra against Julia’s own method table (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a>): 2 777 of 2 920 stored methods (95.1 %, normaliser v7) have the owner Julia reports.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Approximation</th>
+<th>Disagreements</th>
+<th>Example</th>
+<th>Proper fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>re-exports and aliases</strong> not followed</td>
+<td>86</td>
+<td><code>Base.Matrix(…) = …</code> is a constructor of <code>Core.Array</code>; <code>Base.cbrt</code> is <code>Base.Math.cbrt</code>; <code>Base.uppercase</code> is <code>Base.Unicode.uppercase</code></td>
+<td>a <strong>binding table</strong> for modules Sophia did not ingest (Base, Core), produced by Julia and stored as a cited environment artifact (<a href="/Moonkale/sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested" class="internal alias" data-slug="sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested">SP-013 Julia bindings of modules Sophia has not ingested</a>)</td>
+</tr>
+<tr>
+<td><del>definitions inside macro arguments</del></td>
+<td>0 (11 on v6)</td>
+<td><code>@deprecate cholesky!(A, ::Val{false}; check::Bool = true) …</code> yielded a unit named <code>check</code></td>
+<td><strong>fixed in v7</strong> (Moonkale <code>dacef2e6</code>): nothing inside a call is a module-level unit</td>
+</tr>
+<tr>
+<td><code>using</code> bindings</td>
+<td>(included above)</td>
+<td>a method for a name brought in by <code>using</code></td>
+<td>the binding table, as above</td>
+</tr>
+<tr>
+<td>lines Julia never compiles</td>
+<td>57 not found in Julia</td>
+<td><code>@static if Sys.isapple()</code> blocks; <code>function f end</code> declarations (no method)</td>
+<td>correct for a <em>source</em> store: platform-dependent code exists; its methods are world- and platform-dependent</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-sophia-leaves-unresolved-on-purpose">What Sophia leaves unresolved, on purpose<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-sophia-leaves-unresolved-on-purpose" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Which method a call reaches.</strong> That is dispatch, which depends on argument types and the world (<a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age" class="internal alias" data-slug="sophia/vault/Languages/Julia/Julia-Multiple-Dispatch-and-World-Age">Julia Multiple Dispatch and World Age</a>).</li>
+<li><strong>Names created by macros</strong>, <code>@eval</code> and <code>include</code> of computed paths (<code>dynamic</code> includes are recorded; functions in such modules stay open).</li>
+<li><strong>Runtime method definitions</strong> (<code>eval</code> in a function body).</li>
+</ul>
+<h2 id="entity-names-in-the-store">Entity names in the store<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#entity-names-in-the-store" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a package’s function</td>
+<td><code>jl.LinearAlgebra.dot</code></td>
+</tr>
+<tr>
+<td>a submodule’s function</td>
+<td><code>jl.LinearAlgebra.BLAS.dot</code></td>
+</tr>
+<tr>
+<td>a Base function the package extends</td>
+<td><code>jl.Base.show</code>, <code>jl.Base.`*`</code></td>
+</tr>
+<tr>
+<td>a constructor</td>
+<td><code>jl.LinearAlgebra.Diagonal.new</code></td>
+</tr>
+<tr>
+<td>a type</td>
+<td><code>jl.LinearAlgebra.Diagonal</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two packages that both extend <code>Base.show</code> share the entity <code>jl.Base.show</code>: that is Julia’s meaning, one method table.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#how-julia-resolves-a-global-name">How Julia resolves a global name</a></li><li><a href="#what-sophia-resolves-l3">What Sophia resolves (L3)</a></li><li><a href="#the-bug-this-replaced-2026-10-20">The bug this replaced (2026-10-20)</a></li><li><a href="#what-sophia-approximates-and-how-much-it-costs">What Sophia approximates (and how much it costs)</a></li><li><a href="#what-sophia-leaves-unresolved-on-purpose">What Sophia leaves unresolved, on purpose</a></li><li><a href="#entity-names-in-the-store">Entity names in the store</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/conformance">conformance</a><p>Sources: Julia Multiple Dispatch and World Age; <b>Julia Name Resolution</b>; Julia Macros and Generated Functions. code: <code>conformance.rs</code>, <code>module.rs</code> (<code>ingest</code>), <code>tests/julia-semantics/calls.jl</code>, …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Conformance">Julia Conformance</a><p>… and <code>tests/julia-semantics/globals/</code>, <code>examples/julia_globals.rs</code> (julia_globals) (part 7); <b>Julia Name Resolution</b>; Julia Macros and Generated Functions. <code>tests/parse.rs</code>, <code>tests/julia-semantics/parse.jl</code> …</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Macros-and-Generated-Functions">Julia Macros and Generated Functions</a><p>… <code>esc</code>, generated functions); JuliaSyntax.jl and <code>Meta.lower</code>; Pelenitsyn et al., Type Stability in Julia, OOPSLA 2021 (on generated functions in practice); <b>Julia Name Resolution</b>; Julia Conformance.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Overview">Julia Overview</a><p><b>Julia Name Resolution</b> · module scope, includes, imports, generic functions as (module, name)</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_closures">julia_closures</a><p>Sources: <b>Julia Name Resolution</b>; <code>tests/julia-semantics/closures.jl</code> (closures). code: <code>julia_closures.rs</code>, <code>src/conformance.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_conformance">julia_conformance</a><p>Sources: <b>Julia Name Resolution</b>; <code>tests/julia-semantics/methods.jl</code> (the ground truth, printed by Julia from its global method table). code: <code>julia_conformance.rs</code>, <code>sophia_ingest::binding</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_dispatch">julia_dispatch</a><p>Sources: <b>Julia Name Resolution</b>; Julia Multiple Dispatch and World Age; <code>tests/julia-semantics/calls.jl</code> (calls). code: <code>julia_dispatch.rs</code>, <code>src/conformance.rs</code></p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_globals">julia_globals</a><p>Sources: <b>Julia Name Resolution</b>; <code>tests/julia-semantics/globals.jl</code> (globals). code: <code>julia_globals.rs</code>, <code>src/conformance.rs</code></p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p>… one folder each): Languages · Julia: Julia Overview, Julia Parsing and Normalization, <b>Julia Name Resolution</b>, Julia Multiple Dispatch and World Age, Julia Macros and Generated Functions, Julia …</p></li><li><a href="/Moonkale/sophia/vault/Requirements/Requirements">Requirements</a><p>done (<b>Julia Name Resolution</b>; <code>tests/generics.rs</code>)</p></li><li><a href="/Moonkale/sophia/vault/Research/Review-2026-10-20-Real-Code-(external)">Review 2026-10-20 Real Code (external)</a><p>Fixed: (module path, name) keys; <code>import</code> and qualified heads join the extended function (<b>Julia Name Resolution</b>).</p></li><li><a href="/Moonkale/sophia/vault/Languages/Rust/Rust-Overview">Rust Overview</a><p>The analogue of <b>Julia Name Resolution</b>, and simpler because Rust’s resolution is static.</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/src/sophia_ingest">sophia_ingest</a><p>generic functions keyed by (module path, name), never by name alone (<code>binding</code>, the one grouping rule; <b>Julia Name Resolution</b>):</p></li><li><a href="/Moonkale/sophia/vault/Problems/SP-013-Julia-bindings-of-modules-Sophia-has-not-ingested">SP-013 Julia bindings of modules Sophia has not ingested</a></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-006-Worlds,-Artifacts-and-Evidence">SPEC-006 Worlds, Artifacts and Evidence</a><p>… is keyed by module and name, never by name alone: <code>A.f</code> and <code>B.f</code> are different functions, and a method written <code>Base.show(…)</code> or after <code>import Base: show</code> belongs to <code>Base.show</code> (<b>Julia Name Resolution</b>).</p></li><li><a href="/Moonkale/sophia/vault/Specifications/SPEC-008-Module-Level-Julia-Resolution">SPEC-008 Module-Level Julia Resolution</a><p>Rules, approximations and the remaining disagreements: <b>Julia Name Resolution</b>, Julia Conformance, SP-013 Julia bindings of modules Sophia has not ingested.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

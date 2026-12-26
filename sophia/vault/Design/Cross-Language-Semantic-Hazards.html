@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cross-Language Semantic Hazards</title><meta name="description" content="design comparison Sources: original to this vault (design and analysis; no single paper); Matthews &amp; Findler, Operational semantics for multi-language programs, POPL 2007; Patterson &amp; Ahmed, Linking types for multi-language software, SNAPL 2017 Theory (CT-ML wiki): Logical Relations · Contex..."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Cross-Language Semantic Hazards"><meta property="og:type" content="website"><meta property="og:description" content="design comparison Sources: original to this vault (design and analysis; no single paper); Matthews &amp; Findler, Operational semantics for multi-language programs, POPL 2007; Patterson &amp; Ahmed, Linking types for multi-language software, SNAPL 2017 Theory (CT-ML wiki): Logical Relations · Contex..."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Design/Cross-Language-Semantic-Hazards"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a></li><li><a href="/Moonkale/sophia/vault/Design/Compilation-as-Query">Compilation as Query</a></li><li><a href="/Moonkale/sophia/vault/Design/Content-Addressed-Precompilation">Content-Addressed Precompilation</a></li><li><a href="/Moonkale/sophia/vault/Design/Core-Calculus">Core Calculus</a></li><li><a href="/Moonkale/sophia/vault/Design/Cross-Language-Semantic-Hazards" aria-current="page">Cross-Language Semantic Hazards</a></li><li><a href="/Moonkale/sophia/vault/Design/Design-Overview">Design Overview</a></li><li><a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a></li><li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li><li><a href="/Moonkale/sophia/vault/Design/Glossary">Glossary</a></li><li><a href="/Moonkale/sophia/vault/Design/Graph-Schema">Graph Schema</a></li><li><a href="/Moonkale/sophia/vault/Design/Hashing-and-Identity">Hashing and Identity</a></li><li><a href="/Moonkale/sophia/vault/Design/Multi-AST-Layering">Multi-AST Layering</a></li><li><a href="/Moonkale/sophia/vault/Design/Naming-and-Change-Propagation">Naming and Change Propagation</a></li><li><a href="/Moonkale/sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a></li><li><a href="/Moonkale/sophia/vault/Design/Query-Cookbook">Query Cookbook</a></li><li><a href="/Moonkale/sophia/vault/Design/Repository-Layout">Repository Layout</a></li><li><a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a></li><li><a href="/Moonkale/sophia/vault/Design/Tests-and-Documentation-as-Nodes">Tests and Documentation as Nodes</a></li><li><a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Design/">Design</a><span aria-current="page">Cross-Language Semantic Hazards</span></nav><h1 class="article-title">Cross-Language Semantic Hazards</h1><p class="content-meta"><time datetime="2026-12-04">Dec 04, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/design">design</a></li><li><a class="tag-link" href="/Moonkale/tags/comparison">comparison</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/design" class="tag-link internal alias" data-slug="tags/design">design</a> <a href="/Moonkale/tags/comparison" class="tag-link internal alias" data-slug="tags/comparison">comparison</a></p>
+<blockquote>
+<p>Sources: original to this vault (design and analysis; no single paper); Matthews &#x26; Findler, <em>Operational semantics for multi-language programs</em>, POPL 2007; Patterson &#x26; Ahmed, <em>Linking types for multi-language software</em>, SNAPL 2017</p>
+<p>Theory (CT-ML wiki): <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Logical-Relations" class="external">Logical Relations<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Contextual-Equivalence" class="external">Contextual Equivalence<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> · <a href="https://mathstruct.org/CategoryTheory-ML-Wiki/Cartesian-Bicategory" class="external">Cartesian Bicategory<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a></p>
+</blockquote>
+<p>A concrete catalogue of the ways “this Julia code does the same thing as this C++ code” turns out to be false. Every row here is a place where a naive <a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">equivalence</a> claim is wrong, and therefore a place where <a href="/Moonkale/sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">SC</a> must be explicit rather than generic.</p>
+<p>This list is the practical justification for why SC carries machine-level attributes instead of an abstract <code>Int</code>.</p>
+<h2 id="integers">Integers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#integers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Hazard</th>
+<th>Julia</th>
+<th>C++</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signed overflow</td>
+<td>wraps (two’s complement)</td>
+<td><strong>undefined behaviour</strong></td>
+<td>panics in debug, wraps in release</td>
+</tr>
+<tr>
+<td>Unsigned overflow</td>
+<td>wraps</td>
+<td>wraps</td>
+<td>panics in debug, wraps in release</td>
+</tr>
+<tr>
+<td>Default integer width</td>
+<td><code>Int</code> = 64-bit on 64-bit platforms</td>
+<td><code>int</code> = 32-bit on almost everything</td>
+<td>explicit, <code>i32</code> default for literals</td>
+</tr>
+<tr>
+<td>Shift ≥ bit width</td>
+<td>defined (yields 0)</td>
+<td><strong>UB</strong></td>
+<td>panics/masks depending on operator</td>
+</tr>
+<tr>
+<td>Signed division by <code>typemin / -1</code></td>
+<td>throws <code>DivideError</code></td>
+<td><strong>UB</strong></td>
+<td>panics</td>
+</tr>
+<tr>
+<td><code>%</code> sign</td>
+<td>follows dividend (<code>rem</code>); <code>mod</code> follows divisor</td>
+<td>follows dividend</td>
+<td>follows dividend</td>
+</tr>
+<tr>
+<td>Integer→smaller conversion</td>
+<td><code>Int8(300)</code> throws <code>InexactError</code></td>
+<td>silent truncation</td>
+<td><code>as</code> truncates, <code>try_into</code> errors</td>
+</tr>
+</tbody>
+</table></div>
+<p>The C++ UB column is the important one: LLVM exploits signed-overflow UB to optimise, so a “faithful” translation of Julia’s wrapping <code>+</code> into C++‘s <code>+</code> is <em>actively unsound</em>. The Julia operation corresponds to <code>add.wrap</code>; the C++ operation corresponds to <code>add.nsw</code>. <strong>These are different primitives in SC and must never be given the same hash.</strong></p>
+<h2 id="floating-point">Floating point<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#floating-point" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>IEEE-754 basic operations are deterministic, so <code>f64</code> addition genuinely is the same everywhere — but almost nothing in practice sticks to basic operations.</li>
+<li><strong>Contraction</strong>: <code>a*b + c</code> may fuse into an FMA. C and C++ allow this by default (<code>FP_CONTRACT</code> on); Julia does not fuse unless asked (<code>muladd</code>, <code>@fastmath</code>). Different results.</li>
+<li><strong>Reassociation</strong>: <code>@fastmath</code> / <code>-ffast-math</code> / <code>-Ofast</code> license reassociation, which is not a refinement — it changes results.</li>
+<li><strong>x87 excess precision</strong>: on 32-bit x86, intermediate results may be computed at 80-bit. Still a live hazard in cross-platform claims.</li>
+<li><strong>Transcendentals</strong>: <code>sin</code>, <code>exp</code>, <code>pow</code> are <em>not</em> correctly rounded and differ between libm implementations, between Julia’s openlibm and glibc, and across versions. Two implementations of the same formula are almost never bit-equal.</li>
+<li><strong>NaN payloads and signalling</strong>, signed zero, and rounding-mode state are all observable.</li>
+<li><strong>Reduction order</strong> under <code>@simd</code>/vectorisation changes results for non-associative operations.</li>
+</ul>
+<p>Consequence: nearly every floating-point equivalence claim needs <code>modulo ⊇ {fp_assoc, fp_contract}</code> at minimum, or must be restricted to bit-exact basic operations.</p>
+<h2 id="arrays-and-indexing">Arrays and indexing<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#arrays-and-indexing" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th></th>
+<th>Julia</th>
+<th>C++</th>
+<th>Fortran</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base index</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Multidim layout</td>
+<td>column-major</td>
+<td>row-major (<code>std::mdspan</code> configurable)</td>
+<td>column-major</td>
+</tr>
+<tr>
+<td>Bounds checking</td>
+<td>on by default, <code>@inbounds</code> disables</td>
+<td>none</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>Slicing</td>
+<td>copies by default, <code>view</code> for a slice</td>
+<td>spans/iterators, never copies</td>
+<td>sections copy</td>
+</tr>
+<tr>
+<td>Arbitrary index offsets</td>
+<td><code>OffsetArrays</code> legal</td>
+<td>no</td>
+<td>declarable</td>
+</tr>
+</tbody>
+</table></div>
+<p>Index-base and layout differences make the <em>element access function</em> differ, so a naive structural equivalence of two loops is false even when the mathematical result agrees. Both must elaborate to explicit linear-index arithmetic in SC before any comparison is meaningful.</p>
+<h2 id="strings-and-text">Strings and text<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#strings-and-text" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Julia <code>String</code>: immutable, UTF-8, indexed by <em>byte</em> with non-contiguous valid indices; iterating yields <code>Char</code> (a UTF-32 code point).</li>
+<li>C++ <code>std::string</code>: mutable byte sequence, no encoding guarantee, <code>char</code> may be signed.</li>
+<li>Rust <code>String</code>: immutable-by-borrow UTF-8, guaranteed valid, byte-indexed with panics on non-boundaries.</li>
+<li>Lengths mean different things (<code>length</code> vs <code>sizeof</code> vs <code>.len()</code>), and normalisation (NFC/NFD) is nobody’s default.</li>
+</ul>
+<h2 id="control-flow-and-errors">Control flow and errors<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#control-flow-and-errors" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>Exceptions</strong>: Julia throws freely and unwinding is cheap-ish; C++ may be compiled <code>-fno-exceptions</code>; Rust distinguishes <code>panic</code> (unwinding or abort) from <code>Result</code>. Whether a function <em>can</em> throw is part of its type in C++ (<code>noexcept</code>) and in Sophia’s effect row (<a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources" class="internal alias" data-slug="sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a>), and invisible in Julia.</li>
+<li><strong>Evaluation order</strong>: C++17 fixed some order guarantees; before that, argument evaluation order was unspecified. Julia is left-to-right. Programs with effectful arguments are genuinely different.</li>
+<li><strong>Short-circuiting</strong> is consistent across these three, but operator overloading can change it in C++.</li>
+<li><strong>Divergence</strong> is an observation. A tail-recursive Julia function that stack-overflows and a C++ loop that runs forever are not equivalent.</li>
+</ul>
+<h2 id="dispatch-and-generics">Dispatch and generics<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#dispatch-and-generics" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Julia: <a href="/Moonkale/sophia/vault/Background/Julia/Multiple-Dispatch" class="internal alias" data-slug="sophia/vault/Background/Julia/Multiple-Dispatch">multiple dispatch</a> on runtime types, open world, method tables mutable at runtime (<a href="/Moonkale/sophia/vault/Background/Julia/World-Age" class="internal alias" data-slug="sophia/vault/Background/Julia/World-Age">World Age</a>). Which method runs is not determined statically in general.</li>
+<li>C++: templates are compile-time, monomorphised, with overload resolution + ADL + SFINAE; the specialisation set is closed at link time.</li>
+<li>Rust: traits, monomorphised or via vtables; coherence rules keep it closed.</li>
+<li>Lean: type classes, elaboration-time.</li>
+</ul>
+<p>The open/closed-world distinction is a deep mismatch. A Julia definition’s meaning can change when a package is loaded later; a C++ definition’s cannot. Any cross-language claim about a Julia generic function is implicitly conditioned on a <strong>world age</strong>, which must therefore be part of the claim.</p>
+<h2 id="concurrency-and-memory-models">Concurrency and memory models<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#concurrency-and-memory-models" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>C++11 has a formal memory model (sequential consistency for data-race-free programs, plus explicit orderings); data races are UB.</li>
+<li>Rust has a memory model borrowed from C++11 plus the ownership rules that prevent most races statically.</li>
+<li>Julia has tasks, <code>@atomic</code> fields since 1.7, and no complete formal memory model.</li>
+<li>Any equivalence claim involving shared mutable state under concurrency is currently out of reach for all four languages and should be refused rather than approximated.</li>
+</ul>
+<h2 id="abi-and-layout">ABI and layout<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#abi-and-layout" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Struct layout, padding, bitfield ordering, calling conventions, name mangling, and vtable layout all differ and all matter the moment any code is actually shared at the machine level. The project’s premise is to avoid FFI, but the <em>runtime</em> still has to pick one layout per type, and that choice must be recorded on the <code>Target</code> node (<a href="/Moonkale/sophia/vault/Design/Graph-Schema" class="internal alias" data-slug="sophia/vault/Design/Graph-Schema">Graph Schema</a>).</p>
+<h2 id="undefined-behaviour-as-a-category">Undefined behaviour as a category<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#undefined-behaviour-as-a-category" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>The deepest structural mismatch is that C and C++ semantics contain <strong>undefined behaviour</strong>, which is not a value but a licence for the compiler to assume the case never happens. Julia, Rust-safe and Lean have no such construct. Mapping UB into SC has exactly three honest options:</p>
+<ol>
+<li><code>poison</code>/<code>undef</code> values, as LLVM does — accurate, complicates every proof.</li>
+<li>A <code>⊥</code>/<code>unsafe</code> effect meaning “no guarantees past this point” — coarse, sound, loses optimisation power.</li>
+<li>Refuse to ingest UB-capable operations without an accompanying assumption witness (“this index is in bounds”), which is then an obligation the graph records.</li>
+</ol>
+<p>Option 3 is the one that fits this project’s philosophy: turn every implicit UB assumption into an explicit, attributable node. It is also the most work, and it is why C++ ingestion is the hardest frontend rather than the most obvious one.</p>
+<h2 id="practical-rule">Practical rule<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#practical-rule" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Every <code>EQUIV</code> edge should be <em>rejected by default</em> and only admitted with an explicit <code>modulo</code> set covering the hazards above that are relevant to the terms involved. A checker that enumerates which hazards apply to a given pair of core terms — and demands the corresponding <code>modulo</code> tags or a witness discharging them — is one of the more valuable early deliverables of this project.</p>
+<h2 id="related">Related<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#related" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses" class="internal alias" data-slug="sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources" class="internal alias" data-slug="sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Core-Calculus" class="internal alias" data-slug="sophia/vault/Design/Core-Calculus">Core Calculus</a></li>
+<li><a href="/Moonkale/sophia/vault/Background/Julia/World-Age" class="internal alias" data-slug="sophia/vault/Background/Julia/World-Age">World Age</a></li>
+<li><a href="/Moonkale/sophia/vault/Background/Julia/Multiple-Dispatch" class="internal alias" data-slug="sophia/vault/Background/Julia/Multiple-Dispatch">Multiple Dispatch</a></li>
+<li><a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages" class="internal alias" data-slug="sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a></li>
+<li><a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base" class="internal alias" data-slug="sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#integers">Integers</a></li><li><a href="#floating-point">Floating point</a></li><li><a href="#arrays-and-indexing">Arrays and indexing</a></li><li><a href="#strings-and-text">Strings and text</a></li><li><a href="#control-flow-and-errors">Control flow and errors</a></li><li><a href="#dispatch-and-generics">Dispatch and generics</a></li><li><a href="#concurrency-and-memory-models">Concurrency and memory models</a></li><li><a href="#abi-and-layout">ABI and layout</a></li><li><a href="#undefined-behaviour-as-a-category">Undefined behaviour as a category</a></li><li><a href="#practical-rule">Practical rule</a></li><li><a href="#related">Related</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Background/Background-Concepts">Background Concepts</a><p>Contextual Equivalence → Logical Relations → Definitional vs Propositional Equality → E-Graph → Equivalence and Witnesses → <b>Cross-Language Semantic Hazards</b></p></li><li><a href="/Moonkale/sophia/vault/Design/Core-Calculus">Core Calculus</a></li><li><a href="/Moonkale/sophia/vault/Design/Design-Overview">Design Overview</a><p><b>Cross-Language Semantic Hazards</b> · The concrete ways “same thing” turns out to be false</p></li><li><a href="/Moonkale/sophia/vault/Design/Effects-Memory-and-Resources">Effects Memory and Resources</a></li><li><a href="/Moonkale/sophia/attic/sophia-core/src/elaborate">elaborate</a><p>Every item here appears in <b>Cross-Language Semantic Hazards</b>; this file is where the hazard list turns into code.</p></li><li><a href="/Moonkale/sophia/vault/Design/Equivalence-and-Witnesses">Equivalence and Witnesses</a><p><b>Cross-Language Semantic Hazards</b> — the concrete failure list</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-SophiaLang-Interoperability">Julia SophiaLang Interoperability</a><p>… Sophialang Principles (Julia-flavoured syntax; dispatch, SR-59); SPEC-005 Rendering Profiles; Equivalence and Witnesses; <b>Cross-Language Semantic Hazards</b>; S-ADR-0007 The store is language-agnostic.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Julia/Julia-Types">Julia Types</a><p>Cross-language equivalence (Julia’s <code>Matrix{Float64}</code> vs a Rust <code>&amp;[f64]</code> with dimensions) is where types meet <b>Cross-Language Semantic Hazards</b>: layout, aliasing and mutability differ.</p></li><li><a href="/Moonkale/sophia/vault/Languages/Languages">Languages</a><p>Sources: the language pages below; SPEC-008 Module-Level Julia Resolution; Real Code Corpora; <b>Cross-Language Semantic Hazards</b>.</p></li><li><a href="/Moonkale/sophia/vault/Research/LLMs-and-Mixed-Language-Code">LLMs and Mixed-Language Code</a><p>… Chen et al., Evaluating Large Language Models Trained on Code, 2021 (models are strongest in high-resource languages); <b>Cross-Language Semantic Hazards</b>. code: <code>crates/sophia-mcp</code> (B-062, B-063).</p></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a><p><b>Cross-Language Semantic Hazards</b> — the concrete ways “the same” turns out to be false</p></li><li><a href="/Moonkale/sophia/vault/Background/Julia/Multiple-Dispatch">Multiple Dispatch</a><p>That mismatch is one of the concrete obstacles listed in <b>Cross-Language Semantic Hazards</b>: a claim about a Julia generic function is implicitly conditioned on a method table, while the corresponding …</p></li><li><a href="/Moonkale/sophia/vault/Design/Open-Problems-and-Risks">Open Problems and Risks</a><p>C++ has no realistic parser other than Clang, its semantics contain <b>undefined behaviour</b> that must be explicitly modelled, and templates mean the elaborated form depends on instantiation context.</p></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a><p>… notes to read as ideas only, until confirmed: Core Calculus (its <code>Prf</code>/<code>Cmp</code> split is one option); Compilation as Query; <b>Cross-Language Semantic Hazards</b>; Content-Addressed Precompilation; Sophia Roadmap.</p></li><li><a href="/Moonkale/sophia/vault/Design/Repository-Layout">Repository Layout</a><p>No C++ frontend crate — see <b>Cross-Language Semantic Hazards</b> for why that is the hardest one, not the first one; when it comes it will be a thin Rust wrapper over a Clang plugin.</p></li><li><a href="/Moonkale/sophia/vault/Design/Sophia-Roadmap">Sophia Roadmap</a><p>… say, integer-only numerical kernels with no allocation — and demonstrate a witnessed Julia ↔ C++ equivalence, with the language-pair relation <code>R</code> written out explicitly and the <b>hazard</b> list discharged.</p></li><li><a href="/Moonkale/sophia/attic/sophia-core/src/sophia_core">sophia_core</a></li><li><a href="/Moonkale/sophia/attic/sophia-equiv/src/sophia_equiv">sophia_equiv</a></li><li><a href="/Moonkale/sophia/vault/State-of-the-Art/State-of-the-Art---Formal-Semantics-of-Real-Languages">State of the Art - Formal Semantics of Real Languages</a></li><li><a href="/Moonkale/sophia/vault/Design/Trusted-Computing-Base">Trusted Computing Base</a></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

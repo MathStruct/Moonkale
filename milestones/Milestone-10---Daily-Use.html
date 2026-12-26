@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Milestone 10 — Daily use: the specifications</title><meta name="description" content="Running log of Milestone 10 — Moonkale used as the daily editor, with the small specifications in markdown/specifications/ as the backlog; each entry names the spec, what was built and the suite that covers it."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Milestone 10 — Daily use: the specifications"><meta property="og:type" content="website"><meta property="og:description" content="Running log of Milestone 10 — Moonkale used as the daily editor, with the small specifications in markdown/specifications/ as the backlog; each entry names the spec, what was built and the suite that covers it."><meta property="og:url" content="https://mathstruct.org/Moonkale/milestones/Milestone-10---Daily-Use"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="milestones/Milestone-10---Daily-Use"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul><li><a href="/Moonkale/milestones/Milestone-1---Implementation-Log">Milestone 1 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-1---Walking-Skeleton">Milestone 1 — Walking Skeleton: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-2---Graph-Appears">Milestone 2 — Graph Appears: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-2---Implementation-Log">Milestone 2 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-3---Databases-and-Tools">Milestone 3 — Databases &amp; Tools: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-3---Implementation-Log">Milestone 3 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-4---Agents">Milestone 4 — Agents: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-4---Implementation-Log">Milestone 4 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-5---Implementation-Log">Milestone 5 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-5---Settings-and-Writing">Milestone 5 — Settings &amp; Writing: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-6---Implementation-Log">Milestone 6 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-6---Scale-and-Extend">Milestone 6 — Scale &amp; Extend: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-7---Daily-Driver">Milestone 7 — Daily Driver: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-7---Implementation-Log">Milestone 7 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-8---Implementation-Log">Milestone 8 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-8---Research">Milestone 8 — Research: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-9---Implementation-Log">Milestone 9 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-9---Second-Halves">Milestone 9 — Second Halves: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-10---Daily-Use" aria-current="page">Milestone 10 — Daily use: the specifications</a></li><li><a href="/Moonkale/milestones/Milestone-11---Implementation-Log">Milestone 11 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-11---Remote">Milestone 11 — Remote: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-12---Agents-and-a-Native-Terminal">Milestone 12 — Agents and a native terminal: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-12---Implementation-Log">Milestone 12 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-13---Implementation-Log">Milestone 13 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-13---Packaging">Milestone 13 — Packaging: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-14---Rust-Code-Editor">Milestone 14 — A Rust code editor: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-14---Implementation-Log">Milestone 14 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-15---Agents,-Profiles-and-Connections">Milestone 15 — Agents, profiles and connections: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-15---Implementation-Log">Milestone 15 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-16---Implementation-Log">Milestone 16 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-16---Sources-Follow-the-Disk">Milestone 16 — Sources follow the disk: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-17---Embedded-Stores">Milestone 17 — Embedded stores: the plan</a></li><li><a href="/Moonkale/milestones/Milestone-17---Implementation-Log">Milestone 17 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-18---Implementation-Log">Milestone 18 — Implementation Log</a></li><li><a href="/Moonkale/milestones/Milestone-18---Library-Refactor">Milestone 18 — Library refactor (plan)</a></li></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/milestones/">milestones</a><span aria-current="page">Milestone 10 — Daily use: the specifications</span></nav><h1 class="article-title">Milestone 10 — Daily use: the specifications</h1><p class="content-meta"><time datetime="2026-12-26">Dec 26, 2026</time>, 5 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/milestone">milestone</a></li><li><a class="tag-link" href="/Moonkale/tags/log">log</a></li></ul></header><article class="popover-hint"><p>After Milestone 9 the work changed shape: Daniel uses Moonkale daily and files <a href="/Moonkale/specifications/README" class="internal alias" data-slug="specifications/README">specifications</a> (one <code>NNN.md</code> per request or bug); each is implemented, verified with the native tests and a browser suite, and the spec file is edited in place with a “Done” paragraph. This page is the milestone’s log; the bigger designs waiting behind it are listed under <em>Phase 10 candidates</em> in <a href="/Moonkale/problems/Roadmap" class="internal" data-slug="problems/Roadmap">Roadmap</a>.</p>
+<h2 id="done">Done<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#done" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>date</th>
+<th>spec</th>
+<th>what was built</th>
+<th>verified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/013" class="internal" data-slug="specifications/013">013</a> Formulas</td>
+<td>KaTeX in the rich editor: Crepe’s Latex feature on, KaTeX css + woff2 fonts as a dx <strong>folder asset</strong> (<code>asset!("/assets/katex", AssetOptions::folder())</code>) linked through the new <code>StylesheetUrl</code>; per-folder macros from <code>.moonkale/katex.json</code></td>
+<td><code>rich.mjs</code> (render, css, fonts, macro, disk unchanged); desktop <code>dx build</code> bundles <code>assets/katex/</code></td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/012" class="internal" data-slug="specifications/012">012</a> Wiki-links</td>
+<td><code>ext-api::wiki</code> (parse, resolve, complete, follow-or-create, backlinks, rename rewrite) + a ProseMirror decoration plugin (<code>js/milkdown/src/wiki.ts</code>: hidden brackets, plain click, <code>[[</code> popup) + CodeMirror marks/completion/Ctrl+click for markdown sources + <strong>Create</strong> in the Links panel + <code>rename_node</code> rewriting links in every linking file | <code>wiki.mjs</code> (8 steps), 2 unit tests; <code>rich.mjs</code> adapted |</td>
+<td></td>
+</tr>
+<tr>
+<td>| 2026-09-21 | <a href="/Moonkale/specifications/018" class="internal" data-slug="specifications/018">018</a> Splices (P-037)</td>
+<td>bundle emits <code>iterChanges</code> splices; <code>backend::apply_splices</code> + <code>utf16_to_byte</code>; <code>view_text</code> mirror, resync on mismatch; outside edits no longer pre-mirrored</td>
+<td>unit test; all editor suites; 3 MB step in <code>highlight.mjs</code> (87 ms)</td>
+<td></td>
+</tr>
+<tr>
+<td>2026-09-21</td>
+<td><a href="/Moonkale/specifications/019" class="internal" data-slug="specifications/019">019</a> Front matter</td>
+<td>rich view gets the body only; Properties bar (summary / YAML editor) above it; <code>split_frontmatter</code> / <code>join_frontmatter</code></td>
+<td>unit test; <code>rich.mjs</code> step</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td>screenshots (README, vault index/Home)</td>
+<td><code>assets/UIDesktop.png</code> (web build, Chromium/SwiftShader, the vault as folder) + Daniel’s <code>UIAndroid.jpg</code>; on the way: external markdown links no longer phantom pages, label collision avoidance, hub dissuasion, isolated-node gravity, fit over the connected part</td>
+<td>index unit test; graph suites</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/017" class="internal" data-slug="specifications/017">017</a> Graph reset</td>
+<td>incremental <code>set_graph</code> in the renderer: shared nodes keep positions/pins, new nodes placed by neighbours, warm relayout only when the set changed, camera untouched</td>
+<td><code>graph3d.mjs</code> step</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/016" class="internal" data-slug="specifications/016">016</a> “Loading editor…” hang</td>
+<td>code editor mounts from <code>onmounted</code> (P-047 family), <code>try/catch</code> around <code>cm.mount</code> → <code>BackendEvent::Failed</code> shown in the panel, grammars degrade to plain text on error</td>
+<td>editor suites; the desktop case is timing-dependent — Daniel’s next open of the file</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/006" class="internal" data-slug="specifications/006">006</a> Android gestures</td>
+<td><code>Drag::Pinch</code> in the renderer: touch pointers with capture, pinch = zoom at the midpoint, midpoint = pan, rotation = yaw in 3D; <code>camera_state()</code> export</td>
+<td><code>graph3d.mjs</code> step (CDP touch), <code>android-pinch.mjs</code> on the phone</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/007" class="internal" data-slug="specifications/007">007</a> Android name + icon</td>
+<td><code>packages/mobile/build-android.sh</code>: dx build → <code>strings.xml</code> + generated launcher/adaptive icons → Gradle reassemble → install</td>
+<td>drawer shows Moonkale with the icon</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/009" class="internal" data-slug="specifications/009">009</a> Activity bar, menus, source icons</td>
+<td><code>Activity</code> on <code>PanelContribution</code> (one registry for rail + phone bar, badges, hide-on-click), Ctrl+B/Ctrl+J, Save All / Close All, <code>EditorAction</code> commands routed to CodeMirror (<code>run</code>), menus built from the registry (Show ▸, extension menus by category), <code>ui::icons</code> (SVG icons, <code>source_icon</code>, <code>source_color</code>), Explorer source rows with icon/stripe/lock, status-bar colour dot</td>
+<td><code>shell.mjs</code>, <code>phone.mjs</code> extended</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/008" class="internal" data-slug="specifications/008">008</a> Image viewer</td>
+<td>new <code>editors/image</code> extension (optional): blobs open as views, <code>Source::fetch_bytes</code> (+ server fn, remote), data-URL <code>&#x3C;img></code> with fit/zoom/pan, SVG <strong>Source</strong>; Explorer opens image blobs</td>
+<td><code>image.mjs</code>, 1 unit test</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/011" class="internal" data-slug="specifications/011">011</a> Closeable panels</td>
+<td><code>closable: true</code> everywhere; <code>Workspace::closed_panels</code> + <code>show_panel</code>; <code>View: Show &#x3C;panel></code> generated for every static panel; pruned tiles come back at their edge with the default ratio (<code>home_zone</code>)</td>
+<td><code>panels.mjs</code></td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/015" class="internal" data-slug="specifications/015">015</a> Close folder</td>
+<td><code>Workspace::close_source</code> (documents + derived index, refuses while unsaved, flushes history, leaves presence), <code>Command::CloseFolder</code> / <code>workspace.closeFolder</code>, File menu, Explorer root context menu; <code>reopen_last</code> user setting</td>
+<td><code>files.mjs</code> step</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/014" class="internal" data-slug="specifications/014">014</a> Word wrap</td>
+<td><code>editor.wrap</code> user setting; toolbar <strong>Wrap</strong>, <strong>Alt+Z</strong> (<code>editor.toggleWrap</code>), Settings → Editor; live in every open editor via a CodeMirror compartment</td>
+<td><code>highlight.mjs</code> step</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td>search hardening (no spec: “the search function isn’t working”)</td>
+<td>HTTP providers get a 10 s connect timeout and embeddings a 20 s request timeout; the query embedding in <code>IndexSource::run_search</code> has a 3 s budget and falls back to keyword-only — a stalled embedding call no longer hangs a search</td>
+<td>native tests; desktop build</td>
+</tr>
+<tr>
+<td>2026-09-20</td>
+<td><a href="/Moonkale/specifications/010" class="internal" data-slug="specifications/010">010</a> Highlighting</td>
+<td>grammars in the CodeMirror bundle (decision P-093): 12 Lezer + 5 legacy modes, folding, bracket matching, <code>Mod-/</code>; <code>language_hint</code> extended to the whole core list; LSP discovery for clangd, nil/nixd, taplo, tinymist, LanguageServer.jl, JSON/YAML/GraphQL servers</td>
+<td><code>highlight.mjs</code>; <code>lsp.mjs</code>/<code>lsp2.mjs</code> made token-aware</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="numbers">Numbers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#numbers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Browser suites: 33 (+<code>wiki</code>, <code>highlight</code>, <code>panels</code>, <code>image</code>, <code>shell</code>), all PASS in one batch (2026-09-20, second run of the day: 31 suites in the batch + <code>milestone1</code> + <code>auth</code> on its own server); native tests 85 pass / 0 fail / 3 ignored; clippy and fmt clean; desktop builds with dx; <code>mobile</code> checks.</li>
+<li>Bundles: <code>codemirror.js</code> 368 KB → 1 021 KB (grammars); <code>milkdown.js</code> 2.69 → 2.75 MB (KaTeX) + <code>assets/katex/</code> 22 KB css + 20 fonts.</li>
+</ul>
+<h2 id="problems-hit--problem-log">Problems hit (→ <a href="/Moonkale/problems/Problem-Log" class="internal alias" data-slug="problems/Problem-Log">Problem Log</a>)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#problems-hit--problem-log" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><strong>P-093</strong> highlighting grammars in JS (decision).</li>
+<li>Forgetting to rebuild a JS bundle after editing its TypeScript cost one debugging round (<code>moonkale-wiki</code> plugin key absent from the served file) — <code>npm run check</code> is not <code>npm run build</code>.</li>
+<li><strong>P-094</strong> <code>load</code> events on <code>&#x3C;img></code> never reach dioxus’s delegated listener (non-bubbling); use <code>onmounted</code> + <code>img.decode()</code>. Also: an eval script is a <em>function body</em> — a bare IIFE expression returns <code>undefined</code>; <code>return</code> the value.</li>
+<li>Test selectors: <code>:visible</code> is Playwright-only and invalid inside <code>page.evaluate</code>; hidden bracket spans share the link class, so tests select <code>.mk-wikilink:not(.mk-wiki-bracket)</code>; with highlighting a CodeMirror line is many text nodes, so XPath lookups walk the line’s text nodes.</li>
+</ul>
+<h2 id="closed-2026-09-21">Closed 2026-09-21<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#closed-2026-09-21" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Specs 001–019 are done or documented; the next work is <a href="/Moonkale/milestones/Milestone-11---Remote" class="internal alias" data-slug="milestones/Milestone-11---Remote">Milestone 11 - Remote</a>.</p>
+<h2 id="open-from-the-specifications-folder">Open (from the specifications folder)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#open-from-the-specifications-folder" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>(none from the numbered specs — 001–015 are done, 002/003/004/005 documented); deferred parts of 012 (hover preview, embeds). Open question: whether the search stall was the embedding call (fixed) or something else Daniel sees.</p></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#done">Done</a></li><li><a href="#numbers">Numbers</a></li><li><a href="#problems-hit--problem-log">Problems hit (→ Problem Log)</a></li><li><a href="#closed-2026-09-21">Closed 2026-09-21</a></li><li><a href="#open-from-the-specifications-folder">Open (from the specifications folder)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Milestone 10 - Daily Use</b> — the specifications as the backlog: 001–019 done ✅</p></li><li><a href="/Moonkale/problems/Roadmap">Roadmap</a><p>done 2026-09-21 — <b>Milestone 10 - Daily Use</b> / specifications</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>
