@@ -220,6 +220,9 @@ impl SophiaServer {
                 config.store.display()
             ));
         }
+        // Only Linux runs queries, so only there is a worker needed.
+        #[cfg(target_os = "linux")]
+        check_worker(&config.worker)?;
         let writes = config.allow_edits || config.allow_removals;
         if writes && !kind.serves_writes() {
             return Err(format!(
@@ -393,10 +396,12 @@ impl SophiaServer {
             Key::ns(namespace)
         };
         let mut g = self.inner.iface.children(&key).map_err(|e| e.to_string())?;
+        // The settings are not listed, so they must not count to the cap.
+        g.nodes.retain(|n| n.kind != "sophia:Settings");
         self.cap(&mut g);
         Ok(json!({
             "namespace": namespace,
-            "children": g.nodes.iter().filter(|n| n.kind != "sophia:Settings").map(|n| json!({ "kind": n.kind, "label": n.label })).collect::<Vec<_>>(),
+            "children": g.nodes.iter().map(|n| json!({ "kind": n.kind, "label": n.label })).collect::<Vec<_>>(),
             "truncated": g.truncated,
         }))
     }
@@ -552,16 +557,13 @@ impl SophiaServer {
                 "name must be one segment, without . or /: {name:?}"
             ));
         }
-        if query_only {
-            let first = text
-                .lines()
-                .map(str::trim)
-                .find(|l| !l.is_empty() && !l.starts_with('#'))
-                .unwrap_or("");
-            if !(first.starts_with("query ") || first.starts_with("select ")) {
-                return Err("a query starts with `query` or `select`".into());
-            }
+        // The interface looks for `query ` or `select ` to tell a query from
+        // code.
+        let query = sophia_query::query_text(text);
+        if query_only && query.is_none() {
+            return Err("a query starts with `query` or `select`".into());
         }
+        let text = query.as_ref().map_or(text, |(_, spaced)| spaced);
         let parent = if namespace.is_empty() {
             self.inner.iface.root()
         } else {
@@ -618,6 +620,19 @@ impl SophiaServer {
             g.truncated = true;
         }
     }
+}
+
+/// The worker is a file that can be run: a wrong `--worker` fails here, not
+/// at the first query.
+#[cfg(target_os = "linux")]
+fn check_worker(worker: &std::path::Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    let fail = |why: String| format!("no query worker at {}: {why}", worker.display());
+    let meta = std::fs::metadata(worker).map_err(|e| fail(e.to_string()))?;
+    if !meta.is_file() || meta.permissions().mode() & 0o111 == 0 {
+        return Err(fail("not an executable file".into()));
+    }
+    Ok(())
 }
 
 /// Nodes with a short reference each (`n0`, `n1`, …) and edges between those
