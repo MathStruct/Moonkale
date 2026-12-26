@@ -32,8 +32,8 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
 | 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-123, the design first | A text form for a `struct` and for the methods of a generic function, which `std` needs before it can use dispatch | `sophia/vault/`, then `sophialang-syntax`, `sophia-build` | M | helper 2 |
-| 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
+| 4 | B-123: `struct` first | A text form for a `struct`, then for the methods of a generic function. The design is accepted except for two choices of syntax, which are Daniel's ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-build`, `sophia-interface` | M | helper 2 |
+| 5 | WP-38, the Moonkale half | A run's values inside a subsystem; then a design for messages on wires | `services/live`, `editors/flow` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
