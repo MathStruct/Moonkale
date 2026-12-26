@@ -31,7 +31,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 |---|---|---|---|---|---|
 | 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
 | 2 | B-125, then B-038 split and its first slice | `match` on a `Bool`, which stays built in with the constructors `false` and `true` (no id changes). Then an evaluator of closed core terms that runs the `test` definitions of `sophia/lang/` | `sophialang-syntax`; a new crate | S, M | sophia |
-| 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
+| 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
 | 4 | B-041 | Comments inside a definition are kept as annotations; the design in [[SP-001 Comments inside a definition body]] is approved | `sophialang-syntax`, `sophia-interface` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
