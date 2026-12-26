@@ -5,20 +5,49 @@ tags: [planning, agents, moc]
 ---
 The [[Roadmap]] is the order and [[Status]] is where things stand. This page cuts the open work into **packages** that run in parallel. The aim is that several agents work at once with little waiting: on each other's branches, on the same hot file, or on a decision only Daniel can make. The direction behind the choice of packages is the [[North Star]].
 
+## The queue
+
+*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-26.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `B-` rows are in [[Sophia Backlog]].
+
+**Ready.** These touch different files, so they can run at the same time.
+
+| # | Task | What to do | Touches | Size | Session |
+|---|---|---|---|---|---|
+| 1 | WP-38, part 5 | A recorded run shown on its flow, and two runs side by side (LT-13). Read [[Lenticulum Frontend Requirements]], [[ADR-0034 Run records]], [[ADR-0036 A run is found in a terminal]], [[ADR-0037 Runs are recorded by an extension]] | `editors/flow`, `extensions/runs`, `services/live` | M | — |
+| 2 | B-097 with B-101 | sophialang prints and parses back without a changed id; `##` comments. Issues 27 to 31 and 52 | `sophialang-syntax` | M | — |
+| 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | — |
+| 4 | B-104 with B-106 | Checks over a whole component; the backends agree. Issues 26, 32, 33 and 34 | `sophia-hash`, `sophia-store` | M | — |
+| 5 | B-107 | The query worker, the MCP server, the CLI and the benchmarks. Issues 40 and 41 | `sophia-query/src/bounded.rs`, `sophia-mcp`, `sophia-cli`, `sophia-bench` | M | — |
+| 6 | WP-27 with WP-23 and B-109 | [[Status]] checked against the code; what is left of issues 15, 20 and 45, and close what is done | docs, `Cargo.toml` (`rust-version`) | S | — |
+
+**Next, when what they wait for is merged:**
+
+- after 1: WP-10 (run a model from the editor), then WP-09 (the Lenticulum library; split it first);
+- after 2: B-041 (comments inside a definition), then B-042 (an `Index` type);
+- after 3: B-060 with B-098 (a text save is one transaction);
+- after 4: B-099 (`run_sql` honours the deadline), then B-108 (ingestion and experiment scripts, issues 42 and 44);
+- then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
+
+**Deferred by Daniel's instruction of 2026-12-26.** Nobody starts these until he says so.
+
+- *No project of the organization needs them:* more work on the HelixDB, Turso, RocksDB and LadybugDB backends; WP-12, WP-16 and WP-17 (Supabase, schema view, Postgres), WP-18's rest (Unison), lane H (WP-31 to 35), WP-41 (workflow runner), WP-42 (market data), WP-44 (JSON Canvas), WP-58 (egui), WP-62 (3D and headsets), WP-73 (herdr). Their security and dependency fixes are not deferred.
+- *They need a person at a device:* WP-02's last gate ([[Desktop FPS check]]) and so WP-03's cutover, WP-24 (Android), WP-55 (benchmarks on a quiet machine), the [[Windows check]], trying the Review and Runs extensions on a desktop.
+- *They need a package server the cloud sessions do not reach:* RxInfer's callbacks connected to `Moonkale.jl` (WP-38). Allowing `pkg.julialang.org` in the environment's network settings would unblock it.
+
 ## Rules for parallel work
 
-1. **One package, one branch, one worktree.** The branch is `wp-NN-<slug>`, in that agent's own worktree (`~/Code/Moonkale/Moonkale-<agent>`) with its own `CARGO_TARGET_DIR`. Never share a target dir or a worktree.
+1. **One task, one session, one branch, one pull request to `dev`** (`AGENTS.md`).
 2. **Hot spots have one owner at a time.** These files and crates conflict whenever two branches touch them. A package that needs one claims it in the table below first, and releases it when merged:
 
    | Hot spot | Why it conflicts | Owner now |
    |---|---|---|
-   | `moonkale-core` (`Value`, `Node`, `Query`) | every crate depends on it | codex — WP-49 optimistic text writes and preview contract |
+   | `moonkale-core` (`Value`, `Node`, `Query`) | every crate depends on it | — |
    | `ext-api/src/flow.rs` + `ext-api/CHANGELOG.md` | every library and the panel; each change is a tag | — |
    | `graph-render` + the committed wasm in `graph-assets` | binary output; two rebuilds can't merge | — |
    | `Cargo.toml` / `Cargo.lock` (workspace) | every dependency change | merge in order; rebase, don't hand-merge the lock |
    | `markdown/problems/Problem Log.md` | every agent logs | append-only, numbers reserved below |
 
-3. **Numbers are reserved, not guessed.** ADR and P- numbers come from this table. Take the next free one and write your name next to it before using it.
+3. **Numbers are reserved, not guessed.** ADR and P- numbers come from this table. The orchestrator gives them out and writes the name next to each; ask it before using one.
 
    | Series | Next free | Reserved |
    |---|---|---|
@@ -29,17 +58,17 @@ The [[Roadmap]] is the order and [[Status]] is where things stand. This page cut
    - the gates (fmt, layering, colours, strings, tests, clippy, docs, wasm check);
    - the package's own browser suites, plus the suites of every crate it touched;
    - the docs it changes (the feature's page, [[Status]], [[Extension Catalogue]] when an extension changes);
-   - a short HANDOFF note for the reviewer.
+   - a pull request that says what was verified, what was skipped and what is open.
 
-   Claude reviews and merges into master. Contributors' branches merge only when Daniel says so.
-5. **No idle waiting.** A blocked package names its blocker in its HANDOFF and the agent takes its **side task**: a review of another branch, a doc page, or a test gap in its own area. Questions for Daniel are batched into one message, not asked one by one.
-6. **Merge often, small.** A package that runs longer than about three sessions is split. Master moves daily, and each branch merges master before it asks for review.
+   The orchestrator merges it. No review by a second agent is needed for now.
+5. **No idle waiting.** A blocked task says in its pull request what blocks it, and the session finishes the rest of it.
+6. **Merge often, small.** A package that runs longer than about three sessions is split. `dev` moves daily, and each branch merges it before its pull request is opened.
 
 ## The packages
 
 Size: **S** is about one agent session, **M** two to four, **L** many (split before starting). "Touches" lists the crates or areas changed; ★ marks a hot spot.
 
-### Lane A: the code editor (codex)
+### Lane A: the code editor
 
 | WP | What | Touches | Depends on | Size | Done when |
 |---|---|---|---|---|---|
@@ -67,7 +96,7 @@ content versions for repeated Generate, found by the required MTK browser check.
 The extension contribution contract remains deliberately deferred. Verification
 commands, including optional Julia simulation limits, are in `HANDOFF-from-codex.md`.
 
-### Lane C: flow editor and Julia (Mistral from about 2026-10-31; Claude until then)
+### Lane C: flow editor and Julia
 
 | WP | What | Touches | Depends on | Size | Done when |
 |---|---|---|---|---|---|
@@ -166,31 +195,6 @@ The frontend for oxilite and tiramemsu, using their crates as they are ([[Knowle
 |---|---|---|---|---|---|
 | 72 | **Share cursor, pointer and keyboard** (AU-10 to AU-14): two buttons, off by default, a visible indicator and one Stop sharing command; follow mode; the keyboard grant after accounts | presence (server hub), shell, editors, graph view | 71; accounts (SW-02) for the keyboard grant | M | position-sharing slice done and validated 2026-10-30 (codex), with all gates, the CI/default-graph browser matrix and an inspected two-window desktop check: opt-in carets/selections, 2D graph pointers, follow, indicator, Stop and requested announcement; AU-12 keyboard grant remains after accounts |
 | 73 | **herdr adapter** (AU-30 to AU-32), optional and off by default: herdr panes in the terminal panel, working/blocked/idle states on tabs and in the overview, "Run agent here" | a new extension, the terminal panel | 71 | M | with herdr installed, a pane attaches, shows its state and survives closing Moonkale; without herdr the extension only says so |
-
-## A first wave
-
-How to run it (assignments, prompts, and what collides on one machine) is [[Running Several Agents]].
-
-Six agents with no shared hot spot:
-
-| Agent | Package | Hot spot held |
-|---|---|---|
-| codex | WP-01 → 02 | — |
-| A | WP-04 → 05 | `graph-render` |
-| B | WP-08 (until Mistral is back) | `ext-api/flow.rs` |
-| C | WP-12 → 13 | `moonkale-core` (from 13 on) |
-| D | WP-18 | — |
-| E | WP-23 (#15 first: data loss) | — |
-
-Side tasks for any agent between packages: WP-26, WP-27, and reviews.
-
-**Second wave**, when the first merges:
-- WP-16 (needs 05 and 12);
-- WP-07 (after 04);
-- WP-19 → 20;
-- WP-14;
-- WP-09 (Mistral);
-- WP-21 (split).
 
 ## What only Daniel decides
 

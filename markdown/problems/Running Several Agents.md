@@ -3,6 +3,9 @@ title: "Running several agents — who works on what, with which prompt, and wha
 description: A plan for several Claude sessions (plus codex) working on Moonkale at once, on Daniel's development machine. The assignments for a first wave (no shared hot spots), a prompt for each agent, the machine's limits (8 cores, 30 GB RAM, disk, one GPU, one phone) and every place parallel sessions collide (git, cargo, ports, the e2e fixture, memory files, quotas), each with its mitigation. 2026-10-14.
 tags: [planning, agents, operations]
 ---
+> [!note] History since 2026-12-26
+> The sessions run in the cloud now, one container each, and all are Claude. `AGENTS.md`, *How the sessions work together*, holds; the queue is in [[Work Packages]]. This page describes the setup on Daniel's machine in October 2026. Its section on decisions still holds.
+
 **Question (Daniel, 2026-10-14):** with several agents, which agent works on what, with which prompt? And where could problems arise with several Claude sessions working on this machine? The work itself is cut in [[Work Packages]]; this page is how to run it.
 
 ## Roles

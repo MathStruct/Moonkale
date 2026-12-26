@@ -1,4 +1,10 @@
-# Windows check (first Windows run ever)
+---
+title: "Windows check"
+description: "A checklist for Daniel: Moonkale's first run on Windows. Deferred."
+tags: [testing, guide]
+---
+> [!note] Deferred on 2026-12-26
+> Written on 2026-10-17 and not done yet. It needs a person at the machine. Paths and versions are from that day, and CI has had an advisory Windows job since.
 
 Written by Claude for Daniel, 2026-10-17. Nothing in Moonkale has been built or tested on Windows except the release installers (`release.yml`, on a tag). CI has **no** Windows test job. The new Windows file-rename code from issue #15 (`MoveFileExW` without replace) has never been compiled. Whatever fails here is the useful result.
 

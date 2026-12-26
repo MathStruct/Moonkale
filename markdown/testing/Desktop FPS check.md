@@ -1,4 +1,10 @@
-# Desktop FPS check for the Rust editor (for Daniel)
+---
+title: "Desktop FPS check"
+description: "A checklist for Daniel: does the Rust editor keep 60 FPS on a real desktop. The last gate of WP-02. Deferred."
+tags: [testing, guide]
+---
+> [!note] Deferred on 2026-12-26
+> Written on 2026-10-17 and not done yet. It needs a person at the machine. Paths and versions are from that day.
 
 **What it decides:** whether the Rust code editor keeps 60 FPS on your real desktop. It's the last gate of WP-02 and one of the two gates (with Android) before the Rust editor becomes the default (WP-03).
 

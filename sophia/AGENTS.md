@@ -1,8 +1,8 @@
 # Sophia inside Moonkale
 
-Read the root AGENTS.md first. It governs worktrees, target directories, branches, review and publication. Keep the existing requirement for Daniel's explicit request before committing, merging or pushing Sophia work. Run Cargo from the Moonkale root. Paths below are relative to sophia/ unless marked otherwise.
+Read the root AGENTS.md first. It governs branches, pull requests and the gates; Sophia's work goes to `dev` like all other. Sophia and sophialang are Moonkale's backend and the store of a new programming language, developed in this repository. Run Cargo from the Moonkale root. Paths below are relative to sophia/ unless marked otherwise.
 
-Start with `vault/Sophia Status.md` and the assigned task in `vault/Backlog/Sophia Backlog.md`. On completion update the relevant section, done log and status handover. Coordinate shared changes through the same Moonkale task.
+Start with `vault/Sophia Status.md` and the assigned task in `vault/Backlog/Sophia Backlog.md`. When finished, move the task's row to the month's done log in your pull request; the orchestrator writes the status handover.
 
 ## Evidence and scope
 
