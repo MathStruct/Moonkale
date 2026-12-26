@@ -112,6 +112,8 @@ def classify(files: list[str] | None) -> tuple[set[str], set[str]]:
         elif f.startswith("fuzz/"):
             if f.startswith("fuzz/corpus/"):
                 jobs.add("test")  # unit tests include some of these inputs
+        elif f.startswith("sophia/lang/"):
+            jobs.add("sophia")  # a test of sophia-build builds it
         elif f.startswith("sophia/crates/"):
             jobs.add("sophia")
             if f.startswith(SOPHIA_LINKED):

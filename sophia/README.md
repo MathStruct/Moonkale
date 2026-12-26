@@ -42,8 +42,10 @@ crates/
   sophia-query/     Sophia's own query language: Datalog IR, Julia-flavoured syntax, content ids, executors
   sophia-ingest/    real code into Sophia: Metamath, and Julia, Rust and Python through Moonkale's normaliser
   sophia-bench/     the benchmark suite (criterion + a report binary)
+  sophia-build/     `sophia build`: a store from a folder of `.sph` files
   sophia-cli/       the `sophia` command
   sophia-mcp/       the MCP server for agents over the query API
+lang/               sophialang's own source: the sample and `std`, as `.sph` files
 attic/              comment-only crates from the first design, kept as ideas
 vault/              the vault: requirements, specifications, decisions, research, plans
 experiments/        standalone measurement scripts

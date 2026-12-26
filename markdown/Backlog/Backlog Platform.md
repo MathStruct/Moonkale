@@ -7,7 +7,7 @@ Part of [[Backlog]], whose conventions (columns, picking, closing) apply.
 
 | id | task | status | needs | size | priority | source | touches | done when |
 |---|---|---|---|---|---|---|---|---|
-| WP-23 | **Security issues, what is left.** #15: a writer that ignores advisory locks, and a parent folder swapped for a link between check and use. #20: the secret-existence oracle, presence rooms not bound to sources, agent sessions not bound to a folder; these wait for accounts (WP-48) | partial | — | S (#15), M (#20) | medium | issues #15 and #20 | `sources/project-fs`, `server` | each has a test, or is recorded as accepted on [[Security]] |
+| WP-23 | **Security issues, what is left.** #15 is closed: its last two races are accepted limits ([[Security]]). #20: the secret-existence oracle, presence rooms not bound to sources, agent sessions not bound to a folder; these wait for accounts (WP-48) | partial | — | M | medium | issue #20 | `server` | each has a test, or is recorded as accepted on [[Security]] |
 | WP-40 | **Plot, the rest:** the scrub cursor and PDF/PNG export, which needs a new dependency (Daniel) | partial | — | S | medium | [[Plotting Requirements]]; LT-12 | `extensions/plot` | the cursor follows a run's step; a plot exports as PDF and PNG |
 | WP-26 | **CI flakes:** the `stores` tree-row flake, and `live-preview-long`'s noisy bound (that suite is not in CI) | partial | — | S | low | [[How to Write Tests]]; CI runs | `packages/web/tests/e2e` | both pass repeatedly, `live-preview-long` under CI's load |
 | WP-25 | **Projects** and cross-source links | planned | — | L | low | spec [[003]]; R-40, R-16 ([[Problem Ranking]]) | shell, state store | per the spec |

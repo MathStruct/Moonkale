@@ -11,7 +11,7 @@ use sophia_hash::{Digest, NominalId, Record, Status};
 use crate::backend::{Backend, ReadTx, Result, WriteTx};
 use crate::codec::{decode_inputs, encode_inputs};
 use crate::error::StoreError;
-use crate::query::{QueryLimits, Table, VIEWS, Value};
+use crate::query::{Clock, QueryLimits, Table, VIEWS, Value};
 use crate::types::*;
 
 const SCHEMA: &str = r#"
@@ -220,6 +220,7 @@ impl Sqlite {
         readable: fn(&str, Option<&str>) -> bool,
     ) -> Result<Table> {
         let conn = self.conn.lock().unwrap();
+        let clock = Clock::start(&limits);
         conn.authorizer(Some(move |ctx: AuthContext<'_>| match ctx.action {
             AuthAction::Select | AuthAction::Recursive => Authorization::Allow,
             AuthAction::Read { table_name, .. } => {
@@ -250,7 +251,7 @@ impl Sqlite {
             1000,
             Some(move || {
                 steps += 1;
-                steps > max
+                steps > max || clock.check().is_err()
             }),
         )
         .map_err(be)?;
@@ -264,6 +265,12 @@ impl Sqlite {
             )
             .map_err(be)?;
 
+        // An interrupted statement says only "interrupted"; past the
+        // deadline, the deadline is why.
+        let refused = |e: rusqlite::Error| match clock.check() {
+            Ok(()) => StoreError::QueryRefused(e.to_string()),
+            Err(late) => late,
+        };
         let result = (|| -> Result<Table> {
             let mut stmt = conn
                 .prepare(sql)
@@ -271,21 +278,18 @@ impl Sqlite {
             if !stmt.readonly() {
                 return Err(StoreError::QueryRefused("not a read-only statement".into()));
             }
+            clock.check()?;
             let columns: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
             let n = columns.len();
-            let mut rows = stmt
-                .query([])
-                .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
+            let mut rows = stmt.query([]).map_err(refused)?;
             let mut table = Table {
                 columns,
                 rows: Vec::new(),
                 truncated: false,
             };
             let mut bytes = 0usize;
-            while let Some(row) = rows
-                .next()
-                .map_err(|e| StoreError::QueryRefused(e.to_string()))?
-            {
+            while let Some(row) = rows.next().map_err(refused)? {
+                clock.check()?;
                 if table.rows.len() == limits.max_rows || bytes > limits.max_bytes {
                     table.truncated = true;
                     break;

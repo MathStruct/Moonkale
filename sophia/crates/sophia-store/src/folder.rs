@@ -1011,6 +1011,8 @@ impl<B: Backend> Store<B> {
             // and the generic functions they contribute to.
             let mut content: HashMap<String, (String, Digest)> = HashMap::new();
             let mut generics: BTreeMap<String, BTreeSet<Digest>> = BTreeMap::new();
+            // Every name the files list, with one file that lists it.
+            let mut listed: BTreeMap<String, String> = BTreeMap::new();
             for (k, id) in &current {
                 let path = &k["file/".len()..];
                 let id =
@@ -1024,8 +1026,12 @@ impl<B: Backend> Store<B> {
                         path: path.to_string(),
                     });
                 }
-                content.extend(m.names.into_iter().map(|(n, d)| (n, (path.to_string(), d))));
+                for (n, d) in m.names {
+                    listed.insert(n.clone(), path.to_string());
+                    content.insert(n, (path.to_string(), d));
+                }
                 for (g, _, members) in m.generics {
+                    listed.insert(g.clone(), path.to_string());
                     generics.entry(g).or_default().extend(members);
                 }
             }
@@ -1040,6 +1046,7 @@ impl<B: Backend> Store<B> {
             // Every name must be as its file has it: a fresh build of the
             // files has no other name, and no other target.
             for n in tx.names_under("", usize::MAX)? {
+                listed.remove(&n.path);
                 match (n.target, content.get(&n.path)) {
                     (Target::Content(d), Some((_, f))) if d == *f => {}
                     (Target::Content(_), Some((path, _))) => {
@@ -1051,6 +1058,10 @@ impl<B: Backend> Store<B> {
                         if generics.get(&n.path) == Some(&methods_in(tx, &g)?) => {}
                     _ => return Err(StoreError::NotInFiles { name: n.path }),
                 }
+            }
+            // And the store has every name the files have.
+            if let Some((name, path)) = listed.into_iter().next() {
+                return Err(StoreError::RemovedName { name, path });
             }
             let written: HashSet<&Digest> = exported_annotations.iter().collect();
             let missing: Vec<Digest> = tx

@@ -1,0 +1,41 @@
+# Lists, first element first.
+namespace std.list
+
+data List :: Type --> Type
+    nil :: {A::Type} --> List(A)
+    cons :: {A::Type} --> A --> List(A) --> List(A)
+end
+
+function append({A::Type}, xs::List(A), ys::List(A))::List(A)
+    match xs :: List
+        nil(_) => ys
+        cons(_, x, rest) => List.cons(A, x, append(A, rest, ys))
+    end
+end
+
+function reverse_onto({A::Type}, xs::List(A), done::List(A))::List(A)
+    match xs :: List
+        nil(_) => done
+        cons(_, x, rest) => reverse_onto(A, rest, List.cons(A, x, done))
+    end
+end
+
+function reverse({A::Type}, xs::List(A))::List(A)
+    reverse_onto(A, xs, List.nil(A))
+end
+
+# How many elements, as a natural number of `std.nat`.
+function count({A::Type}, xs::List(A))::nat.Nat
+    match xs :: List
+        nil(_) => nat.Nat.zero
+        cons(_, x, rest) => nat.Nat.succ(count(A, rest))
+    end
+end
+
+# The first element, if there is one.
+function first({A::Type}, xs::List(A))::option.Option(A)
+    match xs :: List
+        nil(_) => option.Option.none(A)
+        cons(_, x, rest) => option.Option.some(A, x)
+    end
+end

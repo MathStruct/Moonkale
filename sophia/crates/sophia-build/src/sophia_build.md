@@ -15,3 +15,5 @@
 **Not here:** a `struct` or a generic function's methods (no text for them yet, B-123), freezing (B-122), writing files back (B-041).
 
 Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.
+
+**The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.

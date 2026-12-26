@@ -12,7 +12,7 @@ use sophia_hash::{Digest, NominalId, Record, Status};
 use crate::backend::{Backend, ReadTx, Result, WriteTx};
 use crate::codec::{decode_inputs, encode_inputs};
 use crate::error::StoreError;
-use crate::query::{QueryLimits, Table, VIEWS, Value};
+use crate::query::{Clock, QueryLimits, Table, VIEWS, Value};
 use crate::types::*;
 
 const SCHEMA: &str = r#"
@@ -167,7 +167,9 @@ impl DuckDb {
     pub fn query_readonly(&self, sql: &str, limits: QueryLimits) -> Result<Table> {
         let body = sql.trim().trim_end_matches(';');
         let mut conn = self.conn.lock().unwrap();
+        let clock = Clock::start(&limits);
         only_views(&conn, body)?;
+        clock.check()?;
         // The time budget: a timer that wakes when the query ends, so a fast
         // query does not wait for it.
         // The timer is stopped and joined when `timer` drops, on every
@@ -175,7 +177,9 @@ impl DuckDb {
         // connection (Mistral's review of v0.1.9, finding 1).
         let timer = Timer::start(
             conn.interrupt_handle(),
-            std::time::Duration::from_millis(limits.max_steps_k as u64),
+            // The step budget or what is left of the deadline, the sooner.
+            std::time::Duration::from_millis(limits.max_steps_k as u64)
+                .min(clock.left().unwrap_or(std::time::Duration::MAX)),
         );
         // What one query may allocate (Fable's review, S-3). DuckDB's limit
         // belongs to the database, so it is set for this query only and
@@ -189,6 +193,8 @@ impl DuckDb {
                 "SELECT * FROM ({body}\n) AS sophia_query LIMIT {}",
                 limits.max_rows.min(i64::MAX as usize - 1) + 1
             );
+            // An interrupt that arrives before the statement runs is lost.
+            clock.check()?;
             let mut stmt = tx
                 .prepare(&wrapped)
                 .map_err(|e| StoreError::QueryRefused(e.to_string()))?;
@@ -257,7 +263,9 @@ impl DuckDb {
         drop(timer);
         let _ = tx.rollback();
         let reset = conn.execute_batch("RESET memory_limit;").map_err(be);
-        let result = result?;
+        // An interrupted statement says only "interrupted"; past the
+        // deadline, the deadline is why.
+        let result = result.or_else(|e| clock.check().and(Err(e)))?;
         reset?;
         Ok(result)
     }

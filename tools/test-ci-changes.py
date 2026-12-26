@@ -131,6 +131,8 @@ class Classify(unittest.TestCase):
 
     def test_sophia(self):
         self.check(["sophia/crates/sophia-ingest/src/code.rs"], "lint sophia")
+        self.check(["sophia/lang/std/nat.sph"], "lint sophia")
+        self.check(["sophia/lang/sophialang.toml"], "lint sophia")
         self.check(["sophia/crates/sophia-store/src/kv.rs"], "lint sophia portable", ["sophia"])
 
     def test_suites(self):

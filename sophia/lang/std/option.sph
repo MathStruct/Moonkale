@@ -1,0 +1,17 @@
+# A value that may be missing.
+namespace std.option
+
+# The type is an erased argument of each constructor, because the data
+# declaration has no parameter list yet. An erased argument is still written
+# in calls and patterns; leaving it out needs inference.
+data Option :: Type --> Type
+    none :: {A::Type} --> Option(A)
+    some :: {A::Type} --> A --> Option(A)
+end
+
+function or_else({A::Type}, x::Option(A), default::A)::A
+    match x :: Option
+        none(_) => default
+        some(_, v) => v
+    end
+end

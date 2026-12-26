@@ -276,6 +276,7 @@ fn arb_term() -> impl Strategy<Value = Term> {
         any::<[u8; 32]>().prop_map(|b| Term::Ref(Digest(b))),
         any::<[u8; 32]>().prop_map(|b| Term::Nominal(Digest(b))),
         Just(Term::Nominal(samples::builtin("Int64"))),
+        Just(Term::Nominal(samples::builtin("Bool"))),
         (0u32..3).prop_map(Term::Type),
         Just(Term::Prop),
         prop_oneof![any::<i64>(), Just(i64::MIN), Just(i64::MAX), -2i64..3]

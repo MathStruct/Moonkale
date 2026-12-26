@@ -299,3 +299,22 @@ fn nullary_predicates_are_refused() {
     }
     assert!(matches!(prepare(&q, &p.names), Err(Error::Check(_))));
 }
+
+/// G-BUG-19 (B-099): SQL honours the deadline, as the native executor does.
+#[test]
+fn sql_honours_the_deadline() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = store(dir.path());
+    let p = prepare_text("query q()\n select d where def(d, _)\nend").unwrap();
+    let limits = Limits {
+        deadline: Some(std::time::Duration::ZERO),
+        ..Limits::default()
+    };
+    for strategy in [Strategy::Plain, Strategy::Auto] {
+        let got = sophia_query::run_sql(s.backend(), &p, &[], limits, strategy);
+        assert!(
+            matches!(got, Err(sophia_query::Error::Limit(ref m)) if m.contains("deadline")),
+            "{got:?}"
+        );
+    }
+}

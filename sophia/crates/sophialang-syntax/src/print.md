@@ -30,3 +30,5 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 - **Same output:** the 1 000 generated definitions and the 18 sample definitions print byte-identically in all four profiles (compared with the previous build); 20 000 random round trips pass.
 - **Linear:** at depth 100 000 (release) a sum chain prints in 0.31 s, a lambda chain in 0.06 s, a let chain in 0.20 s for 53 MB; before, a let chain took 5.0 s at 16 000 levels.
 - **Any depth on wasm:** no recursion is left in printing (`sophia-interface/tests/wasm_deep.rs`).
+
+**`match` on `Bool`** (B-125): its cases print as `false` and `true`, without backquotes although both are keywords.
