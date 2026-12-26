@@ -12,6 +12,8 @@ Names are resolved in this order:
 5. `T.c` constructors (via the data type's constructor names);
 6. otherwise `Unresolved`, with a warning.
 
+`@unresolved("a", "b")` skips this order: it is always `Unresolved`. The printer writes it where the plain name would resolve or does not lex. `@motive(M)` after a match's scrutinee type sets the match's motive. Binders of patterns and rules keep their usage and implicitness.
+
 `function f(params)::R body` becomes a Π chain plus a λ chain. An untyped parameter has type `Any` (Julia's rule, SR-29). Binary operators become calls of the built-in generic functions. `match e :: T` takes its constructor names from `T`.
 
 A `relation` becomes `Item::Relation`. The interface creates the nominal entity (S-ADR-0009).
