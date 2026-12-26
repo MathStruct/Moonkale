@@ -38,7 +38,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 **Next, when what they wait for is merged:**
 
 - after 1: WP-10 (run a model from the editor), then WP-09 (the Lenticulum library; split it first);
-- after 2: B-041 (comments inside a definition), then B-042 (an `Index` type);
+- after 2: B-119's decision note and specification, with B-110 (the printer checks itself): sophialang source in `.sph` files (Daniel, 2026-12-26, SR-163); for the sophia session. Then B-041 (comments inside a definition), which B-119's build needs, and B-042 (an `Index` type);
 - after 3: B-060 with B-098 (a text save is one transaction);
 - after 4: B-099 (`run_sql` honours the deadline), then B-108 (ingestion and experiment scripts, issues 42 and 44);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
@@ -73,6 +73,9 @@ graph LR
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   B097[B-097 sophialang<br/>round trips] -.-> B041[B-041 comments in<br/>a definition]
+  B097 --> B110[B-110 printer<br/>checks itself]
+  B110 --> B119[B-119 .sph files<br/>in git]
+  B041 --> B119
   B105[B-105 interface<br/>edges] -.-> B060[B-060 accept a text<br/>in one transaction]
   B060 --> B098[B-098 write_text in<br/>one transaction]
   B104[B-104 component<br/>checks] -.-> B099[B-099 deadline<br/>in run_sql]
