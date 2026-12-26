@@ -2,6 +2,7 @@
 name = "moonkale-editor-agent"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The in-app agent: chat panel, tools over the workspace, policy prompts, audit, transcripts as pages. Milestone 4."
 

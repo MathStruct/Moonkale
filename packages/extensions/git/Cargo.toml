@@ -2,6 +2,7 @@
 name = "moonkale-ext-git"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Git integration (Milestone 7): status, diff, stage/commit, log, explorer decorations, history as a graph. The `git` CLI runs where the folder is (feature `cli`: desktop and the web server)."
 

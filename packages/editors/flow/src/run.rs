@@ -1,37 +1,147 @@
-//! A running model on its flow (WP-38, LT-10, LT-12): the bar that names the
-//! run and goes back over its steps, and the values at the blocks. The runs
-//! come from the terminals (`moonkale_live::LiveRuns`). Nothing here changes
-//! the document.
+//! A run on its flow (WP-38, LT-10, LT-12, LT-13): the bar that names the run
+//! and goes back over its steps, and the values at the blocks, of one run or
+//! of two side by side. The runs come from `moonkale_live::LiveRuns`: the ones
+//! found in the terminals, and the recorded ones the Runs panel puts there.
+//! Nothing here changes the document.
 
 use crate::L;
 use dioxus::prelude::*;
 use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role};
 use moonkale_ext_api::{t, Workspace};
-use moonkale_live::{Live, LiveRuns, Number, Seen, State, Values};
+use moonkale_live::{head, Live, LiveRuns, Number, Past, Slot, State, Values};
+use moonkale_state::runs::{differences, Difference, Run, RunStatus};
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::time::Duration;
 
 /// The least time between two drawings of a run.
 const EVERY: Duration = Duration::from_millis(100);
 /// How many of the run's own numbers the bar shows.
 const SCALARS: usize = 3;
+/// How many differences between two runs the bar names.
+const DIFFERENCES: usize = 4;
+
+/// A run a panel can show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Pick {
+    /// Seen in a terminal.
+    Live(u64),
+    /// A recorded one.
+    Past(Slot),
+}
+
+impl Pick {
+    /// The value of its option in a list.
+    fn value(self) -> String {
+        match self {
+            Pick::Live(id) => id.to_string(),
+            Pick::Past(Slot::Shown) => "shown".into(),
+            Pick::Past(Slot::Compared) => "compared".into(),
+        }
+    }
+
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "shown" => Some(Pick::Past(Slot::Shown)),
+            "compared" => Some(Pick::Past(Slot::Compared)),
+            id => id.parse().ok().map(Pick::Live),
+        }
+    }
+}
 
 /// Which run a panel shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Choice {
-    /// The newest one that has values for this flow's blocks.
+    /// The record the Runs panel put there, else the newest run that has
+    /// values for this flow's blocks.
     #[default]
     Newest,
     Nothing,
-    Run(u64),
+    Run(Pick),
 }
 
 /// What a panel shows of the runs.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RunView {
     choice: Choice,
+    /// The run compared with.
+    against: Option<Pick>,
     /// The step gone back to; `None` follows the run.
     at: Option<u64>,
+    /// When the records were put that were there when the choice was made: a
+    /// later one is shown, whatever was chosen.
+    seen: [u64; 2],
+}
+
+/// Where a run's values are.
+#[derive(Clone)]
+enum Data {
+    Live(u64),
+    Past(Rc<Past>),
+}
+
+/// A run of this flow.
+#[derive(Clone)]
+struct Source {
+    pick: Pick,
+    name: String,
+    state: State,
+    data: Data,
+}
+
+impl Source {
+    fn steps(&self, runs: &LiveRuns) -> Option<(u64, u64)> {
+        match &self.data {
+            Data::Live(id) => {
+                runs.with(*id, |live| Some((live.first_step()?, live.last_step()?)))?
+            }
+            Data::Past(past) => past.steps(),
+        }
+    }
+
+    /// Reads the values at step `n`, as near as the run has it.
+    fn values<R>(
+        &self,
+        runs: &LiveRuns,
+        flow: &Flow,
+        at: Option<u64>,
+        read: impl FnOnce(&Values) -> R,
+    ) -> Option<R> {
+        match &self.data {
+            Data::Live(id) => runs.with(*id, |live| values_at(live, at, read)),
+            Data::Past(past) => {
+                let (first, last) = past.steps()?;
+                let n = at.map_or(last, |n| n.clamp(first, last));
+                let is_block = |id: &str| flow.blocks.iter().any(|b| b.id == id);
+                Some(read(&past.values_at(n, is_block)))
+            }
+        }
+    }
+
+    /// What it was started with.
+    fn head(&self, runs: &LiveRuns) -> Option<Run> {
+        match &self.data {
+            Data::Live(id) => runs.with(*id, |live| live.start().map(head))?,
+            Data::Past(past) => Some(past.run.clone()),
+        }
+    }
+}
+
+/// What a panel has of the runs.
+struct Chosen {
+    all: Vec<Source>,
+    main: Option<Source>,
+    against: Option<Source>,
+}
+
+/// The state a record says.
+fn recorded_state(status: &RunStatus) -> State {
+    match status {
+        RunStatus::Running => State::Running,
+        RunStatus::Done => State::Done,
+        RunStatus::Failed { message } => State::Failed(message.clone()),
+        RunStatus::Cancelled | RunStatus::Lost => State::Lost,
+    }
 }
 
 /// The runs, and a signal that moves when one of them did, ten times a second
@@ -63,18 +173,67 @@ fn fits(flow: &Flow, live: &Live) -> bool {
     flow.blocks.iter().any(|b| nodes.contains_key(&b.id))
 }
 
-/// The runs of this flow, newest first, and the one chosen.
-fn choose(runs: &LiveRuns, flow: &Flow, choice: Choice) -> (Vec<Seen>, Option<Seen>) {
-    let mut list = runs.list();
-    list.retain(|run| runs.with(run.id, |live| fits(flow, live)) == Some(true));
-    let chosen = match choice {
-        Choice::Nothing => None,
-        // A run that is gone gives way to the newest.
-        Choice::Run(id) => list.iter().find(|r| r.id == id).or(list.first()),
-        Choice::Newest => list.first(),
+/// The runs of this flow, the live ones newest first, then the recorded ones;
+/// the one shown and the one compared with it.
+fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
+    let mut all: Vec<Source> = runs
+        .list()
+        .into_iter()
+        .filter(|run| runs.with(run.id, |live| fits(flow, live)) == Some(true))
+        .map(|run| Source {
+            pick: Pick::Live(run.id),
+            name: format!("{} #{}", run.title, run.id),
+            state: run.state,
+            data: Data::Live(run.id),
+        })
+        .collect();
+    let newest = all.first().cloned();
+    // A record that was put there since the choice was made.
+    let mut new = [false; 2];
+    for slot in [Slot::Shown, Slot::Compared] {
+        let Some((put, past)) = runs.past(slot) else {
+            continue;
+        };
+        if !flow.blocks.iter().any(|b| past.has_block(&b.id)) {
+            continue;
+        }
+        new[slot as usize] = put > view.seen[slot as usize];
+        all.push(Source {
+            pick: Pick::Past(slot),
+            name: past.title.clone(),
+            state: recorded_state(&past.run.status),
+            data: Data::Past(past),
+        });
+    }
+    let find = |pick: Pick| all.iter().find(|r| r.pick == pick).cloned();
+    let shown = || find(Pick::Past(Slot::Shown));
+    let by_default = || {
+        let compared = || find(Pick::Past(Slot::Compared));
+        shown().or_else(|| newest.clone()).or_else(compared)
     };
-    let chosen = chosen.cloned();
-    (list, chosen)
+    let main = match view.choice {
+        _ if new[Slot::Shown as usize] => shown(),
+        Choice::Nothing => None,
+        // A run that is gone gives way.
+        Choice::Run(pick) => find(pick).or_else(by_default),
+        Choice::Newest => by_default(),
+    };
+    let against = if new[Slot::Compared as usize] {
+        find(Pick::Past(Slot::Compared))
+    } else {
+        view.against.and_then(find)
+    };
+    let against = against.filter(|a| main.as_ref().is_some_and(|m| m.pick != a.pick));
+    Chosen { all, main, against }
+}
+
+/// Keeps what is chosen now, so that only a later record changes it.
+fn keep(mut view: Signal<RunView>, runs: &LiveRuns, change: impl FnOnce(&mut RunView)) {
+    let seen = [Slot::Shown, Slot::Compared].map(|s| runs.past(s).map_or(0, |(put, _)| put));
+    view.with_mut(|v| {
+        v.seen = seen;
+        change(v);
+    });
 }
 
 /// The step shown: the one gone back to, as far as it is still kept.
@@ -108,6 +267,33 @@ fn describe(fields: &BTreeMap<String, Number>) -> String {
     out.join("  ")
 }
 
+/// What a block's values differ by: of their means, else of the first name
+/// both have.
+fn delta(main: &BTreeMap<String, Number>, other: &BTreeMap<String, Number>) -> Option<String> {
+    let both = |name: &str| Some((name.to_string(), main.get(name)?.0 - other.get(name)?.0));
+    let (name, by) = both("mean").or_else(|| main.keys().find_map(|name| both(name)))?;
+    let sign = if by > 0.0 { "+" } else { "" };
+    let name = if name == "mean" { "" } else { &name };
+    Some(format!("Δ{name} {sign}{}", Number(by).short()))
+}
+
+/// A difference's name: the program's own for a parameter or a version, ours
+/// for the rest.
+fn what(ws: Workspace, difference: &Difference) -> String {
+    let name = difference.what.as_str();
+    match name {
+        "kind" => t!(ws, L, "flow-run-kind"),
+        "model" => t!(ws, L, "flow-run-model"),
+        "seed" => t!(ws, L, "flow-run-seed"),
+        _ => {
+            let own = name.strip_prefix("param ");
+            own.or_else(|| name.strip_prefix("environment "))
+                .unwrap_or(name)
+                .to_string()
+        }
+    }
+}
+
 /// From a block's centre to its top edge, as the scene draws it.
 fn above(flow: &Flow, block: &Block, libs: &[FlowLibrary]) -> f64 {
     let ports = flow.ports_of(libs, block);
@@ -128,33 +314,48 @@ pub(crate) fn RunBar(
     version: Signal<u64>,
     view: Signal<RunView>,
 ) -> Element {
-    let mut view = view;
     let _ = version();
     let runs = live_runs(ws);
-    let RunView { choice, at } = view();
-    let (list, chosen) = choose(&runs, &flow.read(), choice);
-    if list.is_empty() {
+    let at = view().at;
+    let flow = flow.read();
+    let Chosen { all, main, against } = choose(&runs, &flow, view());
+    if all.is_empty() {
         return rsx! {};
     }
-    let shown = chosen.as_ref().and_then(|run| {
-        runs.with(run.id, |live| {
-            let step = step_shown(live, at)?;
-            let scalars = values_at(live, at, |values| {
-                let first = values.scalars.iter().take(SCALARS);
-                first
-                    .map(|(name, value)| format!("{name} {}", value.short()))
-                    .collect::<Vec<_>>()
-            });
-            Some((live.first_step()?, live.last_step()?, step, scalars))
-        })?
+    let shown = main.as_ref().and_then(|run| {
+        let (first, last) = run.steps(&runs)?;
+        let step = at.map_or(last, |n| n.clamp(first, last));
+        // The other run's numbers at the same step.
+        let other = against.as_ref().and_then(|other| {
+            other.values(&runs, &flow, Some(step), |values| values.scalars.clone())
+        });
+        let scalars = run.values(&runs, &flow, at.map(|_| step), |values| {
+            let first = values.scalars.iter().take(SCALARS);
+            first
+                .map(|(name, value)| {
+                    let mut text = format!("{name} {}", value.short());
+                    if let Some(was) = other.as_ref().and_then(|o| o.get(name)) {
+                        text =
+                            format!("{text} ({})", t!(ws, L, "flow-run-vs", value = was.short()));
+                    }
+                    text
+                })
+                .collect::<Vec<_>>()
+        })?;
+        Some((first, last, step, scalars))
     });
+    let differ = match (&main, &against) {
+        (Some(a), Some(b)) => a.head(&runs).zip(b.head(&runs)),
+        _ => None,
+    };
+    let differ = differ.map(|(a, b)| differences(&a, &b)).unwrap_or_default();
     let state = |state: &State| match state {
         State::Running => t!(ws, L, "flow-run-running"),
         State::Done => t!(ws, L, "flow-run-done"),
         State::Failed(message) => t!(ws, L, "flow-run-failed", error = message.clone()),
         State::Lost => t!(ws, L, "flow-run-lost"),
     };
-    let kind = match chosen.as_ref().map(|run| &run.state) {
+    let kind = match main.as_ref().map(|run| &run.state) {
         Some(State::Running) => "running",
         Some(State::Done) => "done",
         Some(State::Failed(_)) => "failed",
@@ -162,23 +363,44 @@ pub(crate) fn RunBar(
         None => "none",
     };
     let step_now = shown.as_ref().map(|s| s.2.to_string());
+    let recorded = main.as_ref().map(|run| matches!(run.data, Data::Past(_)));
+    let (for_main, for_against) = (runs.clone(), runs.clone());
+    let (for_step, for_follow) = (runs.clone(), runs.clone());
     rsx! {
         div { class: "mk-flow-run", "data-state": kind, "data-step": step_now,
+            "data-recorded": recorded.map(|r| r.to_string()),
             // A key pressed here is the slider's or the list's, not the canvas's.
             onkeydown: moonkale_ext_api::crash::event(move |e: KeyboardEvent| {
                 if !moonkale_ext_api::keys::primary(&e.modifiers()) { e.stop_propagation(); }
             }),
             select { class: "mk-flow-run-list", title: t!(ws, L, "flow-run-title"), "aria-label": t!(ws, L, "flow-run"),
                 onchange: moonkale_ext_api::crash::event(move |e: FormEvent| {
-                    let choice = e.value().parse().map_or(Choice::Nothing, Choice::Run);
-                    view.set(RunView { choice, at: None });
+                    let choice = Pick::parse(&e.value()).map_or(Choice::Nothing, Choice::Run);
+                    keep(view, &for_main, |v| {
+                        v.choice = choice;
+                        v.at = None;
+                    });
                 }),
-                option { value: "", selected: chosen.is_none(), {t!(ws, L, "flow-run-none")} }
-                for run in list.iter() {
-                    option { key: "{run.id}", value: "{run.id}", selected: chosen.as_ref().is_some_and(|c| c.id == run.id), "{run.title} #{run.id}" }
+                option { value: "", selected: main.is_none(), {t!(ws, L, "flow-run-none")} }
+                for run in all.iter() {
+                    option { key: "{run.pick.value()}", value: "{run.pick.value()}", selected: main.as_ref().is_some_and(|c| c.pick == run.pick), "{run.name}" }
                 }
             }
-            if let (Some(run), Some((first, last, step, scalars))) = (chosen.as_ref(), shown) {
+            if main.is_some() && all.len() > 1 {
+                label { class: "mk-flow-run-against", {t!(ws, L, "flow-run-against")}
+                    select { class: "mk-flow-run-list mk-flow-run-other", "aria-label": t!(ws, L, "flow-run-against"),
+                        onchange: moonkale_ext_api::crash::event(move |e: FormEvent| {
+                            let against = Pick::parse(&e.value());
+                            keep(view, &for_against, |v| v.against = against);
+                        }),
+                        option { value: "", selected: against.is_none(), {t!(ws, L, "flow-run-against-none")} }
+                        for run in all.iter().filter(|r| main.as_ref().is_none_or(|m| m.pick != r.pick)) {
+                            option { key: "{run.pick.value()}", value: "{run.pick.value()}", selected: against.as_ref().is_some_and(|c| c.pick == run.pick), "{run.name}" }
+                        }
+                    }
+                }
+            }
+            if let (Some(run), Some((first, last, step, scalars))) = (main.as_ref(), shown) {
                 span { class: "mk-flow-run-state", {state(&run.state)} }
                 input { r#type: "range", class: "mk-flow-run-step", min: "{first}", max: "{last}", step: "1", value: "{step}",
                     title: t!(ws, L, "flow-run-step-title"), "aria-label": t!(ws, L, "flow-run-step-title"),
@@ -186,21 +408,84 @@ pub(crate) fn RunBar(
                     oninput: moonkale_ext_api::crash::event(move |e: FormEvent| {
                         if let Ok(n) = e.value().parse::<u64>() {
                             // The end of the slider is the run itself again.
-                            view.with_mut(|v| v.at = (n < last).then_some(n));
+                            keep(view, &for_step, |v| v.at = (n < last).then_some(n));
                         }
                     }),
                 }
                 span { class: "mk-flow-run-at", {t!(ws, L, "flow-run-step", step = step.to_string(), last = last.to_string())} }
                 if at.is_some() {
                     button { class: "mk-btn mk-flow-run-follow", title: t!(ws, L, "flow-run-follow-title"),
-                        onclick: moonkale_ext_api::crash::event(move |_| view.with_mut(|v| v.at = None)),
+                        onclick: moonkale_ext_api::crash::event(move |_| keep(view, &for_follow, |v| v.at = None)),
                         {t!(ws, L, "flow-run-follow")}
                     }
                 }
                 for text in scalars { span { key: "{text}", class: "mk-flow-run-scalar", "{text}" } }
+                for d in differ.iter().take(DIFFERENCES) {
+                    {
+                        let name = what(ws, d);
+                        let (main, other) = (d.left.clone().unwrap_or_else(|| "–".into()), d.right.clone().unwrap_or_else(|| "–".into()));
+                        rsx! {
+                            span { key: "{d.what}", class: "mk-flow-run-differs", "data-what": "{d.what}", title: "{name}: {main} ≠ {other}", "{name}: {main} ≠ {other}" }
+                        }
+                    }
+                }
+                if differ.len() > DIFFERENCES {
+                    span { class: "mk-flow-run-scalar", "…" }
+                }
             }
         }
     }
+}
+
+/// What stands above one block: its values, and the compared run's with the
+/// difference.
+#[derive(Clone, Debug, PartialEq)]
+struct BlockLabel {
+    id: String,
+    x: f64,
+    y: f64,
+    text: String,
+    other: Option<String>,
+    delta: Option<String>,
+}
+
+/// The labels of the blocks that one of the two runs has a value for.
+fn labels(
+    runs: &LiveRuns,
+    flow: &Flow,
+    libs: &[FlowLibrary],
+    chosen: &Chosen,
+    at: Option<u64>,
+) -> Vec<BlockLabel> {
+    let Some(run) = &chosen.main else {
+        return Vec::new();
+    };
+    let step = run
+        .steps(runs)
+        .map(|(first, last)| at.map_or(last, |n| n.clamp(first, last)));
+    let other = chosen
+        .against
+        .as_ref()
+        .and_then(|other| other.values(runs, flow, step, |values| values.nodes.clone()));
+    let labels = run.values(runs, flow, at, |values| {
+        let blocks = flow.blocks.iter().filter_map(|b| {
+            let fields = values.nodes.get(&b.id);
+            let was = other.as_ref().and_then(|o| o.get(&b.id));
+            if fields.is_none() && was.is_none() {
+                return None;
+            }
+            Some(BlockLabel {
+                id: b.id.clone(),
+                x: b.x,
+                y: b.y - above(flow, b, libs) - 4.0,
+                text: fields.map_or_else(|| "–".into(), describe),
+                other: was.map(describe),
+                delta: fields.zip(was).and_then(|(a, b)| delta(a, b)),
+            })
+        });
+        blocks.collect::<Vec<_>>()
+    });
+    labels.unwrap_or_default()
 }
 
 /// The values, above their blocks; for the canvas layer, in its coordinates.
@@ -214,25 +499,20 @@ pub(crate) fn RunValues(
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
-    let RunView { choice, at } = view();
     let flow = flow.read();
-    let (_, Some(run)) = choose(&runs, &flow, choice) else {
-        return rsx! {};
-    };
+    let chosen = choose(&runs, &flow, view());
     let libs = ws.contrib.flow_libraries.read();
-    let labels = runs.with(run.id, |live| {
-        values_at(live, at, |values| {
-            let blocks = flow.blocks.iter().filter_map(|b| {
-                let fields = values.nodes.get(&b.id)?;
-                let y = b.y - above(&flow, b, &libs) - 4.0;
-                Some((b.id.clone(), b.x, y, describe(fields)))
-            });
-            blocks.collect::<Vec<_>>()
-        })
-    });
     rsx! {
-        for (id, x, y, text) in labels.unwrap_or_default() {
-            div { key: "{id}", class: "mk-flow-run-value", "data-block": "{id}", style: "left:{x}px;top:{y}px;", "{text}" }
+        for label in labels(&runs, &flow, &libs, &chosen, view().at) {
+            div { key: "{label.id}", class: "mk-flow-run-value", "data-block": "{label.id}", style: "left:{label.x}px;top:{label.y}px;",
+                "{label.text}"
+                if let Some(other) = &label.other {
+                    div { class: "mk-flow-run-was",
+                        {t!(ws, L, "flow-run-vs", value = other.clone())}
+                        if let Some(delta) = &label.delta { span { class: "mk-flow-run-delta", "{delta}" } }
+                    }
+                }
+            }
         }
     }
 }
@@ -240,6 +520,7 @@ pub(crate) fn RunValues(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use moonkale_state::runs::{RunId, Series};
 
     fn flow(ids: &[&str]) -> Flow {
         let blocks = ids.iter().map(|id| Block {
@@ -264,19 +545,76 @@ mod tests {
         runs.list()[0].id
     }
 
+    fn past(id: u64, block: &str, mean: f64) -> Past {
+        let mut series = Series::default();
+        series.push(1, mean);
+        Past {
+            run: Run::new(RunId::new(id, 0), "example", "old", "w"),
+            title: "old".into(),
+            series: [(format!("{block}.mean"), series)].into(),
+        }
+    }
+
+    fn picks(runs: &LiveRuns, flow: &Flow, view: RunView) -> (Option<Pick>, Option<Pick>) {
+        let chosen = choose(runs, flow, view);
+        (chosen.main.map(|r| r.pick), chosen.against.map(|r| r.pick))
+    }
+
+    fn view(choice: Choice) -> RunView {
+        RunView {
+            choice,
+            ..RunView::default()
+        }
+    }
+
     #[test]
     fn a_flow_shows_the_newest_run_that_knows_its_blocks() {
         let runs = LiveRuns::default();
         let flow = flow(&["x", "y"]);
-        let first = run(&runs, "x");
-        let second = run(&runs, "y");
+        let first = Pick::Live(run(&runs, "x"));
+        let second = Pick::Live(run(&runs, "y"));
         run(&runs, "elsewhere");
-        let chosen = |choice| choose(&runs, &flow, choice).1.map(|r| r.id);
-        assert_eq!(choose(&runs, &flow, Choice::Newest).0.len(), 2);
+        let chosen = |choice| picks(&runs, &flow, view(choice)).0;
+        assert_eq!(choose(&runs, &flow, view(Choice::Newest)).all.len(), 2);
         assert_eq!(chosen(Choice::Newest), Some(second));
         assert_eq!(chosen(Choice::Run(first)), Some(first));
-        assert_eq!(chosen(Choice::Run(99)), Some(second));
+        assert_eq!(chosen(Choice::Run(Pick::Live(99))), Some(second));
         assert_eq!(chosen(Choice::Nothing), None);
+    }
+
+    #[test]
+    fn a_record_is_shown_over_an_earlier_choice_and_compared() {
+        let runs = LiveRuns::default();
+        let flow = flow(&["x"]);
+        let live = Pick::Live(run(&runs, "x"));
+        let (shown, compared) = (Pick::Past(Slot::Shown), Pick::Past(Slot::Compared));
+        runs.put(Slot::Shown, Some(past(1, "elsewhere", 0.0)));
+        assert_eq!(
+            picks(&runs, &flow, view(Choice::Newest)),
+            (Some(live), None)
+        );
+        runs.put(Slot::Shown, Some(past(1, "x", 1.0)));
+        assert_eq!(picks(&runs, &flow, view(Choice::Nothing)).0, Some(shown));
+        // A choice made while it was there stands, until another is put.
+        let mut chosen = view(Choice::Run(live));
+        chosen.seen = [runs.past(Slot::Shown).unwrap().0, 0];
+        assert_eq!(picks(&runs, &flow, chosen).0, Some(live));
+        runs.put(Slot::Compared, Some(past(2, "x", 4.0)));
+        assert_eq!(picks(&runs, &flow, chosen), (Some(live), Some(compared)));
+        assert_eq!(
+            picks(&runs, &flow, view(Choice::Newest)),
+            (Some(shown), Some(compared))
+        );
+        let chosen = choose(&runs, &flow, view(Choice::Newest));
+        let labels = labels(&runs, &flow, &[], &chosen, None);
+        assert_eq!(labels[0].text, "mean 1.000");
+        assert_eq!(labels[0].other.as_deref(), Some("mean 4.000"));
+        assert_eq!(labels[0].delta.as_deref(), Some("Δ -3.000"));
+        // The same record is never in both places.
+        runs.put(Slot::Shown, Some(past(2, "x", 4.0)));
+        assert!(runs.past(Slot::Compared).is_none());
+        runs.forget(RunId::new(2, 0));
+        assert!(runs.past(Slot::Shown).is_none());
     }
 
     #[test]

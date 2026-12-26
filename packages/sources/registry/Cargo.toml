@@ -2,6 +2,7 @@
 name = "moonkale-sources"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Source registry, connection lifecycle, credentials, and the SQL/graph/KV lifting rules. No drivers."
 

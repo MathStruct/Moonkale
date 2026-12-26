@@ -2,6 +2,7 @@
 name = "moonkale-editor-terminal"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Terminal panel: renders moonkale-terminal sessions with the xterm.js bundle."
 

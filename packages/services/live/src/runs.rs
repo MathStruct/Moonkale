@@ -2,7 +2,8 @@
 //! terminals ([`Tap`]), shown by whoever asks ([`LiveRuns`]).
 
 use crate::live::{LINE_BYTES, TAG};
-use crate::{Change, Live, Start};
+use crate::{Change, Live, Past, Start};
+use moonkale_state::runs::RunId;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::task::{Poll, Waker};
@@ -54,6 +55,15 @@ impl Held {
     }
 }
 
+/// The places a recorded run can be put to be shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    /// The one that is shown.
+    Shown,
+    /// The one it is compared with.
+    Compared,
+}
+
 #[derive(Default)]
 struct Inner {
     runs: Vec<Held>,
@@ -63,6 +73,9 @@ struct Inner {
     /// What happened since [`LiveRuns::news`] was last asked, while somebody
     /// keeps records.
     news: Option<Vec<(u64, News)>>,
+    /// The recorded runs put into each [`Slot`], with when they were.
+    past: [Option<(u64, Rc<Past>)>; 2],
+    puts: u64,
 }
 
 impl Inner {
@@ -124,6 +137,37 @@ impl LiveRuns {
             })
         });
         seen.collect()
+    }
+
+    /// Puts a recorded run where the flows show it, or takes it away. It is
+    /// taken out of the other place: a run is not compared with itself.
+    pub fn put(&self, slot: Slot, past: Option<Past>) {
+        self.change(|inner| {
+            inner.puts += 1;
+            let puts = inner.puts;
+            let id = past.as_ref().map(|past| past.run.id);
+            for held in &mut inner.past {
+                if held.as_ref().is_some_and(|(_, p)| Some(p.run.id) == id) {
+                    *held = None;
+                }
+            }
+            inner.past[slot as usize] = past.map(|past| (puts, Rc::new(past)));
+        });
+    }
+
+    /// The recorded run in a place, with a number that is higher the later it
+    /// was put there.
+    pub fn past(&self, slot: Slot) -> Option<(u64, Rc<Past>)> {
+        self.0.borrow().past[slot as usize].clone()
+    }
+
+    /// Takes a recorded run away from wherever it is: it was deleted.
+    pub fn forget(&self, id: RunId) {
+        for slot in [Slot::Shown, Slot::Compared] {
+            if self.past(slot).is_some_and(|(_, past)| past.run.id == id) {
+                self.put(slot, None);
+            }
+        }
     }
 
     /// Reads one run; `None` when it is gone.

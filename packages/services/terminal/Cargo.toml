@@ -2,6 +2,7 @@
 name = "moonkale-terminal"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Terminal session model and backend trait (no PTY here). Runs on all platforms."
 
