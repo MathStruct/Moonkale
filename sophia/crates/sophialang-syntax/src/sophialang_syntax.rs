@@ -9,6 +9,7 @@ pub mod lexer;
 pub mod parser;
 pub mod print;
 pub mod profile;
+pub mod read_back;
 pub mod resolve;
 
 pub use diagnostic::{Diagnostic, Severity, Span};
@@ -16,6 +17,7 @@ pub use elab::Item;
 pub use lexer::Limits;
 pub use print::{ToPrint, print};
 pub use profile::Profile;
+pub use read_back::{Checked, ReadBackError, print_checked, read_back};
 pub use resolve::{EmptyEnv, Env, Found};
 
 /// Splits a dotted path on dots outside backquotes.

@@ -42,18 +42,19 @@ type R<T> = Result<T, EditError>;
 /// Text that starts with `query` or `select` is a query (SPEC-007 §8);
 /// neither is a sophialang keyword.
 fn looks_like_query(text: &str) -> bool {
-    let first = text
-        .lines()
-        .map(str::trim)
-        .find(|l| !l.is_empty() && !l.starts_with('#'))
-        .unwrap_or("");
-    first.starts_with("query ") || first.starts_with("select ")
+    sophia_query::query_text(text).is_some()
 }
 
 fn parse_query(text: &str) -> R<sophia_query::Prepared> {
-    sophia_query::prepare_text(text).map_err(|e| match e {
-        sophia_query::Error::Parse { at, message } => {
-            let end = text[at.min(text.len())..]
+    // The parser wants a space after the keyword; the rewrite keeps positions.
+    let text = sophia_query::query_text(text).map_or_else(|| text.to_string(), |t| t.1);
+    sophia_query::prepare_text(&text).map_err(|e| match e {
+        sophia_query::Error::Parse { mut at, message } => {
+            at = at.min(text.len());
+            while !text.is_char_boundary(at) {
+                at -= 1;
+            }
+            let end = text[at..]
                 .chars()
                 .next()
                 .map(|c| at + c.len_utf8())
@@ -160,6 +161,29 @@ impl<B: Backend + Sync> Interface<B> {
             .map_err(EditError::Diagnostics)
     }
 
+    /// Refuses a text that would change what kind of thing a name is: a
+    /// relation is a nominal entity of kind `relation`, and everything else
+    /// is content.
+    pub(crate) fn check_kind(&self, path: &str, item: &Item, target: Target) -> R<()> {
+        let is = match target {
+            Target::Content(_) => "a definition".to_string(),
+            Target::Nominal(id) => {
+                let kind = self.store.nominal(&id)?.map(|n| n.kind);
+                format!("a {}", kind.unwrap_or_else(|| "nominal entity".into()))
+            }
+        };
+        let fits = match item {
+            Item::Relation { .. } => is == "a relation",
+            _ => matches!(target, Target::Content(_)),
+        };
+        if !fits {
+            return Err(EditError::Refused(format!(
+                "`{path}` is {is}; remove the name before giving it something else"
+            )));
+        }
+        Ok(())
+    }
+
     /// Stores parsed items. `edited` is the name being edited and the
     /// version it was read at; `group` the other names that may be updated
     /// (members of the printed recursive group), each with the version the
@@ -204,15 +228,11 @@ impl<B: Backend + Sync> Interface<B> {
             }
             let is_edited = edited.is_some_and(|(e, _)| e == p);
             if let Some(existing) = self.store.resolve(&p)? {
+                self.check_kind(&p, it, existing.target)?;
                 // Every name the text would update, not only the edited one:
                 // a group's other names may be laid out (SPEC-010 §2).
                 self.refuse_if_laid_out(&p)?;
-                let ok = is_edited
-                    || group.contains_key(&p)
-                    || matches!(
-                        (it, existing.target),
-                        (Item::Relation { .. }, Target::Nominal(_))
-                    );
+                let ok = is_edited || group.contains_key(&p);
                 if !ok {
                     return Err(EditError::Refused(format!(
                         "`{p}` already exists; edit it through its own name"
@@ -294,6 +314,22 @@ impl<B: Backend + Sync> Interface<B> {
             }
             self.store.add_method(&rel, &sig)?;
         }
+        // A rule whose head changed, or that is no longer a rule, leaves the
+        // relation it was in.
+        for (old, new) in &replaced {
+            let kept = records.iter().any(|r| r.id == *old);
+            let new_head = records
+                .iter()
+                .position(|r| r.id == *new)
+                .and_then(|k| head_relation(&defs[k]));
+            if let Some(rel) = self.rule_relation(old)?
+                && !kept
+                && new_head != Some(rel)
+                && self.store.methods(&rel)?.contains(old)
+            {
+                self.store.remove_method(&rel, old)?;
+            }
+        }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
             if let Some(rel) = head_relation(def)
                 && self.store.nominal(&rel)?.is_some()
@@ -331,6 +367,19 @@ impl<B: Backend + Sync> Interface<B> {
             warnings,
             stale_dependants: stale,
         })
+    }
+
+    /// The relation a stored rule's head names; `None` for anything else.
+    pub(crate) fn rule_relation(&self, id: &Digest) -> Result<Option<Digest>, StoreError> {
+        let Some(r) = self.store.record(id)? else {
+            return Ok(None);
+        };
+        if r.lang != sophialang_core::LANG {
+            return Ok(None);
+        }
+        let def =
+            sophialang_core::definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+        Ok(head_relation(&def))
     }
 
     /// Names the text refers to that point at other content than when `path`
@@ -530,13 +579,14 @@ impl<B: Backend + Sync> Interface<B> {
                 "the text defines nothing",
             )]));
         }
-        let w = self.apply(&ns, items, warnings, None, &BTreeMap::new())?;
-        let key = if w.targets.iter().any(|(p, _)| *p == full) {
-            Key::name(&full)
+        let mut w = self.apply(&ns, items, warnings, None, &BTreeMap::new())?;
+        let made = if w.targets.iter().any(|(p, _)| *p == full) {
+            full
         } else {
-            Key::name(&w.targets[0].0)
+            w.targets[0].0.clone()
         };
-        Ok((key, w))
+        w.version = self.text_token(&made)?;
+        Ok((Key::name(&made), w))
     }
 
     /// Creates an empty namespace.
@@ -611,6 +661,49 @@ impl<B: Backend + Sync> Interface<B> {
         Err(EditError::Refused(format!("{key:?} cannot be deleted")))
     }
 
+    /// Refuses a setting nothing reads (unless it is stored already) and a
+    /// `based_on` that leads back to the profile itself.
+    fn check_settings(
+        &self,
+        mine: &str,
+        old: &BTreeMap<String, String>,
+        rows: &BTreeMap<String, String>,
+    ) -> R<()> {
+        const KNOWN: [&str; 7] = [
+            "based_on",
+            "view",
+            "blocks",
+            "kw.function",
+            "type.annotation",
+            "operators",
+            "index.base",
+        ];
+        let refuse = |m: String| {
+            Err(EditError::Diagnostics(vec![Diagnostic::error(
+                Default::default(),
+                m,
+            )]))
+        };
+        if let Some(k) = rows
+            .keys()
+            .find(|k| !KNOWN.contains(&k.as_str()) && !old.contains_key(*k))
+        {
+            return refuse(format!("unknown setting `{k}`: use {}", KNOWN.join(", ")));
+        }
+        let mut parent = rows.get("based_on").cloned();
+        let mut seen = HashSet::new();
+        while let Some(p) = parent {
+            if p == mine {
+                return refuse("`based_on` leads back to this profile".into());
+            }
+            if !seen.insert(p.clone()) {
+                break;
+            }
+            parent = profiles::own_settings(&self.store, &p)?.remove("based_on");
+        }
+        Ok(())
+    }
+
     fn write_settings(&self, expected: u64, text: &str) -> R<Written> {
         let found = self.settings_version()?;
         if found != expected {
@@ -620,6 +713,7 @@ impl<B: Backend + Sync> Interface<B> {
             .map_err(|m| EditError::Diagnostics(vec![Diagnostic::error(Default::default(), m)]))?;
         let mine = self.personal_profile();
         let old = profiles::own_settings(&self.store, &mine)?;
+        self.check_settings(&mine, &old, &rows)?;
         let mut changes: Vec<(String, Option<String>)> = old
             .keys()
             .filter(|k| !rows.contains_key(*k))

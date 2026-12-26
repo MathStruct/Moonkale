@@ -11311,6 +11311,7 @@ dependencies = [
  "sophia-query",
  "sophia-store",
  "sophialang-core",
+ "sophialang-syntax",
  "tempfile",
 ]
 

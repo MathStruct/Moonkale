@@ -306,6 +306,18 @@ const CONTAINERS: [&str; 26] = [
 /// deep `Term` all recurse once per level, which overflowed a 2 MiB worker
 /// stack on generated definitions; Moonkale P-229).
 pub fn called_refs(bytes: &[u8]) -> Result<Vec<Digest>, DecodeError> {
+    heads(bytes, "r")
+}
+
+/// The nominal entities called directly in canonical bytes (generic
+/// functions, relations, built-ins): the `Nominal` heads of applications,
+/// read as [`called_refs`] reads.
+pub fn called_nominals(bytes: &[u8]) -> Result<Vec<Digest>, DecodeError> {
+    heads(bytes, "n")
+}
+
+/// The heads of applications with the tag `kind`, each once.
+fn heads(bytes: &[u8], kind: &str) -> Result<Vec<Digest>, DecodeError> {
     let mut out: Vec<Digest> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut stack = vec![Reader::new(bytes)];
@@ -317,7 +329,9 @@ pub fn called_refs(bytes: &[u8]) -> Result<Vec<Digest>, DecodeError> {
             }
             if tag == "a" {
                 let mut head = Reader::new(payload);
-                if let Ok(("r", d)) = head.next() {
+                if let Ok((t, d)) = head.next()
+                    && t == kind
+                {
                     let d = digest_of(d)?;
                     if seen.insert(d) {
                         out.push(d);
