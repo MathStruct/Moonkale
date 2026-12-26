@@ -15,3 +15,5 @@ If step 3 fails, for example because another writer moved a name in between, ste
 **Why it should still be fixed.** A failed edit should leave no trace (SPEC-001 §13, "failed writes roll back", holds per store call but not per edit).
 
 **Fix.** A `Store::batch(|ops| …)` that runs the whole edit in one backend transaction. The logic in `logic.rs` is already written against `&mut dyn WriteTx`, so it needs exposing at that level.
+
+**2026-12-26 (B-098, B-060).** `write_text`, `create_text` and `accept_text` now write in one transaction, through `Store::apply_batch` ([[batch]]). Still to do: the failing-backend test (B-010), and any other call that makes several store writes.

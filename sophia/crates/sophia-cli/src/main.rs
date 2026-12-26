@@ -3,6 +3,7 @@
 //! ```text
 //! sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <command>
 //!   init                      create an empty store
+//!   build FOLDER              build the store from a folder of .sph files (SPEC-012)
 //!   sample                    load the sample program (SPEC-004 §9)
 //!   gen N [SEED]              load N synthetic definitions
 //!   ls [PREFIX]               list names
@@ -34,7 +35,7 @@ use sophia_store::{Backend, Store, Target};
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn usage() -> &'static str {
-    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
+    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
 }
 
 fn main() -> ExitCode {
@@ -90,7 +91,7 @@ enum Access {
 
 fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
     Ok(match cmd {
-        "init" | "sample" | "gen" | "add" | "ingest-code" | "ingest-mm" => Access::Create,
+        "init" | "build" | "sample" | "gen" | "add" | "ingest-code" | "ingest-mm" => Access::Create,
         "query" if args.iter().any(|a| a == "--save") => Access::Create,
         "edit" => Access::Change,
         "profile" if !args.is_empty() => Access::Change,
@@ -110,6 +111,17 @@ fn open_and_run(backend: &str, path: &Path, cmd: &str, args: &[String]) -> AnyRe
     if !matches!(backend, "sqlite" | "redb" | "lmdb" | "duckdb") {
         return Err(format!("unknown backend {backend:?}").into());
     }
+    // Read, checked and hashed before the store is touched, or even made.
+    let plan = match cmd {
+        "build" => {
+            let [folder] = args else {
+                return Err("build FOLDER".into());
+            };
+            Some(sophia_build::Tree::read(Path::new(folder))?.plan()?)
+        }
+        _ => None,
+    };
+    let plan = plan.as_ref();
     // LMDB's store is a directory.
     let exists = if backend == "lmdb" {
         path.join("data.mdb").is_file()
@@ -129,38 +141,83 @@ fn open_and_run(backend: &str, path: &Path, cmd: &str, args: &[String]) -> AnyRe
         Err(format!("{what} needs the sqlite or duckdb backend").into())
     };
     match backend {
-        "sqlite" if read => run_on(Sqlite::open_read_only(path)?, read, cmd, args, sql),
-        "sqlite" => run_on(Sqlite::open(path)?, read, cmd, args, sql),
-        "redb" if read => run_on(Redb::open_read_only(path)?, read, cmd, args, |_, _| {
-            no_sql("sql")
-        }),
-        "redb" => run_on(Redb::open(path)?, read, cmd, args, |_, _| no_sql("sql")),
-        "lmdb" if read => run_on(
-            Lmdb::open_read_only(path, Lmdb::DEFAULT_MAP_SIZE)?,
+        "sqlite" if read => run_on(Sqlite::open_read_only(path)?, read, plan, cmd, args, sql),
+        "sqlite" => run_on(Sqlite::open(path)?, read, plan, cmd, args, sql),
+        "redb" if read => run_on(
+            Redb::open_read_only(path)?,
             read,
+            plan,
             cmd,
             args,
             |_, _| no_sql("sql"),
         ),
-        "lmdb" => run_on(Lmdb::open(path)?, read, cmd, args, |_, _| no_sql("sql")),
-        _ if read => run_on(DuckDb::open_read_only(path)?, read, cmd, args, sql),
-        _ => run_on(DuckDb::open(path)?, read, cmd, args, sql),
+        "redb" => run_on(Redb::open(path)?, read, plan, cmd, args, |_, _| {
+            no_sql("sql")
+        }),
+        "lmdb" if read => run_on(
+            Lmdb::open_read_only(path, Lmdb::DEFAULT_MAP_SIZE)?,
+            read,
+            plan,
+            cmd,
+            args,
+            |_, _| no_sql("sql"),
+        ),
+        "lmdb" => run_on(Lmdb::open(path)?, read, plan, cmd, args, |_, _| {
+            no_sql("sql")
+        }),
+        _ if read => run_on(DuckDb::open_read_only(path)?, read, plan, cmd, args, sql),
+        _ => run_on(DuckDb::open(path)?, read, plan, cmd, args, sql),
     }
 }
 
 fn run_on<B: Backend + Sync>(
     b: B,
     read_only: bool,
+    plan: Option<&sophia_build::Plan>,
     cmd: &str,
     args: &[String],
     sql: impl Fn(&Store<B>, &str) -> AnyResult<()>,
 ) -> AnyResult<()> {
+    if let Some(plan) = plan {
+        return build(plan, &Store::new(b).with_actor(actor()));
+    }
     let i = if read_only {
         Interface::open_read_only(b, actor())
     } else {
         Interface::open(b, actor())?
     };
     run(&i, cmd, args, sql)
+}
+
+/// Writes a planned tree and reports what changed since the last build.
+fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<()> {
+    let r = plan.write(store)?;
+    for p in &r.store.added {
+        println!("+ {p}");
+    }
+    for p in &r.store.removed {
+        println!("- {p}");
+    }
+    for (p, old, new) in &r.store.changed {
+        println!("~ {p} {} -> {}", old.short(12), new.short(12));
+    }
+    for c in &r.captured {
+        println!(
+            "warning: in {}, `{}` meant {} and now means {}",
+            c.name, c.path, c.was, c.now
+        );
+    }
+    for p in &plan.incomplete {
+        println!("incomplete: {p}");
+    }
+    println!(
+        "{} names: {} added, {} removed, {} changed",
+        plan.ids().len(),
+        r.store.added.len(),
+        r.store.removed.len(),
+        r.store.changed.len()
+    );
+    Ok(())
 }
 
 fn actor() -> String {

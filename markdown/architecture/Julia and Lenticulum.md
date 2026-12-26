@@ -41,6 +41,60 @@ What that needs from Moonkale, concretely — each a piece of existing machinery
 3. The graph view's coarse tier and picking buffer for graphs past 100k nodes ([[Case Selector]]).
 4. A document type (`*.lenticulum.json` or the entity log as the store — [[ADR-0012 Two histories]]) whose text form exists for git and agents but is never the UI.
 
+## WP-09: what Lenticulum.jl is today, and the plan (2026-12-26)
+
+Read at `MathStruct/Lenticulum.jl` `e5881a5`. A small linear-Gaussian graph, a plate and a sweep-by-sweep run were tried with Julia 1.13.4 ([[Development]] says how to get both in a cloud session).
+
+### What it can already do
+
+- **Build** (`Mycelium`): `GraphBuilder`, then `variable!(b, name, space)`, `factor!(b, name, factor; rule, params)`, `connect!(b, factor, channel, variable; direction)`, `plate!(b, name, n) do p, i … end`, and `build`. `validate` checks channels and directions.
+- **Run:** `LuxCore.setup(rng, g)` gives parameters and states; `infer!(g, schedule, ps, st)` gives the marginals, a `ConvergenceReport`, the states and the message store. Schedules: tree (exact, one sweep), flooding, forward-backward, residual, hybrid. `bethe_free_energy` and `factor_free_energies` give energies per factor and per variable.
+- **Factors** (`Lenticulum`): linear-Gaussian, Gaussian prior, nonlinear, linear and hard constraints, split, sum and function factors, switching and regime factors, likelihoods. Data, priors and losses are factors too. `VariationalDiffusion` adds relations queried in any direction.
+- **Look at a graph:** only `show`, one line (`FactorGraph(3 variables, 4 factors, 6 edges; χ=1, tree, cyclic)`). There is **no export**: no JSON, DOT or drawing. The nodes and edges are plain fields (`g.variables`, `g.factors`, `g.edges`, `g.plates`), so a serialiser is short and has to be ours.
+
+### Where it differs from what our pages assume
+
+| assumed | in Lenticulum | what follows |
+|---|---|---|
+| Observed is a property of a variable (ADR-0022 §4) | Data is a factor on the variable (`DataFactor`, emitting only) | Codegen turns a variable's `data` into a `DataFactor`. The document need not change |
+| Channels carry no direction until a run chooses a polarity (§3 above) | A direction belongs to the **edge**: `Bidirectional` (default), `Emitting` (factor to variable only), `Absorbing`. Polarity is worked out per message | The flow model's `Wire` needs a direction, stated from the factor's side whichever way the wire was dragged |
+| A schedule is an overlay (LT-11) | A schedule is an argument of `infer!`; each factor also has a message rule (belief propagation, mean field, EP, mixture reduction) | The rule is a factor parameter. The schedule is a choice of the run; its overlay stays with WP-38 |
+| Variables have a typed space (ADR-0032) | `space` is free text for Lenticulum; sizes come from the factors, and a variable is usually a vector | The first library uses scalars (size 1). Vector sizes come later |
+| Plates (ADR-0032) | `plate!` unrolls into nodes named `y[1]`, `y[2]`, … with tied parameters. It takes the outer builder only: **no nested plates** | Codegen writes `plate!`, refuses nested plates, and folds `y[i]` back onto block `y` in run values |
+| Parameters sit on the factor | Parameters are a separate tree (`ps`), keyed by factor name. `GaussianFactor` takes `init_weight`, `init_bias` and `noise` | A block's `A`, `b` and `noise` become those arguments |
+| A live graph source from a Julia process (§3 above) | Since ADR-0035 and ADR-0036 a run's values already reach the flow from its terminal | What is missing is only the **structure** of a graph built in Julia (LT-04). Proposed: write it as a `.flow.json` (WP-09d), with no new source |
+
+A run has no per-sweep callback, but `init(problem, schedule; maxsweeps = 1)` followed by repeated `solve!` steps a flooding schedule one sweep at a time, with the marginals readable between. That is what a generated program loops over to send `step` lines.
+
+### Packages
+
+| id | task | needs | size | done when |
+|---|---|---|---|---|
+| WP-09a | **Edge directions in the flow model.** `Wire.direction` (`emitting`, `absorbing`; absent is both), allowed where the factor kind says `directed` (a new `BlockKind` field, so existing libraries compile and offer nothing). `validate` refuses it elsewhere. The editor sets it on a wire and draws the arrowhead. A short amendment to [[ADR-0022 Bipartite factor graphs]] | — | S | a direction is set, saved, reloaded and drawn; old files are unchanged byte for byte |
+| WP-09b | **Lenticulum library and codegen** (opt-in): variable (with data), Gaussian prior, linear-Gaussian factor, sum of two; plates; `model.jl` that builds the graph, infers, prints marginals and, if `Moonkale.jl` is installed, sends ADR-0035 lines per sweep | 09a, Daniel's go-ahead for moonkale-julia | M | a chain with data, drawn as a flow, generates a program whose marginals match a dense solve |
+| WP-09c | **Built, run and drawn, end to end:** an opt-in browser suite that generates the chain, runs it with real Julia from the *Run* button (WP-10) and checks the values on variables and factors | 09b and its tag | S | the suite passes here; it is skipped where `julia` or Lenticulum is missing |
+| WP-09d | **A graph built in Julia, opened in the flow editor:** an extension of `Moonkale.jl` for `Mycelium` that writes a `.flow.json`, plates folded back, and names every factor it cannot draw instead of dropping it | 09b | M | a graph with a plate, built by code, opens, lays out and matches its node and edge counts |
+
+| id | files | can be tested without Julia packages |
+|---|---|---|
+| WP-09a | `ext-api/src/flow.rs` ★, `ext-api/CHANGELOG.md`, `editors/flow` (panel, locales, `flow.md`) | yes, all of it (Rust tests, a browser suite with a test library) |
+| WP-09b | moonkale-julia: `src/lenticulum.rs`, `src/lenticulum_codegen.rs`, `lib.rs`, README. Moonkale: the tag in `Cargo.toml`, `distribution/src/lib.rs`, [[Extension Catalogue]] | partly: the generated text against expected files; not that it runs |
+| WP-09c | `packages/web/tests/e2e/` | no |
+| WP-09d | moonkale-julia: `Moonkale.jl/ext/`, `Project.toml`, tests | no |
+
+WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the struct in full, as moonkale-julia's tests do), so it ends with an `ext-api-…` tag that 09b depends on. Since Julia packages do install in a cloud session, "no" above means it needs them, not that it cannot be tested.
+
+Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
+
+### Questions
+
+*The orchestrator took the recommendations of 1, 3 and 4 (2026-12-26): they are about order and can be changed later. Question 2 is Daniel's.*
+
+1. **Which factors first?** Recommended: linear-Gaussian only. Their answers are exact and can be checked against a dense solve. Diffusion relations, Lenticulum's distinctive part, come next, once drawing and running work.
+2. **May WP-09b and 09d change `moonkale-julia`, with new tags there and in Moonkale?** Recommended: yes.
+3. **Is a written `.flow.json` enough for graphs built in Julia**, in place of the live graph source of this page's §3? Recommended: yes. Live values already arrive by terminal lines; a source can follow if a graph changes while it runs.
+4. **Which Lenticulum does generated code target**, the registry's snapshot or the development branch? Recommended: the development branch, with the tested commit written into the generated file's header, until Lenticulum makes releases.
+
 ## Not decided
 The wire format between Julia and Moonkale (JSON lines first); whether the factor-graph document is a flow-editor document with a stricter schema or its own; how a schedule is authored (overlay vs. a second, small DAG); what "large" is for a factor graph in practice (measure with Lenticulum's own examples once they exist).
 
