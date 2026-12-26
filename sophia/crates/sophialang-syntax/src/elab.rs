@@ -13,7 +13,7 @@ use sophialang_core::{
 
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
-use crate::resolve::{Env, Found, builtin_named, candidates, resolve_global};
+use crate::resolve::{BOOL_CASES, Env, Found, builtin_named, candidates, is_bool, resolve_global};
 
 /// One parsed definition. `Term::Draft(i)` refers to the i-th item.
 #[derive(Debug, Clone, PartialEq)]
@@ -536,7 +536,12 @@ impl Elab<'_> {
         };
         let names = if data.is_some() {
             let below = usize::from(motive.is_some());
-            vals.iter().nth_back(below).and_then(|d| self.ctor_names(d))
+            vals.iter().nth_back(below).and_then(|d| {
+                if is_bool(d) {
+                    return Some(BOOL_CASES.map(String::from).to_vec());
+                }
+                self.ctor_names(d)
+            })
         } else {
             None
         };

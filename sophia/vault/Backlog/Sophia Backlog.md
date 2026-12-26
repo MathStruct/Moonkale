@@ -16,14 +16,14 @@
 
 The order below is a proposal (2026-11-17, B-001), following SR-125 (Moonkale first) and the order of [[Milestones]]; Daniel sets the priorities. Rows marked *proposed* wait for his decision before work starts. The sections follow that order, one note each in this folder; a new row goes into the note it belongs to.
 
-| note | section | open rows |
-|---|---|---|
-| [[Backlog Moonkale]] | Moonkale and the folder store (SR-125) | 2 |
-| [[Backlog Fable Review]] | Open findings of Fable's review | 5 |
-| [[Backlog Query Engine]] | Query engine and agents | 8 |
-| [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) | 13 |
-| [[Backlog Storage]] | Storage (measure first, layout changes need Daniel, SR-126) | 3 |
-| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) | 27 |
-| [[Backlog Store Semantics]] | Store semantics, later | 6 |
-| [[Backlog Vault]] | Vault and documentation | 1 |
-| [[Backlog Long-term]] | Long-term directions (not planned; listed so they have a row) | 6 |
+| note | section |
+|---|---|
+| [[Backlog Moonkale]] | Moonkale and the folder store (SR-125) |
+| [[Backlog Fable Review]] | Open findings of Fable's review |
+| [[Backlog Query Engine]] | Query engine and agents |
+| [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) |
+| [[Backlog Storage]] | Storage (measure first, layout changes need Daniel, SR-126) |
+| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) |
+| [[Backlog Store Semantics]] | Store semantics, later |
+| [[Backlog Vault]] | Vault and documentation |
+| [[Backlog Long-term]] | Long-term directions (not planned; listed so they have a row) |

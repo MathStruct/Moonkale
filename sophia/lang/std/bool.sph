@@ -1,0 +1,36 @@
+# Truth values. `Bool`, `true` and `false` are built in.
+namespace std.bool
+
+function not(a::Bool)::Bool
+    match a :: Bool
+        true => false
+        false => true
+    end
+end
+
+# Both arguments are values already: nothing is skipped, unlike Julia's `&&`.
+function and(a::Bool, b::Bool)::Bool
+    match a :: Bool
+        true => b
+        false => false
+    end
+end
+
+function or(a::Bool, b::Bool)::Bool
+    match a :: Bool
+        true => true
+        false => b
+    end
+end
+
+function xor(a::Bool, b::Bool)::Bool
+    match a :: Bool
+        true => not(b)
+        false => b
+    end
+end
+
+test not_true = not(true) == false
+test and_is_both = and(true, false) == false
+test or_is_either = or(false, true) == true
+test xor_is_one = xor(true, true) == false
