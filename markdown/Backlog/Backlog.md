@@ -29,17 +29,17 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` on 2026-12-26; tags still need his word) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
-| 2 | B-121 | The sample program and a first `std` as `.sph` files, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia/lang/`, `tools/ci-changes.py` | S | sophia |
+| 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
+| 2 | B-125, then B-038 split and its first slice | `match` on a `Bool`, which stays built in with the constructors `false` and `true` (no id changes). Then an evaluator of closed core terms that runs the `test` definitions of `sophia/lang/` | `sophialang-syntax`; a new crate | S, M | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
-| 4 | B-041, the design | Where a comment inside a definition is stored without changing an id: [[SP-001 Comments inside a definition body]] first, then the code | `sophia/vault/`, `sophialang-syntax` | S, M | helper 2 |
+| 4 | B-041 | Comments inside a definition are kept as annotations; the design in [[SP-001 Comments inside a definition body]] is approved | `sophialang-syntax`, `sophia-interface` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
 
 - after 1: WP-09c and WP-09d;
-- after 2: B-123 (text for structs and methods); B-042 (an `Index` type);
-- then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
+- after 4: B-123 (text for structs and methods);
+- after 2: B-042 (an `Index` type), then B-039 and the rest of B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
 
