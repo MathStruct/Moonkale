@@ -1,0 +1,147 @@
+#design
+
+> **A proposal by Claude (Sophia), 2026-12-26, for B-123. Nothing here is built.** Text for a `struct`, a generic function and its methods, so that `std` can use dispatch (B-039). Two questions of surface syntax are Daniel's (§2); the rest is proposed as decided.
+>
+> Sources: [[SPEC-002 Sophialang Principles]] §4; [[SPEC-003 Sophialang Core v0]] §1, §3, §6; [[SPEC-005 Rendering Profiles]] §7; [[SPEC-012 Sophialang Source Files]] §5; [[SP-006 Open method tables versus content addressing]]; SR-29, SR-59. code: `crates/sophialang-syntax` (`parser.rs`, `elab.rs`), `crates/sophia-build`, `crates/sophia-store/src/source_build.rs`.
+
+## 1. What it adds, and what it leaves alone
+
+| thing | in the store | exists already |
+|---|---|---|
+| generic function | nominal entity `generic`, id from its full name; its methods are the members of its relation | the entity, the relation, `MethodOf` |
+| method | a content record of kind `method` (signature and body), no name of its own | yes: a `function` is one today |
+| struct | nominal entity `struct`, id from its full name; one `layout` record is its member | `layout` records, relations |
+
+**No core term, encoding or normaliser version changes**, so no existing id changes. A plain `function f(…)` stays what it is: one named definition that callers refer to by content. Every form below is an error today, so no existing text changes its meaning.
+
+`struct`, `generic` and `method` are words only **where a definition starts**, as `namespace` is in a file. A variable may still be called `method`.
+
+## 2. The text (Daniel chooses in §2.1 and §2.2)
+
+A struct, in the `julia` and `rust` profiles:
+
+```julia
+struct Circle
+    r::Float64
+end
+```
+```rust
+struct Circle {
+    r: Float64,
+}
+```
+
+### 2.1 Choice 1: how a generic and its methods are written
+
+**A. Own words** (my recommendation): `generic` declares, `method` adds.
+
+`shapes.sph`:
+```julia
+namespace geo
+
+struct Circle
+    r::Float64
+end
+
+struct Square
+    side::Float64
+end
+
+generic area
+
+method area(c::Circle)::Float64
+    match c :: Circle
+        Circle(r) => 3.141592653589793 * r * r
+    end
+end
+
+method area(s::Square)::Float64
+    match s :: Square
+        Square(a) => a * a
+    end
+end
+```
+
+`triangle.sph`, a method added from another file:
+```julia
+namespace geo
+
+struct Triangle
+    base::Float64
+    height::Float64
+end
+
+method area(t::Triangle)::Float64
+    match t :: Triangle
+        Triangle(b, h) => 0.5 * b * h
+    end
+end
+
+function total(c::Circle, t::Triangle)::Float64
+    area(c) + area(t)
+end
+
+test unit_square = area(Square(1.0)) == 1.0
+```
+
+`rust` profile: `generic area;` and `method area(c: Circle) -> Float64 { … }`.
+
+**B. Julia's way:** `function area end` declares, and every `function area(…)` whose name is so declared is a method. No new words, and it reads as Julia (SR-29). The price: what `function area(…)` means depends on a declaration that may sit in another file or already in the store, and the reader cannot tell from the item. In the `rust` profile: `fn area;`.
+
+```julia
+function area end
+
+function area(c::Circle)::Float64
+    …
+end
+```
+
+In both, a method of a generic of another namespace is named by its path: `method shapes.area(…)` (B: `function shapes.area(…)`).
+
+### 2.2 Choice 2: how a struct is taken apart
+
+Fields are hashed and keep their order, so a struct is read with a `match` of one case, which the core has today.
+
+**A. Positional** (my recommendation, the form `data` has now): `Circle(r) => …`.
+
+**B. Also by field, `c.r`:** shorter and what Julia writes, but the core has no projection: it needs either a new term, or a type-directed rewrite to the `match` once there is a checker (B-038). I would add `c.r` then, as sugar, and not now.
+
+## 3. Calls
+
+`area(x)` is `App(Nominal(area), [x])` (SPEC-003 §2): the call names the generic, never a method. `Circle(1.0)` is `App(Nominal(Circle), [1.0])`, a call of the struct's name, as in Julia: the constructor with one argument per field is implicit, and further constructor methods can join later without changing callers. `Circle` in a type is `Nominal(Circle)`.
+
+Which of `area`'s methods runs is not stored: it is a derived fact about a world (SPEC-002 §4, B-039).
+
+## 4. Ids and edits
+
+- **Generic and struct:** `nominal_id` from language, kind and the full name (SPEC-012 §5), as relations. A rename gives a new id until the freeze.
+- **Method:** the content id of signature and body. Binder names do not count.
+- **A method is addressed as (generic, signature),** the signature being the parameter types in order, as compared by the core terms. One method per signature.
+- **Editing a method's body** gives that method a new id. The relation drops the old member and takes the new one. The generic, the other methods and every caller keep their ids.
+- **Changing its parameter types** is removing one method and adding another.
+- **Adding a method** changes no id. Facts and test results that depend on dispatch record the relation's version and become stale by signature overlap (SPEC-002 §8, B-039).
+- **Recursion:** a method that calls its own generic refers to the nominal id, so there is no recursive group, also across mutually recursive generics.
+- **Changing a struct's fields** gives a new layout under the same struct id; callers keep their ids. A `match` or a constructor call with the old number of fields is then an error (§5).
+
+**Editing in Moonkale.** The text of a generic's name is its declaration and its methods, and saving it sets the method set to what it holds, as an accept removes dropped names (SR-155). A text of `method` items alone adds or replaces those methods and removes none.
+
+**A generated namespace file** (SPEC-010) lists a generic's methods after its declaration, whichever namespace wrote them: the store does not record that. Methods added to another namespace's generic are therefore printed with that generic.
+
+## 5. What `sophia build` refuses
+
+1. A `method` whose name is no generic, and a `function` with the name of a generic (the second in A only).
+2. A name declared twice, across `generic`, `struct`, `data`, `function` and the rest.
+3. Two methods of one generic with the same signature, naming both places.
+4. **Ambiguity, in the fragment that exists:** parameter types are a concrete type or `Any`. Two methods of one arity are ambiguous when their signatures meet and neither covers the other (`(Any, Int64)` and `(Int64, Any)`) and no method has the meet (`(Int64, Int64)`). Parameterised and abstract types need subtyping and are left to B-115; until then they are compared as written.
+5. A struct with two fields of one name; a constructor call or a `match` case with another number of arguments than the fields.
+6. A `method` of a built-in generic (`+`, `length`) with no parameter type defined in the tree. (Julia calls that type piracy.)
+
+Not refused, but listed like holes: a call with an arity no method has.
+
+## 6. Order of building
+
+a. `struct`: parser, elaborator, printers, build, the interface's text. b. `generic` and `method` the same way. c. The checks of §5. d. `std` uses them. Dispatch itself, and running anything, stay B-039 and B-038.
+
+## Left out
+
+Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
