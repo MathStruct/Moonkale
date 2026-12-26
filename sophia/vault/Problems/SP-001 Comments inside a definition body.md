@@ -30,3 +30,5 @@
 - *Keyed by lineage alone.* Identical content shares a lineage, and old versions would be overwritten.
 
 **Not covered:** comments that belong to a file rather than a definition (above `namespace`, after the last definition). SPEC-012 §5 needs a place for them.
+
+**2026-12-26.** Approved. Built so far: the anchors, `extract` and `insert` ([[comments]]). Storing them in the store is the second part.
