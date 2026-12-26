@@ -3,7 +3,7 @@ title: "Milestone 10 — Daily use: the specifications"
 description: Running log of Milestone 10 — Moonkale used as the daily editor, with the small specifications in markdown/specifications/ as the backlog; each entry names the spec, what was built and the suite that covers it.
 tags: [milestone, log]
 ---
-After Milestone 9 the work changed shape: Daniel uses Moonkale daily and files [[README|specifications]] (one `NNN.md` per request or bug); each is implemented, verified with the native tests and a browser suite, and the spec file is edited in place with a "Done" paragraph. This page is the milestone's log; the bigger designs waiting behind it are listed under *Phase 10 candidates* in [[Roadmap]].
+After Milestone 9 the work changed shape: Daniel uses Moonkale daily and files [[specifications/README|specifications]] (one `NNN.md` per request or bug); each is implemented, verified with the native tests and a browser suite, and the spec file is edited in place with a "Done" paragraph. This page is the milestone's log; the bigger designs waiting behind it are listed under *Phase 10 candidates* in [[Roadmap]].
 
 ## Done
 

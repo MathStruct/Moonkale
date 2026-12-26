@@ -8,3 +8,5 @@
 - `candidates(ns, path)` gives the innermost namespace first, then outwards, then the path as written.
 - `BUILTINS` are the intrinsic nominal entities (types such as `Int64` and `Any`, operators such as `+` and `==`).
 - `spellings(abs)` lists the ways to write a path, shortest suffix first. The printer takes the first one that resolves back.
+
+**Spelling a segment** (2026-12-26, B-097). `spell_segment` writes a stored name segment as text: an identifier as it is, a keyword in backquotes, an operator with the backquotes it has. `segment` is its inverse, used by the parser: backquotes around an identifier only protect it (`` `let` `` is the segment `let`), around anything else they belong to the name. A store segment that is an identifier *inside* backquotes (`` `let` `` as stored, which `validate_path` allows) has no spelling, and prints as a hash.

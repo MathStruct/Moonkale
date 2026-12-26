@@ -14,4 +14,6 @@
 
 `InvalidBatch` and `NotASetting` were added on 2026-11-10 (Fable's review, [[Review 2026-11-10 Fable (external)]], S-12 and S-7).
 
+**`InvalidKind { kind }`, `NominalName { path }`, `MixedComponent { component }`** (2026-12-26, issues #26 and #33): see [[logic]].
+
 **`AnnotationsNotExported { ids }`** (2026-11-17, B-002, SPEC-010 §7): `give_truth` while a stored annotation is not among the ids Moonkale exported to its jsonl; `ids` holds the first eight.

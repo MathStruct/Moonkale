@@ -12,7 +12,7 @@ From `Prompt10` (2026-09-19). This is the list Moonkale is built *for*: these ge
 | programming | **Rust**, **Julia**, **Python**, **C/C++**, **JavaScript/TypeScript**, **Go**, **Lean 4** | what Daniel writes (Python added 2026-09-20, `Prompt19`) |
 | environments / builds | **Nix**, **Pixi** (`pixi.toml`, TOML with a schema) | how the projects are set up |
 | databases | **SQL**, **Cypher**, **HelixQL**, **TypeQL**, **GraphQL** | the sources Moonkale opens ([[Data Sources]]) |
-| data | **JSON**, **TOML**, (YAML — used by Quartz and CI, so it stays) | configuration everywhere |
+| data | **JSON**, **TOML**, (YAML — used by the site and CI, so it stays) | configuration everywhere |
 | typesetting | **Markdown** (with Typst or KaTeX math, TikZ, Mermaid, tabs — [[Markdown Diagrams and Math]]), **Typst** | notes and papers |
 
 "Maybe some more I forgot" → add rows here; the table is the contract.

@@ -62,8 +62,12 @@ WP-59 synchronizes block selections with its group context graph. The graph exte
 WP-49 text-write audit (2026-10-30, P-240): codegen now surfaces per-operation
 source refusals, including stale versions, before reporting a generated file.
 
-## A running model (WP-38, 2026-12-25)
+## A running or recorded model (WP-38, 2026-12-25 and 2026-12-26)
 
-`run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second. Values appear in the outer flow only. E2E: `flow-live.mjs`.
+`run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second. Values appear in the outer flow only.
 
-The *Subsystem* button is inside the palette again; it stood as a column of its own beside the canvas.
+- **A recorded run** (LT-13) is put there by the Runs panel (`LiveRuns::put`). A record put after the reader's last choice in the bar is shown at once; the bar's list offers it beside the live runs. Its values come from the record's series, so a long series gives one value for each stretch, and it has no messages on edges.
+- **Two runs.** *Compare with* takes a second run, live or recorded, at the same step as the first (as near as it has one). Each block shows the first run's values, under them the other's and the difference of the means (else of the first name both have). The run's own numbers stand side by side, and the bar names what the two were started with differently (`moonkale_state::runs::differences`, at most four).
+- A record names a block's number `block.field` and a run's own number by its name, which may have a dot too: the flow's block ids tell them apart.
+
+E2E: `flow-live.mjs`.

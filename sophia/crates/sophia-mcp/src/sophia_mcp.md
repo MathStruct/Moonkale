@@ -17,7 +17,7 @@ Every tool has a `Class` (the table `TOOLS`). Reading is always allowed; each ri
 - A tool whose class is not allowed is **not listed** (`tools/list`) and **cannot be called**: it is removed from the router at startup, and each write method checks the class again (`permit`), so a missing route is not the only lock.
 - The flags are independent: `--allow-removals` does not allow edits, nor the other way round.
 - **redb and DuckDB serve only `Read`** (SR-159): either write flag is refused at startup, because the worker cannot open their file while the server holds it for writing ([[backends]]).
-- Without either flag the store is opened **read-only** (each backend's `open_read_only`, `Interface::open_read_only`); a session changes no byte of the store's data file, on every backend (tested). SQLite creates its side files `-shm` and an empty `-wal` beside it, as for every reader of a WAL-mode file; nothing is written to them ([[Review 2026-11-18 sophia-mcp (external)]] 5). With one, it is opened read-write (`Interface::open`, which writes the built-in rendering profiles if they are missing). The server never creates a store: it first opens every store read-only and reads it, so a file that is not a Sophia store is refused before a read-write open could initialise it.
+- Without either flag the store is opened **read-only** (each backend's `open_read_only`, `Interface::open_read_only`); a session changes no byte of the store's data file, on every backend (tested). SQLite creates its side files `-shm` and an empty `-wal` beside it, as for every reader of a WAL-mode file; nothing is written to them ([[Review 2026-11-18 sophia-mcp (external)]] 5). With one, it is opened read-write (`Interface::open`, which writes the built-in rendering profiles if they are missing). On Linux the server also refuses to start when the query worker is missing or not executable (elsewhere no query can run, so none is needed). The server never creates a store: it first opens every store read-only and reads it, so a file that is not a Sophia store is refused before a read-write open could initialise it.
 - Content is never deleted by any tool: the store is append-only for definitions.
 - The MCP annotations say the same to the client: `read_only_hint` on the read tools, `destructive_hint` on `rename` and `delete`.
 - **New tools must be added to `TOOLS`** with their class; a tool missing from the table is served unconditionally. (A test lists the tools per flag combination and would show it.)
@@ -36,7 +36,7 @@ Every answer is JSON text; every failure is a tool error (`isError: true`) with 
 | `context` | `path`, `depth?` (1 to 3 hops from the name's definition, default 1), `direction?` (`out` default, `in`, `both`) | the name, its definition and its neighbours: nodes with short refs (`n0`, …), `kind`, `label`, `id`, `lang`, `def_kind`; edges between refs | `Interface::neighbours` from the definition the name points to |
 | `edit` | `path`, `version` (from `show`), `text` | the new `version`, `targets` (name → id), `warnings`, `stale_dependants` | `Interface::write_text` |
 | `add` | `namespace` (empty: root), `name` (one segment), `text` | as `edit`; `path` is the name the text defined (`name` if it defines it, else its first name) and `version` that name's token, ready for `edit` | `Interface::create_text`, then `text_token` |
-| `save_query` | as `add`; the text must start with `query` or `select` | as `edit` | `Interface::create_text` (it stores query text as a query, SPEC-007 §8) |
+| `save_query` | as `add`; the text must start with `query` or `select`, after blank lines and comments, followed by any white space | as `edit` | `Interface::create_text` (it stores query text as a query, SPEC-007 §8) |
 | `rename` | `path`, `to` (dotted) | `from`, `to` | `Interface::rename` |
 | `delete` | `path` | `deleted` | `Interface::delete` |
 
@@ -88,5 +88,7 @@ The real binary on stdio, spoken to in raw JSON-RPC lines (not through `rmcp`'s 
 `cargo test -p sophia-mcp --all-features`: 24 passed (2026-11-18).
 
 ## Reviews
+
+`tests/review_gemini.rs` (issue 40): `--help` exits 0 on stdout, a bad worker is refused at start, a list at the cap without the settings node is not `truncated`, and a query may break the line after its keyword.
 
 Triaged in [[Review 2026-11-18 sophia-mcp (external)]]: Codex on B-062, B-063 and B-064 (six defects, all fixed), Mistral on the permission check (no defect; one observation documented).

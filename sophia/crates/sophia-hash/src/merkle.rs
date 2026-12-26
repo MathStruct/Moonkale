@@ -91,12 +91,34 @@ pub struct Record {
 }
 
 impl Record {
+    /// Whether these are the members of one component by what they say of
+    /// themselves: one language, normaliser and size, and the indices 0 to
+    /// size − 1 in order. It hashes nothing, so it also holds for records of
+    /// another tool's normal form.
+    pub fn form_component(members: &[&Record]) -> bool {
+        let Some(first) = members.first() else {
+            return false;
+        };
+        members.iter().enumerate().all(|(i, r)| {
+            r.lang == first.lang
+                && r.normaliser == first.normaliser
+                && r.component == first.component
+                && r.component_size as usize == members.len()
+                && r.index as usize == i
+        })
+    }
+
     /// Recomputes the id from the stored bytes of the whole component. The
-    /// store is not trusted: any record can be re-verified this way.
+    /// store is not trusted: any record can be re-verified this way. The
+    /// members must agree on language, normaliser and size, and be indices
+    /// 0 to size − 1 in that order.
     pub fn verify(members_in_canonical_order: &[&Record]) -> bool {
         let Some(first) = members_in_canonical_order.first() else {
             return false;
         };
+        if !Record::form_component(members_in_canonical_order) {
+            return false;
+        }
         let mut ser = Vec::new();
         for r in members_in_canonical_order {
             ser.extend_from_slice(&r.bytes);
@@ -138,5 +160,58 @@ mod tests {
             nominal_id("l", "generic", &[0; 32]),
             nominal_id("l", "generic", &[1; 32])
         );
+    }
+
+    /// Issue 26: the members must agree with each other and fill their
+    /// component, not only hash to it.
+    #[test]
+    fn verify_checks_the_whole_component() {
+        let c = component_digest("l", "n@0", b"xx");
+        let member = |index: u32| Record {
+            id: member_digest(&c, index),
+            lang: "l".into(),
+            normaliser: "n@0".into(),
+            kind: "k".into(),
+            component: c,
+            index,
+            component_size: 2,
+            bytes: b"x".to_vec(),
+            display: Vec::new(),
+            status: Status::Complete,
+            refs: Vec::new(),
+            nominal_refs: Vec::new(),
+        };
+        let (a, b) = (member(0), member(1));
+        assert!(Record::verify(&[&a, &b]));
+        assert!(!Record::verify(&[&a, &a]), "a repeated index");
+        assert!(!Record::verify(&[&b, &a]), "out of canonical order");
+        for (what, forged) in [
+            (
+                "size",
+                Record {
+                    component_size: 99,
+                    ..member(1)
+                },
+            ),
+            (
+                "normaliser",
+                Record {
+                    normaliser: "n@1".into(),
+                    ..member(1)
+                },
+            ),
+            (
+                "language",
+                Record {
+                    lang: "m".into(),
+                    ..member(1)
+                },
+            ),
+        ] {
+            assert!(
+                !Record::verify(&[&a, &forged]),
+                "a member of another {what}"
+            );
+        }
     }
 }

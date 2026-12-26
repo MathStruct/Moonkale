@@ -66,6 +66,13 @@ impl Bound {
 const STDERR_TAIL: usize = 2000;
 /// What Rust's allocation-error handler prints before it aborts.
 const ALLOC_FAILED: &str = "memory allocation of";
+/// What the backends' C and C++ allocators print before an abort (lower case).
+#[cfg(unix)]
+const FOREIGN_ALLOC_FAILED: [&str; 3] =
+    ["std::bad_alloc", "out of memory", "cannot allocate memory"];
+/// Room in the answer above the memory bound, so that the error answer of a
+/// worker with a tiny bound still fits.
+const ANSWER_SLACK: u64 = 64 * 1024;
 
 /// Runs `p` in a worker process under `bound`, on the store `store` opened
 /// read-only. The rows are those [`Prepared::run`] gives (without `stats`).
@@ -102,8 +109,8 @@ pub fn run_bounded(
         .spawn()
         .map_err(|e| Error::Worker(format!("cannot start {}: {e}", bound.worker.display())))?;
     let mut stdin = child.stdin.take().expect("piped");
-    let stdout = child.stdout.take().expect("piped");
-    let stderr = child.stderr.take().expect("piped");
+    let mut stdout = child.stdout.take().expect("piped");
+    let mut stderr = child.stderr.take().expect("piped");
     // The request goes in on its own thread: a worker that dies early must
     // not leave the caller blocked on a full pipe.
     let writer = std::thread::spawn(move || {
@@ -111,18 +118,27 @@ pub fn run_bounded(
     });
     // Each reader reports when its pipe reaches end of file: the worker
     // closes both when it exits, so the caller wakes as soon as the answer
-    // is complete instead of on a polling tick (B-066).
-    let (closed_tx, closed_rx) = mpsc::channel::<()>();
-    let reader = |mut pipe: Box<dyn Read + Send>, tx: mpsc::Sender<()>| {
-        std::thread::spawn(move || {
-            let mut v = Vec::new();
-            let _ = pipe.read_to_end(&mut v);
-            let _ = tx.send(());
-            v
-        })
-    };
-    let out = reader(Box::new(stdout), closed_tx.clone());
-    let err = reader(Box::new(stderr), closed_tx);
+    // is complete instead of on a polling tick (B-066). Neither keeps more
+    // than it needs: the worker holds its whole answer in memory, so an
+    // answer larger than its bound is not one, and of stderr only the tail
+    // is used.
+    let (closed_tx, closed_rx) = mpsc::channel::<Pipe>();
+    let answer_cap = bound.max_memory.saturating_add(ANSWER_SLACK);
+    let tx = closed_tx.clone();
+    let out = std::thread::spawn(move || {
+        let mut v = Vec::new();
+        let _ = (&mut stdout)
+            .take(answer_cap.saturating_add(1))
+            .read_to_end(&mut v);
+        let over = v.len() as u64 > answer_cap;
+        let _ = tx.send(if over { Pipe::Overflow } else { Pipe::Closed });
+        v
+    });
+    let err = std::thread::spawn(move || {
+        let tail = read_tail(&mut stderr, STDERR_TAIL);
+        let _ = closed_tx.send(Pipe::Closed);
+        tail
+    });
     // `None` (no deadline, or one too far to represent) waits for the worker.
     let wait_until = limits
         .deadline
@@ -136,7 +152,15 @@ pub fn run_bounded(
             Some(t) => closed_rx.recv_timeout(t.saturating_duration_since(Instant::now())),
         };
         match r {
-            Ok(()) => open -= 1,
+            Ok(Pipe::Closed) => open -= 1,
+            Ok(Pipe::Overflow) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(Error::Worker(format!(
+                    "the worker's answer is larger than its memory bound of {} bytes",
+                    bound.max_memory
+                )));
+            }
             Err(RecvTimeoutError::Timeout) => {
                 killed = true;
                 break;
@@ -175,17 +199,19 @@ pub fn run_bounded(
     }
     let out = out.join().unwrap_or_default();
     let err = err.join().unwrap_or_default();
-    let err = String::from_utf8_lossy(&err[err.len().saturating_sub(STDERR_TAIL)..]).into_owned();
+    let err = String::from_utf8_lossy(&err).into_owned();
     if status.success() {
         return decode_response(&out, bound.max_memory);
     }
     #[cfg(unix)]
     {
         use std::os::unix::process::ExitStatusExt;
-        // SIGABRT after Rust's allocation-error message, or SIGKILL from the
-        // kernel's out-of-memory killer.
-        if (status.signal() == Some(6) && err.contains(ALLOC_FAILED)) || status.signal() == Some(9)
-        {
+        // SIGABRT after an allocator's message (Rust's, or one of the
+        // backend's), or SIGKILL from the kernel's out-of-memory killer.
+        let said = err.to_ascii_lowercase();
+        let allocation =
+            err.contains(ALLOC_FAILED) || FOREIGN_ALLOC_FAILED.iter().any(|m| said.contains(m));
+        if (status.signal() == Some(6) && allocation) || status.signal() == Some(9) {
             return Err(Error::MemoryBound {
                 limit: bound.max_memory,
             });
@@ -200,6 +226,29 @@ pub fn run_bounded(
         "worker failed ({status}): {}",
         err.trim()
     )))
+}
+
+/// What a reader thread found on its pipe.
+enum Pipe {
+    Closed,
+    /// More than the answer may hold.
+    Overflow,
+}
+
+/// Reads `pipe` to its end and keeps its last `keep` bytes.
+fn read_tail(pipe: &mut impl Read, keep: usize) -> Vec<u8> {
+    let mut tail = Vec::new();
+    let mut chunk = [0; 8192];
+    loop {
+        match pipe.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(n) => tail.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+        tail.drain(..tail.len().saturating_sub(keep));
+    }
+    tail
 }
 
 fn encode_request(
@@ -257,16 +306,25 @@ struct Request {
     strategy: Strategy,
 }
 
+/// The caller wrote these bytes from a `Path` on this machine; on Unix a
+/// path is any bytes, UTF-8 or not.
+#[cfg(unix)]
+fn path_of(bytes: &[u8]) -> Result<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    Ok(PathBuf::from(std::ffi::OsStr::from_bytes(bytes)))
+}
+
+#[cfg(not(unix))]
+fn path_of(bytes: &[u8]) -> Result<PathBuf> {
+    std::str::from_utf8(bytes)
+        .map(PathBuf::from)
+        .map_err(|_| Error::Codec("worker protocol: path".into()))
+}
+
 fn decode_request(bytes: &[u8]) -> Result<Request> {
     let mut r = Reader::new(bytes);
     let kind = r.expect_u32("store").map_err(codec)?;
-    // The caller wrote these bytes from a `Path` on this machine; on Unix a
-    // path is any bytes, UTF-8 or not.
-    let path = PathBuf::from(
-        <std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(
-            r.expect("path").map_err(codec)?,
-        ),
-    );
+    let path = path_of(r.expect("path").map_err(codec)?)?;
     let store = match kind {
         0 => StoreFile::Sqlite(path),
         1 => StoreFile::Redb(path),

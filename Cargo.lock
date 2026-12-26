@@ -7360,6 +7360,7 @@ dependencies = [
  "moonkale-ext-api",
  "moonkale-graph-assets",
  "moonkale-live",
+ "moonkale-state",
  "serde",
  "serde_json",
  "tokio",
@@ -11324,6 +11325,7 @@ dependencies = [
  "sophia-query",
  "sophia-store",
  "sophialang-core",
+ "tempfile",
 ]
 
 [[package]]
