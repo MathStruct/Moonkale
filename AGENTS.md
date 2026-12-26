@@ -31,7 +31,7 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 
 **No review by a second agent is needed for now**: only Claude is available. When a member of the organization brings in another model for reviews, the rule comes back here.
 
-**Pull requests from outside.** Those of `DanielBoigk` are welcome (now and then his icosahedrite agent sends one): the orchestrator checks them, asks for corrections where needed, and merges them. All others are closed or left alone for now.
+**Whose pull requests.** The worker sessions' come from the account `fraktalgemuese`, on a `claude/…` branch of this repository. Those of `DanielBoigk` are welcome too (now and then his icosahedrite agent sends one). The orchestrator checks both, asks for corrections where needed, and merges them. All others are closed or left alone for now.
 
 **What not to start.** Tasks that need a person at a desktop, a phone or a Windows machine, and tasks no project of the MathStruct organization needs (more database backends, for example). GPU and graph-rendering work also waits: someone else does it later. They are in `markdown/Backlog/Backlog Deferred.md`.
 

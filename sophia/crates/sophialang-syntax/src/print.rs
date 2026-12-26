@@ -3,14 +3,17 @@
 //! a hash literal), so text from an editable profile parses back to the same
 //! content (SPEC-005 §5). See `print.md`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use sophia_hash::Digest;
-use sophialang_core::{Binder, Body, Definition, Kind, Lit, Term, Usage};
+use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
-use crate::lexer::{is_ident_char, is_ident_start, quote_str};
+use crate::lexer::{is_ident, quote_str};
 use crate::profile::{Blocks, Profile};
-use crate::resolve::{Env, Found, KEYWORDS, builtin_name, infix_prec, resolve_global, spellings};
+use crate::resolve::{
+    Env, Found, KEYWORDS, builtin_name, infix_prec, resolve_global, segment, spell_path,
+    spell_segment, spellings,
+};
 
 /// One definition to print, with its short name. `index` is its canonical
 /// index in its recursive group (for `Term::Member`), `id` its content id.
@@ -32,10 +35,36 @@ pub struct Printer<'a> {
     scope: Scope,
     indent: usize,
     /// Whether each binder is used, from one pass over the item (see
-    /// [`binder_uses`]): keyed by the binding node's address and the
-    /// binder's slot. Saves an `occurs` walk per binder, which was
-    /// quadratic in depth.
-    uses: HashMap<(usize, u32), bool>,
+    /// [`Uses`]). Saves an `occurs` walk per binder, which was quadratic in
+    /// depth.
+    uses: Uses,
+}
+
+/// What binds a variable. A case and the term in it can share an address,
+/// so the kind of node is part of the key.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Site {
+    Term(usize),
+    Case(usize),
+}
+
+impl Site {
+    fn term(t: &Term) -> Site {
+        Site::Term(t as *const Term as usize)
+    }
+    fn case(c: &Case) -> Site {
+        Site::Case(c as *const Case as usize)
+    }
+}
+
+/// What one pass over an item's terms finds out ([`binder_uses`]).
+#[derive(Default)]
+struct Uses {
+    /// Whether the binder in a slot of a binding node is used.
+    used: HashMap<(Site, u32), bool>,
+    /// Unresolved names of one segment: no binder may take one, or it would
+    /// capture the name when the text is read back.
+    free: HashSet<String>,
 }
 
 /// The names in scope, innermost last, with a count per name and, per base
@@ -94,17 +123,17 @@ impl std::ops::Index<usize> for Scope {
 }
 
 /// For every binder in `t`, whether its body uses it: one pass with an
-/// explicit stack, any depth. Lam, Pi and Let bind slot 0 at their own
-/// address; a match case binds slot k at its body's address.
-fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
+/// explicit stack, any depth. Lam, Pi and Let bind slot 0; a match case
+/// binds slot k. Also collects the unresolved names.
+fn binder_uses(t: &Term, out: &mut Uses) {
     enum W<'t> {
         Visit(&'t Term),
         /// Open `n` binders.
         Bind(usize),
         /// Close `n` binders, recording each under (`key`, slot).
-        Unbind(usize, usize),
+        Unbind(Site, usize),
     }
-    let at = |x: &Term| x as *const Term as usize;
+    let at = Site::term;
     let mut used: Vec<bool> = Vec::new();
     let mut work = vec![W::Visit(t)];
     while let Some(w) = work.pop() {
@@ -113,7 +142,7 @@ fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
             W::Unbind(key, n) => {
                 for slot in (0..n).rev() {
                     let u = used.pop().unwrap_or(true);
-                    out.insert((key, slot as u32), u);
+                    out.used.insert((key, slot as u32), u);
                 }
             }
             W::Visit(t) => {
@@ -123,6 +152,11 @@ fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
                         let n = used.len();
                         if (*i as usize) < n {
                             used[n - 1 - *i as usize] = true;
+                        }
+                    }
+                    Term::Unresolved(path) => {
+                        if let [name] = path.as_slice() {
+                            out.free.insert(name.clone());
                         }
                     }
                     Term::Con { ty, .. } | Term::Hole(ty) | Term::Unsafe(_, ty) => {
@@ -165,7 +199,11 @@ fn binder_uses(t: &Term, out: &mut HashMap<(usize, u32), bool>) {
                     } => {
                         for c in cases.iter().rev() {
                             let k = c.binders.len();
-                            work.extend([W::Unbind(at(&c.body), k), W::Visit(&c.body), W::Bind(k)]);
+                            work.extend([
+                                W::Unbind(Site::case(c), k),
+                                W::Visit(&c.body),
+                                W::Bind(k),
+                            ]);
                         }
                         work.extend(motive.iter().chain(data.iter()).map(|x| W::Visit(x)));
                         work.push(W::Visit(scrutinee));
@@ -196,7 +234,7 @@ pub fn print(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrint]) -> S
         if k > 0 {
             out.push('\n');
         }
-        let mut uses = HashMap::new();
+        let mut uses = Uses::default();
         for t in it.def.terms() {
             binder_uses(t, &mut uses);
         }
@@ -219,10 +257,13 @@ const ARROW: u8 = 0;
 const ATOM: u8 = 4;
 
 fn valid_ident(s: &str) -> bool {
-    let mut cs = s.chars();
-    matches!(cs.next(), Some(c) if is_ident_start(c))
-        && cs.all(is_ident_char)
-        && !KEYWORDS.contains(&s)
+    is_ident(s) && !KEYWORDS.contains(&s)
+}
+
+/// A name that is not a path (a field, a constructor, a primitive): as a
+/// segment when it can be written as one, else as a string.
+fn label(s: &str) -> String {
+    spell_segment(s).unwrap_or_else(|| quote_str(s, '"'))
 }
 
 /// Whether `Var(depth)` occurs free in `t`, with an explicit stack: any
@@ -339,8 +380,8 @@ impl Printer<'_> {
 
     /// Whether the binder in `slot` of the node at `at` is used, from the
     /// precomputed table, else by walking.
-    fn used(&self, at: &Term, slot: u32, walk: impl FnOnce() -> bool) -> bool {
-        match self.uses.get(&(at as *const Term as usize, slot)) {
+    fn used(&self, at: Site, slot: u32, walk: impl FnOnce() -> bool) -> bool {
+        match self.uses.used.get(&(at, slot)) {
             Some(u) => *u,
             None => walk(),
         }
@@ -362,6 +403,7 @@ impl Printer<'_> {
         };
         let taken = |n: &str| {
             self.scope.contains(n)
+                || self.uses.free.contains(n)
                 || self.group.iter().any(|g| g.name == n)
                 || crate::resolve::builtin_named(n).is_some()
         };
@@ -375,7 +417,8 @@ impl Printer<'_> {
         format!("{base}_{i}")
     }
 
-    /// What the parser would make of a non-local path.
+    /// What the parser would make of a non-local path (its segments, not
+    /// their spelling: see [`spell_path`]).
     fn resolves(&self, spelling: &str) -> Option<Found> {
         let segs = crate::split_path(spelling);
         if self.scope.contains(segs[0]) {
@@ -389,7 +432,7 @@ impl Printer<'_> {
 
     fn group_name_for(&self, id: &Digest) -> Option<String> {
         let g = self.group.iter().find(|g| g.id.as_ref() == Some(id))?;
-        (!self.scope.contains(g.name)).then(|| g.name.to_string())
+        (!self.scope.contains(g.name)).then(|| Self::name(g))
     }
 
     fn ref_name(&self, d: &Digest) -> String {
@@ -400,8 +443,10 @@ impl Printer<'_> {
         names.sort_by_key(|n| (n.len(), n.clone()));
         for abs in names {
             for s in spellings(&abs) {
-                if self.resolves(&s) == Some(Found::Content(*d)) {
-                    return s;
+                if self.resolves(&s) == Some(Found::Content(*d))
+                    && let Some(text) = spell_path(&s)
+                {
+                    return text;
                 }
             }
         }
@@ -423,8 +468,10 @@ impl Printer<'_> {
         names.sort_by_key(|n| (n.len(), n.clone()));
         for abs in names {
             for s in spellings(&abs) {
-                if self.resolves(&s) == Some(Found::Nominal(*id)) {
-                    return s;
+                if self.resolves(&s) == Some(Found::Nominal(*id))
+                    && let Some(text) = spell_path(&s)
+                {
+                    return text;
                 }
             }
         }
@@ -433,7 +480,7 @@ impl Printer<'_> {
 
     fn member_name(&self, k: u32) -> String {
         match self.group.iter().find(|g| g.index == k && g.id.is_some()) {
-            Some(g) if !self.scope.contains(g.name) => g.name.to_string(),
+            Some(g) if !self.scope.contains(g.name) => Self::name(g),
             _ => format!("@member({k})"),
         }
     }
@@ -462,21 +509,33 @@ impl Printer<'_> {
     /// A constructor's text from its type's text: `T.name` when that
     /// spelling is unique and resolves back, else `@con(T, j)`.
     fn con_text(&self, t: &str, names: Option<Vec<String>>, j: u32) -> String {
-        if let Some(names) = names
-            && let Some(c) = names.get(j as usize)
+        if let Some(c) = Self::ctor_spelling(names.as_deref(), j)
+            && !t.starts_with('#')
+            && !t.starts_with('@')
         {
-            let unique = names.iter().position(|x| x == c) == Some(j as usize);
+            // The path as the parser reads it: identifiers lose their quotes.
             let spelled = format!("{t}.{c}");
-            if unique
-                && valid_ident(c)
-                && !t.starts_with('#')
-                && !t.starts_with('@')
-                && self.resolves(&spelled).is_none()
-            {
+            let path: Vec<String> = crate::split_path(&spelled)
+                .into_iter()
+                .map(|s| match s.strip_prefix('`') {
+                    Some(q) => segment(q.trim_end_matches('`')),
+                    None => s.to_string(),
+                })
+                .collect();
+            if self.resolves(&path.join(".")).is_none() {
                 return spelled;
             }
         }
         format!("@con({t}, {j})")
+    }
+
+    /// Constructor `j`'s name as written, if that name reads back as `j`:
+    /// of constructors with the same name, only the first does.
+    fn ctor_spelling(names: Option<&[String]>, j: u32) -> Option<String> {
+        let names = names?;
+        let c = names.get(j as usize)?;
+        let first = names.iter().position(|x| x == c) == Some(j as usize);
+        if first { spell_segment(c) } else { None }
     }
 
     // ---- terms ----
@@ -485,7 +544,34 @@ impl Printer<'_> {
         match (b.usage, b.implicit) {
             (Usage::Zero, false) => "@erased ",
             (Usage::One, _) => "@linear ",
-            _ => "",
+            (Usage::Many, true) => "@many ",
+            (Usage::Zero, true) | (Usage::Many, false) => "",
+        }
+    }
+
+    /// A binder without a type in a list: a pattern or rule variable.
+    fn bare_binder(b: &Binder, name: &str) -> String {
+        let pre = Self::binder_prefix(b);
+        if b.implicit {
+            format!("{{{pre}{name}}}")
+        } else {
+            format!("{pre}{name}")
+        }
+    }
+
+    /// An unresolved name: its path, unless that would not read back as the
+    /// same name (a segment no token spells, or a binder that captures it).
+    /// A path that the store or the text resolves by now is printed as it
+    /// is, so that saving the text resolves it (SPEC-005 §5).
+    fn unresolved(&self, path: &[String]) -> String {
+        let captured = matches!(path, [n] if self.scope.contains(n));
+        let segs: Option<Vec<String>> = path.iter().map(|s| spell_segment(s)).collect();
+        match segs {
+            Some(segs) if !segs.is_empty() && !captured => segs.join("."),
+            _ => {
+                let segs: Vec<String> = path.iter().map(|s| quote_str(s, '"')).collect();
+                format!("@unresolved({})", segs.join(", "))
+            }
         }
     }
 
@@ -597,7 +683,7 @@ impl Printer<'_> {
             Term::Member(k) => return leaf(vals, self.member_name(*k), ATOM),
             Term::Draft(i) => {
                 let s = match self.group.get(*i as usize) {
-                    Some(g) if !self.scope.contains(g.name) => g.name.to_string(),
+                    Some(g) if !self.scope.contains(g.name) => Self::name(g),
                     _ => format!("@member({i})"),
                 };
                 return leaf(vals, s, ATOM);
@@ -610,8 +696,8 @@ impl Printer<'_> {
                 let (s, level) = self.lit(l);
                 return leaf(vals, s, level);
             }
-            Term::Prim(n) => return leaf(vals, format!("@prim({n})"), ATOM),
-            Term::Unresolved(path) => return leaf(vals, path.join("."), ATOM),
+            Term::Prim(n) => return leaf(vals, format!("@prim({})", label(n)), ATOM),
+            Term::Unresolved(path) => return leaf(vals, self.unresolved(path), ATOM),
             Term::Con { ty, index } => {
                 seq.push(Step::Eval(ty, ATOM));
                 seq.push(Step::Con {
@@ -625,7 +711,10 @@ impl Printer<'_> {
                 domain,
                 body,
             } => {
-                let name = self.fresh(&binder.name, self.used(t, 0, || occurs(body, 0)));
+                let name = self.fresh(
+                    &binder.name,
+                    self.used(Site::term(t), 0, || occurs(body, 0)),
+                );
                 let mut pieces = Vec::new();
                 let pre = Self::binder_prefix(binder);
                 let mut children = 0;
@@ -665,7 +754,7 @@ impl Printer<'_> {
                 domain,
                 codomain,
             } => {
-                let used = self.used(t, 0, || occurs(codomain, 0));
+                let used = self.used(Site::term(t), 0, || occurs(codomain, 0));
                 let plain = !used && binder.usage == Usage::Many && !binder.implicit;
                 seq.push(Step::Eval(domain, if plain { 1 } else { ARROW }));
                 let mut pieces = Vec::new();
@@ -753,7 +842,10 @@ impl Printer<'_> {
                 value,
                 body,
             } => {
-                let name = self.fresh(&binder.name, self.used(t, 0, || occurs(body, 0)));
+                let name = self.fresh(
+                    &binder.name,
+                    self.used(Site::term(t), 0, || occurs(body, 0)),
+                );
                 let pre = Self::binder_prefix(binder);
                 let (open_b, close_b) = if binder.implicit {
                     ("{", "}")
@@ -797,7 +889,7 @@ impl Printer<'_> {
             Term::Match {
                 scrutinee,
                 data,
-                motive: _,
+                motive,
                 cases,
             } => {
                 let names = data.as_ref().and_then(|d| self.ctor_names(d));
@@ -817,6 +909,13 @@ impl Printer<'_> {
                     pieces.push(Piece::Child(1));
                     children = 2;
                 }
+                if let Some(m) = motive {
+                    seq.push(Step::Eval(m, ARROW));
+                    pieces.push(Piece::Text(" @motive(".into()));
+                    pieces.push(Piece::Child(children));
+                    pieces.push(Piece::Text(")".into()));
+                    children += 1;
+                }
                 pieces.push(Piece::Text(
                     match self.p.blocks {
                         Blocks::End => "",
@@ -829,28 +928,28 @@ impl Printer<'_> {
                 self.indent += 4;
                 let inner = self.nl();
                 for c in cases {
-                    let pat = match names.as_ref().and_then(|ns| ns.get(c.constructor as usize)) {
-                        Some(n) if valid_ident(n) => n.clone(),
-                        _ => format!("@ctor({})", c.constructor),
-                    };
+                    let pat = Self::ctor_spelling(names.as_deref(), c.constructor)
+                        .unwrap_or_else(|| format!("@ctor({})", c.constructor));
                     // Binder names as the recursive printer chose them: each
                     // sees the ones before it in scope.
                     let n0 = self.scope.len();
                     let mut bs = Vec::new();
+                    let mut shown = Vec::new();
                     for (k, b) in c.binders.iter().enumerate() {
                         let depth_from_body = (c.binders.len() - 1 - k) as u32;
                         let name = self.fresh(
                             &b.name,
-                            self.used(&c.body, k as u32, || occurs(&c.body, depth_from_body)),
+                            self.used(Site::case(c), k as u32, || occurs(&c.body, depth_from_body)),
                         );
                         self.scope.push(name.clone());
+                        shown.push(Self::bare_binder(b, &name));
                         bs.push(name);
                     }
                     self.scope.truncate(n0);
                     let args = if bs.is_empty() {
                         String::new()
                     } else {
-                        format!("({})", bs.join(", "))
+                        format!("({})", shown.join(", "))
                     };
                     pieces.push(Piece::Text(format!("{inner}{pat}{args} => ")));
                     pieces.push(Piece::Child(children));
@@ -949,11 +1048,7 @@ impl Printer<'_> {
     }
 
     fn name(it: &ToPrint) -> String {
-        if valid_ident(it.name) || (it.name.starts_with('`') && it.name.ends_with('`')) {
-            it.name.to_string()
-        } else {
-            format!("`{}`", it.name)
-        }
+        spell_segment(it.name).unwrap_or_else(|| format!("`{}`", it.name.trim_matches('`')))
     }
 
     /// The `function f(params)::R` form applies when the body is n plain
@@ -979,9 +1074,7 @@ impl Printer<'_> {
         let mut t = ty;
         for _ in 0..n {
             match t {
-                Term::Pi {
-                    binder, codomain, ..
-                } if !binder.implicit || binder.usage == Usage::Zero => t = codomain,
+                Term::Pi { codomain, .. } => t = codomain,
                 _ => return None,
             }
         }
@@ -1022,8 +1115,8 @@ impl Printer<'_> {
                         else {
                             unreachable!()
                         };
-                        let used = self.used(ty, 0, || occurs(codomain, 0))
-                            || self.used(b, 0, || occurs(lbody, 0));
+                        let used = self.used(Site::term(ty), 0, || occurs(codomain, 0))
+                            || self.used(Site::term(b), 0, || occurs(lbody, 0));
                         let pname = self.fresh(&lb.name, used);
                         let is_any = matches!(domain.as_ref(), Term::Nominal(id) if builtin_name(id) == Some("Any"));
                         let p = if is_any && !binder.implicit && binder.usage == Usage::Many {
@@ -1031,13 +1124,7 @@ impl Printer<'_> {
                         } else {
                             let dom = self.term(domain, ARROW);
                             let inner = format!("{pname}{}{dom}", self.p.ann());
-                            match (binder.implicit, binder.usage) {
-                                (true, Usage::Zero) => format!("{{{inner}}}"),
-                                (true, _) => format!("@linear {{{inner}}}"),
-                                (false, Usage::Zero) => format!("@erased {inner}"),
-                                (false, Usage::One) => format!("@linear {inner}"),
-                                (false, Usage::Many) => inner,
-                            }
+                            Self::bare_binder(binder, &inner)
                         };
                         params.push(p);
                         self.scope.push(pname);
@@ -1071,23 +1158,11 @@ impl Printer<'_> {
             }
             (Kind::Data, Body::Constructors(cs)) => {
                 let t = self.term(d.ty.as_ref().unwrap_or(&Term::Type(0)), ARROW);
-                let rows = cs
-                    .iter()
-                    .map(|c| {
-                        (
-                            if valid_ident(&c.name) {
-                                c.name.clone()
-                            } else {
-                                "c".into()
-                            },
-                            &c.ty,
-                        )
-                    })
-                    .collect();
+                let rows = cs.iter().map(|c| (label(&c.name), &c.ty)).collect();
                 format!("data {name}{}{t}{}", self.p.ann(), self.decls(rows))
             }
             (Kind::Layout, Body::Fields(fs)) => {
-                let rows = fs.iter().map(|f| (f.name.clone(), &f.ty)).collect();
+                let rows = fs.iter().map(|f| (label(&f.name), &f.ty)).collect();
                 format!("layout {name}{}", self.decls(rows))
             }
             (Kind::Relation, _) => {
@@ -1114,8 +1189,8 @@ impl Printer<'_> {
                 let mut names = Vec::new();
                 for v in vars {
                     let n = self.fresh(&v.name, true);
-                    self.scope.push(n.clone());
-                    names.push(n);
+                    names.push(Self::bare_binder(v, &n));
+                    self.scope.push(n);
                 }
                 let h = self.term(head, 1);
                 let ps: Vec<String> = premises.iter().map(|p| self.term(p, 1)).collect();

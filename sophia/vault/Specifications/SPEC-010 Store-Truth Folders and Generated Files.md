@@ -8,6 +8,8 @@
 
 ADR-0030 (Daniel, 2026-10-26): a legacy folder keeps its files as the truth unless the user explicitly moves the truth into Sophia; everything else has the Sophia store as the truth, even when files are generated from it.
 
+**Exception for now (Daniel, 2026-12-26, SR-163):** sophialang source is developed in `.sph` files with a configuration file, and those files are the truth until the project leaves GitHub. Specified in [[SPEC-012 Sophialang Source Files]].
+
 | | legacy folder (`truth: files`) | store-truth folder (`truth: store`) |
 |---|---|---|
 | store mode | derived (SPEC-009 §3) | normal |

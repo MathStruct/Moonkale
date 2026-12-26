@@ -63,6 +63,7 @@ The cost is a distinct type for positions. Julia already has `CartesianIndex` an
 
 1. **A view, never a rewrite.** No setting changes a stored definition.
 2. **Round trip.** For every definition *d* and editable profile *p*: `parse(print(d, p), p) = d`. A property test runs it over every stored definition and every built-in profile.
+   **One exception, on purpose:** an unresolved name that the store has gained since then. It prints as written, so saving the unchanged text resolves it, and the definition gets a new id. This was the behaviour before it was written down here (2026-12-26, B-097); no other text changes an id.
 3. **Semantic, not textual.** Sugar is chosen per typed core node (§4), never by string replacement.
 4. **Lossy means read-only.** A setting that loses information (`type.show = hidden` on a definition whose type cannot be re-inferred) makes the affected part display-only and marked.
 5. **Stated profile.** Shared artefacts (diffs, copies, published pages) say which profile printed them.
@@ -102,6 +103,7 @@ The same `add` in the `rust` profile is `fn add(x: Int64, y: Int64) -> Int64 { x
 - **Profiles:** `julia` (default) and `rust` are editable and round-trip ([[sophialang_syntax]]: tested on the sample and on 20 000 random definitions). `python` is display-only, because its indentation blocks have no parser yet. `core` is a debug view.
 - **Storage:** profiles are stored as meta rows in the database (`profile/<name>/<key>`, `reader/<reader>/<scope>`), not in dedicated tables ([[profiles]]), so every backend has them without a schema change. Resolution follows §2.
 - **Keys honoured:** `kw.function`, `blocks`, `type.annotation`, `operators`.
+- **Markers** (2026-12-26, B-097), the same in every profile: `@erased`, `@linear` and `@many` for a binder's usage; `@motive(M)` after a match's data type; `@unresolved("a", "b")` for a name no path expresses. A keyword used as a name stands in backquotes. Tested on 200 000 random definitions with motives, every binder flag and extreme integers (`PROPTEST_CASES=50000` for `random_definitions_round_trip`, four runs, release).
 - **Not yet:** `type.show`, `implicit.show`, `generic.call`, `index.base`, and the `Index` type of §4 (no arrays yet).
 - **`let` and `match`** follow the profile's `blocks` (2026-10-21): `end` in `julia`, braces in `rust` (`let x = v {` … `}`, `match s {` … `}`), a colon and indentation in `python`. Until then they printed with `end` in every profile, so Rust text mixed both styles.
 
