@@ -76,6 +76,18 @@ d=$(mktemp -d) && curl -sS https://registry.npmjs.org/@esbuild/linux-x64/-/linux
 mkdir -p ~/.local/share/.dx/tools/esbuild-0.27.3 && cp "$d/package/bin/esbuild" ~/.local/share/.dx/tools/esbuild-0.27.3/
 ```
 
+**Julia in the cloud sessions.** `julialang.org` and its package server are not reachable, but Nix's cache and GitHub are. Julia comes from the NixOS channel (the command prints the store path; its `bin/julia` is the program):
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' build --no-link --print-out-paths --impure --expr '(import (fetchTarball "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz") {}).julia-bin'
+```
+
+With an empty `JULIA_PKG_SERVER`, `Pkg` then reads the General registry from GitHub. `Pkg.add("RxInfer")` worked this way (2026-12-26, a few minutes with precompiling), and so did `Pkg.develop` of Lenticulum's packages from a clone:
+
+```sh
+JULIA_PKG_SERVER="" JULIA_PKG_USE_CLI_GIT=true julia --project=/some/env -e 'using Pkg; Pkg.add("RxInfer")'
+```
+
 ## Test
 
 ```sh
