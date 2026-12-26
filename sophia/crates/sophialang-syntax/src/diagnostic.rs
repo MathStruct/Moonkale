@@ -49,7 +49,11 @@ impl Diagnostic {
 
     /// 1-based line and column of the start, for messages.
     pub fn line_col(&self, src: &str) -> (usize, usize) {
-        let before = &src[..self.span.start.min(src.len())];
+        let mut at = self.span.start.min(src.len());
+        while !src.is_char_boundary(at) {
+            at -= 1;
+        }
+        let before = &src[..at];
         let line = before.matches('\n').count() + 1;
         let col = before
             .rsplit('\n')

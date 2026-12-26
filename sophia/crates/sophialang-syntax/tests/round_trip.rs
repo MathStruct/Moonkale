@@ -278,27 +278,39 @@ fn arb_term() -> impl Strategy<Value = Term> {
         Just(Term::Nominal(samples::builtin("Int64"))),
         (0u32..3).prop_map(Term::Type),
         Just(Term::Prop),
-        any::<i64>().prop_map(|v| Term::Lit(Lit::Int64(v))),
+        prop_oneof![any::<i64>(), Just(i64::MIN), Just(i64::MAX), -2i64..3]
+            .prop_map(|v| Term::Lit(Lit::Int64(v))),
         any::<u64>().prop_map(|v| Term::Lit(Lit::UInt64(v))),
         any::<f64>().prop_map(|v| Term::Lit(Lit::float(v))),
         any::<String>().prop_map(|s| Term::Lit(Lit::String(s))),
         any::<char>().prop_map(|c| Term::Lit(Lit::Char(c))),
         any::<bool>().prop_map(|b| Term::Lit(Lit::Bool(b))),
-        "[a-z][a-z_]{0,6}".prop_map(Term::Prim),
-        prop::collection::vec("u_[a-z]{1,4}", 1..3).prop_map(Term::Unresolved),
+        prop_oneof!["[a-z][a-z_]{0,6}", any::<String>()].prop_map(Term::Prim),
+        // `a` to `c` are binder names too, the keywords need quotes, and any
+        // string is allowed. Not `t`, which is the item, or a built-in: those
+        // resolve when the text is read.
+        prop::collection::vec(
+            prop_oneof![
+                "[a-c]",
+                "u_[a-z]{1,4}",
+                Just("let".to_string()),
+                Just("_".to_string()),
+                Just("`+.`".to_string()),
+                any::<String>().prop_filter("resolves", |s| s != "t"
+                    && !resolve::BUILTINS.contains(&s.trim_matches('`')))
+            ],
+            0..3
+        )
+        .prop_map(Term::Unresolved),
     ];
     let binder = (
-        "[a-z]{0,3}",
+        prop_oneof!["[a-c]", "[a-z]{0,3}"],
         prop_oneof![Just(Usage::Zero), Just(Usage::One), Just(Usage::Many)],
         any::<bool>(),
     )
         .prop_map(|(name, usage, implicit)| Binder {
             name,
-            usage: if implicit && usage == Usage::Many {
-                Usage::Zero
-            } else {
-                usage
-            },
+            usage,
             implicit,
         });
     leaf.prop_recursive(5, 40, 4, move |inner| {
@@ -350,24 +362,25 @@ fn arb_term() -> impl Strategy<Value = Term> {
             (
                 inner.clone(),
                 prop::option::of(inner.clone()),
+                prop::option::of(inner.clone()),
                 prop::collection::vec(
                     (
                         0u32..3,
-                        prop::collection::vec("[a-z]{1,2}", 0..2),
+                        prop::collection::vec(binder.clone(), 0..3),
                         inner.clone()
                     ),
                     0..3
                 )
             )
-                .prop_map(|(s, data, cs)| Term::Match {
+                .prop_map(|(s, data, motive, cs)| Term::Match {
                     scrutinee: Box::new(s),
                     data: data.map(Box::new),
-                    motive: None,
+                    motive: motive.map(Box::new),
                     cases: cs
                         .into_iter()
                         .map(|(constructor, bs, body)| Case {
                             constructor,
-                            binders: bs.into_iter().map(Binder::named).collect(),
+                            binders: bs,
                             body
                         })
                         .collect()
@@ -415,12 +428,12 @@ fn close_in(t: &mut Term, depth: u32) {
         Term::Match {
             scrutinee,
             data,
+            motive,
             cases,
-            ..
         } => {
             close_in(scrutinee, depth);
-            if let Some(d) = data {
-                close_in(d, depth);
+            for t in [data, motive].into_iter().flatten() {
+                close_in(t, depth);
             }
             for c in cases {
                 close_in(&mut c.body, depth + c.binders.len() as u32);

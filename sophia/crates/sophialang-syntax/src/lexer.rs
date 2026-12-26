@@ -7,7 +7,9 @@ pub enum Tok {
     Ident(String),
     /// A backquoted operator name: `` `+` ``.
     Quoted(String),
-    Int(i64),
+    /// An unsigned magnitude: the sign is a separate token, so `i64::MIN`
+    /// lexes. The parser checks the range.
+    Int(u64),
     /// `0x…`: an unsigned 64-bit literal.
     UInt(u64),
     Float(u64),
@@ -103,8 +105,11 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             i += c.len_utf8();
             continue;
         }
-        if c == '#' && !src[i..].starts_with("##") && !is_hex_run(&src[i + 1..], 64) {
-            // A comment runs to the end of the line.
+        if c == '#'
+            && !is_hex_run(&src[i + 1..], 64)
+            && !(src[i..].starts_with("##") && is_hex_run(&src[i + 2..], 64))
+        {
+            // A comment (`#`, `##`, …) runs to the end of the line.
             while i < b.len() && b[i] != b'\n' {
                 i += 1;
             }
@@ -151,6 +156,14 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
                     "unterminated backquote",
                 ));
             };
+            // As the store's paths: not empty, no whitespace or control.
+            let name = &src[i + 1..i + 1 + end];
+            if name.is_empty() || name.chars().any(|c| c.is_whitespace() || c.is_control()) {
+                return Err(Diagnostic::error(
+                    Span::new(i, i + end + 2),
+                    "a backquoted name is not empty and has no whitespace",
+                ));
+            }
             out.push(Token {
                 tok: Tok::Quoted(src[i + 1..i + 1 + end].to_string()),
                 span: Span::new(i, i + end + 2),
@@ -245,6 +258,11 @@ pub fn is_ident_char(c: char) -> bool {
     c.is_alphanumeric() || c == '_' || c == '!'
 }
 
+/// Whether `s` has the shape of an identifier (it may be a keyword).
+pub fn is_ident(s: &str) -> bool {
+    s.starts_with(is_ident_start) && s.chars().all(is_ident_char)
+}
+
 fn is_hex_run(s: &str, n: usize) -> bool {
     s.len() >= n
         && s.as_bytes()[..n].iter().all(|c| c.is_ascii_hexdigit())
@@ -297,7 +315,7 @@ fn number(src: &str, i: usize) -> Result<(Tok, usize), Diagnostic> {
             .map_err(|_| Diagnostic::error(Span::new(i, j), "bad float literal"))?;
         Ok((Tok::Float(v.to_bits()), j))
     } else {
-        let v: i64 = text
+        let v: u64 = text
             .parse()
             .map_err(|_| Diagnostic::error(Span::new(i, j), "integer literal out of range"))?;
         Ok((Tok::Int(v), j))
@@ -366,6 +384,12 @@ fn string_lit(src: &str, i: usize) -> Result<(String, usize), Diagnostic> {
 }
 
 fn char_lit(src: &str, i: usize) -> Result<(char, usize), Diagnostic> {
+    if src[i + 1..].starts_with('\'') {
+        return Err(Diagnostic::error(
+            Span::new(i, i + 2),
+            "empty character literal (a quote is written '\\'')",
+        ));
+    }
     let (c, j) = escape(src, i + 1, '\'')?;
     if !src[j..].starts_with('\'') {
         return Err(Diagnostic::error(
