@@ -30,7 +30,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | WP-38, part 5 | A recorded run shown on its flow, and two runs side by side (LT-13). Read [[Lenticulum Frontend Requirements]], [[ADR-0034 Run records]], [[ADR-0036 A run is found in a terminal]], [[ADR-0037 Runs are recorded by an extension]] | `editors/flow`, `extensions/runs`, `services/live` | M | helper 1 |
-| 2 | B-097 with B-101 | sophialang prints and parses back without a changed id; `##` comments. Issues 27 to 31 and 52 | `sophialang-syntax` | M | sophia |
+| 2 | B-110, then B-120 | The printer checks its own output (the check in `sophialang-syntax`; its call in `export` after B-105). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
 | 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | — |
 | 4 | B-104 with B-106 | Checks over a whole component; the backends agree. Issues 26, 32, 33 and 34 | `sophia-hash`, `sophia-store` | M | helper 2 |
 | 5 | WP-27 with WP-23 and B-109 | [[Status]] checked against the code; what is left of issues 15, 20 and 45, and close what is done | docs, `Cargo.toml` (`rust-version`) | S | helper 3 |
@@ -38,7 +38,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 **Next, when what they wait for is merged:**
 
 - after 1: WP-10 (run a model from the editor), then WP-09 (the Lenticulum library; split it first);
-- after 2: B-119's decision note and specification, with B-110 (the printer checks itself): sophialang source in `.sph` files (Daniel, 2026-12-26, SR-163); for the sophia session. Then B-041 (comments inside a definition), which B-119's build needs, and B-042 (an `Index` type);
+- after 2: B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - after 3: B-060 with B-098 (a text save is one transaction);
 - after 4: B-099 (`run_sql` honours the deadline), then B-108 (ingestion and experiment scripts, issues 42 and 44);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
@@ -72,10 +72,9 @@ graph LR
   WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
-  B097[B-097 sophialang<br/>round trips] -.-> B041[B-041 comments in<br/>a definition]
-  B097 --> B110[B-110 printer<br/>checks itself]
-  B110 --> B119[B-119 .sph files<br/>in git]
-  B041 --> B119
+  B105 -.-> B110[B-110 printer<br/>checks itself]
+  B120[B-120 sophia build<br/>from .sph files] --> B121[B-121 sample and std<br/>as .sph files]
+  B120 --> B122[B-122 freeze<br/>the ids]
   B105[B-105 interface<br/>edges] -.-> B060[B-060 accept a text<br/>in one transaction]
   B060 --> B098[B-098 write_text in<br/>one transaction]
   B104[B-104 component<br/>checks] -.-> B099[B-099 deadline<br/>in run_sql]
