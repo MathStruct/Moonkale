@@ -1,5 +1,11 @@
 # Changelog — the library crates
 
+## Unreleased — edge directions (WP-09a, 2026-12-26)
+
+- `flow::Wire` gains `direction: Option<Direction>` (`Emitting`, `Absorbing`, seen from the factor; omitted from JSON when `None`, so every older file reads and writes unchanged). Full `Wire { … }` literals add `direction: None`.
+- `flow::BlockKind` gains `directed: bool` (default false): its channels can be directed. Literals finished with `..Default::default()` keep compiling.
+- `flow::directed_end` says which end of a wire is the factor, when the wire can take a direction; `validate` reports a direction anywhere else.
+
 ## Unreleased — records of runs (WP-38, 2026-12-25)
 
 - `Extension::background` (default: none) is an unseen element, mounted once per window while the extension is on.
