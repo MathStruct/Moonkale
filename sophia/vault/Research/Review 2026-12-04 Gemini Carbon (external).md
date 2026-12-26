@@ -24,6 +24,20 @@
 | G-BUG-26 (Medium-High) | (1) Re-ingesting a changed package leaves `jl.<pkg>.<Name>` at the old content; (2) a name bound twice keeps the first binding; (3) the source manifest is stored before the sources parse; (4) `uses_generic` keyed by content id merges the generic functions of two identical bodies in different modules | (1) **Correct** (`reingest_moves_names`), (2) **correct** (`the_last_binding_wins`), (3) **correct** (`a_failed_metamath_parse_stores_no_manifest`). (4) **Correct**, by reading: `nominal_refs` are not part of the id, so one record carries both modules' uses | (1) **Fixed (2026-12-07):** a name that points at other content is moved with `Store::update` (an edit, logged, lineage kept); a name of a nominal entity is left. Names and methods of definitions that disappeared stay: B-100. (2) **Fixed:** the last binding wins, as top-level code runs in order. (3) **Fixed:** Julia modules and Metamath databases are read before the manifest is stored. (4) Design question, not fixed: B-100 |
 | G-BUG-28 (Medium-High) | Metamath: (1) compressed-proof numbers overflow, a trailing number and a never-saved step are accepted; (2) an unclosed `$(` or `${` is accepted; (3) `$v` is never scoped, and `$d x x` is accepted; (4) `sophia-mm-trust` marks every proof checked when `metamath.exe` does not verify | All **correct**: (1) `malformed_compressed_proofs_are_refused` panicked with "attempt to multiply with overflow"; (2), (3) `unclosed_comments_and_blocks_are_refused`, `variables_are_scoped` passed the malformed input; (4) metamath.exe 0.198 run on a missing file exits 0 and prints `?Sorry, couldn't open the file` | **Fixed (2026-12-07):** checked arithmetic and an error for a dangling or interrupted number, a `Z` that saves no step, or an unsaved step; a keyword inside a statement is an error; errors for the unclosed comment and block; `$v` declarations expire at their `$}`, and declaring an active variable again or naming one twice in `$d` is an error. Valid input keeps its ids: set.mm (51,159 assertions) and iset.mm (17,398) parse (`cargo test --release -p sophia-ingest --test metamath -- --ignored set_mm`). (4) `metamath_verify_failures` returns an error unless the output shows a verification ("All proofs in the database were verified" or a labelled `?Error`), counts incomplete proofs as not checked, and is an error on `?Sorry`, `?No source file` or an unlabelled `?Error`; `sophia-mm-trust` checks the exit status and shows `stderr` |
 
+## Issue #31, point by point (2026-12-26, B-097)
+
+Tests are in `sophialang-syntax/tests/review_gemini.rs`.
+
+| point | verdict | test |
+|---|---|---|
+| 1. a constructor of an applied type | **not reproduced**: `@con(Vec(Int64), 0)` is printed and parses | `g_bug_06_constructor_of_applied_type_round_trips` |
+| 2. unresolved names and keywords as names | **correct**, fixed | `g_bug_06_unresolved_name_stays_free_under_same_named_binder`, `unresolved_names_round_trip_whatever_they_are`, `a_keyword_names_a_definition`, `field_and_primitive_names_round_trip` |
+| 3. `i64 as u32` truncates an index | **correct**, fixed: out of range is an error | `literals_out_of_range_are_errors` |
+| 4. `'''` and empty or odd backquoted names lex | **correct**, fixed | `literals_out_of_range_are_errors` |
+| 5. `line_col` panics inside a character | **correct**, fixed | `a_span_inside_a_character_has_a_position` |
+| 6a. `@weight` takes any literal | **correct**, fixed: a number only | `a_rule_weight_is_a_number` |
+| 6b. `normalise_batch` hashes ill-formed kind, type and body combinations | **correct by reading, not fixed**: text cannot produce them, only callers of the core API; refusing them is a change to the normaliser | none |
+
 ## Review of the G-BUG-01 fix
 
 Codex (gpt-6.2-sol) reviewed the fix and raised 7 points:

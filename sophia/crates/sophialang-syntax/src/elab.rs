@@ -212,11 +212,13 @@ impl Elab<'_> {
                 let weight = match weight {
                     None => None,
                     Some(w) => match &self.expr(w)? {
-                        Term::Lit(l) => Some(l.clone()),
+                        Term::Lit(l @ (Lit::Int64(_) | Lit::UInt64(_) | Lit::Float64(_))) => {
+                            Some(l.clone())
+                        }
                         _ => {
                             return Err(Diagnostic::error(
                                 w.span,
-                                "a rule weight must be a literal",
+                                "a rule weight must be a number",
                             ));
                         }
                     },

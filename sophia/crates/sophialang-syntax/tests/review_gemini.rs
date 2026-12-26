@@ -575,3 +575,17 @@ fn a_span_inside_a_character_has_a_position() {
     let d = sophialang_syntax::Diagnostic::error(sophialang_syntax::Span::new(3, 3), "x");
     assert_eq!(d.line_col("a\né"), (2, 1));
 }
+
+#[test]
+fn a_rule_weight_is_a_number() {
+    let rule = |w: &str| {
+        let text = format!("rule r(X) @weight({w}) = X\n");
+        parse_text(&EmptyEnv, "", &text, Limits::default())
+    };
+    for ok in ["1", "-2", "0.9", "NaN"] {
+        assert!(rule(ok).is_ok(), "{ok} was refused");
+    }
+    for bad in ["\"foo\"", "true", "'c'", "X"] {
+        assert!(rule(bad).is_err(), "{bad} was accepted");
+    }
+}
