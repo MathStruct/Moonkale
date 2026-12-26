@@ -8,5 +8,4 @@
 
 | id | task | status | needs | size | source | done when |
 |---|---|---|---|---|---|---|
-| B-051 | Restructure [[Sophia Status]] into a current state, moving the history to a dated log | proposed | Daniel | S | Fable D-3 | Status fits on one screen and links the log |
 | B-053 | SR-17: confirm or drop the original database candidates (LadybugDB, HelixDB, TypeDB, FalkorDB, TursoDB); four backends are compared | proposed | Daniel | S | SR-17 | SR-17 marked done or reworded |

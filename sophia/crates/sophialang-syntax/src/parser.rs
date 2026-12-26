@@ -7,36 +7,45 @@ use sophialang_core::{Aspect, Usage};
 use crate::ast::*;
 use crate::diagnostic::{Diagnostic, Span};
 use crate::lexer::{Limits, Tok, Token, lex};
-use crate::resolve::segment;
+use crate::resolve::{segment, spell_segment};
 
 pub fn parse(src: &str, limits: Limits) -> Result<Vec<SItem>, Diagnostic> {
-    if src.len() > limits.max_bytes {
-        return Err(Diagnostic::error(
-            Span::new(0, 0),
-            format!("text exceeds {} bytes", limits.max_bytes),
-        ));
-    }
-    let toks = lex(src)?;
-    let mut p = Parser {
-        toks,
-        at: 0,
-        parens: 0,
-        nodes: 0,
-        limits,
-    };
-    let mut items = Vec::new();
+    let mut p = Parser::new(src, limits)?;
     p.skip_nl();
-    while !p.is(&Tok::Eof) {
-        if items.len() == limits.max_definitions {
+    p.items()
+}
+
+/// A source file (SPEC-012 §2): `namespace PATH` on its own line, then
+/// definitions. Ids are refused: a file holds names only.
+pub fn parse_file(src: &str, limits: Limits) -> Result<(String, Vec<SItem>), Diagnostic> {
+    let mut p = Parser::new(src, limits)?;
+    p.source_file = true;
+    p.skip_nl();
+    // Not a keyword: it is still a name everywhere else.
+    if !p.kw("namespace") {
+        return p.err("a source file starts with `namespace` and a path");
+    }
+    p.bump();
+    let mut path = Vec::new();
+    loop {
+        let (segment, span) = p.name()?;
+        if spell_segment(&segment).is_none() {
             return Err(Diagnostic::error(
-                p.span(),
-                format!("more than {} definitions", limits.max_definitions),
+                span,
+                "this cannot be part of a namespace",
             ));
         }
-        items.push(p.item()?);
-        p.skip_separators();
+        path.push(segment);
+        if !p.sym(".") {
+            break;
+        }
+        p.bump();
     }
-    Ok(items)
+    if !matches!(p.tok(), Tok::Newline | Tok::Eof) {
+        return p.err("expected the end of the line after the namespace");
+    }
+    p.skip_separators();
+    Ok((path.join("."), p.items()?))
 }
 
 struct Parser {
@@ -47,11 +56,56 @@ struct Parser {
     /// Expression nodes read so far, against `limits.max_nodes`.
     nodes: usize,
     limits: Limits,
+    /// Reading a `.sph` file, where ids are errors.
+    source_file: bool,
 }
 
 type R<T> = Result<T, Diagnostic>;
 
 impl Parser {
+    fn new(src: &str, limits: Limits) -> R<Parser> {
+        if src.len() > limits.max_bytes {
+            return Err(Diagnostic::error(
+                Span::new(0, 0),
+                format!("text exceeds {} bytes", limits.max_bytes),
+            ));
+        }
+        Ok(Parser {
+            toks: lex(src)?,
+            at: 0,
+            parens: 0,
+            nodes: 0,
+            limits,
+            source_file: false,
+        })
+    }
+
+    fn items(&mut self) -> R<Vec<SItem>> {
+        let mut items = Vec::new();
+        while !self.is(&Tok::Eof) {
+            if items.len() == self.limits.max_definitions {
+                return Err(Diagnostic::error(
+                    self.span(),
+                    format!("more than {} definitions", self.limits.max_definitions),
+                ));
+            }
+            items.push(self.item()?);
+            self.skip_separators();
+        }
+        Ok(items)
+    }
+
+    /// Refuses an id in a source file.
+    fn id_allowed(&self, span: Span) -> R<()> {
+        if self.source_file {
+            return Err(Diagnostic::error(
+                span,
+                "a source file holds names, not ids",
+            ));
+        }
+        Ok(())
+    }
+
     fn raw(&self) -> &Token {
         &self.toks[self.at]
     }
@@ -520,10 +574,12 @@ impl Parser {
             }
             Tok::HashRef(h) => {
                 self.bump();
+                self.id_allowed(sp)?;
                 val(SKind::HashRef(h), sp)
             }
             Tok::NominalRef(h) => {
                 self.bump();
+                self.id_allowed(sp)?;
                 val(SKind::NominalRef(h), sp)
             }
             Tok::Int(v) => {
@@ -603,6 +659,7 @@ impl Parser {
                         call(frames, Frame::Con(sp), Goal::Expr)
                     }
                     "member" => {
+                        self.id_allowed(sp)?;
                         self.open_paren("(")?;
                         let k = self.index("a member index")?;
                         let end = self.close_paren(")")?;

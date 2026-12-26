@@ -22,13 +22,16 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `encode.rs` | [[encode]] | canonical encoding, decoding, display data |
 | | `normalise.rs` | [[normalise]] | batches of drafts → records |
 | | `samples.rs` | [[samples]] | the 16-definition sample program |
+| | `named.rs` | [[named]] | nominal ids from full names, for stores built from files |
 | | `tests/identity.rs` | [[sophialang_core]] | identity properties of the normaliser |
 | `sophia-store` | `sophia_store.rs` | [[sophia_store]] | the store over interchangeable backends |
 | `sophia-store` | `folder.rs` | [[folder]] | folder stores (SPEC-009): `replace_files`, file manifests, the derived mode, `text_source` |
+| | `source_build.rs` | [[source_build]] | stores built from `.sph` files: `replace_sources` |
 | `sophia-store` | `tests/folder.rs` | [[folder]] | `replace_files` on four backends |
 | `sophia-store` | `examples/folder_garbage.rs` | [[folder_garbage]] | how much of a folder store no current file reaches (before garbage collection) |
 | | `backend.rs` | [[backend]] | the backend traits |
 | | `logic.rs` | [[logic]] | the store's rules |
+| | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
@@ -38,6 +41,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
 | | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
@@ -106,6 +110,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `experiments/lean-recheck` | `recheck.sh` | [[recheck]] | E-10: re-checks every Mathlib module with Lean's kernel (`leanchecker`), per module |
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
+| `sophia-build` | `sophia_build.rs`, `config.rs` | [[sophia_build]], [[config]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
 
 The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].
 

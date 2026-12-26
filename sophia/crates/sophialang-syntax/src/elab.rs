@@ -3,6 +3,8 @@
 //! binders into de Bruijn indices, and reports what did not resolve as
 //! warnings (unresolved names are allowed: SPEC-003 §4). See `elab.md`.
 
+use std::collections::HashMap;
+
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
@@ -11,7 +13,7 @@ use sophialang_core::{
 
 use crate::ast::*;
 use crate::diagnostic::Diagnostic;
-use crate::resolve::{Env, Found, resolve_global};
+use crate::resolve::{Env, Found, builtin_named, candidates, resolve_global};
 
 /// One parsed definition. `Term::Draft(i)` refers to the i-th item.
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +51,42 @@ pub struct Elab<'a> {
     items: &'a [SItem],
     scope: Scope,
     pub warnings: Vec<Diagnostic>,
+    /// Set when `items` are those of a whole source tree ([`crate::tree`]).
+    tree: Option<TreeNames<'a>>,
+}
+
+/// How paths resolve in a source tree: to its items by full name, and to
+/// nothing in a store.
+struct TreeNames<'a> {
+    by_name: &'a HashMap<String, u32>,
+    /// Every path looked up for the current item, as written.
+    uses: std::cell::RefCell<Vec<String>>,
+}
+
+/// Elaborates the `k`-th of a source tree's items, written in `ns`: the item,
+/// its warnings, and the non-local paths it was resolved with.
+pub(crate) fn elaborate_in_tree(
+    items: &[SItem],
+    by_name: &HashMap<String, u32>,
+    ns: &str,
+    k: usize,
+) -> R<(Item, Vec<Diagnostic>, Vec<String>)> {
+    let mut e = Elab {
+        env: &crate::resolve::EmptyEnv,
+        ns,
+        items,
+        scope: Scope::default(),
+        warnings: Vec::new(),
+        tree: Some(TreeNames {
+            by_name,
+            uses: Default::default(),
+        }),
+    };
+    let item = e.item(&items[k])?;
+    let mut uses = e.tree.map(|t| t.uses.into_inner()).unwrap_or_default();
+    uses.sort();
+    uses.dedup();
+    Ok((item, e.warnings, uses))
 }
 
 /// Names in scope, innermost last, indexed by name, so a variable's de
@@ -57,7 +95,7 @@ pub struct Elab<'a> {
 #[derive(Default)]
 struct Scope {
     names: Vec<String>,
-    at: std::collections::HashMap<String, Vec<usize>>,
+    at: HashMap<String, Vec<usize>>,
 }
 
 impl Scope {
@@ -107,6 +145,7 @@ pub fn elaborate(env: &dyn Env, ns: &str, items: &[SItem]) -> R<(Vec<Item>, Vec<
         items,
         scope: Scope::default(),
         warnings: Vec::new(),
+        tree: None,
     };
     let out = items.iter().map(|it| e.item(it)).collect::<R<Vec<_>>>()?;
     Ok((out, e.warnings))
@@ -125,6 +164,7 @@ pub(crate) fn resolve_path(
         items,
         scope: Scope::default(),
         warnings: Vec::new(),
+        tree: None,
     }
     .path(path)
 }
@@ -299,13 +339,26 @@ impl Elab<'_> {
     /// Resolves a non-local path to a term, or `None`.
     fn path(&self, path: &[String]) -> Option<Term> {
         let joined = path.join(".");
-        if path.len() == 1
-            && let Some(i) = self.item_index(&path[0])
-        {
-            return Some(Term::Draft(i));
-        }
-        if let Some(f) = resolve_global(self.env, self.ns, &joined) {
-            return Some(Self::found(f));
+        if let Some(tree) = &self.tree {
+            tree.uses.borrow_mut().push(joined.clone());
+            let found = candidates(self.ns, &joined)
+                .iter()
+                .find_map(|c| tree.by_name.get(c));
+            if let Some(i) = found {
+                return Some(Term::Draft(*i));
+            }
+            if let Some(b) = builtin_named(&joined) {
+                return Some(Term::Nominal(b));
+            }
+        } else {
+            if path.len() == 1
+                && let Some(i) = self.item_index(&path[0])
+            {
+                return Some(Term::Draft(i));
+            }
+            if let Some(f) = resolve_global(self.env, self.ns, &joined) {
+                return Some(Self::found(f));
+            }
         }
         // `T.c`: constructor `c` of data type `T`.
         if path.len() >= 2 {

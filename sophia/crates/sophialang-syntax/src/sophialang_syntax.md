@@ -2,7 +2,7 @@
 
 > Crate root of `sophialang-syntax`: rendering profiles, one printer per profile, and one parser for every editable profile. Source: `sophialang_syntax.rs`.
 >
-> Sources: [[SPEC-005 Rendering Profiles]]; [[S-ADR-0006 Edits through projections and the existing operations]]. code: `sophialang_syntax.rs`, [[lexer]], [[parser]], [[ast]], [[elab]], [[resolve]], [[print]], [[profile]], [[read_back]], [[diagnostic]]
+> Sources: [[SPEC-005 Rendering Profiles]]; [[S-ADR-0006 Edits through projections and the existing operations]]. code: `sophialang_syntax.rs`, [[lexer]], [[parser]], [[ast]], [[elab]], [[resolve]], [[print]], [[profile]], [[read_back]], [[tree]], [[diagnostic]]
 >
 > Theory: [[Theory of the v0 Store]] §4 (names and printing as a lens).
 
