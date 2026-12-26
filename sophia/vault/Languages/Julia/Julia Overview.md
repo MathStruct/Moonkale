@@ -8,7 +8,7 @@
 
 | Page | Topic |
 |---|---|
-| [[Julia Parsing and Normalization]] | tree-sitter, WP-66 (v8 since 2026-11-08), what is refused |
+| [[Julia Parsing and Normalization]] | tree-sitter, WP-66 (v9 since 2026-12-07), what is refused |
 | [[Julia Name Resolution]] | module scope, includes, imports, generic functions as (module, name) |
 | [[Julia Multiple Dispatch and World Age]] | generic identity vs method table vs dispatch result |
 | [[Julia Macros and Generated Functions]] | what Sophia sees of code that writes code |

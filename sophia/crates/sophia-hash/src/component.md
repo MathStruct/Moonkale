@@ -21,7 +21,9 @@ The smallest serialisation wins. When several roots tie, each member gets its sm
 **The quotient** (2026-10-20, after the external review):
 - Members that share that index are related by an automorphism of the group. If two minimal roots give the same serialisation, the map between their indexings preserves every member's bytes.
 - So they compute the same thing, and form **one class**.
-- Classes are numbered densely in order of their index. Every member is re-encoded with class numbers, and the component is serialised over one representative per class. `classes` is the stored size.
+- Classes are numbered densely in order of their index, with one representative per class and references written as classes. That collapsed group is what the store keeps, so it is **ordered again as a group of its own**, until a round collapses nothing; each member's index is its class's index in the last round, and `classes` is the stored size.
+
+**Why the second ordering** (2026-12-07, G-BUG-01 of the Gemini review of 2026-12-04): the class numbers from the ties are not the quotient's canonical order. A reference that pointed to another member of the same class becomes a self-reference in the quotient, which can change which root wins. Four members `A(@2,@3) A(@3,@2) B(@3,@0) B(@2,@1)` (automorphism (0 1)(2 3)) ordered with `A` first, while their stored quotient `A(@1,@1) B(@1,@0)` ordered with `B` first, so saving an unchanged group gave it new ids. Tests: `a_two_class_quotient_orders_like_its_group`, and `every_quotient_orders_like_its_group`, which orders two-sheet covers of random graphs and their stored quotients (4847 of 40 000 differed before the fix). This changed ids, so `sophialang-core`'s normaliser went to `@1`; Moonkale's `moonkale-content-id` had the same defect and went to version 9.
 
 So `f() = g(); g() = f()` is one class, with bytes identical to `h() = h()`.
 

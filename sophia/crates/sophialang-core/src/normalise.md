@@ -11,6 +11,6 @@
    - compute the component digest and the member ids;
    - build the records (with `refs`, `nominal_refs` and status).
 
-`LANG = "sophialang"` and `NORMALISER = "sophialang-core@0"` enter every id. Changing the encoding means bumping the normaliser's version (SPEC-001 §4.5).
+`LANG = "sophialang"` and `NORMALISER = "sophialang-core@1"` enter every id. Changing the encoding means bumping the normaliser's version (SPEC-001 §4.5).
 
 **Difficulty:** a batch must contain every member of a recursive group. The bench generator keeps recursive pairs inside even-sized batches. A frontend that streams definitions has to buffer until each group is closed.

@@ -22,4 +22,4 @@ The steps are varints into those lists. The design was reached in four correctio
 3. **Roles belong to the library.** Axiom versus theorem had been stored as a record kind.
 4. **A step must name its justification.** A step that referenced a statement lost which justification the author used.
 
-`parse` handles normal and compressed proofs, `${ $}` scopes and `$d`, but not file inclusion (`$[ $]`). It does not verify proofs: Sophia stores them; a checker would be a fact producer (SPEC-006 §5).
+`parse` handles normal and compressed proofs, `${ $}` scopes (of hypotheses, `$d` and `$v`: a variable is inactive after its block's `$}` and may be declared again only then) and `$d`, but not file inclusion (`$[ $]`). Malformed input is an error, never a panic (G-BUG-28): an unclosed `$(` or `${`, `$d` naming a variable twice, a keyword inside a statement, a compressed-proof number that overflows or is left without its final `A`–`T` (also when `?` or `Z` interrupts it), a `Z` that follows no step, and a reference to a step never saved with `Z`. It does not verify proofs: Sophia stores them; a checker would be a fact producer (SPEC-006 §5).

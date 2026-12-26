@@ -152,13 +152,14 @@ fn metamath_error_lines_give_labels() {
                ?Error on line 19 of file \"lib.mm\" at statement 25, label \"th4\", type \"$p\":\n\
                MM> exit\n";
     assert_eq!(
-        metamath_verify_failures(out),
+        metamath_verify_failures(out).unwrap(),
         ["th2".to_string(), "th4".to_string()].into()
     );
     assert!(
         metamath_verify_failures(
             "MM> verify proof *\nAll proofs in the database were verified in 2.85 s.\n"
         )
+        .unwrap()
         .is_empty()
     );
 }

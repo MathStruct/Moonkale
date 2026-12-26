@@ -1092,6 +1092,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 }
 
 both!(
+    annotations_are_nodes_with_their_edges,
     deleting_a_namespace_removes_sub_namespaces,
     a_removed_fact_reaches_the_feed_with_its_key,
     an_exported_file_proposes_back,
@@ -1160,4 +1161,47 @@ fn group_members_cannot_be_overwritten_silently<B: Backend + Sync>(i: Interface<
         .unwrap();
     let w = i.write_text(&Key::name("sample.add"), tok, &t).unwrap();
     assert!(w.targets.iter().any(|(p, _)| p == "sample.add"));
+}
+
+/// Gemini review G-BUG-13: an annotation is a node (SPEC-004 §2), so its
+/// `Annotates` edge survives `neighbours` and `all`.
+fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
+    let add = i
+        .store()
+        .resolve("sample.add")
+        .unwrap()
+        .unwrap()
+        .target
+        .digest();
+    let a = sophia_store::Annotation::new("doc", vec![add], b"adds".to_vec(), None);
+    i.store().annotate(&a).unwrap();
+    let ak = Key::Content(a.id);
+    let annotates = EdgeView {
+        from: ak.clone(),
+        to: Key::Content(add),
+        kind: "Annotates".into(),
+        props: vec![],
+    };
+    let node = i.node(&ak).unwrap().expect("the annotation is a node");
+    assert_eq!(node.kind, "Annotation");
+    assert!(
+        node.props
+            .contains(&("sophia_kind".into(), Prop::Text("doc".into()))),
+        "{node:?}"
+    );
+    assert!(
+        node.props
+            .contains(&("status".into(), Prop::Text("asserted".into()))),
+        "{node:?}"
+    );
+    let incoming = i
+        .neighbours(&Key::Content(add), 1, Direction::In, 100)
+        .unwrap();
+    assert!(incoming.nodes.iter().any(|n| n.key == ak), "{incoming:?}");
+    assert!(incoming.edges.contains(&annotates), "{incoming:?}");
+    let outgoing = i.neighbours(&ak, 1, Direction::Out, 100).unwrap();
+    assert!(outgoing.edges.contains(&annotates), "{outgoing:?}");
+    let all = i.all(10_000).unwrap();
+    assert!(all.nodes.iter().any(|n| n.key == ak));
+    assert!(all.edges.contains(&annotates));
 }

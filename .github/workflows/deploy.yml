@@ -16,6 +16,7 @@ on:
       - "tools/check-frontmatter.py"
       - ".github/workflows/deploy.yml"
   pull_request:
+    branches: [dev] # `dev` into `master` brings nothing that was not built here
     paths:
       - "markdown/**"
       - "sophia/**/*.md"

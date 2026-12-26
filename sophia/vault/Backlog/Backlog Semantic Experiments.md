@@ -20,3 +20,4 @@
 | B-030 | SP-013: a binding table from Julia as an environment artifact (86 wrong owners in LinearAlgebra) | proposed | — | M | [[SP-013 Julia bindings of modules Sophia has not ingested]] | the 86 owners are right, checked against Julia's method table |
 | B-031 | E-8: full Lux.jl | planned | B-026, B-027, B-028 | L | E-8 | E-1 to E-7's facts checked on Lux |
 | B-032 | E-9: Lenticulum.jl runs in Sophia | planned (later) | B-031 | L | E-9; SR-115 | — (split when started) |
+| B-108 | Ingestion and experiment scripts: an `include` cycle through a `module` block, a file read before its size is checked, dropped TSV rows, `Main.` fixed in `derivative.rs`, `parse_ledger`'s duplicates, the script bugs | planned | — | M | issues #42 (what is left) and #44 | a test per finding in Rust; each script's fix run, or said not to be |
