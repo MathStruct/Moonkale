@@ -8,6 +8,7 @@
 //! See `module.md`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use moonkale_content_id::julia::{self, DefKey, ModuleFile};
@@ -31,15 +32,33 @@ pub fn normaliser() -> String {
 }
 
 /// The caller's job (SPEC-008 §4): a package's root is `src/<name>.jl`,
-/// where `<name>` is `Project.toml`'s `name`. Returns (name, root).
+/// where `<name>` is `Project.toml`'s `name`. Returns (name, root). A name
+/// that is not a Julia identifier (a path, say) names no package.
 pub fn package_root(dir: &Path) -> Option<(String, PathBuf)> {
     let toml = std::fs::read_to_string(dir.join("Project.toml")).ok()?;
-    let name = toml.lines().find_map(|l| {
-        let (k, v) = l.split_once('=')?;
-        (k.trim() == "name").then(|| v.trim().trim_matches('"').to_string())
-    })?;
+    let name = project_name(&toml)?;
     let root = dir.join("src").join(format!("{name}.jl"));
     root.exists().then_some((name, root))
+}
+
+/// The top-level `name = "…"` or `name = '…'` of a `Project.toml`: the keys
+/// before the first table header. Not a TOML parser; a value written in
+/// another way (an escape, a multi-line string) names nothing.
+fn project_name(toml: &str) -> Option<String> {
+    let value = toml
+        .lines()
+        .map(str::trim)
+        .take_while(|l| !l.starts_with('['))
+        .find_map(|l| {
+            let (k, v) = l.split_once('=')?;
+            (k.trim() == "name").then(|| v.trim())
+        })?;
+    let quote = value.chars().next().filter(|c| *c == '"' || *c == '\'')?;
+    let (name, rest) = value[1..].split_once(quote)?;
+    let rest = rest.trim_start();
+    let identifier = name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_');
+    (identifier && (rest.is_empty() || rest.starts_with('#'))).then(|| name.to_string())
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -77,7 +96,11 @@ pub struct Discovered {
 /// (depth first, as Julia evaluates them). A file is read once per module
 /// it is included into: Julia evaluates `include("x.jl")` in each module
 /// that calls it, and a second include into the same module defines the
-/// same methods again ([[Julia Conformance]] part 9).
+/// same methods again ([[Julia Conformance]] part 9). A file that includes
+/// itself, directly or through others, from another module (a `module` block
+/// around the `include`) has no end; that include is recorded as dynamic.
+/// The walk keeps its own stack, so a long chain of includes cannot
+/// overflow the thread's (issue #42).
 ///
 /// Every file must lie inside the package: the root file's directory, or
 /// its parent when that directory is `src` (old packages include
@@ -85,9 +108,6 @@ pub struct Discovered {
 /// symbolic link that leaves the package is refused (G-BUG-25, Gemini review
 /// of 2026-12-04: `Path::join` with an absolute path replaces the base).
 pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
-    let mut d = Discovered::default();
-    let mut bytes = 0usize;
-    let mut seen: HashSet<(PathBuf, Vec<String>)> = HashSet::new();
     let io = |p: &Path, e: std::io::Error| ModuleError::Io(format!("{}: {e}", p.display()));
     let root_dir = root.canonicalize().map_err(|e| io(root, e))?;
     let root_dir = root_dir.parent().unwrap_or(Path::new("/"));
@@ -96,67 +116,113 @@ pub fn discover(root: &Path) -> Result<Discovered, ModuleError> {
         _ => root_dir,
     }
     .to_path_buf();
-    fn visit(
-        path: &Path,
+    let mut walk = Walk {
+        package,
+        d: Discovered::default(),
+        bytes: 0,
+        seen: HashSet::new(),
+        open: Vec::new(),
+    };
+    walk.enter(root.to_path_buf(), Vec::new(), None)?;
+    while let Some(top) = walk.open.last_mut() {
+        let Some(inc) = top.includes.next() else {
+            walk.open.pop();
+            continue;
+        };
+        let me = top.file;
+        let mut module = walk.d.files[me].base_module.clone();
+        module.extend(inc.module);
+        match inc.path {
+            Some(rel) => {
+                let path = Path::new(&walk.d.files[me].path)
+                    .parent()
+                    .unwrap_or(Path::new("."))
+                    .join(rel);
+                walk.enter(path, module, Some(me))?;
+            }
+            None => walk.d.dynamic.push((me, module)),
+        }
+    }
+    Ok(walk.d)
+}
+
+/// A file whose includes are being followed.
+struct Open {
+    file: usize,
+    canon: PathBuf,
+    includes: std::vec::IntoIter<julia::Include>,
+}
+
+struct Walk {
+    package: PathBuf,
+    d: Discovered,
+    bytes: usize,
+    seen: HashSet<(PathBuf, Vec<String>)>,
+    /// The chain of includes from the root to the file being read.
+    open: Vec<Open>,
+}
+
+impl Walk {
+    fn enter(
+        &mut self,
+        path: PathBuf,
         base: Vec<String>,
-        package: &Path,
-        d: &mut Discovered,
-        bytes: &mut usize,
-        seen: &mut HashSet<(PathBuf, Vec<String>)>,
+        from: Option<usize>,
     ) -> Result<(), ModuleError> {
-        let canon = path
-            .canonicalize()
-            .map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
-        if !canon.starts_with(package) {
+        let io = |e: std::io::Error| ModuleError::Io(format!("{}: {e}", path.display()));
+        let canon = path.canonicalize().map_err(io)?;
+        if !canon.starts_with(&self.package) {
             return Err(ModuleError::Io(format!(
                 "{}: outside the package {}",
                 path.display(),
-                package.display()
+                self.package.display()
             )));
         }
-        if !seen.insert((canon, base.clone())) {
+        if !self.seen.insert((canon.clone(), base.clone())) {
             return Ok(());
         }
-        if d.files.len() >= MAX_MODULE_FILES {
+        // A new module path, but the file is already open above: a cycle.
+        if let Some(from) = from
+            && self.open.iter().any(|o| o.canon == canon)
+        {
+            self.d.dynamic.push((from, base));
+            return Ok(());
+        }
+        if self.d.files.len() >= MAX_MODULE_FILES {
             return Err(ModuleError::Limit(format!(
                 "more than {MAX_MODULE_FILES} files"
             )));
         }
-        let text = std::fs::read_to_string(path)
-            .map_err(|e| ModuleError::Io(format!("{}: {e}", path.display())))?;
-        *bytes += text.len();
-        if *bytes > MAX_MODULE_BYTES {
+        // One byte past what is left is enough to know the limit is passed.
+        let left = (MAX_MODULE_BYTES - self.bytes) as u64;
+        let mut read = Vec::new();
+        std::fs::File::open(&path)
+            .map_err(io)?
+            .take(left + 1)
+            .read_to_end(&mut read)
+            .map_err(io)?;
+        if read.len() as u64 > left {
             return Err(ModuleError::Limit(format!(
                 "more than {MAX_MODULE_BYTES} bytes"
             )));
         }
+        self.bytes += read.len();
+        let text = String::from_utf8(read)
+            .map_err(|_| ModuleError::Io(format!("{}: not UTF-8", path.display())))?;
         let tree = parse("julia", &text, &mut Budget::new())?;
-        let me = d.files.len();
-        let incs = julia::includes(&text, &tree);
-        d.files.push(SourceFile {
-            path: path.display().to_string(),
-            text: text.clone(),
-            base_module: base.clone(),
+        let includes = julia::includes(&text, &tree).into_iter();
+        self.open.push(Open {
+            file: self.d.files.len(),
+            canon,
+            includes,
         });
-        for inc in incs {
-            let mut m = base.clone();
-            m.extend(inc.module);
-            match inc.path {
-                Some(rel) => visit(
-                    &path.parent().unwrap_or(Path::new(".")).join(rel),
-                    m,
-                    package,
-                    d,
-                    bytes,
-                    seen,
-                )?,
-                None => d.dynamic.push((me, m)),
-            }
-        }
+        self.d.files.push(SourceFile {
+            path: path.display().to_string(),
+            text,
+            base_module: base,
+        });
         Ok(())
     }
-    visit(root, Vec::new(), &package, &mut d, &mut bytes, &mut seen)?;
-    Ok(d)
 }
 
 /// What ingesting a module produced.
