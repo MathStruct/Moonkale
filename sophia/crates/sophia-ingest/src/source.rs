@@ -196,6 +196,14 @@ pub fn store_manifest<B: Backend>(
     manifest: &Manifest,
     texts: &[&str],
 ) -> Result<Digest, StoreError> {
+    if manifest.files.len() != texts.len() {
+        return Err(StoreError::Codec(format!(
+            "manifest of {} lists {} files, {} texts given",
+            manifest.package,
+            manifest.files.len(),
+            texts.len()
+        )));
+    }
     let mut records: Vec<Record> = manifest
         .files
         .iter()

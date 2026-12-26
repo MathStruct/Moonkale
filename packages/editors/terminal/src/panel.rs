@@ -78,7 +78,7 @@ impl Sessions {
         let output = session.borrow_mut().backend.take_output();
         if let Some(mut out) = output {
             let relay = relay.clone();
-            let mut tap = runs.tap();
+            let mut tap = runs.tap_of(id.0);
             let weak = Rc::downgrade(&session);
             // Ends when the session is closed: dropping the backend closes the stream.
             moonkale_ext_api::crash::spawn_forever(async move {

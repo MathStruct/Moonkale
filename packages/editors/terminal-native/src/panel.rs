@@ -61,7 +61,7 @@ impl NativeSession {
         let output = session.borrow_mut().backend.take_output();
         if let Some(mut output) = output {
             let weak = Rc::downgrade(&session);
-            let mut tap = runs.tap();
+            let mut tap = runs.tap_of(session.borrow().id.0);
             moonkale_ext_api::crash::spawn_forever(async move {
                 use futures_util::StreamExt;
                 let mut feed = |bytes: &[u8]| {

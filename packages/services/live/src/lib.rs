@@ -14,7 +14,9 @@ mod past;
 mod record;
 mod runs;
 
-pub use live::{Change, Live, Values, KEYS, LINE_BYTES, NAME_BYTES, WINDOW_BYTES, WINDOW_STEPS};
+pub use live::{
+    Change, Live, Values, KEYS, LINE_BYTES, NAME_BYTES, OUTPUTS, WINDOW_BYTES, WINDOW_STEPS,
+};
 pub use message::{Ending, Message, Number, Start, Step, VERSION};
 pub use past::Past;
 pub use record::{head, Recorder, EVERY_MS, SERIES};

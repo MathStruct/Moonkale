@@ -100,6 +100,9 @@ pub struct Layers {
     pub points: Vec<Point>,
     /// Normalised module texts by digest.
     pub modules: HashMap<String, String>,
+    /// `enzyme`, `point` and `module` lines with the wrong columns or a
+    /// number that is not one; `zygote.malformed` counts the others.
+    pub malformed: usize,
 }
 
 /// A Julia float as `repr` prints it (`0.5`, `Inf`; a `Float32` as `0.5f0`,
@@ -167,32 +170,57 @@ pub fn parse_layers(tsv: &str) -> Layers {
                 described,
                 bytes,
                 d,
-            ] => l.enzyme.push(EnzymeRow {
-                label: label.to_string(),
-                target: target.to_string(),
-                argtype: ty.to_string(),
-                status: status.to_string(),
-                ns_first: first.parse().unwrap_or(0),
-                ns_export: export.parse().unwrap_or(0),
-                raw_bytes: raw_bytes.parse().unwrap_or(0),
-                raw_digest: raw_digest.to_string(),
-                addresses: addresses.parse().unwrap_or(0),
-                described: described.parse().unwrap_or(0),
-                bytes: bytes.parse().unwrap_or(0),
-                digest: d.to_string(),
-            }),
-            ["point", label, target, ty, x, zy, en, reference] => l.points.push(Point {
-                label: label.to_string(),
-                target: target.to_string(),
-                argtype: ty.to_string(),
-                x: float(x).unwrap_or(f64::NAN),
-                zygote: float(zy),
-                enzyme: float(en),
-                reference: float(reference).unwrap_or(f64::NAN),
-            }),
+            ] => {
+                let (
+                    Ok(ns_first),
+                    Ok(ns_export),
+                    Ok(raw_bytes),
+                    Ok(addresses),
+                    Ok(described),
+                    Ok(bytes),
+                ) = (
+                    first.parse(),
+                    export.parse(),
+                    raw_bytes.parse(),
+                    addresses.parse(),
+                    described.parse(),
+                    bytes.parse(),
+                )
+                else {
+                    l.malformed += 1;
+                    continue;
+                };
+                l.enzyme.push(EnzymeRow {
+                    label: label.to_string(),
+                    target: target.to_string(),
+                    argtype: ty.to_string(),
+                    status: status.to_string(),
+                    ns_first,
+                    ns_export,
+                    raw_bytes,
+                    raw_digest: raw_digest.to_string(),
+                    addresses,
+                    described,
+                    bytes,
+                    digest: d.to_string(),
+                });
+            }
+            ["point", label, target, ty, x, zy, en, reference] => match float(x) {
+                Some(x) => l.points.push(Point {
+                    label: label.to_string(),
+                    target: target.to_string(),
+                    argtype: ty.to_string(),
+                    x,
+                    zygote: float(zy),
+                    enzyme: float(en),
+                    reference: float(reference).unwrap_or(f64::NAN),
+                }),
+                None => l.malformed += 1,
+            },
             ["module", d, text] => {
                 l.modules.insert(d.to_string(), unescape(text));
             }
+            ["enzyme" | "point" | "module", ..] => l.malformed += 1,
             _ => {}
         }
     }
@@ -464,6 +492,12 @@ pub fn layer_records(
     let mut used = BTreeSet::new();
     for e in l.enzyme.iter().filter(|e| e.label == label) {
         let skip = |why: &str| (e.target.clone(), e.argtype.clone(), why.to_string());
+        if l.zygote.inconsistent.contains(label) {
+            report
+                .skipped
+                .push(skip("the label's rows ran with different versions"));
+            continue;
+        }
         let Some(d) = l
             .zygote
             .derived
