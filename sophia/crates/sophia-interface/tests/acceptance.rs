@@ -1,6 +1,7 @@
 //! SPEC-004 §9 on Sophia's side: the operations Moonkale's adapter will call,
 //! exercised directly, on both backends.
 
+use sophia_hash::Digest;
 use sophia_interface::*;
 use sophia_store::Backend;
 
@@ -526,6 +527,120 @@ fn a_broken_query_is_a_diagnostic() {
             let _ = i.create_text(&Key::ns("sample"), "q", &cut);
         }
     }
+}
+
+/// SPEC-010 §8, acceptance 1 to 3: an accept leaves what the proposal
+/// listed, in one transaction.
+fn an_accept_applies_the_proposal<B: Backend + Sync>(i: Interface<B>) {
+    let resolve = |p: &str| i.store().resolve(p).unwrap().map(|n| n.target.digest());
+    let old_double = resolve("sample.double").unwrap();
+    let norm = resolve("sample.norm").unwrap();
+    let base = resolve("sample.ancestor_base").unwrap();
+    let ancestor = resolve("sample.ancestor").unwrap();
+    let e = i.export("sample").unwrap();
+    let span = |name: &str| {
+        let (_, a, b) = e.spans.iter().find(|s| s.0 == name).unwrap().clone();
+        e.text[a as usize..b as usize].to_string()
+    };
+    // Edit `double`, rename `norm`, drop a rule, add a function and a
+    // relation with a rule.
+    let text = e
+        .text
+        .replace("x + x", "2 * x")
+        .replace("function norm(", "function length(")
+        .replace(&span("sample.ancestor_base"), "")
+        + "\nrelation twin::Nat --> Nat --> Prop\n\nrule twins(X, Y) = twin(X, Y) :- parent(X, Y)\n";
+
+    let p = i.propose_text("sample", &text, e.token).unwrap();
+    assert!(p.proposal.error.is_none(), "{p:?}");
+    let file = &p.proposal.files[0];
+    let names = |l: &[(String, Digest)]| l.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        p.renames,
+        [("sample.norm".to_string(), "sample.length".to_string())]
+    );
+    assert_eq!(names(&file.names_removed), ["sample.ancestor_base"]);
+    assert_eq!(names(&file.names_added), ["sample.twins", "sample.twin"]);
+    assert_eq!(file.names_retargeted[0].0, "sample.double");
+    assert!(
+        file.members_removed
+            .contains(&("sample.ancestor".into(), base)),
+        "{file:?}"
+    );
+
+    // A stale token and a refusal write nothing.
+    let seq = i.store().last_seq().unwrap();
+    let stale = i.accept_text("sample", &text, e.token ^ 1);
+    assert!(
+        matches!(stale, Err(EditError::Conflict { .. })),
+        "{stale:?}"
+    );
+    for bad in [
+        format!("{text}\nfunction broken(\n"),
+        format!("{text}\nrelation double::Nat --> Prop\n"),
+    ] {
+        assert!(i.accept_text("sample", &bad, e.token).is_err(), "{bad}");
+    }
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+
+    let w = i.accept_text("sample", &text, e.token).unwrap();
+    for (name, _, new) in &file.names_retargeted {
+        assert_eq!(resolve(name), Some(*new), "{name}");
+    }
+    for (name, id) in &file.names_added {
+        // A new relation's id is drawn anew by the accept.
+        if name != "sample.twin" && name != "sample.twins" {
+            assert_eq!(resolve(name), Some(*id), "{name}");
+        }
+        assert!(resolve(name).is_some(), "{name}");
+    }
+    assert_eq!(resolve("sample.norm"), None);
+    assert_eq!(resolve("sample.length"), Some(norm));
+    assert_eq!(resolve("sample.ancestor_base"), None);
+    assert!(i.store().record(&base).unwrap().is_some());
+    assert!(!i.store().methods(&ancestor).unwrap().contains(&base));
+    let twin = resolve("sample.twin").unwrap();
+    assert!(
+        i.store()
+            .methods(&twin)
+            .unwrap()
+            .contains(&resolve("sample.twins").unwrap())
+    );
+    assert!(w.targets.iter().any(|t| t.0 == "sample.double"), "{w:?}");
+    // The removed rule's old content is still reachable; the edited
+    // definition supersedes the old one.
+    let g = around(&i, &Key::Content(old_double), Direction::In);
+    assert!(g.iter().any(|e| e.kind == "sophia:Supersedes"), "{g:?}");
+
+    // The new export proposes back unchanged, with the returned token.
+    let e = i.export("sample").unwrap();
+    assert_eq!(e.token, w.version);
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}\n{}", e.text);
+    let seq = i.store().last_seq().unwrap();
+    i.accept_text("sample", &e.text, e.token).unwrap();
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+}
+
+/// SPEC-010 §8: a name that goes while its content is still used is a
+/// warning.
+fn an_accept_warns_about_a_dangling_name<B: Backend + Sync>(i: Interface<B>) {
+    let e = i.export("sample").unwrap();
+    let (_, a, b) = e
+        .spans
+        .iter()
+        .find(|s| s.0 == "sample.add")
+        .unwrap()
+        .clone();
+    let text = format!("{}{}", &e.text[..a as usize], &e.text[b as usize..]);
+    // `add_test` stays and still calls `add`.
+    let w = i.accept_text("sample", &text, e.token).unwrap();
+    assert!(i.store().resolve("sample.add").unwrap().is_none());
+    assert!(
+        w.warnings.iter().any(|d| d.message.contains("sample.add`")),
+        "{w:?}"
+    );
+    assert!(!w.stale_dependants.is_empty());
 }
 
 macro_rules! both {
@@ -1399,7 +1514,9 @@ both!(
     a_name_keeps_its_kind,
     a_rule_leaves_its_old_relation,
     a_created_definition_has_its_token,
-    an_export_always_proposes_back
+    an_export_always_proposes_back,
+    an_accept_applies_the_proposal,
+    an_accept_warns_about_a_dangling_name
 );
 
 trait OtherReader {
