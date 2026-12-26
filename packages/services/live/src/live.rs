@@ -282,6 +282,11 @@ impl Live {
         Some(values)
     }
 
+    /// The steps that can still be gone back to, oldest first, as they came.
+    pub(crate) fn steps(&self) -> impl Iterator<Item = &Step> {
+        self.window.iter().map(|(step, _)| step)
+    }
+
     /// Lines and values that could not be used, and why the last line was not.
     pub fn refused(&self) -> (u64, u64, Option<&str>) {
         (

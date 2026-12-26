@@ -72,9 +72,20 @@ needs no driver: append rows (`step,loss,…`) to a CSV in a run folder, or inse
 into a SQLite table, and open that folder or file. Bounds: line and scatter plots
 of a pushed-down grid draw the loaded pages (the first 1000 rows after a reload),
 so a long log is better plotted from a query (`SELECT … ORDER BY step DESC LIMIT
-50000`), which re-runs whole. The scrub cursor (LT-12) waits for run records
-(WP-38). `plot-live.mjs` appends to a CSV and inserts into a SQLite run database
-and checks that grid, plot and source aggregate follow without a click.
+50000`), which re-runs whole. `plot-live.mjs` appends to a CSV and inserts into a
+SQLite run database and checks that grid, plot and source aggregate follow without
+a click.
+
+**A run's values (WP-40, LT-12).** "Plot a run's values" (the command palette)
+opens a panel that draws one value of a run over its steps: a run's own number
+(`free_energy`) or a block's field (`x.mean`), of a run that is arriving or of a
+record the Runs panel put on the flows. It reads `LiveRuns`, not a table. Its
+cursor is the step the run is gone back to, kept per run in `LiveRuns`, so it
+and the flow's step slider move each other: click or drag in the plot, or use
+the arrow, Home and End keys. At the last step the run is followed again, and
+Follow does the same. A step whose value is no number breaks the line. Not
+built: the cursor in plots of tables with a step column, and PDF/PNG export.
+`run-plot.mjs` checks both directions.
 
 Uniform sampling always retains an explicitly selected current row (replacing
 one middle sample within the same cap). Aggregated marks highlight when any

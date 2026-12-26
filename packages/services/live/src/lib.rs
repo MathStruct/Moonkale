@@ -8,16 +8,18 @@
 //! every size has a limit, and a line that cannot be used is counted, not
 //! fatal. The caller gives the bytes and the time.
 
+mod curve;
 mod live;
 mod message;
 mod past;
 mod record;
 mod runs;
 
+pub use curve::Curve;
 pub use live::{
     Change, Live, Values, KEYS, LINE_BYTES, NAME_BYTES, OUTPUTS, WINDOW_BYTES, WINDOW_STEPS,
 };
 pub use message::{Ending, Message, Number, Start, Step, VERSION};
 pub use past::Past;
 pub use record::{head, Recorder, EVERY_MS, SERIES};
-pub use runs::{LiveRuns, News, Seen, Slot, State, Tap, RUNS};
+pub use runs::{LiveRuns, News, RunKey, Seen, Slot, State, Tap, RUNS};

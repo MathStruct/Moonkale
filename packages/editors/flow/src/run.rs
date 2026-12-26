@@ -10,7 +10,7 @@ use dioxus::prelude::*;
 use moonkale_core::NodeId;
 use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role};
 use moonkale_ext_api::{t, Workspace};
-use moonkale_live::{head, Live, LiveRuns, Number, Past, Slot, State, Values};
+use moonkale_live::{head, Live, LiveRuns, Number, Past, RunKey, Slot, State, Values};
 use moonkale_state::runs::{differences, Difference, Output, Run, RunStatus};
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -70,8 +70,6 @@ pub(crate) struct RunView {
     choice: Choice,
     /// The run compared with.
     against: Option<Pick>,
-    /// The step gone back to; `None` follows the run.
-    at: Option<u64>,
     /// When the records were put that were there when the choice was made: a
     /// later one is shown, whatever was chosen.
     seen: [u64; 2],
@@ -97,6 +95,14 @@ struct Source {
 }
 
 impl Source {
+    /// The key of the run's cursor, shared with its plot.
+    fn key(&self) -> RunKey {
+        match &self.data {
+            Data::Live(id) => RunKey::Live(*id),
+            Data::Past(past) => RunKey::Past(past.run.id),
+        }
+    }
+
     fn steps(&self, runs: &LiveRuns) -> Option<(u64, u64)> {
         match &self.data {
             Data::Live(id) => {
@@ -274,8 +280,8 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
 /// something.
 pub(crate) fn follow(view: Signal<RunView>, runs: &LiveRuns) {
     keep(view, runs, |v| {
+        // Its run is a new one, so no step of it is gone back to.
         v.choice = Choice::Newest;
-        v.at = None;
     });
 }
 
@@ -370,7 +376,6 @@ pub(crate) fn RunBar(
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
-    let at = view().at;
     let flow = flow.read();
     let Chosen {
         all,
@@ -378,6 +383,8 @@ pub(crate) fn RunBar(
         against,
         waiting,
     } = choose(&runs, &flow, viewed(ws, node, view()));
+    let key = main.as_ref().map(Source::key);
+    let at = key.and_then(|key| runs.cursor(key));
     if all.is_empty() && !waiting {
         return rsx! {};
     }
@@ -439,10 +446,7 @@ pub(crate) fn RunBar(
             select { class: "mk-flow-run-list", title: t!(ws, L, "flow-run-title"), "aria-label": t!(ws, L, "flow-run"),
                 onchange: moonkale_ext_api::crash::event(move |e: FormEvent| {
                     let choice = Pick::parse(&e.value()).map_or(Choice::Nothing, Choice::Run);
-                    keep(view, &for_main, |v| {
-                        v.choice = choice;
-                        v.at = None;
-                    });
+                    keep(view, &for_main, |v| v.choice = choice);
                 }),
                 option { value: "", selected: main.is_none(), {t!(ws, L, "flow-run-none")} }
                 for run in all.iter() {
@@ -469,16 +473,16 @@ pub(crate) fn RunBar(
                     title: t!(ws, L, "flow-run-step-title"), "aria-label": t!(ws, L, "flow-run-step-title"),
                     disabled: first == last,
                     oninput: moonkale_ext_api::crash::event(move |e: FormEvent| {
-                        if let Ok(n) = e.value().parse::<u64>() {
+                        if let (Ok(n), Some(key)) = (e.value().parse::<u64>(), key) {
                             // The end of the slider is the run itself again.
-                            keep(view, &for_step, |v| v.at = (n < last).then_some(n));
+                            for_step.set_cursor(key, (n < last).then_some(n));
                         }
                     }),
                 }
                 span { class: "mk-flow-run-at", {t!(ws, L, "flow-run-step", step = step.to_string(), last = last.to_string())} }
                 if at.is_some() {
                     button { class: "mk-btn mk-flow-run-follow", title: t!(ws, L, "flow-run-follow-title"),
-                        onclick: moonkale_ext_api::crash::event(move |_| keep(view, &for_follow, |v| v.at = None)),
+                        onclick: moonkale_ext_api::crash::event(move |_| if let Some(key) = key { for_follow.set_cursor(key, None) }),
                         {t!(ws, L, "flow-run-follow")}
                     }
                 }
@@ -612,7 +616,7 @@ pub(crate) fn RunValues(
     let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
     rsx! {
-        for label in labels(&runs, &flow, &libs, &chosen, view().at) {
+        for label in labels(&runs, &flow, &libs, &chosen, chosen.main.as_ref().and_then(|run| runs.cursor(run.key()))) {
             div { key: "{label.id}", class: "mk-flow-run-value", "data-block": "{label.id}", style: "left:{label.x}px;top:{label.y}px;",
                 "{label.text}"
                 if let Some(other) = &label.other {

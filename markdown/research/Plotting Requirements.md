@@ -94,6 +94,9 @@ their files, polled about once a second; the table re-runs (a pushed-down grid
 reloads in place with its filters) and the linked plot redraws in place,
 keeping its zoom and selection; source aggregates are re-requested without
 falling back to partial rows meanwhile. Line/scatter of a pushed-down grid draw
-its loaded pages, so long logs are plotted from a query. Remaining: the scrub
-cursor shared by linked plots (LT-12), which needs run records and a run time
-axis (WP-38), and streaming sources that are not files.
+its loaded pages, so long logs are plotted from a query.
+
+**Scrub cursor (LT-12, WP-40, 2026-12-26).** A panel plots a run's values over
+its steps, with the cursor the flow's step slider has; either moves the other.
+Remaining: that cursor in plots of tables, and streaming sources that are not
+files.
