@@ -99,6 +99,12 @@ Codex found no backend-specific difference in the rolled-back proposal.
 4. **`give_truth` checked owner rows, not targets**: true. A file's name retargeted by a store call (`Store::update`) kept its owner row, so `give_truth` accepted it, and the store differed from a fresh build. `give_truth` now reads every manifest once and requires each content name to have its file's target (`ExportMismatch` for that file otherwise) and each generic function name to be contributed by some file (`NotInFiles` otherwise). The test fails before the fix.
 5. **`give_truth` scanned every manifest once per generic name**: true; unmeasured. The one manifest pass of (4) replaces it. `laid_out` still scans the manifests for a generic function's name, once per interface edit of such a name.
 
+**Edges (2026-12-26, issue #34):**
+- A file may bind one name as a definition and as a generic function (the P-231 replay needs it). Replacing such a file again was refused with `NameClaimed`; it is now accepted.
+- Only a nominal entity of kind `generic` is taken for a generic function. A struct or a relation under the same name is `NameClaimed`.
+- `give_truth` also compares each generic function's members with what the manifests contribute, and refuses with `NotInFiles` when the store holds a method no file has, or lacks one. A file's name removed with `Store::remove` while the store was the truth is still not noticed (seen by reading, not tested).
+- `text_source` and `file_manifest` read in one transaction.
+
 **`text_source` follows the name** (Gemini's review, 2026-11-07 ([[Review 2026-11-07 Gemini (external)]]); fixed 2026-11-08, S-BUG-05). One id can have several spans, because names are not part of identity. The span used to be the first whose text contained the name's last segment as a substring, so `b` could show `ab = 5`. Now `name` is a full store path:
 1. the span comes from the file that owns the name (`laid_out_in`);
 2. within that file, it is the span whose text has the name's word as a whole word (`name_word`: the last segment, a backquoted operator kept whole and unquoted, so `` jl.P.`a.b` `` looks for `a.b`; `has_word`. Both are public; [[sophia_interface]] uses it for `source-span` facts);

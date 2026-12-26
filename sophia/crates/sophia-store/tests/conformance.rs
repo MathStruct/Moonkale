@@ -453,6 +453,151 @@ fn prefix_reads_agree<B: Backend>(s: Store<B>) {
     }
 }
 
+/// A two-member recursive group, as stored.
+fn group() -> Vec<Record> {
+    use sophia_hash::merkle::{component_digest, member_digest};
+    let component = component_digest("julia", "moonkale-wp66@7", b"evenodd");
+    (0..2)
+        .map(|index| Record {
+            id: member_digest(&component, index),
+            lang: "julia".into(),
+            normaliser: "moonkale-wp66@7".into(),
+            kind: "function_definition".into(),
+            component,
+            index,
+            component_size: 2,
+            bytes: vec![index as u8],
+            display: Vec::new(),
+            status: sophia_hash::Status::Complete,
+            refs: Vec::new(),
+            nominal_refs: Vec::new(),
+        })
+        .collect()
+}
+
+/// Issue 26: a member that disagrees with the others on size, normaliser or
+/// language, or that repeats an index, is refused.
+fn components_agree_with_themselves<B: Backend>(s: Store<B>) {
+    let good = group();
+    let forge = |f: &dyn Fn(&mut Record)| {
+        let mut bad = good.clone();
+        f(&mut bad[1]);
+        bad
+    };
+    let cases = [
+        ("size", forge(&|r| r.component_size = 99)),
+        ("repeated index", forge(&|r| r.index = 0)),
+        (
+            "normaliser",
+            forge(&|r| r.normaliser = "moonkale-wp66@8".into()),
+        ),
+        ("language", forge(&|r| r.lang = "rust".into())),
+    ];
+    for (what, bad) in &cases {
+        let got = s.put_records(bad);
+        assert!(got.is_err(), "writing a forged {what}: {got:?}");
+        assert_eq!(s.read(|tx| tx.record_count()).unwrap(), 0, "{what}");
+    }
+    // What another writer put there is found by `verify`.
+    for (what, bad) in &cases {
+        s.backend()
+            .write(|tx| bad.iter().try_for_each(|r| tx.put_record(r)))
+            .unwrap();
+        assert_eq!(
+            s.verify(&bad[0].id).unwrap(),
+            Verification::Invalid,
+            "{what}"
+        );
+        s.backend()
+            .write(|tx| bad.iter().try_for_each(|r| tx.remove_record(&r.id)))
+            .unwrap();
+    }
+    s.put_records(&good).unwrap();
+    assert!(s.verify(&good[0].id).unwrap().is_ok());
+}
+
+/// Issue 33: a log position past every entry gives nothing.
+fn the_log_after_the_largest_seq_is_empty<B: Backend>(s: Store<B>) {
+    populated(&s);
+    for seq in [i64::MAX as u64, 1 << 63, u64::MAX - 1, u64::MAX] {
+        let got = s.read(|tx| tx.log_since(seq, 10)).unwrap();
+        assert!(got.is_empty(), "after {seq}: {} entries", got.len());
+    }
+}
+
+/// Issue 33: a limit of nothing gives nothing, for an exact name too.
+fn a_limit_of_zero_names_nothing<B: Backend>(s: Store<B>) {
+    populated(&s);
+    for prefix in ["", "sample", "sample.add"] {
+        let got = s.read(|tx| tx.names_under(prefix, 0)).unwrap();
+        assert!(got.is_empty(), "{prefix:?}: {got:?}");
+    }
+}
+
+/// Issue 33: an empty checker is no checker, on every backend.
+fn an_empty_checker_is_no_checker<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let a = Annotation::new("proof", vec![records[1].id], b"p".to_vec(), Some(("", "")));
+    let seq = s.annotate(&a).unwrap();
+    let again = s.annotate_many(std::slice::from_ref(&a)).unwrap();
+    assert_eq!(again, seq, "logged once");
+    let stored = s.read(|tx| tx.annotation(&a.id)).unwrap().unwrap();
+    assert_eq!((stored.checker, stored.checker_version), (None, None));
+}
+
+/// Issue 33: a kind holds no NUL, which the key-value backends use to end it.
+fn a_kind_holds_no_nul<B: Backend>(s: Store<B>) {
+    let mut r = add_one_more(1);
+    r.kind = "a\0b".into();
+    let got = s.put_records(std::slice::from_ref(&r));
+    assert!(
+        matches!(got, Err(StoreError::InvalidKind { .. })),
+        "{got:?}"
+    );
+}
+
+/// Issue 33: the direct references are a set, in digest order.
+fn refs_are_listed_as_a_set<B: Backend>(s: Store<B>) {
+    let (a, b) = (add_one_more(1), add_one_more(2));
+    let mut r = add_one_more(3);
+    let mut want = vec![a.id, b.id];
+    want.sort();
+    r.refs = vec![want[1], want[0], want[1]];
+    s.put_records(&[a, b, r.clone()]).unwrap();
+    assert_eq!(s.read(|tx| tx.refs_of(&r.id)).unwrap(), want);
+}
+
+/// Issue 33: one fact is logged once, however it is recorded.
+fn a_fact_is_logged_once<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let f = Fact::new(
+        "typing",
+        records[1].id,
+        b"T".to_vec(),
+        ("t", "0"),
+        vec![],
+        1,
+    );
+    let seq = s.record_fact(&f).unwrap();
+    assert_eq!(s.record_fact(&f).unwrap(), seq);
+    assert_eq!(s.last_seq().unwrap(), seq);
+}
+
+/// Issue 33: an edit moves a definition's name, not a nominal entity's.
+fn an_update_leaves_a_nominal_name<B: Backend>(s: Store<B>) {
+    let id = s.new_nominal("julia", "generic", "p.f").unwrap();
+    let seq = s.resolve("p.f").unwrap().unwrap().seq;
+    let got = s.update("p.f", &[add_one_more(1)], 0, seq);
+    assert!(
+        matches!(got, Err(StoreError::NominalName { .. })),
+        "{got:?}"
+    );
+    assert_eq!(
+        s.resolve("p.f").unwrap().unwrap().target,
+        Target::Nominal(id)
+    );
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -468,7 +613,10 @@ macro_rules! suite {
                 update_moves_name_extends_lineage_reports_dependants, update_is_optimistic_and_reingest_is_a_noop,
                 recursive_groups_share_a_component, incomplete_definitions_store, methods_change_no_ids_and_stale_facts,
                 annotations_attach_to_subjects, changes_since_pages_through_the_log, meta_round_trips,
-                failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree);
+                failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
+                components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,
+                a_limit_of_zero_names_nothing, an_empty_checker_is_no_checker, a_kind_holds_no_nul,
+                refs_are_listed_as_a_set, a_fact_is_logged_once, an_update_leaves_a_nominal_name);
         }
     };
     (@tests $($t:ident),*) => {
@@ -902,4 +1050,39 @@ fn duckdb_cte_names_are_scoped_and_comments_end() {
         QueryLimits::default(),
     );
     assert!(commented.is_ok(), "a trailing comment: {commented:?}");
+}
+
+/// Issue 32: `;` in a string or a comment is not a second statement.
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_a_semicolon_in_a_string_is_one_statement() {
+    use sophia_store::query::QueryLimits;
+    let dir = tempfile::tempdir().unwrap();
+    let s =
+        Store::new(sophia_store::duckdb_store::DuckDb::open(dir.path().join("q.duckdb")).unwrap());
+    populated(&s);
+    let db = s.backend();
+    for good in [
+        "SELECT ';' AS c",
+        "SELECT path FROM names WHERE path <> 'a;b'",
+        "SELECT 1 -- a; b",
+        "SELECT 1 /* a; b */",
+        "SELECT 1;",
+    ] {
+        let got = db.query_readonly(good, QueryLimits::default());
+        assert!(got.is_ok(), "{good}: {got:?}");
+    }
+    for bad in [
+        "SELECT 1; SELECT 2",
+        "SELECT ';'; DELETE FROM t_name",
+        "SELECT 1); DELETE FROM t_name; SELECT (1",
+        "SELECT 1; COMMIT; DROP TABLE t_name",
+    ] {
+        let got = db.query_readonly(bad, QueryLimits::default());
+        assert!(
+            matches!(got, Err(StoreError::QueryRefused(_))),
+            "{bad}: {got:?}"
+        );
+    }
+    assert!(!s.read(|tx| tx.names_under("", 1)).unwrap().is_empty());
 }
