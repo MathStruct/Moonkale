@@ -21,9 +21,9 @@ The order below is a proposal (2026-11-17, B-001), following SR-125 (Moonkale fi
 | [[Backlog Moonkale]] | Moonkale and the folder store (SR-125) | 6 |
 | [[Backlog Fable Review]] | Open findings of Fable's review | 5 |
 | [[Backlog Query Engine]] | Query engine and agents | 10 |
-| [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) | 13 |
+| [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) | 14 |
 | [[Backlog Storage]] | Storage (measure first, layout changes need Daniel, SR-126) | 3 |
-| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) | 16 |
+| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) | 25 |
 | [[Backlog Store Semantics]] | Store semantics, later | 8 |
 | [[Backlog Vault]] | Vault and documentation | 3 |
 | [[Backlog Long-term]] | Long-term directions (not planned; listed so they have a row) | 6 |
