@@ -1,0 +1,139 @@
+//! Run (WP-10): starts the file a flow generated, by typing its command into a
+//! Moonkale terminal in the flow's folder. It is a shortcut for the reader, not
+//! another way to start programs: whatever decides about a terminal (the
+//! extension, the server's `MOONKALE_TERMINAL`, its root) decides here too, and
+//! the run is found in that terminal as any other is (ADR-0036).
+//!
+//! The generated code holds the flow's parameters, so a flow someone else wrote
+//! is code. Nothing starts before the reader has seen the command and clicked
+//! a second time.
+
+use crate::run::RunView;
+use crate::L;
+use dioxus::prelude::*;
+use moonkale_ext_api::prelude::{Extension, SourceId};
+use moonkale_ext_api::{t, Workspace};
+use moonkale_live::LiveRuns;
+
+/// The terminal that takes over a session started here.
+const TERMINAL: &str = "dev.moonkale.editor-terminal";
+/// The longest command that is typed.
+const COMMAND_BYTES: usize = 200;
+
+/// A generated file that waits for the reader's word.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Ready {
+    /// The folder it is run in.
+    pub dir: String,
+    pub file: String,
+    pub command: String,
+}
+
+/// A library says how its file is run. Only words that mean the same in every
+/// shell are typed.
+pub(crate) fn is_plain(command: &str) -> bool {
+    let plain = |c: char| c.is_ascii_alphanumeric() || " _.-/".contains(c);
+    command.len() <= COMMAND_BYTES
+        && command.chars().all(plain)
+        && command.starts_with(|c: char| c.is_ascii_alphanumeric())
+}
+
+/// The folder a flow's file is in, when it is one a terminal can start in.
+pub(crate) fn folder(source: &SourceId, dir: &str) -> Option<String> {
+    let root = source.as_str().strip_prefix("folder:")?;
+    Some(if dir.is_empty() {
+        root.to_string()
+    } else {
+        format!("{root}/{dir}")
+    })
+}
+
+/// Whether this window may start programs from a flow.
+pub(crate) fn may_run(ws: Workspace, source: &SourceId) -> bool {
+    let settings = ws.settings.resolved.read();
+    let manifest = crate::FlowExtension.manifest();
+    ws.spawn_terminal().is_some()
+        && folder(source, "").is_some()
+        && settings.extensions.is_enabled_id(TERMINAL, true)
+        && settings
+            .extensions
+            .granted(&manifest)
+            .iter()
+            .any(|p| p == "run-commands")
+}
+
+/// Opens a terminal in the folder, types the command and hands the terminal to
+/// its panel.
+async fn start(mut ws: Workspace, ready: Ready, view: Signal<RunView>) {
+    let Some(spawn) = ws.spawn_terminal() else {
+        return;
+    };
+    let runs = ws.shared_state(LiveRuns::default);
+    match spawn(Some(ready.dir.clone()), 100, 30).await {
+        Ok(backend) => {
+            crate::run::started(view, &runs);
+            backend.write(format!("{}\r", ready.command).as_bytes());
+            ws.adopt_terminal(moonkale_terminal::Session {
+                id: moonkale_terminal::SessionId::fresh(),
+                title: ready.file,
+                cwd: Some(ready.dir),
+                backend,
+            });
+        }
+        Err(e) => ws.set_status(t!(ws, L, "flow-start-failed", error = e)),
+    }
+}
+
+/// The question before a start: the command, and the two answers.
+#[component]
+pub(crate) fn StartBar(
+    ws: Workspace,
+    ready: Signal<Option<Ready>>,
+    view: Signal<RunView>,
+) -> Element {
+    let mut ready = ready;
+    let Some(asked) = ready() else {
+        return rsx! {};
+    };
+    rsx! {
+        div { class: "mk-flow-start", role: "group", "aria-label": t!(ws, L, "flow-start-title"),
+            span { {t!(ws, L, "flow-start-ask")} }
+            code { class: "mk-flow-start-command", title: "{asked.dir}", "{asked.command}" }
+            button { class: "mk-btn mk-btn-primary mk-flow-start-yes",
+                onclick: moonkale_ext_api::crash::event(move |_| {
+                    let Some(now) = ready.take() else { return };
+                    moonkale_ext_api::crash::spawn(start(ws, now, view));
+                }),
+                {t!(ws, L, "flow-start-yes")}
+            }
+            button { class: "mk-btn mk-flow-start-no",
+                onclick: moonkale_ext_api::crash::event(move |_| ready.set(None)),
+                {t!(ws, L, "flow-start-no")}
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_plain_commands_are_typed() {
+        assert!(is_plain("julia inference.jl"));
+        for bad in [
+            "",
+            " julia a.jl",
+            "-c x",
+            "julia a.jl; rm x",
+            "julia a.jl\n",
+            "julia $(x).jl",
+            "julia `x`.jl",
+            "julia a.jl | sh",
+            "julia 'a'.jl",
+        ] {
+            assert!(!is_plain(bad), "{bad:?}");
+        }
+        assert!(!is_plain(&"a".repeat(COMMAND_BYTES + 1)));
+    }
+}

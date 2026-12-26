@@ -1183,7 +1183,9 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
         })
         .cloned()
         .collect();
-    let generate = move |lib: FlowLibrary| {
+    // A generated file that waits to be started (WP-10).
+    let mut ready: Signal<Option<crate::start::Ready>> = use_signal(|| None);
+    let generate = move |lib: FlowLibrary, then_run: bool| {
         let flow = flow.peek().clone();
         moonkale_ext_api::crash::spawn(async move {
             let Some(gen) = lib.codegen else { return };
@@ -1204,6 +1206,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                     } else {
                         format!("{dir}/{}", out.file_name)
                     };
+                    let cwd = crate::start::folder(&source, &dir);
                     let mut ws = ws;
                     // Overwrite if it exists, else create.
                     let result = match ws.node_at_path(&source, &rel).await {
@@ -1254,6 +1257,17 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                 file = rel.clone(),
                                 run = out.run_hint.clone()
                             ));
+                            if then_run {
+                                match cwd {
+                                    Some(dir) if crate::start::is_plain(&out.run_hint) => ready
+                                        .set(Some(crate::start::Ready {
+                                            dir,
+                                            file: out.file_name.clone(),
+                                            command: out.run_hint.clone(),
+                                        })),
+                                    _ => error.set(Some(t!(ws, L, "flow-start-unsafe"))),
+                                }
+                            }
                         }
                         Err(e) => error.set(Some(format!("codegen: {e}"))),
                     }
@@ -1272,7 +1286,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
             ) && *ws.docs.active.peek() == Some(node)
             {
                 if let Some(lib) = libraries.iter().find(|lib| lib.codegen.is_some()) {
-                    generate(lib.clone());
+                    generate(lib.clone(), false);
                 }
             }
         }
@@ -1689,7 +1703,10 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                     for lib in generators {
                         // The button names the library, not just the language —
                         // two Julia libraries must not read as one button.
-                        button { key: "{lib.id}", class: "mk-btn mk-flow-generate", onclick: moonkale_ext_api::crash::event({ let lib = lib.clone(); move |_| generate(lib.clone()) }), title: t!(ws, L, "flow-generate-title", language = lib.name), {t!(ws, L, "flow-generate", language = lib.name)} }
+                        button { key: "{lib.id}", class: "mk-btn mk-flow-generate", onclick: moonkale_ext_api::crash::event({ let lib = lib.clone(); move |_| generate(lib.clone(), false) }), title: t!(ws, L, "flow-generate-title", language = lib.name), {t!(ws, L, "flow-generate", language = lib.name)} }
+                        if crate::start::may_run(ws, &doc.peek().node.source) {
+                            button { key: "run-{lib.id}", class: "mk-btn mk-flow-start-ask", onclick: moonkale_ext_api::crash::event({ let lib = lib.clone(); move |_| generate(lib.clone(), true) }), title: t!(ws, L, "flow-run-model-title", language = lib.name), {t!(ws, L, "flow-run-button", language = lib.name)} }
+                        }
                     }
                     // While broken there is nothing to arrange, fit or save —
                     // only Reload leads out (the review's #3: the toolbar
@@ -1722,7 +1739,10 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
 
                     }
                 }
-                if broken().is_none() { crate::run::RunBar { ws, flow, version: runs, view: run_view } }
+                if broken().is_none() {
+                    crate::start::StartBar { ws, ready, view: run_view }
+                    crate::run::RunBar { ws, flow, version: runs, view: run_view, node }
+                }
                 if let Some(e) = error() { div { class: "mk-editor-error", "{e}" } }
                 if let Some(why) = broken() {
                     div { class: "mk-editor-error mk-flow-broken", role: "alert", {t!(ws, L, "flow-broken", error = why)} }

@@ -62,6 +62,17 @@ WP-59 synchronizes block selections with its group context graph. The graph exte
 WP-49 text-write audit (2026-10-30, P-240): codegen now surfaces per-operation
 source refusals, including stale versions, before reporting a generated file.
 
+## Run (WP-10, 2026-12-26)
+
+`start.rs`. Next to *Generate* a library's **Run** writes its file as Generate does, opens it, and asks with the command (`julia model.jl`). *Run* there opens a Moonkale terminal in the flow's folder and types the command. It is a shortcut for the reader, not another way to start programs ([[Security]], *Starting a flow*).
+
+- The button is there when the flow is in a folder, the Terminal extension is on and the flow editor still has `run-commands`. The native terminal alone does not take the session over, so it does not count.
+- The first run that the window sees after that click is shown on this flow, whether or not it has a value for a block; until then the bar says that nothing was sent. A run started by hand in another terminal in those moments would be taken for it.
+- The bar offers the files a run says it wrote (at most six), if their paths stay inside the flow's folder.
+- **What a library's program sends is up to the library.** Those of `MathStruct/moonkale-julia` print their results and send no `{"moonkale":…}` lines yet (2026-12-26): the run shows in the terminal, and no values stand at the blocks.
+
+E2E: `flow-run.mjs`, with a stand-in `julia`. Not tried with Julia.
+
 ## A running or recorded model (WP-38, 2026-12-25 and 2026-12-26)
 
 `run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second. Values appear in the outer flow only.

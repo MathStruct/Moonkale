@@ -283,6 +283,14 @@ No dependency, code execution or new authority is added. See
 256 KiB-stack depth-100,000 regression coverage.
 
 
+## Starting a flow (WP-10, 2026-12-26)
+
+*Run* on a flow types a library's command into a new Moonkale terminal in the flow's folder. No endpoint, spawner or permission of the terminal is new: on a server the terminal socket decides, so `MOONKALE_TERMINAL=0` and the root jail hold as for any terminal.
+
+- The generated code holds the flow's parameters, some of them as Julia expressions, so **a flow someone else wrote is code**. The generated file is opened and the command shown; nothing starts without a second click.
+- The command comes from a library that is compiled in, and is typed only if it is letters, digits, spaces and `_.-/`. No name from a document or a folder is part of it; the folder is given as the terminal's working directory.
+- Paths a run says it wrote are data: they open only if they stay inside the flow's folder, through the folder's source.
+
 ## WP-21 folder-cache boundary (2026-10-24)
 
 Behind `sophia`, the index persists only the code it admits through the
