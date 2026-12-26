@@ -469,6 +469,55 @@ fn an_export_always_proposes_back<B: Backend + Sync>(i: Interface<B>) {
     unchanged("half of a group without a name");
 }
 
+/// B-110: what an export does not define is listed with the reason, and
+/// saving the export back leaves it alone.
+fn an_export_lists_what_it_leaves_out<B: Backend + Sync>(i: Interface<B>) {
+    let complete = i.export("sample").unwrap();
+    assert_eq!(complete.left_out, [], "the sample prints whole");
+
+    let store = i.store();
+    let nominal = store
+        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .unwrap();
+    assert!(store.nominal(&nominal).unwrap().is_some());
+    // The store takes this name, but a text reads it as `plus`.
+    store.rename("sample.add", "sample.`plus`", None).unwrap();
+    store.rename("sample.odd", "other.odd", None).unwrap();
+
+    let e = i.export("sample").unwrap();
+    let why = |name: &str| {
+        let found: Vec<_> = e.left_out.iter().filter(|(n, _)| n == name).collect();
+        assert_eq!(found.len(), 1, "{name}: {:?}", e.left_out);
+        found[0].1.clone()
+    };
+    assert_eq!(why("sample.g"), LeftOut::NoText);
+    assert_eq!(why("sample.even"), LeftOut::SplitGroup);
+    let LeftOut::NotReadBack(reason) = why("sample.`plus`") else {
+        panic!("{:?}", e.left_out);
+    };
+    assert_eq!(e.left_out.len(), 3, "{:?}", e.left_out);
+    assert!(e.text.contains(&reason), "{reason}: {}", e.text);
+    for (n, _) in &e.left_out {
+        assert!(!e.spans.iter().any(|(s, _, _)| s == n), "{n} has a span");
+    }
+
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}\n{}", e.text);
+
+    // A text cannot define a name the export left out.
+    let more = format!("{}\nconst even::Int64 = 1\n", e.text);
+    let p = i.propose_text("sample", &more, e.token).unwrap();
+    assert!(p.proposal.error.is_some(), "{p:?}");
+
+    // The editor's text of that name defines nothing, and saving it is
+    // refused instead of removing the name.
+    let key = Key::name("sample.`plus`");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    assert!(text.lines().all(|l| l.starts_with('#')), "{text}");
+    assert!(i.write_text(&key, token, &text).is_err());
+    assert!(store.resolve("sample.`plus`").unwrap().is_some());
+}
+
 /// Issue #37 (G-BUG-17): two readers never share a personal profile, and
 /// settings that could do nothing are refused.
 #[test]
@@ -641,6 +690,25 @@ fn an_accept_warns_about_a_dangling_name<B: Backend + Sync>(i: Interface<B>) {
         "{w:?}"
     );
     assert!(!w.stale_dependants.is_empty());
+}
+
+/// SR-155: an accept removes the names a text dropped, not the ones the
+/// export never wrote into it.
+fn an_accept_keeps_what_the_export_leaves_out<B: Backend + Sync>(i: Interface<B>) {
+    let store = i.store();
+    store
+        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .unwrap();
+    store.rename("sample.add", "sample.`plus`", None).unwrap();
+    store.rename("sample.odd", "other.odd", None).unwrap();
+    let e = i.export("sample").unwrap();
+    assert_eq!(e.left_out.len(), 3, "{:?}", e.left_out);
+    let seq = store.last_seq().unwrap();
+    i.accept_text("sample", &e.text, e.token).unwrap();
+    for (name, why) in &e.left_out {
+        assert!(store.resolve(name).unwrap().is_some(), "{name} ({why:?})");
+    }
+    assert_eq!(store.last_seq().unwrap(), seq);
 }
 
 macro_rules! both {
@@ -1516,7 +1584,9 @@ both!(
     a_created_definition_has_its_token,
     an_export_always_proposes_back,
     an_accept_applies_the_proposal,
-    an_accept_warns_about_a_dangling_name
+    an_accept_warns_about_a_dangling_name,
+    an_export_lists_what_it_leaves_out,
+    an_accept_keeps_what_the_export_leaves_out
 );
 
 trait OtherReader {

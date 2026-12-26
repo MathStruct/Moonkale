@@ -23,7 +23,7 @@ The order below is a proposal (2026-11-17, B-001), following SR-125 (Moonkale fi
 | [[Backlog Query Engine]] | Query engine and agents | 9 |
 | [[Backlog Semantic Experiments]] | Semantic boundary experiments ([[Semantic Boundary Experiments]], SR-124, SR-139) | 13 |
 | [[Backlog Storage]] | Storage (measure first, layout changes need Daniel, SR-126) | 3 |
-| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) | 27 |
+| [[Backlog Sophialang]] | Language: sophialang (M4 to M6, SR-154) | 26 |
 | [[Backlog Store Semantics]] | Store semantics, later | 7 |
 | [[Backlog Vault]] | Vault and documentation | 1 |
 | [[Backlog Long-term]] | Long-term directions (not planned; listed so they have a row) | 6 |
