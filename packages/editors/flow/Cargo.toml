@@ -2,6 +2,7 @@
 name = "moonkale-editor-flow"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "No-code / low-code flow editor: drag-and-drop blocks wired by typed ports, on the graph engine (spec 031 stage 7 / ADR-0018). Block libraries come from extensions (e.g. the optional Lux.jl one). Milestone 6."
 

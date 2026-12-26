@@ -3,6 +3,7 @@ license.workspace = true
 name = "web"
 version = "0.1.0"
 edition = "2021"
+rust-version.workspace = true
 
 [dependencies]
 moonkale-code-view = { workspace = true }
