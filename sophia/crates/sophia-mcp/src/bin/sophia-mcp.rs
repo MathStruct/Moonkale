@@ -9,9 +9,16 @@ use sophia_mcp::{Config, Kind, SophiaServer};
 
 const USAGE: &str = "usage: sophia-mcp --store <path> [--backend sqlite|redb|lmdb|duckdb] [--worker <path>] [--max-memory <MiB>] [--reader <name>] [--allow-edits] [--allow-removals]";
 
+/// What `parse` returns for `--help`.
+const HELP: &str = "help";
+
 fn main() -> ExitCode {
     let config = match parse(std::env::args().skip(1)) {
         Ok(c) => c,
+        Err(e) if e == HELP => {
+            println!("{USAGE}");
+            return ExitCode::SUCCESS;
+        }
         Err(e) => {
             eprintln!("sophia-mcp: {e}\n{USAGE}");
             return ExitCode::from(2);
@@ -68,7 +75,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--reader" => reader = Some(value()?),
             "--allow-edits" => edits = true,
             "--allow-removals" => removals = true,
-            "-h" | "--help" => return Err("help".into()),
+            "-h" | "--help" => return Err(HELP.into()),
             _ => return Err(format!("unknown argument {a}")),
         }
     }
