@@ -6,8 +6,7 @@ name = "sophia-mcp"
 version = "0.1.12"
 edition = "2024"
 license.workspace = true
-# rmcp 3.11 needs 1.88.
-rust-version = "1.88"
+rust-version.workspace = true
 
 [lib]
 path = "src/sophia_mcp.rs"

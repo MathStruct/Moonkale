@@ -2,6 +2,7 @@
 name = "moonkale-state-stores"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The engines behind moonkale-state's StateStore: SQLite (the app's, ADR-0014), and redb, Turso, RocksDB, HelixDB from the comparison of Milestone 18 phase 5. One feature each; only the apps depend on this crate."
 

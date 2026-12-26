@@ -2,6 +2,7 @@
 name = "moonkale-live"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "A running model as Moonkale sees it (WP-38, ADR-0035): the lines a run sends, the recent steps in memory to scrub, and its record in the state store. No I/O of its own, no clock."
 

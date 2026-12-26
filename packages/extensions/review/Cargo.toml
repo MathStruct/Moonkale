@@ -2,6 +2,7 @@
 name = "moonkale-ext-review"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Reviews of the flashcards and exercises the MathStruct sites publish (WP-81, ADR-0033): a day's cards, the open ones, and a history that is exchanged with the learning app."
 

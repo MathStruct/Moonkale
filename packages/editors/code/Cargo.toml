@@ -2,6 +2,7 @@
 name = "moonkale-editor-code"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Code editor panel. CodeMirror 6 backend behind a swappable trait."
 

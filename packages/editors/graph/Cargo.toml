@@ -2,6 +2,7 @@
 name = "moonkale-editor-graph"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Graph view panel: hosts the wgpu renderer module (graph-render) and feeds it the index."
 

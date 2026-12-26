@@ -2,6 +2,7 @@
 name = "moonkale-editor-code-native"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Code editor without JavaScript bundles (Milestone 14): editor-core with a virtualized Dioxus view and Rust tree-sitter highlighting — behind Moonkale's document model."
 

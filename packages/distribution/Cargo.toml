@@ -2,6 +2,7 @@
 name = "moonkale-distribution"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Which extensions a Moonkale app ships (Milestone 18 phase 4.1): the catalogue, one Cargo feature per optional extension. Without default features: Explorer, Search, Settings, Extensions, Graph, Links, Code, Markdown."
 
