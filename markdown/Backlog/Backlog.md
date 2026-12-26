@@ -34,7 +34,6 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 | 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
-| 6 | B-051 | Sophia Status fits on one screen; its history moves to a dated log | `sophia/vault/` | S | haiku 1 |
 
 **Next, when what they wait for is merged:**
 
