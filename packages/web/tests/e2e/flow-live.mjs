@@ -13,10 +13,14 @@ fs.writeFileSync(`${ROOT}/chain.flow.json`, before);
 const go = `${ROOT}/go.txt`;
 fs.rmSync(go, { force: true });
 const say = (m) => `echo '${JSON.stringify(m)}'`;
-const lines = [say({ moonkale: "start", v: 1, kind: "example", title: "A chain" }), "echo reading data"];
+const lines = [say({ moonkale: "start", v: 1, kind: "example", title: "A chain", params: { rate: 0.1 } }), "echo reading data"];
 for (let n = 1; n <= 12; n++) lines.push(say({ moonkale: "step", n, scalars: { free_energy: 100 / n }, nodes: { x: { mean: n, var: 4 } } }));
 lines.push(`while [ ! -f go.txt ]; do sleep 0.1; done`, say({ moonkale: "step", n: 13, nodes: { x: { mean: 13, var: 4 }, y: { value: 0.5 } } }), say({ moonkale: "end", ok: true }));
 fs.writeFileSync(`${ROOT}/run.sh`, lines.join("\n") + "\n");
+// A second run, with another parameter, to compare the first one with.
+const second = [say({ moonkale: "start", v: 1, kind: "example", title: "Another chain", params: { rate: 0.2 } }),
+  say({ moonkale: "step", n: 13, scalars: { free_energy: 9 }, nodes: { x: { mean: 4, var: 1 } } }), say({ moonkale: "end", ok: true })];
+fs.writeFileSync(`${ROOT}/second.sh`, second.join("\n") + "\n");
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
 const logs = [];
@@ -104,7 +108,51 @@ try {
     equal(await cells("free_energy"), "free_energy|8.333|8.333 – 100.0", "the run's own number");
     await page.screenshot({ path: `${S}/runs.png` });
   });
+  const other = '.mk-runs-run:has(.mk-runs-name:text-is("Another chain"))';
+  const was = (id) => value(id).locator(".mk-flow-run-was");
+  await step("a recorded run is shown on its flow and goes back over its steps", async () => {
+    if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer");
+    await page.locator(".mk-tree-file").filter({ hasText: "chain.flow.json" }).click();
+    await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.blocks === "2", null, { timeout: 20000 });
+    await openRuns();
+    if (!(await page.isVisible(`${run} .mk-runs-show`))) await page.locator(`${run} .mk-runs-head`).click();
+    await page.click(`${run} .mk-runs-show`);
+    await page.waitForSelector('.mk-flow-run[data-recorded="true"][data-state="done"]', { timeout: 15000 });
+    await shows("x", "13.00 ± 2.000");
+    await shows("y", "value 0.5000");
+    equal(await page.getAttribute(`${run} .mk-runs-show`, "aria-pressed"), "true", "pressed");
+    await page.locator(".mk-flow-run-step").fill("5");
+    await shows("x", "5.000 ± 2.000");
+    equal(await value("y").count(), 0, "a block without a value yet");
+    await control(page, 'click', ".mk-flow-run-follow");
+    await shows("x", "13.00 ± 2.000");
+  });
+  await step("two runs side by side, with what they differ by", async () => {
+    if (!(await page.isVisible(".mk-term-session"))) {
+      await control(page, 'click', ".mk-menu-button:has-text('View')");
+      await control(page, 'click', ".mk-menu-item:has-text('New Terminal')");
+    }
+    await page.waitForFunction(() => document.querySelector(".xterm-rows")?.textContent.trim().length > 0, null, { timeout: 20000 });
+    await control(page, 'click', ".mk-term-session");
+    await page.keyboard.type("sh second.sh\n");
+    await openRuns();
+    await page.waitForSelector(`${other}[data-state="done"]`, { timeout: 15000 });
+    await page.locator(`${other} .mk-runs-head`).click();
+    await page.click(`${other} .mk-runs-compare`);
+    await was("x").waitFor({ timeout: 15000 });
+    equal(await was("x").textContent(), "vs 4.000 ± 1.000Δ +9.000", "the other run's belief");
+    equal((await value("x").textContent()).startsWith("13.00 ± 2.000"), true, "the shown run's belief stays first");
+    equal(await was("y").count(), 0, "a block only one run has");
+    equal((await page.textContent('.mk-flow-run-differs[data-what="param rate"]')).trim(), "rate: 0.1 ≠ 0.2", "the difference");
+    if (!(await page.textContent(".mk-flow-run")).includes("free_energy 8.333 (vs 9.000)")) throw new Error("the runs' own numbers are not side by side");
+    await page.screenshot({ path: `${S}/flow-compare.png` });
+    await page.selectOption(".mk-flow-run-other", "");
+    await page.waitForFunction(() => !document.querySelector(".mk-flow-run-was"), null, { timeout: 10000 });
+    equal(fs.readFileSync(`${ROOT}/chain.flow.json`, "utf8"), before, "the file");
+  });
   await step("a run is pinned, and deleted only after a second click", async () => {
+    await openRuns();
+    if (!(await page.isVisible(`${run} .mk-runs-pin`))) await page.locator(`${run} .mk-runs-head`).click();
     const count = await page.locator(".mk-runs-run").count();
     await page.click(".mk-runs-pin");
     await page.waitForSelector(`${run}[data-pinned="true"]`, { timeout: 15000 });
@@ -112,6 +160,8 @@ try {
     equal(await page.locator(".mk-runs-run").count(), count, "runs before the second click");
     await page.click(".mk-runs-delete-yes");
     await page.waitForFunction((n) => document.querySelector(".mk-runs")?.dataset.count === `${n}`, count - 1, { timeout: 15000 });
+    // The deleted record is off the flow too.
+    await page.waitForFunction(() => !document.querySelector('.mk-flow-run[data-recorded="true"]'), null, { timeout: 10000 });
   });
   const errors = logs.filter((l) => /panicked|\[error\]/i.test(l) && !/favicon|404/.test(l));
   if (errors.length) throw new Error("console errors: " + errors.join("\n"));
