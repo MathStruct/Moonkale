@@ -4,7 +4,7 @@
 >
 > Sources: [[SPEC-006 Worlds, Artifacts and Evidence]] §6a; [[Julia Macros and Generated Functions]] (option 2); [[Julia Conformance]] part 5 (the forms, `module_forms`). code: `expansion.rs`, `conformance.rs` (`module_forms`, `template_at`), `tests/expansions.rs`, `examples/julia_expansions.rs`
 
-- **`parse_expansions`** reads `expansions.jl`'s output into `Expansion`s (one per record, with its methods and bindings); fields are unescaped (`\\`, `\n`, `\t`, `\r`).
+- **`parse_expansions`** reads `expansions.jl`'s output into `Expansion`s (one per record, with its methods and bindings); fields are unescaped (`\\`, `\n`, `\t`, `\r`). `read_expansions` also returns the number of malformed lines.
 - **`expansion_ledger(dir, tsv)`**:
   1. finds each form (file, line) among the module-level forms of Sophia's parse (`module_forms`, the same as part 5); a form on a line with another form, or in a file read into several modules, is not compared (`ambiguous`, `unmatched`);
   2. replaces each compared form's span by its records' texts, one after another, each on its own lines, and keeps each record's span in the new text;

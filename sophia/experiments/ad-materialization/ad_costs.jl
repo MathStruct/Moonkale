@@ -37,12 +37,17 @@ end
 if "ReverseDiff" in want
     using ReverseDiff
     measure("ReverseDiff", (f, x) -> ReverseDiff.gradient(f, x))
-    # A compiled tape: the promoted intermediate.
-    tape = ReverseDiff.compile(ReverseDiff.GradientTape(fresh[1], x))
-    out = similar(x)
-    t1 = @elapsed ReverseDiff.compile(ReverseDiff.GradientTape(fresh[2], x))
-    t2 = minimum(@elapsed(ReverseDiff.gradient!(out, tape, x)) for _ in 1:20)
-    @printf("%-12s compiled tape: build %10.3f ms   steady %10.4f ms\n", "ReverseDiff", 1e3t1, 1e3t2)
+    # A compiled tape: the promoted intermediate. Each function has its own
+    # tape, and `build` includes the first run, as `first` does above.
+    for (i, f) in enumerate(fresh)
+        out = similar(x)
+        t1 = @elapsed begin
+            tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, x))
+            ReverseDiff.gradient!(out, tape, x)
+        end
+        t2 = minimum(@elapsed(ReverseDiff.gradient!(out, tape, x)) for _ in 1:20)
+        @printf("%-12s f%d  compiled tape: build %10.3f ms   steady %10.4f ms\n", "ReverseDiff", i, 1e3t1, 1e3t2)
+    end
 end
 if "Zygote" in want
     using Zygote
@@ -66,8 +71,11 @@ if "Reactant" in want
     cw = Reactant.@compile g(warm, xr)
     cw(warm, xr)
     for (i, f) in enumerate(fresh)
-        local tc = @elapsed (c = Reactant.@compile g(f, xr))
-        c(f, xr)
+        # The first run too, as `first` includes it for the other systems.
+        local tc = @elapsed begin
+            c = Reactant.@compile g(f, xr)
+            c(f, xr)
+        end
         local t2 = minimum(@elapsed(c(f, xr)) for _ in 1:20)
         @printf("%-12s f%d  compile %10.3f ms   steady %10.4f ms   ratio %8.0f\n", "Reactant", i, 1e3tc, 1e3t2, tc / t2)
         flush(stdout)

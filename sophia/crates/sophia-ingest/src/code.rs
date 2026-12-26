@@ -34,29 +34,6 @@ pub(crate) fn text<'a>(n: Syntax, src: &'a str) -> &'a str {
     &src[n.start_byte()..n.end_byte()]
 }
 
-/// The node naming a definition: Julia's head (the first identifier down
-/// the first-child chain), otherwise the `name` field.
-fn name_node<'t>(lang: &str, n: Syntax<'t>) -> Option<Syntax<'t>> {
-    if lang == "julia" {
-        let mut head = n.named_child(0);
-        while let Some(h) = head {
-            if matches!(h.kind(), "identifier" | "operator" | "macro_identifier") {
-                return Some(h);
-            }
-            if h.kind() == "field_expression" {
-                // `Base.show(…)`: the method's name is the last field.
-                return h
-                    .named_child(h.named_child_count().saturating_sub(1) as u32)
-                    .or(Some(h));
-            }
-            head = h.named_child(0);
-        }
-        None
-    } else {
-        n.child_by_field_name("name")
-    }
-}
-
 /// Every definition the normal form covers, in source order (nested ones,
 /// such as methods in a Python class or items in a module, included).
 pub fn definitions<'t>(lang: &str, root: Syntax<'t>, src: &str) -> Vec<(Def, Syntax<'t>)> {
@@ -74,7 +51,7 @@ pub fn definitions<'t>(lang: &str, root: Syntax<'t>, src: &str) -> Vec<(Def, Syn
                     None => (None, false),
                 }
             } else {
-                (name_node(lang, n), false)
+                (n.child_by_field_name("name"), false)
             };
             out.push((
                 Def {
