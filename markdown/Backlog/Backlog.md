@@ -1,18 +1,25 @@
 ---
 title: "Backlog"
-description: Where the open tasks are, how a task is picked and closed, and where finished tasks go. One task per agent session; the handoff to the next session is the top section of Status.
+description: What Moonkale should get next, in one list: how a task is written, picked and closed, the queue the orchestrator keeps, the sections with their open rows, and what depends on what. Built like Lenticulum's Feature Backlog and Sophia's backlog.
 tags: [planning, agents, moc]
 ---
-**Open tasks** are in the section notes below, one row each, and Sophia's in [[Sophia Backlog]]. The *queue* says what comes next. A request from Daniel, a problem or an audit that asks for new work gets a row in the note it belongs to, with a number from the reservation table in [[Work Packages]].
+The tasks of Moonkale. Each section has a note with its open rows; this page holds the conventions, the queue, and the dependency graph. It is built like Lenticulum's *Feature Backlog* and Sophia's [[Sophia Backlog]], so a session finds its way in all three.
 
-**Finished tasks** move from their section note to this folder's `Backlog Done <yyyy-mm>.md` (one note per month, newest at the top), with the date, the commit and one line on what was verified and how.
+## Conventions
 
-**One task per session.** When a task is finished:
+**Rows.** `| id | task | status | needs | size | priority | source | touches | done when |`
 
-1. its gates pass and its pull request to `dev` is open, as `AGENTS.md` describes. The pull request moves the row to the month's done note;
-2. the orchestrator merges it, updates the queue, and overwrites the "Next session" section of [[Status]] when it merges `dev` into `master`. History belongs in the done note, not there.
+- **id:** `WP-NN`, stable and never reused. The next free number is in the reservation table of [[Work Packages]]. Sophia's rows are `B-NNN`.
+- **status:** *planned* (specified or asked for, not started), *proposed* (an idea with a reason, not yet accepted by Daniel), *partial* (the row says only what is left; what is done stands in the done note).
+- **needs:** the rows that must be done first. A row that only goes better after another says so in its text. A row with `—` can start now.
+- **size:** **S** about one session, **M** two to four, **L** many (split before starting).
+- **priority:** **high** (a project of the organization waits for it, or it limits something now), **medium**, **low**. A proposal of the orchestrator until Daniel sets it.
+- **source:** where it was asked for: a specification, a decision, a problem, an issue, or Daniel with the date.
+- **touches:** the crates or areas changed; ★ marks a hot spot ([[Work Packages]]).
 
-**Several sessions.** The orchestrator gives out the tasks and merges the pull requests (`AGENTS.md`, *How the sessions work together*).
+**Adding.** A request from Daniel, a problem or an audit that asks for work gets a row in the note it belongs to.
+
+**Closing.** The pull request that finishes a task removes its row and writes it, with its id, at the top of the month's done note: the date, the commit, and what was verified and how. When a part is finished, the done note gets that part and the row keeps the rest. The orchestrator merges, updates the queue and the graph, and writes the "Next session" section of [[Status]]. One task per session (`AGENTS.md`, *How the sessions work together*).
 
 ## The queue
 
@@ -37,17 +44,42 @@ tags: [planning, agents, moc]
 - after 4: B-099 (`run_sql` honours the deadline), then B-108 (ingestion and experiment scripts, issues 42 and 44);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
-## Open
+## Sections
 
-| Note | Section | Open rows |
-|---|---|---|
-| [[Backlog Flow and Julia]] | The flow editor, live runs and Lenticulum: the near-term driver | 5 |
-| [[Backlog Code Graph]] | The code graph and Sophia as its store ([[North Star]]) | 10 |
-| [[Backlog Code Editor]] | The code editor and math | 2 |
-| [[Backlog Collaboration]] | People, agents, comments and version control | 6 |
-| [[Backlog Platform]] | Security, projects, publishing, CI and upkeep | 7 |
-| [[Backlog Deferred]] | Nobody starts these: GPU work, a person at a device, not needed by the organization | 21 |
-| [[Sophia Backlog]] | Sophia and sophialang, with its own section notes | see there |
+| Note | What |
+|---|---|
+| [[Backlog Flow and Julia]] | the flow editor, live runs, the Lenticulum library: what Lenticulum waits for; it comes first |
+| [[Backlog Code Graph]] | the code graph, annotations, queries, and Sophia as its store ([[North Star]]) |
+| [[Backlog Code Editor]] | the code editor and math |
+| [[Backlog Collaboration]] | people, agents, comments, version control |
+| [[Backlog Platform]] | security, projects, publishing, plots, CI and upkeep |
+| [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, not needed by the organization |
+| [[Sophia Backlog]] | Sophia and sophialang, Moonkale's backend, with section notes of its own |
+
+## What depends on what
+
+The open rows that need another open row. A dotted line means "goes better after". Rows not drawn need nothing open. Yellow rows are deferred.
+
+```mermaid
+graph LR
+  WP38[WP-38 live runs] --> WP10[WP-10 run a model<br/>from the editor]
+  WP38 --> WP39[WP-39 debugger]
+  WP10 -.-> WP09[WP-09 Lenticulum<br/>library]
+  WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
+  WP19[WP-19 annotations<br/>layer] -.-> WP20
+  WP19 --> WP30[WP-30 rendering<br/>settings]
+  WP18[WP-18 Unison source] --> WP30
+  WP19 -.-> WP50[WP-50 comments]
+  WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
+  WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
+  WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
+  B097[B-097 sophialang<br/>round trips] -.-> B041[B-041 comments in<br/>a definition]
+  B105[B-105 interface<br/>edges] -.-> B060[B-060 accept a text<br/>in one transaction]
+  B060 --> B098[B-098 write_text in<br/>one transaction]
+  B104[B-104 component<br/>checks] -.-> B099[B-099 deadline<br/>in run_sql]
+  classDef deferred fill:#f3d36b,color:#222;
+  class WP18,WP03 deferred;
+```
 
 ## Done
 
