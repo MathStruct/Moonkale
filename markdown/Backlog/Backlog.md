@@ -30,15 +30,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | WP-09a | Edge directions in the flow model, for Lenticulum | `ext-api/flow.rs`, `editors/flow` | S | helper 1 |
-| 2 | B-120, then the rest of B-110 | The printer checks its own output (built in `sophialang-syntax`; its call in `export` and `fetch_text` is left). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
+| 2 | The rest of B-110, then B-121 | `export` and `fetch_text` call the printer's check. Then the sample program and a first `std` as `.sph` files in `sophia/lang/`, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia-interface`, `sophia/lang/` | S, S | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
 | 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
+| 6 | B-051 | Sophia Status fits on one screen; its history moves to a dated log | `sophia/vault/` | S | haiku 1 |
 
 **Next, when what they wait for is merged:**
 
 - after 1: WP-09b, the Lenticulum library (with Daniel's go-ahead for `moonkale-julia`), then WP-09c and WP-09d;
-- after 2: B-051 (Sophia Status fits on one screen; haiku 1); B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
+- after 2: B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
@@ -72,8 +73,6 @@ graph LR
   WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
-  B120[B-120 sophia build<br/>from .sph files] --> B121[B-121 sample and std<br/>as .sph files]
-  B120 --> B122[B-122 freeze<br/>the ids]
   B060[B-060 accept a text<br/>in one transaction] --> B098[B-098 write_text in<br/>one transaction]
   classDef deferred fill:#f3d36b,color:#222;
   class WP18,WP03 deferred;
