@@ -43,3 +43,5 @@ In `crates/sophia-interface/tests/acceptance.rs`, on all four backends:
 
 - `an_exported_file_proposes_back`: acceptance 3 (the export proposed back changes nothing). An edit, a removal and an addition are reported, and nothing is written (the log position is unchanged). The proposed ids equal the ids `write_text` and `create_text` then store. A stale token is a conflict and the current one is not. A parse error gives diagnostics and no file. The round trip failed before `export` listed named relation signatures as aliases ([[sophia_interface]]).
 - `a_proposal_refuses_names_outside_the_file`: a query in the namespace is not in the export, and a text defining its name is refused with `NameClaimed`.
+
+**Comments** (B-041): `TextProposal::comments` lists the names whose comments the accept changes; a change of comments only is a change.

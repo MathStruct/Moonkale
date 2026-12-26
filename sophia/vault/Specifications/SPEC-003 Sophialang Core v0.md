@@ -142,7 +142,7 @@ Every stored complete definition must satisfy these rules, whatever optional che
 
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 
-**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. These checks will run when an interpreter exists (M4). Until then they are the contract any implementation must meet.
+**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It stops with a reason where a rule is broken, but nothing checks the rules before running (B-129). A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
 
 ## 8. Effects boundary (SR-81)
 

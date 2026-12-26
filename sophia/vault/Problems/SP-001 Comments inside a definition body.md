@@ -1,6 +1,6 @@
 #open-problem
 
-> **Status: open (2026-10-17).** Related: [[SPEC-001 Sophia Store v0]] §4.2, §6, §9.
+> **Status: built 2026-12-26 (B-041); comments of a file, not of a definition, are open.** Related: [[SPEC-001 Sophia Store v0]] §4.2, §6, §9.
 
 **Problem.** Docs are annotations on a definition or a term path, so they are not hashed. But a comment written *between two lines* of a body has no term of its own to attach to. If the parser drops it, the next print loses it. That breaks the expectation, from Moonkale ADR-0028 fact 2, that "comments are part of what people wrote".
 
@@ -32,3 +32,5 @@
 **Not covered:** comments that belong to a file rather than a definition (above `namespace`, after the last definition). SPEC-012 §5 needs a place for them.
 
 **2026-12-26.** Approved. Built so far: the anchors, `extract` and `insert` ([[comments]]). Storing them in the store is the second part.
+
+**2026-12-26, the second part:** the annotations ([[comment_sets]]), the save and accept ([[text_comments]]), `sophia build`, and `#!` on the lines Sophia writes itself. Where the design said a store built from sources follows the same reading order: it applies the name's own set only. `#!` is reserved (SPEC-005 §5); a person's `#!` line is reported. File comments are B-132.

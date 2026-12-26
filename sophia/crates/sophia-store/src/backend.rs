@@ -157,6 +157,9 @@ pub trait WriteTx: ReadTx {
     fn put_relation(&mut self, entry: &RelationEntry) -> Result<()>;
     fn put_lineage(&mut self, entry: &LineageEntry) -> Result<()>;
     fn put_annotation(&mut self, a: &Annotation) -> Result<()>;
+    /// Removes an annotation. Used only for the comment sets of a store
+    /// built from source files, which each build replaces ([`crate::Store::replace_sources`]).
+    fn remove_annotation(&mut self, id: &Digest) -> Result<()>;
     fn put_fact(&mut self, f: &Fact) -> Result<()>;
     /// Removes a fact from current reads (`facts_of`, the SQL views). Used
     /// by folder stores when the last file contributing it drops it.

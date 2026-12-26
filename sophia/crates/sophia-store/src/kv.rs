@@ -511,6 +511,16 @@ impl<X: KvWrite> WriteTx for X {
         Ok(())
     }
 
+    fn remove_annotation(&mut self, id: &Digest) -> Result<()> {
+        let Some(a) = self.annotation(id)? else {
+            return Ok(());
+        };
+        for s in &a.subjects {
+            self.del(Table::AnnSub, &cat(&[s.as_bytes(), id.as_bytes()]))?;
+        }
+        self.del(Table::Ann, id.as_bytes())
+    }
+
     fn remove_record(&mut self, id: &Digest) -> Result<()> {
         let Some(r) = self.record(id)? else {
             return Ok(());

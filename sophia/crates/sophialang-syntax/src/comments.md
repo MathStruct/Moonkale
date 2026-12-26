@@ -13,4 +13,4 @@
 - Paths are at most 256 long, so deep terms stay linear; a deeper comment moves up.
 - Lines after the last definition belong to none and are returned as `trailing`.
 
-Not yet used by the store or the interface: that is the second part of B-041.
+Used by the interface ([[edit]], [[propose]]) and `sophia build` ([[sophia_build]]); the store keeps the sets. `extract_file` is for `.sph` files, whose lines above `namespace` are the file's.

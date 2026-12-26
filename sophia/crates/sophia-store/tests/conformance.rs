@@ -639,6 +639,43 @@ fn a_batch_is_all_or_nothing<B: Backend>(s: Store<B>) {
     );
 }
 
+/// B-041: comment sets are bounded, newest wins, and an annotation that is
+/// not a set is left alone.
+fn comment_sets_are_bounded_and_checked<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let target = records[0].id;
+    let put = |comments: Comments| {
+        let batch = Batch {
+            comments: vec![CommentSet {
+                name: "sample.add".into(),
+                target,
+                comments,
+            }],
+            ..Batch::default()
+        };
+        s.apply_batch(s.last_seq().unwrap(), &batch).map(|_| ())
+    };
+    let seq = s.last_seq().unwrap();
+    let long = vec![("def".to_string(), vec!["x".repeat(70_000)])];
+    assert!(matches!(put(long), Err(StoreError::CommentsTooLarge(_))));
+    assert_eq!(s.last_seq().unwrap(), seq);
+    s.annotate(&Annotation::new(
+        COMMENTS,
+        vec![target],
+        vec![0xff; 40],
+        None,
+    ))
+    .unwrap();
+    assert!(s.comments("sample.add", &target).unwrap().is_empty());
+    let one = vec![("def".to_string(), vec![" one".to_string()])];
+    for set in [one.clone(), Vec::new(), one.clone()] {
+        put(set.clone()).unwrap();
+        assert_eq!(s.comments("sample.add", &target).unwrap(), set);
+    }
+    // Another name of the same content reads them until it has its own.
+    assert_eq!(s.comments("sample.other", &target).unwrap(), one);
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -657,7 +694,7 @@ macro_rules! suite {
                 failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
                 components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,
                 a_limit_of_zero_names_nothing, an_empty_checker_is_no_checker, a_kind_holds_no_nul,
-                refs_are_listed_as_a_set, a_fact_is_logged_once, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name);
+                refs_are_listed_as_a_set, a_fact_is_logged_once, comment_sets_are_bounded_and_checked, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name);
         }
     };
     (@tests $($t:ident),*) => {
