@@ -73,9 +73,13 @@ impl<B: Backend> Store<B> {
             }
             let mut report = BatchReport::default();
             for (path, id, expected) in &batch.moves {
+                if !tx.has_record(id)? {
+                    return Err(StoreError::NotFound(id.to_hex()));
+                }
+                // The records are stored and checked above, once.
                 report
                     .moves
-                    .push(self.update_in(tx, path, &batch.records, *id, *expected)?);
+                    .push(self.update_in(tx, path, &[], *id, *expected)?);
             }
             for (path, id, visibility) in &batch.adds {
                 if !tx.has_record(id)? {
