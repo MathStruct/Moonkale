@@ -32,8 +32,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` on 2026-12-26; tags still need his word) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
 | 2 | B-121 | The sample program and a first `std` as `.sph` files, built in CI ([[SPEC-012 Sophialang Source Files]]) | `sophia/lang/`, `tools/ci-changes.py` | S | sophia |
 | 3 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
-| 4 | B-060 with B-098 | Accepting a proposed text, and `write_text`, are one transaction | `sophia-interface`, `sophia-store` | M | helper 2 |
-| 4b | B-041, the design | Where a comment inside a definition is stored without changing an id: [[SP-001 Comments inside a definition body]] first, then the code | `sophia/vault/`, `sophialang-syntax` | S, M | helper 2, after row 4 |
+| 4 | B-041, the design | Where a comment inside a definition is stored without changing an id: [[SP-001 Comments inside a definition body]] first, then the code | `sophia/vault/`, `sophialang-syntax` | S, M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
@@ -73,7 +72,6 @@ graph LR
   WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
-  B060[B-060 accept a text<br/>in one transaction] --> B098[B-098 write_text in<br/>one transaction]
   classDef deferred fill:#f3d36b,color:#222;
   class WP18,WP03 deferred;
 ```
