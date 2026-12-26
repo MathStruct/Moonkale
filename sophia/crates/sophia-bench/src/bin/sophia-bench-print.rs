@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use sophia_bench::{Shape, arg, at_least, generate, median_time};
 use sophia_hash::Digest;
-use sophialang_core::{Body, Definition, definition_of, normalise_batch, samples};
+use sophialang_core::{Body, Definition, Kind, definition_of, normalise_batch, samples};
 use sophialang_syntax::{Env, Found, Profile, ToPrint, print, print_checked, split_path};
 
 /// The names in memory, so the times are the printer's and not a store's.
@@ -68,7 +68,8 @@ fn measure(what: &str, ns: &str, program: Vec<(String, Definition)>, runs: usize
                     def,
                     id: Some(*id),
                     index: *index,
-                    relation: false,
+                    // A signature prints as the relation it belongs to.
+                    relation: def.kind == Kind::Relation,
                 })
                 .collect()
         })
@@ -95,9 +96,9 @@ fn measure(what: &str, ns: &str, program: Vec<(String, Definition)>, runs: usize
     });
     let ms = |d: std::time::Duration| d.as_secs_f64() * 1e3;
     println!(
-        "| {what} | {} | {} | {:.2} | {:.2} | {:.1} | {} |",
+        "| {what} | {} | {:.1} | {:.2} | {:.2} | {:.1} | {} |",
         paths.len(),
-        bytes / 1024,
+        bytes as f64 / 1e3,
         ms(plain),
         ms(checked),
         ms(checked.saturating_sub(plain)) * 1e3 / groups.len() as f64,
@@ -112,7 +113,7 @@ fn main() {
     let n = arg("--n").map_or(10_000, |s| at_least("--n", &s, 2));
     let runs = arg("--runs").map_or(5, |s| at_least("--runs", &s, 1));
     println!(
-        "| program | definitions | text (KiB) | print (ms) | print and check (ms) | check per group (µs) | not read back |"
+        "| program | definitions | text (KB) | print (ms) | print and check (ms) | check per group (µs) | not read back |"
     );
     println!("|---|---|---|---|---|---|---|");
     let sample = samples::program()

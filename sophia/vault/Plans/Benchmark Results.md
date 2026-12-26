@@ -2,6 +2,19 @@
 
 > Recorded benchmark runs, newest first. Each entry gives the date, the commit, the machine (CPU, RAM, OS, storage), the command, and the table produced by `sophia-bench-report`. A note follows each entry with what the numbers mean for the hypotheses of the [[Benchmark Plan]]: confirmed, refuted, or unclear.
 
+## 2026-12-26: B-110, the printer reads its text back
+
+- Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.30 GHz, 15 GB RAM; load average 2.6 before (falling, a test run had just ended), 1.7 after. Commit: `be692b7f` with the table's own changes to `sophia-bench-print`.
+- Command ([[sophia-bench-print]]): `cargo build --release -p sophia-bench --bin sophia-bench-print`, then `./target/release/sophia-bench-print` (10 000 definitions, medians of 5).
+
+| program | definitions | text (KB) | print (ms) | print and check (ms) | check per group (µs) | not read back |
+|---|---|---|---|---|---|---|
+| sample | 16 | 1.0 | 0.11 | 0.38 | 19.1 | 0 |
+| generated | 10000 | 21577.0 | 2928.06 | 5122.60 | 222.1 | 0 |
+
+- **The check costs about as much as printing or less** on the generated program (75 % more time in all) and 3.5 times the printing on the small sample. Opening one definition in an editor pays 0.02 to 0.2 ms. Exporting 10 000 definitions pays 2.2 s.
+- Names are looked up in memory. In a store each lookup costs more, and the check looks names up a second time. That is not measured yet.
+
 ## 2026-11-19: B-021, E-0 proof trust records on set.mm
 
 - Machine as below; load average 0.7 before, 1.0 after. Commit: `04cc74d` with the uncommitted B-021 (`sophia_ingest::trust`, [[trust]]).
