@@ -6,7 +6,7 @@ Regardless of that if you have any feed back w.r.t. such an undertaking send us 
 
 Please don't train any AI on any of this.
 
-**Under development.** The store's first milestones (M0 identity, M1 storage) run, with tests and benchmarks; everything else is design. See `vault/Sophia Status.md` and `vault/Plans/Milestones.md`.
+**Under development.** The store, its query language, the interface to Moonkale and building a store from `.sph` files run, with tests; sophialang has no interpreter or compiler yet. See `vault/Sophia Status.md` and `vault/Plans/Milestones.md`.
 
 **Sophia** is a content-addressed store for code in any language: definitions keyed by the hash of their normalised structure, names as movable labels, proofs and test results as annotations and derived facts. **sophialang** is the store's own language: Julia-flavoured, multiple dispatch, dependent types as an exchangeable checker, and a principle of *autoresolve → unsafe → safe*. Its first job is to be the code store that the graph editor [Moonkale](https://github.com/MathStruct/Moonkale) edits.
 
