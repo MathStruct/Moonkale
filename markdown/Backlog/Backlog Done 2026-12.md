@@ -7,6 +7,13 @@ Finished work of December 2026, newest first. A slice of a package whose row sta
 
 | WP | Done | Commits | What | Verified |
 |---|---|---|---|---|
+| 38 (parts 1 and 2) | 2026-12-25 | ddfa2962, 34cf4329 | **Run records** in `moonkale-state`, and both ends of the line: `Moonkale.jl` prints a run's state, `services/live` keeps the recent steps and writes the record ([[ADR-0034 Run records]], [[ADR-0035 What a running model sends]]) | `services/live/tests/live.rs` and `runs.rs` |
+| 72 (position sharing) | 2026-10-30 | a3d1b000 | Opt-in cursors, selections and 2D graph pointers, follow, indicator and Stop (AU-10, 11, 13, 14) | `sharing.mjs` |
+| 49 (text slice) | 2026-10-30 | ba6ac521 | Versioned text proposals in a session inbox, selected-file review; typed SQL rows came with WP-14 | `proposals.mjs` |
+| 40 (quick look) | 2026-10-31 | 9892bcd5 | The Plot extension on table results (PLT-01 to 03, 06) | `plot.mjs` |
+| 18 (read-only source) | 2026-10-17 | 26e1035d | Local Unison codebases as read-only store graphs, default-off | `sources/unison/tests/codebase.rs` |
+| 06 (steps 1 to 5) | 2026-10-23 | de79b5b3, b537ab9d | Bounded coarse queries, the tier selector and one-region expansion; a Sophia copy of 199 257 nodes drew as 2 in 3.68 s cold, 1.81 s warm | `graph-coarse.mjs` |
+| 23 (part) | 2026-10-17 | — | #15's four races and their follow-ups; items 3, 4 and 6 of #20 (checked in the code on 2026-12-26) | `sources/project-fs/tests/races.rs` |
 | 27, B-109 | 2026-12-26 | this pull request | **[[Status]] checked against the code and shortened.** One minimum Rust version, 1.95, for every workspace crate; Sophia's [[Code Map]], benchmark table and contributor links repaired; no ambiguous wikilink is left (issue 45) | `cargo +1.95.0 check --workspace --all-targets --locked`; a link and name scan of both vaults |
 | 21 | 2026-10-24 | 46c58cbc, 751ab916 | **The index persisted in a Sophia store** per folder ([[ADR-0029 Sophia stores the code graph]]); the default for folders that keep files as truth since 2026-10-27. Left: row 21, custom module trees | `services/index/tests/folder_store.rs`: reopening is a no-op, a one-file change rewrites only that file's records, a deleted cache is rebuilt with the same names and ids |
 | 22 | 2026-10-28 | b79699a, 43e3d415 | **Calls and references**, within a file and through explicit folder imports; unresolved stays unresolved ([[Indexing]]). Compiler-backed dispatch is not part of it | `services/index/tests/cross_file.rs`: resolution, ambiguous, glob, external and shadowed cases, the cache equal to a fresh store |
