@@ -17,6 +17,22 @@ pub const SERIES: usize = 64;
 /// The most outputs a record names.
 const OUTPUTS: usize = 1000;
 
+/// The head of the record of a run, from what it said when it started: what
+/// two runs are compared by. It has no id and no writer yet.
+pub fn head(start: &Start) -> Run {
+    let title = if start.title.is_empty() {
+        &start.kind
+    } else {
+        &start.title
+    };
+    let mut run = Run::new(RunId(0), &start.kind, title, "");
+    run.model = start.model.clone();
+    run.params = start.params.clone();
+    run.environment = start.environment.clone();
+    run.seed = start.seed;
+    run
+}
+
 pub struct Recorder {
     run: Run,
     log: Step,
@@ -42,17 +58,10 @@ impl Recorder {
         from: Option<(String, String)>,
         now_ms: u64,
     ) -> Self {
-        let title = if start.title.is_empty() {
-            &start.kind
-        } else {
-            &start.title
-        };
-        let mut run = Run::new(id, &start.kind, title, process);
+        let mut run = head(start);
+        run.id = id;
+        run.process = process.into();
         run.from = from;
-        run.model = start.model.clone();
-        run.params = start.params.clone();
-        run.environment = start.environment.clone();
-        run.seed = start.seed;
         Self {
             run,
             log: Step::new("", now_ms),

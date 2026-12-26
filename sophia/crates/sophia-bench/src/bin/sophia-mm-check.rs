@@ -19,19 +19,15 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
+use sophia_bench::{arg, at_least, directory_of, refuse};
 use sophia_hash::Digest;
 use sophia_query::{Limits, Strategy, Val, prepare_text};
 use sophia_store::Store;
 
-fn arg(name: &str) -> Option<String> {
-    let args: Vec<String> = std::env::args().collect();
-    args.iter()
-        .position(|a| a == name)
-        .and_then(|i| args.get(i + 1).cloned())
-}
+const USAGE: &str = "usage: sophia-mm-check --exe PATH/metamath FILE.mm [--db NAME] [--sample N] [--seed S] [LABEL ...]";
 
 fn main() {
-    let exe = arg("--exe").expect("--exe PATH to metamath.exe");
+    let exe = arg("--exe").unwrap_or_else(|| refuse(USAGE));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut positional = Vec::new();
     let mut i = 0;
@@ -43,9 +39,9 @@ fn main() {
             i += 1;
         }
     }
-    let file = positional.first().expect("FILE.mm").clone();
+    let file = positional.first().unwrap_or_else(|| refuse(USAGE)).clone();
     let db = arg("--db").unwrap_or_else(|| "set".into());
-    let sample: usize = arg("--sample").map(|s| s.parse().unwrap()).unwrap_or(200);
+    let sample: usize = arg("--sample").map_or(200, |s| at_least("--sample", &s, 0));
     let seed: u64 = arg("--seed").map(|s| s.parse().unwrap()).unwrap_or(1);
 
     let text = std::fs::read_to_string(&file).unwrap();
@@ -124,7 +120,7 @@ fn main() {
     let sophia_time = t.elapsed();
 
     // metamath.exe, one session for all labels.
-    let mm_dir = std::path::Path::new(&file).parent().unwrap();
+    let mm_dir = directory_of(&file);
     let mut child = Command::new(&exe)
         .current_dir(mm_dir)
         .stdin(Stdio::piped())

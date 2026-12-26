@@ -2,6 +2,7 @@
 name = "moonkale-core"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Platform-agnostic domain model: the graph-native document, sources, commands and events. No I/O."
 

@@ -424,8 +424,8 @@ impl SqliteTx<'_> {
                     kind: r.1,
                     subjects: blob_digests(&r.2)?,
                     payload: r.3,
-                    checker: r.4,
-                    checker_version: r.5,
+                    checker: r.4.filter(|s| !s.is_empty()),
+                    checker_version: r.5.filter(|s| !s.is_empty()),
                     status: r.6,
                     inputs: blob_digests(&r.7)?,
                 })
@@ -664,7 +664,11 @@ impl ReadTx for SqliteTx<'_> {
             .map_err(be)?;
         let rows: Vec<_> = st
             .query_map(
-                params![seq as i64, limit.min(i64::MAX as usize) as i64],
+                // A seq past SQL's integers is past every entry.
+                params![
+                    seq.min(i64::MAX as u64) as i64,
+                    limit.min(i64::MAX as usize) as i64
+                ],
                 |r| {
                     Ok((
                         u(r, 0)?,

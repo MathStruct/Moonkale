@@ -2,6 +2,7 @@
 name = "moonkale-editor-table"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "SQL / table editor: a query box and a grid over Query::Text results. Rust-native."
 

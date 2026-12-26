@@ -2,6 +2,7 @@
 name = "moonkale-typst"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Typst compilation to SVG pages with embedded fonts. Native (desktop in-process, server for web)."
 

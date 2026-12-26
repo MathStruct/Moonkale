@@ -91,6 +91,8 @@ pub enum ReadError {
     Truncated(usize),
     #[error("tag is not UTF-8 at byte {0}")]
     BadTag(usize),
+    #[error("string is not UTF-8 at byte {0}")]
+    BadString(usize),
     #[error("expected tag {expected:?}, found {found:?}")]
     UnexpectedTag { expected: String, found: String },
     #[error("expected a {expected}-byte payload for {tag:?}, found {found}")]
@@ -158,12 +160,12 @@ impl<'a> Reader<'a> {
 
     /// A reader over a field's payload, which must have tag `tag`.
     pub fn enter(&mut self, tag: &str) -> Result<Reader<'a>, ReadError> {
-        let offset = self.base + self.at;
         let p = self.expect(tag)?;
         Ok(Reader {
             buf: p,
             at: 0,
-            base: offset,
+            // The payload is the last thing consumed.
+            base: self.base + self.at - p.len(),
         })
     }
 
@@ -180,7 +182,7 @@ impl<'a> Reader<'a> {
     pub fn expect_str(&mut self, tag: &str) -> Result<&'a str, ReadError> {
         let at = self.base + self.at;
         let p = self.expect(tag)?;
-        std::str::from_utf8(p).map_err(|_| ReadError::BadTag(at))
+        std::str::from_utf8(p).map_err(|_| ReadError::BadString(at))
     }
 
     fn u32_raw(&mut self) -> Option<u32> {
@@ -250,5 +252,31 @@ mod tests {
                 assert!(matches!(r.next(), Err(ReadError::Truncated(_))));
             }
         }
+    }
+
+    /// Issue 26: errors name the byte they are at.
+    #[test]
+    fn inner_offsets_and_bad_strings_are_told_apart() {
+        let mut inner = Writer::new();
+        inner.str("a", "b");
+        let mut w = Writer::new();
+        w.u32("first", 7);
+        w.field("outer", &inner.finish()[..6]);
+        let bytes = w.finish();
+        let mut r = Reader::new(&bytes);
+        r.expect("first").unwrap();
+        let payload = bytes.len() - 6;
+        assert_eq!(
+            r.enter("outer").unwrap().next(),
+            Err(ReadError::Truncated(payload))
+        );
+
+        let mut w = Writer::new();
+        w.field("s", &[0xff]);
+        let bytes = w.finish();
+        assert_eq!(
+            Reader::new(&bytes).expect_str("s"),
+            Err(ReadError::BadString(0))
+        );
     }
 }

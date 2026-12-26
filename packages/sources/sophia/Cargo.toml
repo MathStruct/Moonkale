@@ -2,6 +2,7 @@
 name = "moonkale-sources-sophia"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Sophia code stores as store-backed graph sources (WP-68, Sophia SPEC-004)"
 

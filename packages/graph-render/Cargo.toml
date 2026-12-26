@@ -2,6 +2,7 @@
 name = "moonkale-graph-render"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "The graph view renderer: a standalone wasm module (wgpu + force layout + hit-testing) loaded into the web page or the desktop webview."
 

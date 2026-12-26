@@ -5,6 +5,8 @@
 use sophia_hash::{Digest, NominalId};
 use sophialang_core::samples::builtin;
 
+use crate::lexer::is_ident;
+
 /// What a dotted path names in the store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Found {
@@ -91,6 +93,46 @@ pub fn resolve_global(env: &dyn Env, ns: &str, path: &str) -> Option<Found> {
 pub fn spellings(abs: &str) -> Vec<String> {
     let segs = crate::split_path(abs);
     (0..segs.len()).rev().map(|i| segs[i..].join(".")).collect()
+}
+
+/// How a name segment, as the store keeps it, is written in a text: itself,
+/// or in backquotes when it is a keyword. `None` when no path spells it
+/// ([`segment`] reads every spelling back to the same segment).
+pub fn spell_segment(seg: &str) -> Option<String> {
+    if is_ident(seg) {
+        return Some(if KEYWORDS.contains(&seg) {
+            format!("`{seg}`")
+        } else {
+            seg.into()
+        });
+    }
+    let op = seg.strip_prefix('`')?.strip_suffix('`')?;
+    let ok = !op.is_empty()
+        && !is_ident(op)
+        && !op
+            .chars()
+            .any(|c| c == '`' || c.is_whitespace() || c.is_control());
+    ok.then(|| seg.into())
+}
+
+/// The segment a backquoted name denotes: backquotes around an identifier
+/// only protect it from being read as a keyword (`` `let` `` is `let`);
+/// around anything else they are part of the name (`` `+` ``).
+pub fn segment(quoted: &str) -> String {
+    if is_ident(quoted) {
+        quoted.into()
+    } else {
+        format!("`{quoted}`")
+    }
+}
+
+/// [`spell_segment`] for a whole dotted path.
+pub fn spell_path(path: &str) -> Option<String> {
+    let segs: Option<Vec<String>> = crate::split_path(path)
+        .into_iter()
+        .map(spell_segment)
+        .collect();
+    Some(segs?.join("."))
 }
 
 pub const KEYWORDS: [&str; 20] = [

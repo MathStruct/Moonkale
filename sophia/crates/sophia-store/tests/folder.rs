@@ -898,6 +898,112 @@ fn give_truth_refuses_names_no_file_has<B: Backend>(s: Store<B>) {
     assert!(s.give_truth(&exported, &[]).is_ok());
 }
 
+/// Issue 34: a file that binds a name as a definition and as a method can be
+/// replaced again. The definition shadows the methods (P-231).
+fn a_file_with_both_can_be_replaced<B: Backend>(s: Store<B>) {
+    let both = |body: &str| {
+        let mut f = file("a.jl", &[("g", body), ("g:1", "g(x) = 0")]);
+        f.names[0].0 = "jl.P.g".into();
+        f
+    };
+    for body in ["1", "1", "2"] {
+        let f = both(body);
+        s.replace_files(std::slice::from_ref(&f)).unwrap();
+        assert_eq!(target(&s, "jl.P.g"), Some(f.records[0].id));
+    }
+    s.replace_files(&[file("a.jl", &[("g:1", "g(x) = 0")])])
+        .unwrap();
+    assert_eq!(methods(&s).len(), 1, "the method is back");
+}
+
+/// Issue 34: a nominal entity that is no generic function keeps its name.
+fn other_nominals_are_not_taken_over<B: Backend>(s: Store<B>) {
+    let id = s.new_nominal("julia", "struct", "jl.P.g").unwrap();
+    let methods = file("a.jl", &[("g:1", "g(x) = 0")]);
+    let mut definition = file("a.jl", &[("g", "1")]);
+    definition.names[0].0 = "jl.P.g".into();
+    for f in [methods, definition] {
+        let got = s.replace_files(std::slice::from_ref(&f));
+        assert!(
+            matches!(got, Err(StoreError::NameClaimed { .. })),
+            "{got:?}"
+        );
+        assert_eq!(
+            s.resolve("jl.P.g").unwrap().unwrap().target,
+            Target::Nominal(id)
+        );
+        assert!(s.methods(&id).unwrap().is_empty());
+    }
+}
+
+/// Issue 34: a method added or removed in the store is in no file.
+fn give_truth_refuses_methods_no_file_has<B: Backend>(s: Store<B>) {
+    s.set_derived().unwrap();
+    let a = file("a.jl", &[("a", "1"), ("g:1", "g(x) = 0")]);
+    s.replace_files(std::slice::from_ref(&a)).unwrap();
+    s.take_truth(&[], &[]).unwrap();
+    let exported = vec![(
+        "a.jl".to_string(),
+        source_record("a.jl", a.text.as_ref().unwrap()).id,
+    )];
+    let g = s.resolve("jl.P.g").unwrap().unwrap().target.digest();
+    let own = s.methods(&g).unwrap()[0];
+    let extra = rec("1", "const_statement").id;
+    s.add_method(&g, &extra).unwrap();
+    let got = s.give_truth(&exported, &[]);
+    assert!(
+        matches!(got, Err(StoreError::NotInFiles { ref name }) if name == "jl.P.g"),
+        "{got:?}"
+    );
+    assert!(!s.is_derived().unwrap(), "nothing changed");
+    s.remove_method(&g, &extra).unwrap();
+    s.remove_method(&g, &own).unwrap();
+    let got = s.give_truth(&exported, &[]);
+    assert!(
+        matches!(got, Err(StoreError::NotInFiles { ref name }) if name == "jl.P.g"),
+        "{got:?}"
+    );
+    s.add_method(&g, &own).unwrap();
+    s.give_truth(&exported, &[]).unwrap();
+}
+
+/// A backend that counts its read transactions.
+struct Counting<B>(B, std::sync::atomic::AtomicUsize);
+
+impl<B: Backend> Backend for Counting<B> {
+    fn name(&self) -> &'static str {
+        self.0.name()
+    }
+    fn read<R>(
+        &self,
+        f: impl FnOnce(&dyn ReadTx) -> sophia_store::backend::Result<R>,
+    ) -> sophia_store::backend::Result<R> {
+        self.1.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.0.read(f)
+    }
+    fn write<R>(
+        &self,
+        f: impl FnOnce(&mut dyn WriteTx) -> sophia_store::backend::Result<R>,
+    ) -> sophia_store::backend::Result<R> {
+        self.0.write(f)
+    }
+}
+
+/// Issue 34: where a text is comes from one snapshot of the store.
+#[test]
+fn text_source_reads_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap();
+    let s = Store::new(Counting(db, Default::default()));
+    let f = file("a.jl", &[("a", "1")]);
+    s.replace_files(std::slice::from_ref(&f)).unwrap();
+    let reads = || s.backend().1.load(std::sync::atomic::Ordering::Relaxed);
+    let before = reads();
+    let at = s.text_source(&f.records[0].id, Some("jl.P.a")).unwrap();
+    assert_eq!(at.unwrap().path, "a.jl");
+    assert_eq!(reads() - before, 1);
+}
+
 /// The annotations logged after `seq`.
 fn annotate_entries<B: Backend>(s: &Store<B>, seq: u64) -> Vec<Digest> {
     s.changes_since(seq, usize::MAX)
@@ -1252,6 +1358,21 @@ macro_rules! suite {
             fn give_truth_refuses_names_no_file_has() {
                 let (s, _d) = store();
                 super::give_truth_refuses_names_no_file_has(s);
+            }
+            #[test]
+            fn a_file_with_both_can_be_replaced() {
+                let (s, _d) = store();
+                super::a_file_with_both_can_be_replaced(s);
+            }
+            #[test]
+            fn other_nominals_are_not_taken_over() {
+                let (s, _d) = store();
+                super::other_nominals_are_not_taken_over(s);
+            }
+            #[test]
+            fn give_truth_refuses_methods_no_file_has() {
+                let (s, _d) = store();
+                super::give_truth_refuses_methods_no_file_has(s);
             }
             #[test]
             fn annotations_move_with_the_truth() {

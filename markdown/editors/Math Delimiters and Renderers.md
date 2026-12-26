@@ -11,7 +11,7 @@ Status: **planned, not built.** It builds on [[013]] (KaTeX in the rich editor, 
 
 | Form | Display | Where it comes from |
 |---|---|---|
-| `$…$` | inline | Pandoc, Obsidian, Quartz (remark-math) |
+| `$…$` | inline | Pandoc, Obsidian, the site (remark-math) |
 | `$$…$$` | block (also inline when on one line inside text) | the same |
 | `\(…\)` | inline | LaTeX, MathJax |
 | `\[…\]` | block | LaTeX, MathJax |
@@ -70,7 +70,7 @@ Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, sep
 - **Rich editor:** both renderers inline and in blocks; clicking a formula edits its source as today ([[013]]).
 - **Source editor and the native live preview:** the same parser (one Rust crate, shared), so highlighting, folding and preview agree on what is math.
 - **Index and search:** formulas are indexed as math (their source), not as prose.
-- **The website (Quartz):** remark-math reads `$` and `$$` only, so the normaliser's default target is what the site needs. A note written with `\(` renders in Moonkale today and on the site after normalising.
+- **The website (icosahedrite):** remark-math reads `$` and `$$` only, so the normaliser's default target is what the site needs. A note written with `\(` renders in Moonkale today and on the site after normalising.
 
 ## 5. Acceptance
 

@@ -29,3 +29,7 @@
 .mk-flow-run-at, .mk-flow-run-scalar { white-space: nowrap; }
 .mk-flow-run-scalar { color: var(--mk-muted); }
 .mk-flow-run-value { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 11px; line-height: 1.4; padding: 0 5px; border-radius: 4px; background: var(--mk-surface); color: var(--mk-ink); border: 1px solid var(--mk-line-strong); font-variant-numeric: tabular-nums; }
+.mk-flow-run-against { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mk-flow-run-differs { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-flow-run-was { color: var(--mk-muted); }
+.mk-flow-run-delta { margin-left: 6px; color: var(--mk-ink); }

@@ -2,6 +2,7 @@
 name = "moonkale-ext-plot"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Bounded Rust SVG quick-look plots of table results."
 

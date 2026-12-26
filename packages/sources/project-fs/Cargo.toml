@@ -2,6 +2,7 @@
 name = "moonkale-project-fs"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Folder projects as a Source: file tree, content, atomic writes. Native backend (desktop, server)."
 

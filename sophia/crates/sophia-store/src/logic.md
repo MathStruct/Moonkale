@@ -23,6 +23,14 @@
 - **`changes_since`** pages through the log.
 - **Path rules** (`validate_path`): dotted segments of letters, digits, `_` and `!`, not starting with a digit, or an operator in backquotes.
 
+## Edges (2026-12-26, issues #26 and #33)
+
+- **Components** agree on language and normaliser (`MixedComponent`) and on their size (`IncompleteComponent`), against stored members too. `verify` checks `Record::form_component` before it answers for a foreign normaliser, so a broken component is never just "foreign".
+- **A kind** holds no NUL (`InvalidKind`): the key-value backends end a kind with it in their key.
+- **`update`** refuses a name of a nominal entity (`NominalName`). The entity and its members would be left without the name.
+- **An empty checker** or checker version is stored as none, which is what the key-value codec reads back.
+- **`record_fact`** is `record_facts` of one, so a fact already stored is not logged again.
+
 ## Not yet
 
 Garbage collection, branches, update propagation, the overlap check that would let a new method make only *affected* facts stale (SP-006; today any change to a relation makes all its facts stale), and migration.

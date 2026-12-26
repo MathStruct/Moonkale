@@ -40,7 +40,7 @@ impl Values {
         self.count == 0
     }
 
-    fn apply(&mut self, step: &Step) {
+    pub(crate) fn apply(&mut self, step: &Step) {
         for (name, value) in &step.scalars {
             self.count += self.scalars.insert(name.clone(), *value).is_none() as usize;
         }
