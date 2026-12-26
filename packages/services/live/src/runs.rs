@@ -55,6 +55,16 @@ impl Held {
     }
 }
 
+/// The most runs whose cursor is remembered.
+const CURSORS: usize = 16;
+
+/// A run whose step can be gone back to: one seen in a terminal, or a record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunKey {
+    Live(u64),
+    Past(RunId),
+}
+
 /// The places a recorded run can be put to be shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
@@ -75,6 +85,9 @@ struct Inner {
     news: Option<Vec<(u64, News)>>,
     /// The recorded runs put into each [`Slot`], with when they were.
     past: [Option<(u64, Rc<Past>)>; 2],
+    /// The step each run was gone back to, oldest first; a run without one
+    /// is followed.
+    cursors: Vec<(RunKey, u64)>,
     puts: u64,
 }
 
@@ -178,6 +191,29 @@ impl LiveRuns {
             .iter()
             .find(|run| run.id == id)
             .map(|run| read(&run.live))
+    }
+
+    /// The step a run was gone back to; `None` while it is followed. Every
+    /// view of the run (its flow, its plot) shows this one (LT-12).
+    pub fn cursor(&self, run: RunKey) -> Option<u64> {
+        let inner = self.0.borrow();
+        inner.cursors.iter().find(|c| c.0 == run).map(|c| c.1)
+    }
+
+    /// Goes back to a step of a run, or (`None`) follows it again.
+    pub fn set_cursor(&self, run: RunKey, step: Option<u64>) {
+        if self.cursor(run) == step {
+            return;
+        }
+        self.change(|inner| {
+            inner.cursors.retain(|c| c.0 != run);
+            if let Some(step) = step {
+                if inner.cursors.len() >= CURSORS {
+                    inner.cursors.remove(0);
+                }
+                inner.cursors.push((run, step));
+            }
+        });
     }
 
     /// From now on, or no longer, keeps what happens for [`LiveRuns::news`].
