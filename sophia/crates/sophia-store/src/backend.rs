@@ -19,6 +19,24 @@ pub trait ReadTx {
     /// Definitions that reference `id` directly.
     fn dependants(&self, id: &Digest) -> Result<Vec<Digest>>;
     fn record_count(&self) -> Result<u64>;
+    /// Definitions that reference the nominal entity `id`. [`dependants`]
+    /// (content references) does not list them. The default reads every
+    /// record; SQLite and DuckDB have a table for it.
+    ///
+    /// [`dependants`]: ReadTx::dependants
+    fn nominal_dependants(&self, id: &NominalId) -> Result<Vec<Digest>> {
+        let mut out = Vec::new();
+        for d in self.records_of_kind(None, usize::MAX)? {
+            if self
+                .record(&d)?
+                .is_some_and(|r| r.nominal_refs.contains(id))
+            {
+                out.push(d);
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
     /// Ids of all records of a kind (or every kind), up to `limit`.
     fn records_of_kind(&self, kind: Option<&str>, limit: usize) -> Result<Vec<Digest>>;
 
