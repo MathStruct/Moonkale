@@ -1,0 +1,35 @@
+# The natural numbers, by zero and successor: for proofs and small examples.
+# Machine arithmetic is `Int64` and `UInt64`.
+namespace std.nat
+
+data Nat :: Type
+    zero :: Nat
+    succ :: Nat --> Nat
+end
+
+function add(a::Nat, b::Nat)::Nat
+    match a :: Nat
+        zero => b
+        succ(k) => Nat.succ(add(k, b))
+    end
+end
+
+function mul(a::Nat, b::Nat)::Nat
+    match a :: Nat
+        zero => Nat.zero
+        succ(k) => add(b, mul(k, b))
+    end
+end
+
+function is_zero(n::Nat)::Bool
+    match n :: Nat
+        zero => true
+        succ(_) => false
+    end
+end
+
+const one::Nat = Nat.succ(Nat.zero)
+const two::Nat = Nat.succ(one)
+
+test one_and_one = add(one, one) == two
+test two_times_one = mul(two, one) == two
