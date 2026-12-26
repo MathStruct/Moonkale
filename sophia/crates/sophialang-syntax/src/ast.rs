@@ -18,6 +18,8 @@ pub struct SBinder {
 pub enum SKind {
     /// A dotted path: `x`, `sample.add`, `Nat.succ`.
     Path(Vec<String>),
+    /// `@unresolved("a", "b")`: an unresolved name a path cannot express.
+    Unresolved(Vec<String>),
     HashRef(String),
     NominalRef(String),
     Int(i64),
@@ -43,6 +45,8 @@ pub enum SKind {
     Match {
         scrutinee: Box<SExpr>,
         data: Option<Box<SExpr>>,
+        /// `@motive(M)`, hashed like the rest (SPEC-003 §2).
+        motive: Option<Box<SExpr>>,
         cases: Vec<SCase>,
     },
     /// `(x::T)` and friends: only meaningful as a binder before `->`/`-->`.
@@ -94,10 +98,12 @@ impl SExpr {
             SKind::Match {
                 scrutinee,
                 data,
+                motive,
                 cases,
             } => {
                 let mut v: Vec<&SExpr> = vec![scrutinee];
                 v.extend(data.as_deref());
+                v.extend(motive.as_deref());
                 for c in cases {
                     v.extend(c.binders.iter().filter_map(bty));
                     v.push(&c.body);
@@ -133,10 +139,12 @@ impl SExpr {
             SKind::Match {
                 scrutinee,
                 data,
+                motive,
                 cases,
             } => {
                 let mut v: Vec<&mut SExpr> = vec![scrutinee];
                 v.extend(data.as_deref_mut());
+                v.extend(motive.as_deref_mut());
                 for c in cases {
                     v.extend(c.binders.iter_mut().filter_map(|b| b.ty.as_deref_mut()));
                     v.push(&mut c.body);
@@ -156,6 +164,7 @@ impl SExpr {
         };
         let kind = match &self.kind {
             SKind::Path(x) => SKind::Path(x.clone()),
+            SKind::Unresolved(x) => SKind::Unresolved(x.clone()),
             SKind::HashRef(x) => SKind::HashRef(x.clone()),
             SKind::NominalRef(x) => SKind::NominalRef(x.clone()),
             SKind::Int(x) => SKind::Int(*x),
@@ -178,9 +187,15 @@ impl SExpr {
             SKind::Lam(x, _) => SKind::Lam(b(x), p()),
             SKind::Pi(x, _) => SKind::Pi(b(x), p()),
             SKind::Let(x, _, _) => SKind::Let(b(x), p(), p()),
-            SKind::Match { data, cases, .. } => SKind::Match {
+            SKind::Match {
+                data,
+                motive,
+                cases,
+                ..
+            } => SKind::Match {
                 scrutinee: p(),
                 data: data.as_ref().map(|_| p()),
+                motive: motive.as_ref().map(|_| p()),
                 cases: cases
                     .iter()
                     .map(|c| SCase {
@@ -226,16 +241,19 @@ impl SExpr {
                 (
                     SKind::Match {
                         data: da,
+                        motive: ma,
                         cases: ca,
                         ..
                     },
                     SKind::Match {
                         data: db,
+                        motive: mb,
                         cases: cb,
                         ..
                     },
                 ) => {
                     da.is_some() == db.is_some()
+                        && ma.is_some() == mb.is_some()
                         && ca.len() == cb.len()
                         && ca.iter().zip(cb).all(|(x, y)| {
                             x.pattern == y.pattern
@@ -255,6 +273,7 @@ impl SKind {
         matches!(
             self,
             SKind::Path(_)
+                | SKind::Unresolved(_)
                 | SKind::HashRef(_)
                 | SKind::NominalRef(_)
                 | SKind::Int(_)
@@ -274,7 +293,9 @@ impl SKind {
     /// comparison does not recurse).
     fn leaf_eq(&self, o: &SKind) -> bool {
         match (self, o) {
-            (SKind::Path(a), SKind::Path(b)) => a == b,
+            (SKind::Path(a), SKind::Path(b)) | (SKind::Unresolved(a), SKind::Unresolved(b)) => {
+                a == b
+            }
             (SKind::HashRef(a), SKind::HashRef(b))
             | (SKind::NominalRef(a), SKind::NominalRef(b)) => a == b,
             (SKind::Str(a), SKind::Str(b)) | (SKind::Prim(a), SKind::Prim(b)) => a == b,
@@ -389,6 +410,7 @@ impl std::fmt::Debug for SExpr {
             }
             let kind = match &e.kind {
                 SKind::Path(x) => DNode::Tuple("Path", vec![l(x)]),
+                SKind::Unresolved(x) => DNode::Tuple("Unresolved", vec![l(x)]),
                 SKind::HashRef(x) => DNode::Tuple("HashRef", vec![l(x)]),
                 SKind::NominalRef(x) => DNode::Tuple("NominalRef", vec![l(x)]),
                 SKind::Int(x) => DNode::Tuple("Int", vec![l(x)]),
@@ -415,12 +437,14 @@ impl std::fmt::Debug for SExpr {
                 SKind::Match {
                     scrutinee,
                     data,
+                    motive,
                     cases,
                 } => DNode::Struct(
                     "Match",
                     vec![
                         ("scrutinee", c(scrutinee)),
                         ("data", opt(data.as_deref())),
+                        ("motive", opt(motive.as_deref())),
                         (
                             "cases",
                             DNode::List(

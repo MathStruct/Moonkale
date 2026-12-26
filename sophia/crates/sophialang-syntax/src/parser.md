@@ -19,6 +19,10 @@ Precedence, loosest first: arrows (lambda `->`, Π `-->`, both right-associative
 
 A binder before `->` or `-->` is recovered from the parsed left side (`to_binder`). For `-->`, any other expression is an anonymous domain.
 
+**Binders in lists** (parameters, pattern variables, rule variables) are read by one function: an optional marker (`@erased`, `@linear`, `@many`), braces for implicit, and the marker inside or outside the braces. Without a marker, an implicit binder is erased and any other is unrestricted (2026-12-26, B-097).
+
+**Ranges are checked** (2026-12-26, issue #31): an integer beyond 64 bits, or a universe level or index beyond 32, is an error. It used to be cut off silently.
+
 **Not parsed:** the `python` profile's indentation blocks. That profile is display-only until it has its own parser.
 
 **`let` with braces** (2026-10-21): `let x = v {` body `}` is read when the brace is on the `let`'s line (no newline token between the value and the brace), as `match s {` … `}` already was; otherwise `let x = v [in]` body `end`. The random round trip (`tests/round_trip.rs`, 20 000 cases in both profiles) also checks that Rust text contains no `end` line.
