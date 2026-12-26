@@ -247,6 +247,287 @@ fn sql_returns_a_table_and_a_subgraph() {
     );
 }
 
+/// The target of a name.
+fn target<B: Backend + Sync>(i: &Interface<B>, path: &str) -> Key {
+    Key::Content(i.store().resolve(path).unwrap().unwrap().target.digest())
+}
+
+fn edge(from: &Key, to: &Key, kind: &str) -> EdgeView {
+    EdgeView {
+        from: from.clone(),
+        to: to.clone(),
+        kind: kind.into(),
+        props: vec![],
+    }
+}
+
+fn around<B: Backend + Sync>(i: &Interface<B>, key: &Key, dir: Direction) -> Vec<EdgeView> {
+    i.neighbours(key, 1, dir, 1000).unwrap().edges
+}
+
+/// B-103 (issue #54): `Annotates` is seen from the subject's side too, when
+/// the subject is an annotation or a nominal entity.
+fn annotation_edges_from_every_subject<B: Backend + Sync>(i: Interface<B>) {
+    let Key::Content(add) = target(&i, "sample.add") else {
+        unreachable!()
+    };
+    let Key::Content(rel) = target(&i, "sample.ancestor") else {
+        unreachable!()
+    };
+    let note = |subject, text: &str| {
+        let a = sophia_store::Annotation::new("doc", vec![subject], text.into(), None);
+        i.store().annotate(&a).unwrap();
+        a.id
+    };
+    let first = note(add, "on a definition");
+    for (subject, a) in [
+        (add, first),
+        (first, note(first, "on an annotation")),
+        (rel, note(rel, "on a nominal entity")),
+    ] {
+        let e = edge(&Key::Content(a), &Key::Content(subject), "Annotates");
+        let got = around(&i, &Key::Content(subject), Direction::In);
+        assert!(got.contains(&e), "{e:?} not in {got:?}");
+    }
+}
+
+/// B-105 (issue #35): the edges seen from either end.
+fn edges_from_both_ends<B: Backend + Sync>(i: Interface<B>) {
+    let has = |at: &Key, dir, from: &Key, to: &Key, kind: &str| {
+        let got = around(&i, at, dir);
+        assert!(
+            got.contains(&edge(from, to, kind)),
+            "{kind} {from:?} -> {to:?} not in {got:?}"
+        );
+    };
+    let (add, test) = (target(&i, "sample.add"), target(&i, "sample.add_test"));
+    let (rule, rel) = (
+        target(&i, "sample.ancestor_base"),
+        target(&i, "sample.ancestor"),
+    );
+    let plus = Key::Content(sophialang_core::samples::builtin("+"));
+    let double = target(&i, "sample.double");
+
+    // A method's `MethodOf`, from the method.
+    has(&rule, Direction::Out, &rule, &rel, "MethodOf");
+    // Calls and references of nominal entities, from both ends.
+    has(&double, Direction::Out, &double, &plus, "References");
+    has(&double, Direction::Out, &double, &plus, "Calls");
+    has(&plus, Direction::In, &double, &plus, "References");
+    has(&plus, Direction::In, &double, &plus, "Calls");
+    has(&rule, Direction::Out, &rule, &rel, "Calls");
+    has(&rel, Direction::In, &rule, &rel, "Calls");
+    // Calls and tests of a definition, from the definition.
+    has(&add, Direction::In, &test, &add, "Calls");
+    has(&add, Direction::In, &test, &add, "Tests");
+
+    // Supersedes and the lineage, after an edit.
+    let key = Key::name("sample.double");
+    let (_, v) = i.fetch_text(&key).unwrap();
+    i.write_text(
+        &key,
+        v,
+        "function double(x::Int64)::Int64\n    2 * x\nend\n",
+    )
+    .unwrap();
+    let new = target(&i, "sample.double");
+    has(&new, Direction::Out, &new, &double, "sophia:Supersedes");
+    has(&double, Direction::In, &new, &double, "sophia:Supersedes");
+
+    let all = i.all(10_000).unwrap();
+    let lineage = all
+        .nodes
+        .iter()
+        .find(|n| n.kind == "sophia:Lineage")
+        .expect("the edited definition's lineage is in all()");
+    for d in [&double, &new] {
+        let e = edge(d, &lineage.key, "sophia:InLineage");
+        assert!(all.edges.contains(&e), "{e:?}");
+    }
+    assert!(
+        all.edges
+            .contains(&edge(&new, &double, "sophia:Supersedes"))
+    );
+}
+
+/// B-105 (issue #37): a text cannot change what kind of thing a name is.
+fn a_name_keeps_its_kind<B: Backend + Sync>(i: Interface<B>) {
+    let generic = i
+        .store()
+        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .unwrap();
+    assert!(
+        i.store().resolve("sample.g").unwrap().is_some(),
+        "{generic:?}"
+    );
+    let seq = i.store().last_seq().unwrap();
+    let relation = |name: &str| format!("relation {name}::Nat --> Prop\n");
+    let function = |name: &str| format!("function {name}(x::Int64)::Int64\n    x\nend\n");
+    let ns = Key::ns("sample");
+    for (name, text) in [
+        ("g", relation("g")),
+        ("g", function("g")),
+        ("ancestor", relation("ancestor")),
+        ("ancestor", function("ancestor")),
+        ("double", relation("double")),
+    ] {
+        let r = i.create_text(&ns, name, &text);
+        assert!(r.is_err(), "create_text of {text:?}: {r:?}");
+        assert_eq!(i.store().last_seq().unwrap(), seq, "{text:?} wrote");
+    }
+    for (path, text) in [
+        ("sample.g", relation("g")),
+        ("sample.g", function("g")),
+        ("sample.ancestor", function("ancestor")),
+        ("sample.double", relation("double")),
+    ] {
+        let key = Key::name(path);
+        let token = i.text_token(path).unwrap();
+        let r = i.write_text(&key, token, &text);
+        assert!(r.is_err(), "write_text of {text:?}: {r:?}");
+        assert_eq!(i.store().last_seq().unwrap(), seq, "{text:?} wrote");
+    }
+}
+
+/// B-105 (issue #37): a rule whose head changes leaves its old relation.
+fn a_rule_leaves_its_old_relation<B: Backend + Sync>(i: Interface<B>) {
+    let key = Key::name("sample.ancestor_base");
+    let Key::Content(ancestor) = target(&i, "sample.ancestor") else {
+        unreachable!()
+    };
+    let Key::Content(parent) = target(&i, "sample.parent") else {
+        unreachable!()
+    };
+    let Key::Content(old) = target(&i, "sample.ancestor_base") else {
+        unreachable!()
+    };
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let moved = text.replace(
+        "ancestor(X, Y) :- parent(X, Y)",
+        "parent(X, Y) :- ancestor(X, Y)",
+    );
+    assert_ne!(moved, text);
+    let (file, export_token) = {
+        let e = i.export("sample").unwrap();
+        (e.text.replace(text.trim_end(), moved.trim_end()), e.token)
+    };
+    let p = i.propose_text("sample", &file, export_token).unwrap();
+    let removed = &p.proposal.files[0].members_removed;
+    assert!(
+        removed.contains(&("sample.ancestor".to_string(), old)),
+        "{removed:?}"
+    );
+
+    i.write_text(&key, token, &moved).unwrap();
+    assert!(!i.store().methods(&ancestor).unwrap().contains(&old));
+    let Key::Content(new) = target(&i, "sample.ancestor_base") else {
+        unreachable!()
+    };
+    assert!(i.store().methods(&parent).unwrap().contains(&new));
+    assert!(!i.store().methods(&ancestor).unwrap().contains(&new));
+
+    // A rule that becomes a function leaves its relation too.
+    let token = i.text_token("sample.ancestor_base").unwrap();
+    i.write_text(
+        &key,
+        token,
+        "function ancestor_base(x::Int64)::Int64\n    x\nend\n",
+    )
+    .unwrap();
+    assert!(!i.store().methods(&parent).unwrap().contains(&new));
+}
+
+/// B-105 (issue #37): `create_text` returns the token of what it made.
+fn a_created_definition_has_its_token<B: Backend + Sync>(i: Interface<B>) {
+    let (key, w) = i
+        .create_text(
+            &Key::ns("sample"),
+            "thrice",
+            "function thrice(x::Int64)::Int64\n    x + x + x\nend\n",
+        )
+        .unwrap();
+    assert_ne!(w.version, 0);
+    assert_eq!(w.version, i.fetch_text(&key).unwrap().1);
+}
+
+/// B-105 (issue #37): an unedited export proposes no change, with a nominal
+/// entity that has no text and a recursive group that leaves the namespace.
+fn an_export_always_proposes_back<B: Backend + Sync>(i: Interface<B>) {
+    i.store()
+        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .unwrap();
+    let unchanged = |what: &str| {
+        let e = i.export("sample").unwrap();
+        let p = i.propose_text("sample", &e.text, e.token).unwrap();
+        assert!(p.changes_nothing(), "{what}: {p:?}\n{}", e.text);
+    };
+    unchanged("a generic function's name");
+    i.store().rename("sample.odd", "other.odd", None).unwrap();
+    unchanged("half of a group in another namespace");
+    i.store().remove("other.odd", None).unwrap();
+    unchanged("half of a group without a name");
+}
+
+/// Issue #37 (G-BUG-17): two readers never share a personal profile, and
+/// settings that could do nothing are refused.
+#[test]
+fn settings_are_checked() {
+    let d = tempfile::tempdir().unwrap();
+    let db = d.path().join("s");
+    let open = |reader: &str| {
+        Interface::open(sophia_store::sqlite::Sqlite::open(&db).unwrap(), reader).unwrap()
+    };
+    let key = Key::settings();
+    let i = open("daniel");
+    let (_, v) = i.fetch_text(&key).unwrap();
+    for text in ["bloks = braces\n", "based_on = reader-daniel\n"] {
+        let r = i.write_text(&key, v, text);
+        assert!(
+            matches!(r, Err(EditError::Diagnostics(_))),
+            "{text:?}: {r:?}"
+        );
+    }
+    // Saving unchanged settings keeps working, also after an empty save.
+    let w = i.write_text(&key, v, "").unwrap();
+    let (text, _) = i.fetch_text(&key).unwrap();
+    i.write_text(&key, w.version, &text).unwrap();
+    let mut titles = std::collections::HashSet::new();
+    for reader in ["a/b", "a.b", "a_b"] {
+        let (text, _) = open(reader).fetch_text(&key).unwrap();
+        let title = text.lines().next().unwrap().to_string();
+        assert!(titles.insert(title), "{reader}: {text}");
+    }
+}
+
+/// Left over from issue #40: a newline or a tab may follow `query`.
+#[test]
+fn a_query_keyword_may_end_a_line() {
+    let d = tempfile::tempdir().unwrap();
+    let i = sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap());
+    let ns = Key::ns("sample");
+    for (name, gap) in [("q1", "\n"), ("q2", "\t")] {
+        let text = format!("query{gap}{name}\n    select p where name(p, _)\nend");
+        let (key, _) = i.create_text(&ns, name, &text).unwrap();
+        let (printed, v) = i.fetch_text(&key).unwrap();
+        assert!(printed.starts_with("query"), "{printed}");
+        i.write_text(&key, v, &text).unwrap();
+    }
+}
+
+/// Issue #37 (G-BUG-17): a parse error in a query with letters of more than
+/// one byte is a diagnostic, wherever the text is cut.
+#[test]
+fn a_broken_query_is_a_diagnostic() {
+    let d = tempfile::tempdir().unwrap();
+    let i = sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap());
+    let text = "query q(x) = def(x, \"é∀🙂\"), x != ∀é 🙂";
+    for (n, _) in text.char_indices().skip(7) {
+        for cut in [text[..n].to_string(), format!("{}é∀", &text[..n])] {
+            let _ = i.create_text(&Key::ns("sample"), "q", &cut);
+        }
+    }
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -1112,7 +1393,13 @@ both!(
     renaming_and_feed,
     profiles_switch,
     creating,
-    queries_through_the_interface
+    queries_through_the_interface,
+    annotation_edges_from_every_subject,
+    edges_from_both_ends,
+    a_name_keeps_its_kind,
+    a_rule_leaves_its_old_relation,
+    a_created_definition_has_its_token,
+    an_export_always_proposes_back
 );
 
 trait OtherReader {
