@@ -36,10 +36,13 @@ pub struct Seen {
     pub id: u64,
     pub title: String,
     pub state: State,
+    /// The terminal it was found in, if the tap said ([`LiveRuns::tap_of`]).
+    pub terminal: Option<u64>,
 }
 
 struct Held {
     id: u64,
+    terminal: Option<u64>,
     live: Live,
     lost: bool,
 }
@@ -98,7 +101,7 @@ impl Inner {
         }
     }
 
-    fn begin(&mut self) -> u64 {
+    fn begin(&mut self, terminal: Option<u64>) -> u64 {
         if self.runs.len() >= RUNS {
             let over = self.runs.iter().position(|r| r.state() != State::Running);
             let gone = self.runs.remove(over.unwrap_or(0));
@@ -109,6 +112,7 @@ impl Inner {
         self.last += 1;
         self.runs.push(Held {
             id: self.last,
+            terminal,
             live: Live::new(),
             lost: false,
         });
@@ -133,8 +137,16 @@ impl LiveRuns {
             runs: self.clone(),
             line: Vec::new(),
             skipping: false,
+            terminal: None,
             current: None,
         }
+    }
+
+    /// As [`LiveRuns::tap`], for a terminal whose runs are to be told apart.
+    pub fn tap_of(&self, terminal: u64) -> Tap {
+        let mut tap = self.tap();
+        tap.terminal = Some(terminal);
+        tap
     }
 
     /// The runs, newest first.
@@ -147,6 +159,7 @@ impl LiveRuns {
                 id: run.id,
                 title: if named { &start.title } else { &start.kind }.clone(),
                 state: run.state(),
+                terminal: run.terminal,
             })
         });
         seen.collect()
@@ -266,6 +279,7 @@ pub struct Tap {
     /// The unfinished line.
     line: Vec<u8>,
     skipping: bool,
+    terminal: Option<u64>,
     current: Option<u64>,
 }
 
@@ -307,7 +321,7 @@ impl Tap {
             let before = self.current.take();
             self.runs.change(|inner| {
                 lose(inner, before);
-                let id = inner.begin();
+                let id = inner.begin(self.terminal);
                 inner.tell(id, live.start().cloned().map(News::Started));
                 if let Some(run) = inner.runs.iter_mut().find(|run| run.id == id) {
                     run.live = live;

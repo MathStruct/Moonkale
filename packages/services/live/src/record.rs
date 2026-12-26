@@ -1,6 +1,6 @@
 //! A run's record while it runs: written at most once a second (ADR-0026).
 
-use crate::{Change, Number, Start};
+use crate::{Change, Number, Start, OUTPUTS};
 use moonkale_state::runs::{run_key, Output, Run, RunId, RunStatus, Series, Step, SEEN_EVERY_MS};
 use moonkale_state::{put_in, Batch, Op};
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,8 +14,6 @@ const BYTES_PER_MS: u64 = 256;
 /// The most series a record keeps. The run's own numbers have half of them
 /// to themselves; the numbers of nodes come as long as there is room.
 pub const SERIES: usize = 64;
-/// The most outputs a record names.
-const OUTPUTS: usize = 1000;
 
 /// The head of the record of a run, from what it said when it started: what
 /// two runs are compared by. It has no id and no writer yet.

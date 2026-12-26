@@ -4,12 +4,14 @@
 //! found in the terminals, and the recorded ones the Runs panel puts there.
 //! Nothing here changes the document.
 
+use crate::start::Launches;
 use crate::L;
 use dioxus::prelude::*;
+use moonkale_core::NodeId;
 use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role};
 use moonkale_ext_api::{t, Workspace};
 use moonkale_live::{head, Live, LiveRuns, Number, Past, RunKey, Slot, State, Values};
-use moonkale_state::runs::{differences, Difference, Run, RunStatus};
+use moonkale_state::runs::{differences, Difference, Output, Run, RunStatus};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -20,6 +22,8 @@ const EVERY: Duration = Duration::from_millis(100);
 const SCALARS: usize = 3;
 /// How many differences between two runs the bar names.
 const DIFFERENCES: usize = 4;
+/// How many of a run's files the bar offers.
+const OUTPUTS: usize = 6;
 
 /// A run a panel can show.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +73,9 @@ pub(crate) struct RunView {
     /// When the records were put that were there when the choice was made: a
     /// later one is shown, whatever was chosen.
     seen: [u64; 2],
+    /// The terminal this panel started a program in (WP-10): the first run
+    /// found there is the flow's, whatever it sends.
+    own: Option<u64>,
 }
 
 /// Where a run's values are.
@@ -124,6 +131,16 @@ impl Source {
         }
     }
 
+    /// The files it wrote.
+    fn outputs(&self, runs: &LiveRuns) -> Vec<Output> {
+        match &self.data {
+            Data::Live(id) => runs
+                .with(*id, |live| live.outputs().to_vec())
+                .unwrap_or_default(),
+            Data::Past(past) => past.run.outputs.clone(),
+        }
+    }
+
     /// What it was started with.
     fn head(&self, runs: &LiveRuns) -> Option<Run> {
         match &self.data {
@@ -138,6 +155,8 @@ struct Chosen {
     all: Vec<Source>,
     main: Option<Source>,
     against: Option<Source>,
+    /// A program was started here and has not sent anything yet.
+    waiting: bool,
 }
 
 /// The state a record says.
@@ -147,6 +166,14 @@ fn recorded_state(status: &RunStatus) -> State {
         RunStatus::Done => State::Done,
         RunStatus::Failed { message } => State::Failed(message.clone()),
         RunStatus::Cancelled | RunStatus::Lost => State::Lost,
+    }
+}
+
+/// The view with the terminal this flow's last start opened.
+fn viewed(ws: Workspace, flow: NodeId, view: RunView) -> RunView {
+    RunView {
+        own: Launches::of(ws).terminal(flow),
+        ..view
     }
 }
 
@@ -182,10 +209,18 @@ fn fits(flow: &Flow, live: &Live) -> bool {
 /// The runs of this flow, the live ones newest first, then the recorded ones;
 /// the one shown and the one compared with it.
 fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
-    let mut all: Vec<Source> = runs
-        .list()
+    let list = runs.list();
+    // The list is newest first.
+    let started = view
+        .own
+        .and_then(|own| list.iter().rev().find(|run| run.terminal == Some(own)))
+        .map(|run| run.id);
+    let waiting = view.own.is_some() && started.is_none() && view.choice != Choice::Nothing;
+    let mut all: Vec<Source> = list
         .into_iter()
-        .filter(|run| runs.with(run.id, |live| fits(flow, live)) == Some(true))
+        .filter(|run| {
+            Some(run.id) == started || runs.with(run.id, |live| fits(flow, live)) == Some(true)
+        })
         .map(|run| Source {
             pick: Pick::Live(run.id),
             name: format!("{} #{}", run.title, run.id),
@@ -215,7 +250,10 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
     let shown = || find(Pick::Past(Slot::Shown));
     let by_default = || {
         let compared = || find(Pick::Past(Slot::Compared));
-        shown().or_else(|| newest.clone()).or_else(compared)
+        let own = started.and_then(|id| find(Pick::Live(id)));
+        own.or_else(shown)
+            .or_else(|| newest.clone())
+            .or_else(compared)
     };
     let main = match view.choice {
         _ if new[Slot::Shown as usize] => shown(),
@@ -230,7 +268,21 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
         view.against.and_then(find)
     };
     let against = against.filter(|a| main.as_ref().is_some_and(|m| m.pick != a.pick));
-    Chosen { all, main, against }
+    Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    }
+}
+
+/// A program was started from the panel: its run is shown as soon as it says
+/// something.
+pub(crate) fn follow(view: Signal<RunView>, runs: &LiveRuns) {
+    keep(view, runs, |v| {
+        // Its run is a new one, so no step of it is gone back to.
+        v.choice = Choice::Newest;
+    });
 }
 
 /// Keeps what is chosen now, so that only a later record changes it.
@@ -319,16 +371,27 @@ pub(crate) fn RunBar(
     flow: Signal<Flow>,
     version: Signal<u64>,
     view: Signal<RunView>,
+    /// The flow's document: the files a run wrote are next to it.
+    node: NodeId,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
     let flow = flow.read();
-    let Chosen { all, main, against } = choose(&runs, &flow, view());
+    let Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    } = choose(&runs, &flow, viewed(ws, node, view()));
     let key = main.as_ref().map(Source::key);
     let at = key.and_then(|key| runs.cursor(key));
-    if all.is_empty() {
+    if all.is_empty() && !waiting {
         return rsx! {};
     }
+    let outputs = main
+        .as_ref()
+        .map(|run| run.outputs(&runs))
+        .unwrap_or_default();
     let shown = main.as_ref().and_then(|run| {
         let (first, last) = run.steps(&runs)?;
         let step = at.map_or(last, |n| n.clamp(first, last));
@@ -437,7 +500,52 @@ pub(crate) fn RunBar(
                     span { class: "mk-flow-run-scalar", "…" }
                 }
             }
+            if waiting {
+                span { class: "mk-flow-run-waiting", role: "status", {t!(ws, L, "flow-run-waiting")} }
+            }
+            for output in outputs.into_iter().take(OUTPUTS) {
+                button { key: "{output.path}", class: "mk-btn mk-flow-run-output", title: "{output.path}",
+                    onclick: moonkale_ext_api::crash::event({
+                        let path = output.path.clone();
+                        move |_| moonkale_ext_api::crash::spawn(open_output(ws, node, path.clone()))
+                    }),
+                    {t!(ws, L, "flow-run-open", name = output.name.clone())}
+                }
+            }
         }
+    }
+}
+
+/// A path a run named, from the flow's folder; `None` if it leaves it. It was
+/// written by the program, so it is not trusted.
+fn beside(flow_key: &str, path: &str) -> Option<String> {
+    let path = path.strip_prefix("./").unwrap_or(path);
+    let inside = |part: &str| !matches!(part, "" | "." | "..") && !part.contains(['\\', ':']);
+    if !path.split('/').all(inside) {
+        return None;
+    }
+    Some(match flow_key.rsplit_once('/') {
+        Some((dir, _)) => format!("{dir}/{path}"),
+        None => path.to_string(),
+    })
+}
+
+/// Opens a file a run wrote.
+async fn open_output(mut ws: Workspace, flow: NodeId, path: String) {
+    let Some(doc) = ws.document(flow) else { return };
+    let (source, key) = {
+        let d = doc.peek();
+        (d.node.source.clone(), d.node.native_key.clone())
+    };
+    let found = match beside(&key, &path) {
+        Some(rel) => ws.node_at_path(&source, &rel).await,
+        None => None,
+    };
+    match found {
+        Some(node) => {
+            let _ = ws.open_node(node).await;
+        }
+        None => ws.set_status(t!(ws, L, "flow-run-no-file", path = path)),
     }
 }
 
@@ -500,11 +608,12 @@ pub(crate) fn RunValues(
     flow: Signal<Flow>,
     version: Signal<u64>,
     view: Signal<RunView>,
+    node: NodeId,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
     let flow = flow.read();
-    let chosen = choose(&runs, &flow, view());
+    let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
     rsx! {
         for label in labels(&runs, &flow, &libs, &chosen, chosen.main.as_ref().and_then(|run| runs.cursor(run.key()))) {
@@ -619,6 +728,46 @@ mod tests {
         assert!(runs.past(Slot::Compared).is_none());
         runs.forget(RunId::new(2, 0));
         assert!(runs.past(Slot::Shown).is_none());
+    }
+
+    #[test]
+    fn the_run_started_here_is_shown_whatever_it_sends() {
+        let runs = LiveRuns::default();
+        let flow = flow(&["x"]);
+        let old = Pick::Live(run(&runs, "x"));
+        let mut chosen = view(Choice::Newest);
+        chosen.own = Some(7);
+        assert!(choose(&runs, &flow, chosen).waiting);
+        assert_eq!(picks(&runs, &flow, chosen).0, Some(old));
+        // A run of another terminal is not the flow's.
+        run(&runs, "elsewhere");
+        assert!(choose(&runs, &flow, chosen).waiting);
+        let mut own_tap = runs.tap_of(7);
+        own_tap.feed(b"{\"moonkale\":\"start\",\"v\":1,\"kind\":\"example\"}\n");
+        let own = Pick::Live(runs.list()[0].id);
+        run(&runs, "x");
+        assert!(!choose(&runs, &flow, chosen).waiting);
+        assert_eq!(picks(&runs, &flow, chosen).0, Some(own));
+    }
+
+    #[test]
+    fn a_runs_files_stay_beside_the_flow() {
+        assert_eq!(
+            beside("a/b.flow.json", "out/x.csv").as_deref(),
+            Some("a/out/x.csv")
+        );
+        assert_eq!(beside("b.flow.json", "./x.csv").as_deref(), Some("x.csv"));
+        for bad in [
+            "",
+            "/etc/passwd",
+            "../x",
+            "a/../../x",
+            "C:/x",
+            "a\\x",
+            "a//b",
+        ] {
+            assert_eq!(beside("a/b.flow.json", bad), None, "{bad:?}");
+        }
     }
 
     #[test]
