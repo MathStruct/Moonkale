@@ -42,7 +42,7 @@ Formulas are written in **Typst** (the site renders Typst first and falls back t
 
 ## Reading it
 
-- **On the web**: <https://mathstruct.org/Sophia/>, built with Quartz from this repository (see `README.md`).
+- **On the web**: <https://mathstruct.org/Moonkale/>, where Sophia's notes are part of the Moonkale site, built with icosahedrite from this repository by `site/build.sh` (see `README.md`).
 - **In Obsidian**: open the repository root as a vault; the *Inline TikZ* and *Wypst* plugins render diagrams and Typst.
 
 ## Adding to it

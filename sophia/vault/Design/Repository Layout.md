@@ -32,8 +32,7 @@ Sophia/
 │   ├── Background/                # background concept cards (LLVM, MLIR, hashing, …)
 │   └── State of the Art/          # survey of prior art
 ├── meta/                          # working material, not published (authoring prompts)
-├── index.md                       # landing page of the website
-├── site/                          # Quartz, with the build-time plugins
+├── site/                          # the website's build script and config (icosahedrite; published as part of the Moonkale site)
 │
 ├── crates/                        # Rust: the performance-critical core
 │   ├── sophia-hash/
