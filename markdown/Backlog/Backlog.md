@@ -33,13 +33,15 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 2 | B-110, then B-120 | The printer checks its own output (the check in `sophialang-syntax`; its call in `export` after B-105). Then `sophia build`: a store built from `.sph` files ([[SPEC-012 Sophialang Source Files]], accepted by Daniel 2026-12-26). One pull request each | `sophialang-syntax`, `sophia-cli` | S, M | sophia |
 | 3 | B-105 with B-103 | The missing edges and the nominal-kind bugs of Moonkale's interface. Issues 35, 37 and 54 | `sophia-interface` | M | helper 2 |
 | 4 | B-124, then B-099 | `give_truth` notices a removed name; `run_sql` honours the deadline | `sophia-store`, `sophia-query` | S | helper 3 |
+| 5 | B-108 | Ingestion and the experiment scripts. Issues 42 and 44 | `sophia-ingest`, `sophia/experiments` | M | helper 4 |
+| 6 | WP-84 | Sophia's notes describe the site as it is built now | docs only | S | haiku 1 |
 
 **Next, when what they wait for is merged:**
 
 - after 1: WP-09 (the Lenticulum library; split it first);
 - after 2: B-121 (the sample and a first `std` as `.sph` files in `sophia/lang/`); B-041 (comments inside a definition), which writing files back needs; B-123 (text for structs and methods); B-042 (an `Index` type);
 - after 3: B-060 with B-098 (a text save is one transaction);
-- ready, for the next free session: WP-40 (the plot cursor follows a run's step), B-108 (ingestion and experiment scripts, issues 42 and 44);
+- ready, for the next free session: WP-40 (the plot cursor follows a run's step);
 - then B-039 and B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
 
 ## Sections
@@ -51,6 +53,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | [[Backlog Code Editor]] | the code editor and math |
 | [[Backlog Collaboration]] | people, agents, comments, version control |
 | [[Backlog Platform]] | security, projects, publishing, plots, CI and upkeep |
+| [[Backlog Website and Reviews]] | what depends on icosahedrite, the engine of the sites: flashcards in Moonkale, notes on the old engine |
 | [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, not needed by the organization |
 | [[Sophia Backlog]] | Sophia and sophialang, Moonkale's backend, with section notes of its own |
 
