@@ -1,14 +1,14 @@
 # Changelog — the library crates
 
-## Unreleased — records of runs (WP-38, 2026-12-25)
+## ext-api-2026-12-26 — edge directions, records of runs, reviews (WP-09a, WP-38, WP-81)
 
+- `flow::Wire` gains `direction: Option<Direction>` (`Emitting`, `Absorbing`, seen from the factor; omitted from JSON when `None`, so every older file reads and writes unchanged). Full `Wire { … }` literals add `direction: None`.
+- `flow::BlockKind` gains `directed: bool` (default false): its channels can be directed. Literals finished with `..Default::default()` keep compiling.
+- `flow::directed_end` says which end of a wire is the factor, when the wire can take a direction; `validate` reports a direction anywhere else.
 - `Extension::background` (default: none) is an unseen element, mounted once per window while the extension is on.
 - `Workspace::host_state()` gives an extension the store of the folder's host (`Persistence::host`).
 - `moonkale_state::runs`: `Run::seen_ms` and `Run::is_silent` replace `Runs::mark_lost`; `run_key`, `heads`, `steps`, `series`, `end` and `surplus` are the rules without a store, for an asynchronous one. Full `Run { … }` literals add `seen_ms: None`.
 - `Icon` knows `"runs"`.
-
-## Unreleased — reviews (WP-81, 2026-12-24)
-
 - `Workspace::client_state()` gives an extension the store of this device (`Persistence::state`), for a table of its own.
 - `moonkale_state::tables::LEARNING` is the table of `moonkale-ext-review`.
 - `Icon` knows `"cards"`.

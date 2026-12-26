@@ -48,6 +48,17 @@ What is missing is the rule that a wire joins one variable and one factor.
    - **B (built, 2026-10-13, moonkale-julia v0.4.0):** an RxInfer library in `moonkale-julia`: a variable kind, and Beta, Bernoulli, Normal (variance or precision), Gamma and Poisson as factors. `@model` codegen takes the observed variables as the model's data arguments, writes one `~` per factor in graph order (a data vector is i.i.d., in a loop), and an unwired parameter channel takes its constant. Inference is exact message passing, and mean-field variational (with initial marginals and 30 iterations) only when a factor has two latent inputs. An e2e infers a coin's bias: Beta(9, 10), the exact conjugate posterior. The engine learned sized circles (`InNode.width` now sets a circle's radius too), so a variable stays a click target beside the blocks.
    - **C (subsystem built 2026-11-18, WP-08; `ext-api-2026-11-18`, moonkale-julia v0.7.0):** a subsystem as one factor: `Subflow.role` (`factor`, or none for every older file). Outside, the subsystem block has the role, so its pins are channels (they join variables, one wire each). Inside, a boundary pin is the outer variable seen from within: its pseudo-block has the role variable (drawn as a circle), any number of inner factors attach to it, and an inner variable on it is refused as two variables. A subflow with the role variable is a `validate` issue. The palette's Subsystem button makes a factor subsystem when the palette's library has roles. RxInfer codegen flattens it like ADR-0021 §6: inner variables carry a per-instance prefix (`noisy_1_τ`), a boundary pin continues the variable wired outside, through any depth; a pin with no variable outside, a pin joining two variables, or directed ports on a factor subsystem are errors. The e2e proves the flatten exact: the coin with its Bernoulli inside a "Coin" subsystem generates the flat coin's file byte for byte and infers the same Beta(9, 10). Still open: Lenticulum's edge directions, once its library exists.
 
+## Amendment, 2026-12-26 (WP-09a): edge directions
+
+§4 left Lenticulum's edge direction to its library. Lenticulum's `Mycelium` gives each **edge** one of `Bidirectional` (the default), `Emitting` (factor to variable only) and `Absorbing` (variable to factor only), so the flow model now has it:
+
+- `Wire.direction` is `emitting`, `absorbing` or absent (both ways). It is stated **from the factor**, whichever way the wire was dragged, and is not written when absent, so older files are unchanged byte for byte.
+- Only a wire between a variable and a factor whose kind is `directed` (`BlockKind.directed`, default false) may have one. `validate` reports it elsewhere; RxInfer's kinds are not directed.
+- The editor offers *direction* when one such wire is selected, and draws the arrowhead the way the messages travel.
+- A wire into a subsystem block has none: the direction belongs to the wire between the inner factor and the boundary pin.
+
+Polarity stays a matter of the run (§4): which variables are observed is not authored per wire.
+
 ## Consequences
 
 - **The change is additive.** `BlockKind` gains a defaulted field. `BlockPorts` gains `role` too: a caller that builds `BlockPorts` literally must add `role: None`. Inside Moonkale only the flow panel does that, and moonkale-julia doesn't. It rides under the CHANGELOG's Unreleased section, and the next `ext-api` tag carries it.

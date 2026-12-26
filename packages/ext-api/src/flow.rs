@@ -361,6 +361,12 @@ pub struct BlockKind {
     /// is outside the rule.
     #[serde(default)]
     pub role: Option<Role>,
+    /// Whether the channels of this factor kind can be directed
+    /// (ADR-0022, amendment): a wire to one may say which way messages
+    /// travel ([`Wire::direction`]). Lenticulum's factors do; RxInfer's
+    /// do not. Meaningless without the role `factor`.
+    #[serde(default)]
+    pub directed: bool,
     /// Its drawing (ADR-0024); `None` draws a box.
     #[serde(default)]
     pub symbol: Option<Symbol>,
@@ -535,6 +541,86 @@ pub struct Wire {
     pub to_block: String,
     /// Its input port.
     pub to_port: String,
+    /// Which way messages travel on a factor's channel (ADR-0022,
+    /// amendment), stated from the factor, whichever way the wire was
+    /// dragged. `None` is both ways. Only on a wire between a variable
+    /// and a factor whose kind is [`BlockKind::directed`]; omitted from
+    /// the file when `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+}
+
+/// The one way messages travel on a directed wire of a factor graph,
+/// seen from the factor (Lenticulum's `Emitting` and `Absorbing`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Direction {
+    /// From the factor to the variable only.
+    Emitting,
+    /// From the variable to the factor only.
+    Absorbing,
+}
+
+/// Which end of a wire is the factor, when the wire can take a
+/// [`Direction`]: it joins a channel of a [`BlockKind::directed`] factor
+/// to a variable. `sub` is the subflow the wire is in, `None` at the
+/// root. `Some(true)` means the factor is at `from`.
+pub fn directed_end(
+    flow: &Flow,
+    libraries: &[FlowLibrary],
+    sub: Option<&Subflow>,
+    wire: &Wire,
+) -> Option<bool> {
+    let blocks = sub.map_or(&flow.blocks, |s| &s.blocks);
+    let ports = |id: &str| match sub {
+        Some(sub) => inner_ports(flow, sub, libraries, id),
+        None => flow.block(id).and_then(|b| flow.ports_of(libraries, b)),
+    };
+    let directed_factor = |id: &str, pin: &str| {
+        blocks
+            .iter()
+            .find(|b| b.id == id && b.subflow.is_none())
+            .and_then(|b| find_kind(libraries, &b.kind))
+            .is_some_and(|(_, k)| {
+                k.directed
+                    && k.role == Some(Role::Factor)
+                    && k.connections.iter().any(|p| p.name == pin)
+            })
+    };
+    let variable = |id: &str, pin: &str| {
+        ports(id).is_some_and(|p| {
+            p.role == Some(Role::Variable) && p.connections.iter().any(|c| c.name == pin)
+        })
+    };
+    if directed_factor(&wire.from_block, &wire.from_port) && variable(&wire.to_block, &wire.to_port)
+    {
+        Some(true)
+    } else if directed_factor(&wire.to_block, &wire.to_port)
+        && variable(&wire.from_block, &wire.from_port)
+    {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// A direction on a wire that cannot have one (a hand-written file).
+fn direction_issues(flow: &Flow, libraries: &[FlowLibrary], issues: &mut Vec<Issue>) {
+    let scopes = std::iter::once((None, &flow.wires))
+        .chain(flow.subflows.iter().map(|s| (Some(s), &s.wires)));
+    for (sub, wires) in scopes {
+        for w in wires.iter().filter(|w| w.direction.is_some()) {
+            if directed_end(flow, libraries, sub, w).is_none() {
+                issues.push(Issue {
+                    about: sub.map_or_else(|| w.id.clone(), |s| format!("{}/{}", s.id, w.id)),
+                    message: format!(
+                        "{}.{} – {}.{}: only a wire between a variable and a factor with directed channels has a direction",
+                        w.from_block, w.from_port, w.to_block, w.to_port
+                    ),
+                });
+            }
+        }
+    }
 }
 
 /// A subflow (ADR-0021): a named subsystem that lives in the same
@@ -1105,6 +1191,7 @@ fn channel_issues(
 /// Type-check every wire, check required inputs and cycles.
 pub fn validate(flow: &Flow, libraries: &[FlowLibrary]) -> Vec<Issue> {
     let mut issues = Vec::new();
+    direction_issues(flow, libraries, &mut issues);
     for b in &flow.blocks {
         // A subflow block resolves through its subflow, not a library
         // (ADR-0021 §2) — the message names which one is missing.
@@ -1494,6 +1581,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "dense".into(),
@@ -1507,6 +1595,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "flat".into(),
@@ -1520,6 +1609,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
             ],
         }
@@ -1532,6 +1622,7 @@ mod tests {
             from_port: "out".into(),
             to_block: b.into(),
             to_port: "in".into(),
+            direction: None,
         }
     }
 
@@ -1661,6 +1752,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "ground".into(),
@@ -1674,6 +1766,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "mass".into(),
@@ -1687,6 +1780,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
             ],
         }
@@ -1715,6 +1809,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "g".into(),
             to_port: "g".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert!(
@@ -1731,6 +1826,7 @@ mod tests {
             from_port: "g".into(),
             to_block: "r".into(),
             to_port: "n".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert!(
@@ -1750,6 +1846,7 @@ mod tests {
             from_port: "flange".into(),
             to_block: "r".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         assert!(
             validate(&f, &libs)
@@ -1784,6 +1881,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "r2".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -1791,6 +1889,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "r1".into(),
                 to_port: "n".into(),
+                direction: None,
             },
         ];
         let issues = validate(&f, &libs);
@@ -1813,6 +1912,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "r1".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert_eq!(
@@ -1832,6 +1932,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "r2".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -1839,6 +1940,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "r1".into(),
                 to_port: "n".into(),
+                direction: None,
             },
         ];
         assert!(f.clone().topological().is_err());
@@ -1871,6 +1973,7 @@ mod tests {
             role: None,
             symbol: None,
             caption: None,
+            directed: false,
         });
         let mut f = Flow::new();
         f.blocks = vec![
@@ -1925,6 +2028,7 @@ mod tests {
             from_port: "flange".into(),
             to_block: "r".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert!(
@@ -1949,6 +2053,7 @@ mod tests {
             role: None,
             symbol: None,
             caption: None,
+            directed: false,
         });
         f.blocks.push(Block {
             id: "s".into(),
@@ -1961,6 +2066,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "r".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert!(
@@ -2083,6 +2189,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "r".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         let issues = validate(&f, &libs);
         assert!(
@@ -2110,6 +2217,7 @@ mod tests {
             from_port: "flange".into(),
             to_block: "sub_1".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         assert!(
             validate(&f, &libs)
@@ -2153,6 +2261,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "stage".into(),
             to_port: "x".into(),
+            direction: None,
         }];
         assert!(
             validate(&f, &libs)
@@ -2167,6 +2276,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "stage".into(),
             to_port: "x".into(),
+            direction: None,
         }];
         assert!(
             !validate(&f, &libs)
@@ -2212,6 +2322,7 @@ mod tests {
                 from_port: "x".into(),
                 to_block: "deep".into(),
                 to_port: "in".into(),
+                direction: None,
             });
         })
         .expect("the nested scope resolves");
@@ -2252,6 +2363,7 @@ mod tests {
                 from_port: "x".into(),
                 to_block: "d1".into(),
                 to_port: "in".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -2259,6 +2371,7 @@ mod tests {
                 from_port: "out".into(),
                 to_block: "boundary/y".into(),
                 to_port: "y".into(),
+                direction: None,
             },
         ];
         f.subflows = vec![amp];
@@ -2289,6 +2402,7 @@ mod tests {
             from_port: "x".into(),
             to_block: "d1".into(),
             to_port: "in".into(),
+            direction: None,
         });
         let issues = validate(&f, &libs);
         assert!(
@@ -2315,6 +2429,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "d1".into(),
             to_port: "in".into(),
+            direction: None,
         });
         let issues = validate(&f, &libs);
         assert!(
@@ -2434,6 +2549,7 @@ mod tests {
                 from_port: (*ap).into(),
                 to_block: (*b).into(),
                 to_port: (*bp).into(),
+                direction: None,
             })
             .collect();
         f
@@ -2693,6 +2809,7 @@ mod tests {
             from_port: "mean".into(),
             to_block: "m".into(),
             to_port: "mean".into(),
+            direction: None,
         });
         assert_eq!(validate(&f, &libs), vec![], "the boundary pin is a copier");
         // An inner variable on a boundary pin: two variables.
@@ -2708,6 +2825,7 @@ mod tests {
             from_port: "x".into(),
             to_block: "boundary/out".into(),
             to_port: "out".into(),
+            direction: None,
         });
         let issues = validate(&f, &libs);
         assert!(
@@ -2732,6 +2850,59 @@ mod tests {
                 .iter()
                 .any(|i| i.about == "s" && i.message.contains("never a variable")),
             "{issues:?}"
+        );
+    }
+
+    #[test]
+    fn a_direction_is_only_for_a_directed_factors_channel() {
+        let mut libs = vec![factor_lib()];
+        let mut f = rx_flow(
+            &[("v", "variable"), ("n", "normal")],
+            &[("w1", "v", "x", "n", "mean"), ("w2", "n", "out", "v", "x")],
+        );
+        // Without directions the file says nothing about them.
+        assert!(!f.to_json().contains("direction"));
+        f.wires[0].direction = Some(Direction::Absorbing);
+        f.wires[1].direction = Some(Direction::Emitting);
+        let json = f.to_json();
+        assert!(json.contains("\"direction\": \"absorbing\""), "{json}");
+        assert_eq!(Flow::parse(&json).unwrap(), f);
+        // This library's factors are not directed: both wires are reported.
+        let issues = validate(&f, &libs);
+        let refused: Vec<&str> = issues
+            .iter()
+            .filter(|i| i.message.contains("has a direction"))
+            .map(|i| i.about.as_str())
+            .collect();
+        assert_eq!(refused, ["w1", "w2"]);
+        assert_eq!(directed_end(&f, &libs, None, &f.wires[0]), None);
+        // A directed factor takes them, whichever end it was dragged from.
+        libs[0].blocks[1].directed = true;
+        assert!(validate(&f, &libs)
+            .iter()
+            .all(|i| !i.message.contains("has a direction")));
+        assert_eq!(directed_end(&f, &libs, None, &f.wires[0]), Some(false));
+        assert_eq!(directed_end(&f, &libs, None, &f.wires[1]), Some(true));
+    }
+
+    #[test]
+    fn a_direction_inside_a_factor_subsystem_reaches_its_boundary_variable() {
+        let mut libs = vec![factor_lib()];
+        libs[0].blocks[1].directed = true;
+        let mut f = factor_subsystem(&[]);
+        let pin = f.subflows[0].connections[0].name.clone();
+        f.subflows[0].wires = vec![Wire {
+            id: "iw".into(),
+            from_block: "n".into(),
+            from_port: "out".into(),
+            to_block: format!("{BOUNDARY}{pin}"),
+            to_port: pin,
+            direction: Some(Direction::Emitting),
+        }];
+        let sub = &f.subflows[0];
+        assert_eq!(
+            directed_end(&f, &libs, Some(sub), &sub.wires[0]),
+            Some(true)
         );
     }
 }

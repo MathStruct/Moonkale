@@ -19,9 +19,9 @@ use dioxus::prelude::*;
 use moonkale_canvas_layer::{CanvasCamera, CanvasHeader, CanvasItem, CanvasLayer, CardDrag};
 use moonkale_core::NodeId as CoreNodeId;
 use moonkale_ext_api::flow::{
-    bipartite_refusal, channel_refusal, find_kind, inner_ports, plates_of, validate, wire_refusal,
-    Block, BlockPorts, Flow, FlowLibrary, ParamKind, Plate, Port, PortType, Role, Space, Subflow,
-    Wire, BOUNDARY,
+    bipartite_refusal, channel_refusal, directed_end, find_kind, inner_ports, plates_of, validate,
+    wire_refusal, Block, BlockPorts, Direction, Flow, FlowLibrary, ParamKind, Plate, Port,
+    PortType, Role, Space, Subflow, Wire, BOUNDARY,
 };
 use moonkale_ext_api::{t, Workspace};
 use moonkale_graph_assets::{RENDER_JS, RENDER_WASM};
@@ -215,6 +215,7 @@ fn to_scene<'a>(flow: &'a Flow, libs: &'a [FlowLibrary], issues: &[Issue]) -> Ou
                 .and_then(|x| flow.ports_of(libs, x))
                 .is_some_and(|p| p.connections.iter().any(|p| p.name == port))
         },
+        &|w| directed_end(flow, libs, None, w),
         issues,
         "",
     );
@@ -353,6 +354,7 @@ fn subflow_scene<'a>(
                     .is_some_and(|p| p.connections.iter().any(|p| p.name == port))
             }
         },
+        &|w| directed_end(flow, libs, Some(sub), w),
         issues,
         &sub.id,
     );
@@ -650,6 +652,7 @@ impl<'a> SceneBuilder<'a> {
         self,
         wires: &'a [Wire],
         is_pin: &dyn Fn(&str, &str) -> bool,
+        factor_at_from: &dyn Fn(&Wire) -> Option<bool>,
         issues: &[Issue],
         scope: &str,
     ) -> OutScene<'a> {
@@ -665,16 +668,28 @@ impl<'a> SceneBuilder<'a> {
                 ) else {
                     return None;
                 };
-                let directed =
+                let mut directed =
                     !(is_pin(&w.from_block, &w.from_port) && is_pin(&w.to_block, &w.to_port));
+                // A directed wire of a factor graph points the way its
+                // messages travel: the head is drawn at `b`, so the ends
+                // swap when that is the wire's `from`.
+                let (mut a, mut b) = (a, b);
+                let (mut a_port, mut b_port) = (&w.from_port, &w.to_port);
+                if let Some((direction, factor_at_from)) = w.direction.zip(factor_at_from(w)) {
+                    directed = true;
+                    if factor_at_from == (direction == Direction::Absorbing) {
+                        std::mem::swap(&mut a, &mut b);
+                        std::mem::swap(&mut a_port, &mut b_port);
+                    }
+                }
                 let color = bad_wire(&w.id).then_some("#e86b6a");
                 Some(OutEdge {
                     id: &w.id,
                     a,
                     b,
                     directed,
-                    a_port: &w.from_port,
-                    b_port: &w.to_port,
+                    a_port,
+                    b_port,
                     route: OutRoute::Ortho {},
                     color,
                 })
@@ -1500,6 +1515,26 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
         }
     };
 
+    // The direction of one wire (ADR-0022, amendment); `None` is both.
+    let set_direction = move |(id, direction): (String, Option<Direction>)| {
+        if broken.peek().is_some() {
+            return;
+        }
+        let open = scope.read().clone();
+        let before = flow.read().to_json();
+        flow.with_mut(|f| {
+            let _ = f.with_scope(&open, |_, wires| {
+                if let Some(w) = wires.iter_mut().find(|w| w.id == id) {
+                    w.direction = direction;
+                }
+            });
+        });
+        if flow.read().to_json() != before {
+            push_undo(undo_stack, redo_stack, before);
+            sync(&flow, &mut last_text, &mut doc, &broken);
+        }
+    };
+
     // Delete removes the selected blocks and wires (the engine only
     // reports the selection; the model is the panel's to mutate).
     let mut delete_selected = move |_| {
@@ -1618,7 +1653,20 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
 
     // The selected block's parameters (spec 031 §7: one editor for the
     // selected node, not a component per block).
-    let (sel_blocks, _sel_wires) = selected.read().clone();
+    let (sel_blocks, sel_wires) = selected.read().clone();
+    // One selected wire that can take a direction: its id and direction.
+    let sel_direction = match (&sel_blocks[..], &sel_wires[..]) {
+        ([], [id]) => {
+            let f = flow.read();
+            let open = scope.read();
+            let sub = open.last().and_then(|sid| f.subflow(sid));
+            sub.map_or(&f.wires, |s| &s.wires)
+                .iter()
+                .find(|w| w.id == *id && directed_end(&f, &libs, sub, w).is_some())
+                .map(|w| (w.id.clone(), w.direction))
+        }
+        _ => None,
+    };
     let sel_block = sel_blocks.first().and_then(|id| {
         let open = scope.read().clone();
         flow.read()
@@ -1717,6 +1765,24 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                 ws.update_settings_in(moonkale_ext_api::SettingsTarget::User, move |f| f.editor.flow_grid = Some(n));
                             } }
                         )}
+                    }
+                    if let Some((wid, direction)) = sel_direction.clone() {
+                        label { title: t!(ws, L, "flow-direction-title"),
+                            {t!(ws, L, "flow-direction")}
+                            select { class: "mk-input mk-flow-direction",
+                                onchange: moonkale_ext_api::crash::event({
+                                    let mut set_direction = set_direction;
+                                    move |e: dioxus::prelude::FormEvent| set_direction((wid.clone(), match e.value().as_str() {
+                                        "emitting" => Some(Direction::Emitting),
+                                        "absorbing" => Some(Direction::Absorbing),
+                                        _ => None,
+                                    }))
+                                }),
+                                option { value: "both", selected: direction.is_none(), {t!(ws, L, "flow-direction-both")} }
+                                option { value: "emitting", selected: direction == Some(Direction::Emitting), {t!(ws, L, "flow-direction-emitting")} }
+                                option { value: "absorbing", selected: direction == Some(Direction::Absorbing), {t!(ws, L, "flow-direction-absorbing")} }
+                            }
+                        }
                     }
                     if let Some(n) = notice() { span { class: "mk-flow-notice", "{n}" } }
 
@@ -2216,6 +2282,7 @@ fn wire(
                         from_port: from.port.clone(),
                         to_block: to.node.clone(),
                         to_port: to.port.clone(),
+                        direction: None,
                     };
                     if let Some(why) = wire_refusal(&f, path, libs, &candidate) {
                         return (false, why);
@@ -2258,6 +2325,7 @@ fn wire(
                         from_port: from.port.clone(),
                         to_block: to.node.clone(),
                         to_port: to.port.clone(),
+                        direction: None,
                     });
                 })
                 .is_some()
@@ -2630,6 +2698,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "ground".into(),
@@ -2643,6 +2712,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "src".into(),
@@ -2656,6 +2726,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "mass".into(),
@@ -2675,6 +2746,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
                 BlockKind {
                     id: "sink".into(),
@@ -2688,6 +2760,7 @@ mod tests {
                     role: None,
                     symbol: None,
                     caption: None,
+                    directed: false,
                 },
             ],
         }
@@ -2729,6 +2802,7 @@ mod tests {
                 from_port: "x".into(),
                 to_block: "r".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -2736,6 +2810,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "r".into(),
                 to_port: "n".into(),
+                direction: None,
             },
         ];
         f.subflows = vec![amp];
@@ -2944,6 +3019,63 @@ mod tests {
     }
 
     #[test]
+    fn to_scene_points_a_directed_wire_the_way_messages_travel() {
+        use moonkale_ext_api::flow::Direction;
+        let kind = |id: &str, pin: &str, role: Role| BlockKind {
+            id: id.into(),
+            name: id.into(),
+            connections: vec![Port {
+                name: pin.into(),
+                ty: PortType::Any,
+                required: false,
+            }],
+            role: Some(role),
+            directed: role == Role::Factor,
+            ..Default::default()
+        };
+        let libs = vec![FlowLibrary {
+            id: "d",
+            name: "Directed",
+            language: "none",
+            codegen: None,
+            blocks: vec![
+                kind("variable", "x", Role::Variable),
+                kind("factor", "y", Role::Factor),
+            ],
+        }];
+        let mut f = Flow::new();
+        for (id, k) in [("v", "variable"), ("f", "factor")] {
+            f.blocks.push(Block {
+                id: id.into(),
+                kind: format!("d/{k}"),
+                ..Default::default()
+            });
+        }
+        // Dragged from the variable to the factor.
+        f.wires = vec![Wire {
+            id: "w".into(),
+            from_block: "v".into(),
+            from_port: "x".into(),
+            to_block: "f".into(),
+            to_port: "y".into(),
+            direction: None,
+        }];
+        let ends = |f: &Flow| {
+            let scene = to_scene(f, &libs, &[]);
+            let e = &scene.edges[0];
+            (e.directed, e.a, e.a_port.to_string(), e.b)
+        };
+        // Both ways: an equation, no arrowhead.
+        assert!(!ends(&f).0);
+        // Emitting: the head (at `b`) is on the variable, block 0.
+        f.wires[0].direction = Some(Direction::Emitting);
+        assert_eq!(ends(&f), (true, 1, "y".into(), 0));
+        // Absorbing: the head is on the factor, block 1.
+        f.wires[0].direction = Some(Direction::Absorbing);
+        assert_eq!(ends(&f), (true, 0, "x".into(), 1));
+    }
+
+    #[test]
     fn to_scene_draws_pins_on_the_sides_and_equations_without_arrows() {
         let libs = vec![pin_lib()];
         let mut f = Flow::new();
@@ -2976,6 +3108,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "g".into(),
                 to_port: "g".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -2983,6 +3116,7 @@ mod tests {
                 from_port: "out".into(),
                 to_block: "k".into(),
                 to_port: "in".into(),
+                direction: None,
             },
         ];
         let scene = to_scene(&f, &libs, &[]);
@@ -3127,6 +3261,7 @@ mod tests {
             from_port: "x".into(),
             to_block: "f".into(),
             to_port: "out".into(),
+            direction: None,
         }];
         assert_eq!(caption(&f).as_deref(), Some("θ ~ N(?, 1.0) 2"));
         let scene = to_scene(&f, &libs, &[]);
@@ -3248,6 +3383,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "r".into(),
             to_port: "p".into(),
+            direction: None,
         }];
         let scene = to_scene(&f, &libs, &[]);
         let node = scene.nodes.iter().find(|n| n.id == "sub_1").unwrap();

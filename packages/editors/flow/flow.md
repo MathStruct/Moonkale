@@ -62,6 +62,10 @@ WP-59 synchronizes block selections with its group context graph. The graph exte
 WP-49 text-write audit (2026-10-30, P-240): codegen now surfaces per-operation
 source refusals, including stale versions, before reporting a generated file.
 
+## Directed wires (WP-09a, 2026-12-26)
+
+A library may mark a factor kind `directed` ([[ADR-0022 Bipartite factor graphs]], amendment). Selecting one wire between such a factor and a variable shows *direction* in the toolbar (both ways, factor → variable, variable → factor); `Wire.direction` stores it, undo covers it, and `to_scene` swaps the edge's ends so that the engine's arrowhead points the way the messages travel. No library in the repository is directed yet: Lenticulum's (WP-09b) is the first, and brings the browser check.
+
 ## Run (WP-10, 2026-12-26)
 
 `start.rs`. Next to *Generate* a library's **Run** writes its file as Generate does and asks on the flow with the command and a button that opens the file (`julia model.jl`). *Run* there opens a Moonkale terminal in the flow's folder and types the command. It is a shortcut for the reader, not another way to start programs ([[Security]], *Starting a flow*).
