@@ -11,8 +11,8 @@ use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 use crate::lexer::{is_ident, quote_str};
 use crate::profile::{Blocks, Profile};
 use crate::resolve::{
-    Env, Found, KEYWORDS, builtin_name, infix_prec, resolve_global, segment, spell_path,
-    spell_segment, spellings,
+    BOOL_CASES, Env, Found, KEYWORDS, builtin_name, infix_prec, is_bool, resolve_global, segment,
+    spell_path, spell_segment, spellings,
 };
 
 /// One definition to print, with its short name. `index` is its canonical
@@ -893,6 +893,7 @@ impl Printer<'_> {
                 cases,
             } => {
                 let names = data.as_ref().and_then(|d| self.ctor_names(d));
+                let is_bool = data.as_ref().is_some_and(|d| is_bool(d));
                 seq.push(Step::Eval(scrutinee, 1));
                 let mut pieces = vec![Piece::Text("match ".into()), Piece::Child(0)];
                 let mut children = 1;
@@ -928,8 +929,12 @@ impl Printer<'_> {
                 self.indent += 4;
                 let inner = self.nl();
                 for c in cases {
-                    let pat = Self::ctor_spelling(names.as_deref(), c.constructor)
-                        .unwrap_or_else(|| format!("@ctor({})", c.constructor));
+                    let pat = match BOOL_CASES.get(c.constructor as usize) {
+                        // Keywords, but a pattern reads them as names.
+                        Some(b) if is_bool => Some(b.to_string()),
+                        _ => Self::ctor_spelling(names.as_deref(), c.constructor),
+                    }
+                    .unwrap_or_else(|| format!("@ctor({})", c.constructor));
                     // Binder names as the recursive printer chose them: each
                     // sees the ones before it in scope.
                     let n0 = self.scope.len();

@@ -19,3 +19,5 @@ Names are resolved in this order:
 A `relation` becomes `Item::Relation`. The interface creates the nominal entity (S-ADR-0009).
 
 **An explicit-stack elaborator (2026-10-24).** `Elab::expr` runs steps (`Eval`, `Push` / `Pop` / `Truncate` of scope names, `MatchCases`, `Build`) instead of recursing; a match's constructors are resolved by a `MatchCases` step once its data type is elaborated. The scope is indexed by name (`Scope`), so a variable's de Bruijn index costs O(1) instead of a scan. Same terms as before (20 000 random round trips, the sample, 300 generated definitions saved back unchanged); any depth on every target.
+
+**`match` on `Bool`** (B-125): the cases `false` and `true` are numbers 0 and 1 (`resolve::BOOL_CASES`). `Bool.true` as a value is not a constructor and stays unresolved: the literal is the only form.
