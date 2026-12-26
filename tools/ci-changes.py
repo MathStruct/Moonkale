@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Decide which CI jobs a push needs, from the files it changes.
+"""Decide which CI jobs a commit needs, from the files it changes.
 
 Called by the `changes` job of .github/workflows/ci.yml; writes key=value lines to
 $GITHUB_OUTPUT. Try it on any set of paths:
 
     tools/ci-changes.py --files packages/desktop/src/main.rs
 
-What a push is compared with (`find_base`): the branch's last *green* run (advisory jobs
-don't count), else the point where it left master. Not the previous push: that one may have failed or been
-cancelled, and its files would then never be tested. When nothing can be compared,
-everything runs. An unknown path at the repository root also runs everything.
+What a commit is compared with (`find_base`): the newest commit it contains that has a
+*green* run (advisory jobs don't count), on any branch. So `master` does not repeat what
+was green on `dev`, and what failed or was cancelled is tested again, also when the
+branch left `master` while that was red. This needs merge commits: a squashed commit does
+not contain the one that was tested. When nothing can be compared, everything runs. An
+unknown path at the repository root also runs everything.
 
 tools/test-ci-changes.py checks the path lists below against the crates'
 Cargo.toml files, so a new dependency that makes one wrong fails the lint job.
@@ -149,10 +151,12 @@ def api(path: str, jq: str, **query: str) -> list[str]:
     return r.stdout.splitlines()
 
 
-def finished_runs(branch: str) -> list[list[str]]:
-    """[commit, conclusion, run id] of this branch's CI runs, newest first."""
-    lines = api("workflows/ci.yml/runs", '.workflow_runs[] | "\\(.head_sha) \\(.conclusion) \\(.id)"',
-                branch=branch, event="push", status="completed", per_page="50")
+def finished_runs() -> list[list[str]]:
+    """[commit, conclusion, run id] of the CI runs of this repository's branches, newest first."""
+    # Not `pull_request`: such a run tested a merge, not the commit it is listed under.
+    lines = api("workflows/ci.yml/runs",
+                '.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")'
+                ' | "\\(.head_sha) \\(.conclusion) \\(.id)"', status="completed", per_page="100")
     return [line.split() for line in lines]
 
 
@@ -170,14 +174,12 @@ def is_green(conclusion: str, run: str) -> bool:
     return jobs_green([(name, c) for c, _, name in (line.partition(" ") for line in lines)])
 
 
-def find_base(branch: str, head: str, runs: list[list[str]]) -> str | None:
+def find_base(head: str, runs: list[list[str]]) -> str | None:
     """The newest commit that `head` contains and whose result still holds."""
-    fork = None if branch == "master" else git("merge-base", "origin/master", head)
     for sha, conclusion, run in runs:
-        # A green run from before the fork point says less than the fork point does.
-        if is_ancestor(sha, head) and (fork is None or is_ancestor(fork, sha)) and is_green(conclusion, run):
+        if is_ancestor(sha, head) and is_green(conclusion, run):
             return sha
-    return fork
+    return None
 
 
 def changed_files(base: str | None, head: str) -> list[str] | None:
@@ -189,16 +191,12 @@ def changed_files(base: str | None, head: str) -> list[str] | None:
 
 
 def main() -> int:
-    event = os.environ.get("GITHUB_EVENT_NAME", "")
     if "--files" in sys.argv:
         files = sys.argv[sys.argv.index("--files") + 1:]
-    elif event == "workflow_dispatch":
+    elif os.environ.get("SCOPE") == "everything":
         files = None
-    elif event == "pull_request":  # a fork's; the checkout is the merge commit
-        files = changed_files(git("rev-parse", "HEAD^1"), "HEAD")
     else:
-        branch = os.environ.get("GITHUB_REF_NAME", "")
-        base = find_base(branch, "HEAD", finished_runs(branch))
+        base = find_base("HEAD", finished_runs())
         print(f"compared with {base}")
         files = changed_files(base, "HEAD")
 
