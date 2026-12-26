@@ -1,0 +1,48 @@
+//! `sophia build`, run as a command (B-120).
+
+use std::path::Path;
+use std::process::{Command, Output};
+
+fn sophia(store: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_sophia"))
+        .arg("--store")
+        .arg(store)
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn out(o: &Output) -> String {
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    String::from_utf8(o.stdout.clone()).unwrap()
+}
+
+#[test]
+fn a_folder_becomes_a_store_and_faults_leave_none() {
+    let d = tempfile::tempdir().unwrap();
+    let lang = d.path().join("lang");
+    std::fs::create_dir(&lang).unwrap();
+    let folder = lang.to_str().unwrap();
+    let store = d.path().join("s.sqlite");
+    let config = toml::to_string(&sophia_build::Config::current()).unwrap();
+    std::fs::write(lang.join("sophialang.toml"), config).unwrap();
+    let file = lang.join("a.sph");
+
+    std::fs::write(&file, "namespace a\nconst x::Int64 = y\n").unwrap();
+    let bad = sophia(&store, &["build", folder]);
+    assert!(!bad.status.success());
+    let said = String::from_utf8_lossy(&bad.stderr);
+    assert!(said.contains("a.sph:2:18: `y` is not defined"), "{said}");
+    assert!(!store.exists(), "no store for a tree with a fault");
+
+    std::fs::write(&file, "namespace a\nconst x::Int64 = 1\n").unwrap();
+    let said = out(&sophia(&store, &["build", folder]));
+    assert_eq!(said, "+ a.x\n1 names: 1 added, 0 removed, 0 changed\n");
+    let text = out(&sophia(&store, &["text", "a.x"]));
+    assert_eq!(text, "const x::Int64 = 1\n");
+    out(&sophia(&store, &["verify"]));
+
+    std::fs::write(&file, "namespace a\nconst x::Int64 = 2\n").unwrap();
+    let said = out(&sophia(&store, &["build", folder]));
+    assert!(said.starts_with("~ a.x "), "{said}");
+}

@@ -11,6 +11,7 @@ pub mod print;
 pub mod profile;
 pub mod read_back;
 pub mod resolve;
+pub mod tree;
 
 pub use diagnostic::{Diagnostic, Severity, Span};
 pub use elab::Item;
@@ -19,6 +20,7 @@ pub use print::{ToPrint, print};
 pub use profile::Profile;
 pub use read_back::{Checked, ReadBackError, print_checked, read_back};
 pub use resolve::{EmptyEnv, Env, Found};
+pub use tree::{FileDiagnostic, SourceFile, TreeItem, elaborate_files, parse_file};
 
 /// Splits a dotted path on dots outside backquotes.
 pub fn split_path(path: &str) -> Vec<&str> {

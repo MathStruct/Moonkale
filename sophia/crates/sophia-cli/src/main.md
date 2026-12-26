@@ -11,6 +11,7 @@ sophia [--store PATH] [--backend sqlite|redb] init | sample | gen N [SEED] | ls 
 
 - The default store is `.sophia/store.sqlite` (or `.redb`, `.lmdb`, `.duckdb`).
 - **Reading commands** (`ls`, `text`, `profile`, `show`, `deps`, `log`, `verify`, `stats`, `sql`, `query`, `reconstruct`) open the store read-only and fail when there is none. `edit` and `profile NAME` write, but also need an existing store. Only `init`, `sample`, `gen`, `add`, `ingest-code`, `ingest-mm` and `query --save` make one.
+- **`build FOLDER`** (B-120, [[sophia_build]]): builds the store from the folder's `.sph` files and `sophialang.toml`. The files are read, checked and hashed first, so an error neither changes a store nor makes one. It prints the names added (`+`), removed (`-`) and changed (`~`), captured names as warnings, and definitions with holes. A later `edit` of such a store is refused: change the files.
 - `add NS FILE`: code names its own definitions; a stored query is saved as `NS.name`, with the name after `query`, or the file's stem for a `select`.
 - `--store` or `--backend` without a value exits 2.
 - `show` prints the **core form** (Rust `Debug`) until the `julia` profile's printer exists (M2).
