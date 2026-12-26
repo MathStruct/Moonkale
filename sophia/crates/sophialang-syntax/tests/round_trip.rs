@@ -467,6 +467,10 @@ proptest! {
             let def2 = items2[0].definition().clone();
             let id2 = normalise_one(&def2).unwrap().id;
             prop_assert_eq!(id, id2, "changed:\n{}\n{:?}\n{:?}", text, def, def2);
+            // The printer's own check agrees with this test.
+            let checked = print_checked(&EmptyEnv, "", &profile, &items);
+            prop_assert_eq!(checked.mismatch, None);
+            prop_assert_eq!(&checked.text, &text);
             let again = print(&EmptyEnv, "", &profile, &[ToPrint { name: "t", def: &def2, id: Some(id2), index: 0, relation: false }]);
             prop_assert_eq!(again, text);
         }
