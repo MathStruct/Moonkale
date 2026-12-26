@@ -2,6 +2,7 @@
 name = "moonkale-ext-wordcount"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Example third-party extension: a wasm core module (ABI v1) that counts words in a file through host calls. Build: packages/extensions/wordcount/build.sh"
 

@@ -2,6 +2,7 @@
 name = "moonkale-editor-markdown"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Markdown / Typst editing: backlinks and links panel (Milestone 2); WYSIWYG and Typst preview later."
 

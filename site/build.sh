@@ -13,7 +13,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTENT="$HERE/../markdown"
 # A commit, not `main`: the deploy job may write to this repository, so what it runs changes with
 # a commit here (#55). To take a newer engine, put a newer commit of its `main`.
-ICOSAHEDRITE_REF="${ICOSAHEDRITE_REF:-f227152fa12cc6a8227c82eefb0fad624e116f73}"
+ICOSAHEDRITE_REF="${ICOSAHEDRITE_REF:-dd06320702b8bf0261533730ea9dd998e91d88d0}"
 
 cleanup_link() {
   if [[ -L "$CONTENT/sophia" ]]; then

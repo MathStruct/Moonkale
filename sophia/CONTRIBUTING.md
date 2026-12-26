@@ -20,14 +20,18 @@ preferred over ones that keep compatibility.
 
 ## Getting started
 
+Sophia lives in the [Moonkale](https://github.com/MathStruct/Moonkale) repository, under
+`sophia/`. The commands below run from the repository root; other paths in this file are relative
+to `sophia/`.
+
 ```sh
-nix develop                              # all tools (or install Rust ≥ 1.85 yourself)
-cargo test --workspace --all-features    # identity, store conformance on four backends, queries, ingestion
+nix develop ./sophia                     # all tools (or install Rust ≥ 1.95 yourself)
+cargo test --workspace --all-features    # Moonkale and Sophia together
 cargo run -p sophia-cli -- sample        # a small sample store
 ```
 
 The README lists more commands; `vault/Start Here.md` explains how the vault is organised, and
-`vault/Status.md` says where things stand.
+`vault/Sophia Status.md` says where things stand.
 
 ## Ways to contribute
 
@@ -62,7 +66,7 @@ the notes counts on its own; it does not need code with it.
 
 ## Pull requests
 
-Work on a branch of your own (or a fork) and open a pull request into `master`. Please make sure
+Work on a branch of your own (or a fork) and open a pull request into `dev`. Please make sure
 `cargo test --workspace --all-features` passes and that the notes you touched are still true.
 AI assistance is fine; say so in the pull request, and check what the assistant wrote.
 

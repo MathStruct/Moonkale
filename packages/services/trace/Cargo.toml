@@ -2,6 +2,7 @@
 name = "moonkale-trace"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 description = "Stack traces and compiler output as graphs: parsers (Rust, cargo, Python, JS) and an in-memory Source. All platforms."
 
