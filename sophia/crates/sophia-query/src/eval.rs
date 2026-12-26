@@ -332,12 +332,6 @@ impl<'a> Exec<'a> {
         Ok(())
     }
 
-    fn all_subjects(&self) -> Result<Vec<Digest>, Error> {
-        let mut out = self.tx.records_of_kind(None, usize::MAX)?;
-        out.extend(self.tx.nominal_ids()?);
-        Ok(out)
-    }
-
     /// Tuples of a base relation whose column `col` equals `key`.
     fn lookup(&mut self, b: Base, col: usize, key: &Val) -> Result<Rc<Vec<Tuple>>, Error> {
         if let Some(r) = self.memo.get(&(b, col)).and_then(|m| m.get(key)) {
@@ -606,7 +600,7 @@ impl<'a> Exec<'a> {
             }
             Base::Annotation => {
                 let mut out = Vec::new();
-                for s in self.all_subjects()? {
+                for s in tx.annotation_subjects()? {
                     out.extend(
                         tx.annotations_of(&s)?
                             .into_iter()
@@ -617,7 +611,7 @@ impl<'a> Exec<'a> {
             }
             Base::Fact => {
                 let mut out = Vec::new();
-                for s in self.all_subjects()? {
+                for s in tx.fact_subjects()? {
                     out.extend(
                         tx.facts_of(&s)?
                             .into_iter()

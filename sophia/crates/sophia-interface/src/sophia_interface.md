@@ -36,6 +36,8 @@ None of them is a Moonkale, driver or async type.
 
 `fetch_text` returns, as a name's version, the edit token from `text_token(path)`: a hash of every name the text covers, with versions and targets (SPEC-004 §3b). `write_text` requires the same token. The profile is deliberately not part of it, because the parser reads every editable profile.
 
+`text_snapshot_in` returns the token together with the names it covers and their versions, read in one transaction. `write_text` saves expecting exactly those versions, so a member of the group edited after the token check conflicts instead of being overwritten (Gemini review G-BUG-15, 2026-12-07; test `a_group_edit_inside_the_token_window_conflicts` in `edit.rs`). The save is still several store writes, so a narrower window remains (B-098).
+
 ## Tests
 
 `tests/acceptance.rs` covers SPEC-004 §9 item by item, on SQLite and redb (11 tests):
@@ -134,3 +136,5 @@ PATH=$SOPHIA_CORPORA/tools/bin:$PATH CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=
 ```
 
 **In CI (2026-11-18, B-012).** The `wasm` job of `.github/workflows/ci.yml` runs `wasm_read` and `wasm_deep` under Node on every CI run, beside the native job. It installs `wasm-bindgen-test-runner` at the version Cargo.lock gives the `wasm-bindgen` crate, and uses the runner image's clang. The browser runs (geckodriver) are still by hand.
+
+- **Annotations are nodes** (Gemini review G-BUG-13, 2026-12-07). `node_in` returned nothing for an annotation id, so `neighbours` dropped every `Annotates` edge and `all` showed no annotation. Now an annotation is a node of kind `Annotation` (SPEC-004 §2) with `sophia_kind`, `status` and `checker` as properties; `edges_at` gives it its outgoing `Annotates` edges (a definition already had the incoming ones); `all` lists annotations after everything else and only while under the cap. Moonkale's adapter maps both kinds to `Custom`. Tested by `annotations_are_nodes_with_their_edges`, which failed before the change.

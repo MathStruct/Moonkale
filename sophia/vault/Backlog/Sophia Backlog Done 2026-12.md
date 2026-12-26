@@ -1,0 +1,9 @@
+#overview #planning
+
+> The backlog tasks finished in December 2026, moved here from [[Sophia Backlog]] when closed.
+
+> Sources: [[Sophia Backlog]], [[Sophia Status]].
+
+| id | task | closed | commit | verified |
+|---|---|---|---|---|
+| B-102 | The first normaliser change (`sophialang-core@0` to `@1`): write the migration of SPEC-006 §6, or record that no store needs keeping (issue #53) | 2026-12-26 | the merge of `sophia-review-gemini-triage` | Daniel decided: no migration, no store needs keeping. Recorded in [[SPEC-006 Worlds, Artifacts and Evidence]], §6's status |

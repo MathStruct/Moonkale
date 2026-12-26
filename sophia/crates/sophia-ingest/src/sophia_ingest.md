@@ -27,7 +27,9 @@ Being an axiom, or the proof chosen for a statement, is a **library's** choice, 
 
 `CodeReport::extended` counts the generic functions of other top-level modules (Base's, mostly) that the package adds methods to. Tested by `tests/generics.rs` on `tests/julia-semantics/generics`; checked against Julia itself by `examples/julia_conformance.rs`.
 
-**Sources and manifests (2026-10-20).** `store_module` and `store_metamath_source` first store the source files and an ingest manifest ([[source]]), so every record can be rebuilt from the store alone (`sophia reconstruct ingest.jl.<pkg>`). `store_metamath` (parsed assertions only) remains for callers that have no text.
+**Sources and manifests (2026-10-20).** `store_module` and `store_metamath_source` store the source files and an ingest manifest ([[source]]) before any record, so every record can be rebuilt from the store alone (`sophia reconstruct ingest.jl.<pkg>`). They read the sources first: one that does not parse leaves no manifest (G-BUG-26).
+
+**Ingesting again (2026-12-07, G-BUG-26).** A name `<prefix>.<pkg>.<Name>` bound twice is the last binding, as top-level code runs in order. Ingesting a changed package again moves each name that points at other content to the new one (`Store::update`: logged, lineage kept); a name of a nominal entity is left. Names and methods of definitions the package no longer has stay (B-100). `store_metamath` (parsed assertions only) remains for callers that have no text.
 
 **Source spans (2026-10-21).** `store_module` also records a `source-span` fact per definition (source id and byte range, [[types]]), in one transaction (`record_facts`). A Julia record's bytes are WP-66's normal form, which does not print back; the span lets the interface show the text it was read from ([[sophia_interface]]). `tests/reconstruct.rs` checks that every stored Julia record has a span into a stored source whose text contains its name. `store_code` (single files, Rust and Python) does not record spans yet.
 

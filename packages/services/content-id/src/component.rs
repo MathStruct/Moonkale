@@ -88,13 +88,13 @@ pub fn identities<K: Copy + Eq + Hash>(
     // SCCs are source-first; dependencies are needed first.
     let mut done: HashMap<K, Identity> = HashMap::new();
     for group in groups.into_iter().rev() {
-        let members: HashSet<_> = group.iter().copied().collect();
         // The component's bytes: `size`, then each of `order`'s members with
         // references inside the component written as `number`'s indices.
         let encode = |budget: &mut Budget,
                       done: &HashMap<K, Identity>,
                       order: &[K],
                       number: &HashMap<K, u32>,
+                      alias: &HashMap<K, K>,
                       size: u32|
          -> Result<Vec<u8>> {
             let mut bytes = Vec::new();
@@ -112,7 +112,7 @@ pub fn identities<K: Copy + Eq + Hash>(
                     match part {
                         Part::Bytes(value) => bounded_field(budget, &mut bytes, b"syntax", value)?,
                         Part::Reference(target) => {
-                            if let Some(index) = number.get(target) {
+                            if let Some(index) = alias.get(target).and_then(|a| number.get(a)) {
                                 bounded_field(
                                     budget,
                                     &mut bytes,
@@ -131,70 +131,86 @@ pub fn identities<K: Copy + Eq + Hash>(
             }
             Ok(bytes)
         };
-        let mut best: Option<Vec<u8>> = None;
-        let mut indices = HashMap::new();
-        for &root in &group {
-            let mut order = Vec::new();
-            let mut numbered = HashMap::new();
-            let mut stack = vec![root];
-            while let Some(id) = stack.pop() {
-                budget.step()?;
-                if numbered.contains_key(&id) {
-                    continue;
+        // Each member's representative in the current round, and the
+        // members being ordered. Automorphic members tie on the smallest
+        // index; like sophia-hash, they collapse into classes (dense class
+        // numbers, references written as classes, one member per class,
+        // size = the number of classes). The collapsed group is what gets
+        // stored, so it is ordered again, as a group of its own, until
+        // nothing collapses: the tie's class numbers are not its canonical
+        // order (G-BUG-01). Each round has fewer members, so this ends.
+        let mut alias: HashMap<K, K> = group.iter().map(|&id| (id, id)).collect();
+        let mut current: Vec<K> = group.clone();
+        let (best, indices) = loop {
+            let members: HashSet<K> = current.iter().copied().collect();
+            let mut best: Option<Vec<u8>> = None;
+            let mut indices: HashMap<K, u32> = HashMap::new();
+            for &root in &current {
+                let mut order = Vec::new();
+                let mut numbered = HashMap::new();
+                let mut stack = vec![root];
+                while let Some(id) = stack.pop() {
+                    budget.step()?;
+                    if numbered.contains_key(&id) {
+                        continue;
+                    }
+                    numbered.insert(id, order.len() as u32);
+                    order.push(id);
+                    // The syntax/reference order, never HashMap iteration order.
+                    for target in targets(&units[&id]).rev() {
+                        if let Some(&target) = alias.get(&target).filter(|t| members.contains(*t)) {
+                            stack.push(target);
+                        }
+                    }
                 }
-                numbered.insert(id, order.len() as u32);
-                order.push(id);
-                // The syntax/reference order, never HashMap iteration order.
-                for target in targets(&units[&id]).rev() {
-                    if members.contains(&target) {
-                        stack.push(target);
+                let size = current.len() as u32;
+                let bytes = encode(budget, &done, &order, &numbered, &alias, size)?;
+                match &best {
+                    Some(previous) if bytes > *previous => {}
+                    Some(previous) if bytes == *previous => {
+                        for (id, index) in numbered {
+                            let entry = indices.entry(id).or_insert(index);
+                            *entry = (*entry).min(index);
+                        }
+                    }
+                    _ => {
+                        best = Some(bytes);
+                        indices = numbered;
                     }
                 }
             }
-            let bytes = encode(budget, &done, &order, &numbered, group.len() as u32)?;
-            match &best {
-                Some(previous) if bytes > *previous => {}
-                Some(previous) if bytes == *previous => {
-                    for (id, index) in numbered {
-                        let entry = indices.entry(id).or_insert(index);
-                        *entry = (*entry).min(index);
-                    }
-                }
-                _ => {
-                    best = Some(bytes);
-                    indices = numbered;
-                }
+            let best = best.ok_or(ContentIdError::MalformedSyntax)?;
+            let mut distinct: Vec<u32> = indices.values().copied().collect();
+            distinct.sort_unstable();
+            distinct.dedup();
+            if distinct.len() == current.len() {
+                break (best, indices);
             }
-        }
-        let mut best = best.ok_or(ContentIdError::MalformedSyntax)?;
-        // Automorphic members tie on the smallest index. Like sophia-hash,
-        // collapse them into classes: dense class numbers, references written
-        // as classes, one member per class, and size = the number of classes,
-        // so the stored component has exactly `size` distinct members.
-        let mut distinct: Vec<u32> = indices.values().copied().collect();
-        distinct.sort_unstable();
-        distinct.dedup();
-        let size = distinct.len() as u32;
-        if distinct.len() < group.len() {
-            let class: HashMap<K, u32> = indices
+            // The first member of each class, in `current`'s order, found in
+            // one pass; every step is charged to the budget.
+            let class: HashMap<K, usize> = current
                 .iter()
-                .map(|(id, index)| (*id, distinct.binary_search(index).unwrap() as u32))
+                .map(|id| (*id, distinct.binary_search(&indices[id]).unwrap()))
                 .collect();
-            let mut representatives = Vec::with_capacity(distinct.len());
-            for c in 0..size {
-                representatives.push(
-                    *group
-                        .iter()
-                        .find(|id| class[*id] == c)
-                        .ok_or(ContentIdError::MalformedSyntax)?,
-                );
+            let mut first: Vec<Option<K>> = vec![None; distinct.len()];
+            for id in &current {
+                budget.step()?;
+                first[class[id]].get_or_insert(*id);
             }
-            best = encode(budget, &done, &representatives, &class, size)?;
-            indices = class;
-        }
+            let representatives: Vec<K> = first
+                .into_iter()
+                .collect::<Option<_>>()
+                .ok_or(ContentIdError::MalformedSyntax)?;
+            for representative in alias.values_mut() {
+                budget.step()?;
+                *representative = representatives[class[representative]];
+            }
+            current = representatives;
+        };
+        let size = current.len() as u32;
         let digest = *blake3::hash(&best).as_bytes();
         for id in group.iter() {
-            let index = indices[id];
+            let index = indices[&alias[id]];
             let mut bytes = Vec::new();
             bounded_field(budget, &mut bytes, b"moonkale-member", &digest)?;
             bounded_field(budget, &mut bytes, b"index", &index.to_le_bytes())?;
@@ -316,6 +332,139 @@ mod tests {
         let mut indices = [got[&id(1)].component_index, got[&id(2)].component_index];
         indices.sort_unstable();
         assert_eq!(indices, [0, 1]);
+    }
+    /// Quotient invariance (G-BUG-01 of the Gemini review of Sophia,
+    /// 2026-12-04): a group is stored as one member per class, with
+    /// references written as classes. Ordering that stored quotient must give
+    /// the same identities, or saving an unchanged group mints new ones. The
+    /// groups are two-sheet covers of random base graphs, so swapping the
+    /// sheets is an automorphism.
+    #[test]
+    fn every_quotient_has_its_groups_identities() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = |k: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % k as u64) as usize
+        };
+        let (mut failures, mut collapsed) = (0, 0);
+        for _ in 0..5_000 {
+            let b = 1 + next(4);
+            let base: Vec<(u8, Vec<(usize, usize)>)> = (0..b)
+                .map(|m| {
+                    let mut r: Vec<(usize, usize)> =
+                        (0..next(3)).map(|_| (next(b), next(2))).collect();
+                    r.insert(next(r.len() + 1), ((m + 1) % b, next(2)));
+                    (next(2) as u8, r)
+                })
+                .collect();
+            let n = 2 * b;
+            let parts = |label: u8, targets: Vec<usize>, tail_last: bool| {
+                let mut p: Vec<Part<u8>> = targets
+                    .into_iter()
+                    .map(|t| Part::Reference(t as u8))
+                    .collect();
+                if tail_last {
+                    p.push(bytes(label))
+                } else {
+                    p.insert(0, bytes(label))
+                }
+                p
+            };
+            for tail_last in [false, true] {
+                let group: Units = (0..n)
+                    .map(|m| {
+                        let (label, r) = &base[m % b];
+                        let t = r.iter().map(|&(j, f)| j + ((m / b) ^ f) * b).collect();
+                        (m as u8, parts(*label, t, tail_last))
+                    })
+                    .collect();
+                // Only connected covers: every member reaches member 0 and is
+                // reached from it. (Two disjoint copies of one group share a
+                // component digest, so the digests cannot tell.)
+                let reach = |forward: bool| {
+                    let mut seen = vec![false; n];
+                    let mut stack = vec![0usize];
+                    while let Some(m) = stack.pop() {
+                        if std::mem::replace(&mut seen[m], true) {
+                            continue;
+                        }
+                        for (from, parts) in &group {
+                            for part in parts {
+                                if let Part::Reference(to) = part {
+                                    let (a, b) = if forward { (*from, *to) } else { (*to, *from) };
+                                    if a as usize == m {
+                                        stack.push(b as usize);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    seen.into_iter().all(|x| x)
+                };
+                if !(reach(true) && reach(false)) {
+                    continue;
+                }
+                let got = identities(&group, &mut Budget::default()).unwrap();
+                // The same group under other keys gives each member the same
+                // identity (input order and representative choice; GLM's
+                // review of the fix).
+                let mut perm: Vec<u8> = (0..n as u8).collect();
+                for i in (1..n).rev() {
+                    perm.swap(i, next(i + 1));
+                }
+                let relabelled: Units = group
+                    .iter()
+                    .map(|(m, parts)| {
+                        let parts = parts
+                            .iter()
+                            .map(|part| match part {
+                                Part::Reference(t) => Part::Reference(perm[*t as usize]),
+                                other => other.clone(),
+                            })
+                            .collect();
+                        (perm[*m as usize], parts)
+                    })
+                    .collect();
+                let moved = identities(&relabelled, &mut Budget::default()).unwrap();
+                if (0..n as u8).any(|m| moved[&perm[m as usize]] != got[&m]) {
+                    failures += 1;
+                }
+                let size = got[&0].component_size as usize;
+                if size == n {
+                    continue;
+                }
+                collapsed += 1;
+                let rep = |c: u32| (0..n as u8).find(|m| got[m].component_index == c).unwrap();
+                let quotient: Units = (0..size as u32)
+                    .map(|c| {
+                        let p = group[&rep(c)]
+                            .iter()
+                            .map(|part| match part {
+                                Part::Reference(t) => Part::Reference(got[t].component_index as u8),
+                                other => other.clone(),
+                            })
+                            .collect();
+                        (c as u8, p)
+                    })
+                    .collect();
+                let again = identities(&quotient, &mut Budget::default()).unwrap();
+                // Every member, not only the representatives, keeps the id
+                // of its class in the stored quotient.
+                if (0..n as u8).any(|m| again[&(got[&m].component_index as u8)] != got[&m]) {
+                    failures += 1;
+                }
+            }
+        }
+        assert!(
+            collapsed > 100,
+            "too few symmetric groups generated: {collapsed}"
+        );
+        assert_eq!(
+            failures, 0,
+            "groups whose stored quotient has other identities"
+        );
     }
     #[test]
     fn canonicalization_budget_has_no_partial_success() {

@@ -162,14 +162,15 @@ impl<B: Backend + Sync> Interface<B> {
 
     /// Stores parsed items. `edited` is the name being edited and the
     /// version it was read at; `group` the other names that may be updated
-    /// (members of the printed recursive group).
+    /// (members of the printed recursive group), each with the version the
+    /// text token covered: an update expects that version, not a fresh read.
     fn apply(
         &self,
         ns: &str,
         items: Vec<Item>,
         warnings: Vec<Diagnostic>,
         edited: Option<(&str, u64)>,
-        group: &HashSet<String>,
+        group: &BTreeMap<String, u64>,
     ) -> R<Written> {
         if let Some((path, expected)) = edited {
             let n = self
@@ -181,6 +182,13 @@ impl<B: Backend + Sync> Interface<B> {
                     expected,
                     found: n.seq,
                 });
+            }
+        }
+        // Every covered name still at its version, before anything is written.
+        for (p, &expected) in group {
+            let found = self.store.resolve(p)?.map_or(0, |n| n.seq);
+            if found != expected {
+                return Err(EditError::Conflict { expected, found });
             }
         }
         // Validate every name before writing anything.
@@ -200,7 +208,7 @@ impl<B: Backend + Sync> Interface<B> {
                 // a group's other names may be laid out (SPEC-010 §2).
                 self.refuse_if_laid_out(&p)?;
                 let ok = is_edited
-                    || group.contains(&p)
+                    || group.contains_key(&p)
                     || matches!(
                         (it, existing.target),
                         (Item::Relation { .. }, Target::Nominal(_))
@@ -256,7 +264,7 @@ impl<B: Backend + Sync> Interface<B> {
         for (p, k, seq) in updates {
             let expected = match edited {
                 Some((e, v)) if e == p => v,
-                _ => seq,
+                _ => group.get(&p).copied().unwrap_or(seq),
             };
             let rep = self
                 .store
@@ -422,25 +430,21 @@ impl<B: Backend + Sync> Interface<B> {
                         ),
                     )]));
                 }
-                let found = self.text_token(&path)?;
+                // The token and the versions it covers, in one read: the save
+                // expects exactly these, so an edit made after the check
+                // conflicts instead of being overwritten (G-BUG-15).
+                let (found, covered) = self.store.read(|tx| crate::text_snapshot_in(tx, &path))?;
                 if found != expected {
                     return Err(EditError::Conflict { expected, found });
                 }
-                let target = self
-                    .store
-                    .resolve(&path)?
-                    .ok_or_else(|| StoreError::NoSuchName(path.clone()))?;
-                let mut group = HashSet::new();
-                if let Target::Content(d) = target.target
-                    && let Some(r) = self.store.record(&d)?
-                {
-                    for m in self.store.read(|tx| tx.component(&r.component))? {
-                        for n in self.store.read(|tx| tx.names_of(&m.id))? {
-                            group.insert(n.path);
-                        }
-                    }
+                #[cfg(test)]
+                if let Some(f) = AFTER_TOKEN_CHECK.with(|h| h.borrow_mut().take()) {
+                    f();
                 }
-                let mut w = self.apply(&ns, items, warnings, Some((&path, target.seq)), &group)?;
+                let group: BTreeMap<String, u64> =
+                    covered.into_iter().map(|(p, seq, _)| (p, seq)).collect();
+                let seq = group[&path];
+                let mut w = self.apply(&ns, items, warnings, Some((&path, seq)), &group)?;
                 w.version = self.text_token(&path)?;
                 Ok(w)
             }
@@ -465,19 +469,24 @@ impl<B: Backend + Sync> Interface<B> {
     /// query's id, like any edit.
     fn write_query(&self, path: &str, expected: u64, text: &str) -> R<Written> {
         let p = parse_query(text)?;
-        let found = self.text_token(path)?;
+        // The version the token covered, not a fresh read (G-BUG-15).
+        let (found, covered) = self.store.read(|tx| crate::text_snapshot_in(tx, path))?;
         if found != expected {
             return Err(EditError::Conflict { expected, found });
         }
-        let seq = self
-            .store
-            .resolve(path)?
-            .ok_or_else(|| StoreError::NoSuchName(path.into()))?
-            .seq;
+        let seq = covered.iter().find(|c| c.0 == path).map_or(0, |c| c.1);
         let record = self
             .store
             .read(|tx| p.record(tx).map_err(|e| StoreError::Backend(e.to_string())))?;
-        let report = self.store.update(path, &[record], 0, seq)?;
+        let report = self
+            .store
+            .update(path, &[record], 0, seq)
+            .map_err(|e| match e {
+                StoreError::Conflict {
+                    expected, found, ..
+                } => EditError::Conflict { expected, found },
+                e => EditError::Store(e),
+            })?;
         Ok(Written {
             version: self.text_token(path)?,
             targets: vec![(path.to_string(), p.id)],
@@ -521,7 +530,7 @@ impl<B: Backend + Sync> Interface<B> {
                 "the text defines nothing",
             )]));
         }
-        let w = self.apply(&ns, items, warnings, None, &HashSet::new())?;
+        let w = self.apply(&ns, items, warnings, None, &BTreeMap::new())?;
         let key = if w.targets.iter().any(|(p, _)| *p == full) {
             Key::name(&full)
         } else {
@@ -685,5 +694,57 @@ impl<B: Backend + Sync> Interface<B> {
                 .ensure_nominal(samples::builtin(b), sophialang_core::LANG, kind, b)?;
         }
         Ok(())
+    }
+}
+
+// Run once between `write_text`'s token check and its writes, so a test can
+// put another client's edit into that window (Gemini review G-BUG-15).
+#[cfg(test)]
+thread_local! {
+    static AFTER_TOKEN_CHECK: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sophia_store::sqlite::Sqlite;
+
+    /// G-BUG-15: another client edits `odd` after the token of `even` was
+    /// checked; saving `even`'s group must conflict, not overwrite `odd`.
+    #[test]
+    fn a_group_edit_inside_the_token_window_conflicts() {
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join("s");
+        let i = Interface::open(Sqlite::open(&db).unwrap(), "daniel").unwrap();
+        i.load_sample().unwrap();
+        let other = Interface::open(Sqlite::open(&db).unwrap(), "other").unwrap();
+        let (even_text, token) = i.fetch_text(&Key::name("sample.even")).unwrap();
+        let (odd_text, odd_token) = other.fetch_text(&Key::name("sample.odd")).unwrap();
+        AFTER_TOKEN_CHECK.with(|h| {
+            *h.borrow_mut() = Some(Box::new(move || {
+                other
+                    .write_text(
+                        &Key::name("sample.odd"),
+                        odd_token,
+                        &odd_text.replace("zero => false", "zero => false == false"),
+                    )
+                    .unwrap();
+            }))
+        });
+        let r = i.write_text(
+            &Key::name("sample.even"),
+            token,
+            &even_text.replace("zero => true", "zero => true == true"),
+        );
+        assert!(
+            AFTER_TOKEN_CHECK.with(|h| h.borrow().is_none()),
+            "the hook ran"
+        );
+        assert!(matches!(r, Err(EditError::Conflict { .. })), "{r:?}");
+        let (odd_now, _) = i.fetch_text(&Key::name("sample.odd")).unwrap();
+        assert!(
+            odd_now.contains("false == false"),
+            "the other client's edit survives:\n{odd_now}"
+        );
     }
 }

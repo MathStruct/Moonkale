@@ -278,3 +278,40 @@ fn edge_lines_of_the_truth() {
     assert_eq!(l.methods_outside, 1);
     assert_eq!(method(&l, "a.jl", "Inc.Inner"), PlaceOutcome::WrongModule);
 }
+
+/// G-BUG-25 (Gemini review of 2026-12-04): an include may not read a file
+/// outside the package, by an absolute path or by `..`; `Path::join` with
+/// an absolute path replaces the base. A file elsewhere in the package
+/// (`deps/`, as old packages include) stays readable.
+#[test]
+fn includes_stay_inside_the_package() {
+    let outer = tempfile::tempdir().unwrap();
+    let secret = outer.path().join("secret.jl");
+    std::fs::write(&secret, "leaked() = 1\n").unwrap();
+    let dir = outer.path().join("Pkg");
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::create_dir_all(dir.join("deps")).unwrap();
+    std::fs::write(dir.join("Project.toml"), "name = \"Pkg\"\n").unwrap();
+    std::fs::write(dir.join("deps/deps.jl"), "dep() = 1\n").unwrap();
+    for inc in [secret.display().to_string(), "../../secret.jl".to_string()] {
+        std::fs::write(
+            dir.join("src/Pkg.jl"),
+            format!("module Pkg\ninclude({inc:?})\nf() = 1\nend\n"),
+        )
+        .unwrap();
+        let (_, root) = module::package_root(&dir).unwrap();
+        let got = module::discover(&root);
+        assert!(
+            matches!(got, Err(module::ModuleError::Io(_))),
+            "include({inc:?}) read {:?}",
+            got.map(|d| d.files.into_iter().map(|f| f.path).collect::<Vec<_>>())
+        );
+    }
+    std::fs::write(
+        dir.join("src/Pkg.jl"),
+        "module Pkg\ninclude(\"../deps/deps.jl\")\nf() = 1\nend\n",
+    )
+    .unwrap();
+    let (_, root) = module::package_root(&dir).unwrap();
+    assert_eq!(module::discover(&root).unwrap().files.len(), 2);
+}

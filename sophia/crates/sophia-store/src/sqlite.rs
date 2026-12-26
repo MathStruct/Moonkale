@@ -816,6 +816,30 @@ impl ReadTx for SqliteTx<'_> {
         v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
     }
 
+    fn annotation_subjects(&self) -> Result<Vec<Digest>> {
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT DISTINCT subject FROM t_annotation_subject ORDER BY subject")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
+        v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
+    }
+
+    fn fact_subjects(&self) -> Result<Vec<Digest>> {
+        let mut st = self
+            .tx
+            .prepare_cached("SELECT DISTINCT subject FROM t_fact ORDER BY subject")
+            .map_err(be)?;
+        let v: Vec<_> = st
+            .query_map([], |r| r.get::<_, Vec<u8>>(0))
+            .map_err(be)?
+            .collect();
+        v.into_iter().map(|b| dg(b.map_err(be)?)).collect()
+    }
+
     fn annotations_of(&self, subject: &Digest) -> Result<Vec<Annotation>> {
         self.annotation_rows(
             "SELECT a.id, a.kind, a.subjects, a.payload, a.checker, a.checker_version, a.status, a.inputs

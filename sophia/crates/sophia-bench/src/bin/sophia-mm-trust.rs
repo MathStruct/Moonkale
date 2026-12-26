@@ -44,7 +44,7 @@ fn metamath(exe: &str, file: &str, commands: &[&str]) -> String {
         .current_dir(path.parent().unwrap())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::inherit())
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
@@ -63,6 +63,11 @@ fn metamath(exe: &str, file: &str, commands: &[&str]) -> String {
     });
     let out = child.wait_with_output().unwrap();
     writer.join().unwrap();
+    assert!(
+        out.status.success(),
+        "metamath.exe exited with {}",
+        out.status
+    );
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
@@ -145,7 +150,8 @@ fn main() {
     let t = Instant::now();
     let out = metamath(&exe, &file, &["verify proof *"]);
     let verify = t.elapsed();
-    let failed = metamath_verify_failures(&out);
+    let failed = metamath_verify_failures(&out)
+        .unwrap_or_else(|e| panic!("metamath.exe did not verify {file}: {e}"));
 
     // A simulated failure first: the label `taint` marked failed shows how
     // far one bad proof reaches; then the real result, which adds a

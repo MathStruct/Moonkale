@@ -57,6 +57,12 @@ pub trait ReadTx {
     /// Every stored annotation's id, sorted (SPEC-010 §7: `give_truth`
     /// checks that Moonkale exported each one).
     fn annotation_ids(&self) -> Result<Vec<Digest>>;
+    /// Every digest some annotation is about, sorted and distinct: a full
+    /// scan of `annotation` (SPEC-007 §2). A subject need not be a
+    /// definition or a nominal entity.
+    fn annotation_subjects(&self) -> Result<Vec<Digest>>;
+    /// Every digest some fact is about, sorted and distinct.
+    fn fact_subjects(&self) -> Result<Vec<Digest>>;
     fn facts_of(&self, subject: &Digest) -> Result<Vec<Fact>>;
 
     fn meta(&self, key: &str) -> Result<Option<Vec<u8>>>;

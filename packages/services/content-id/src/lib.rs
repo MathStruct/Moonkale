@@ -36,7 +36,9 @@ pub use normalize::{definition, definition_and_uses, Encoded};
 /// inside a Julia call is a module-level unit (2026-10-20). 8: automorphic
 /// members of a recursive component share one class, and the component is
 /// serialised and sized by its classes, as sophia-hash does (2026-11-08).
-pub const NORMALIZER_VERSION: u32 = 8;
+/// 9: the collapsed component is ordered again until nothing collapses, so
+/// its stored quotient has the same ids (G-BUG-01, 2026-12-07).
+pub const NORMALIZER_VERSION: u32 = 9;
 /// Maximum bytes of a single source file.
 pub const MAX_FILE_BYTES: usize = 16 * 1024 * 1024;
 /// Maximum reachable definitions in one request.

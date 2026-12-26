@@ -872,3 +872,34 @@ fn duckdb_queries_are_read_only_capped_and_timed() {
         "the store still works"
     );
 }
+
+/// G-BUG-09 (Gemini review of 2026-12-04): a CTE's name admits that name only
+/// inside the CTE's own scope, so a CTE in one branch must not let another
+/// branch read the catalog table it shadows; and a query ending in a line
+/// comment must not comment out the wrapper around it.
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_cte_names_are_scoped_and_comments_end() {
+    use sophia_store::query::QueryLimits;
+    let dir = tempfile::tempdir().unwrap();
+    let s =
+        Store::new(sophia_store::duckdb_store::DuckDb::open(dir.path().join("q.duckdb")).unwrap());
+    populated(&s);
+    let db = s.backend();
+    for bad in [
+        "SELECT * FROM sqlite_master",
+        "SELECT * FROM sqlite_master UNION ALL (WITH sqlite_master AS (SELECT 1, 2, 3, 4, 5) SELECT * FROM sqlite_master)",
+        "SELECT sql FROM sqlite_master UNION ALL (WITH sqlite_master AS (SELECT 'x' AS sql) SELECT sql FROM sqlite_master)",
+    ] {
+        let got = db.query_readonly(bad, QueryLimits::default());
+        assert!(
+            matches!(got, Err(StoreError::QueryRefused(_))),
+            "{bad}: {got:?}"
+        );
+    }
+    let commented = db.query_readonly(
+        "SELECT path FROM names -- the paths",
+        QueryLimits::default(),
+    );
+    assert!(commented.is_ok(), "a trailing comment: {commented:?}");
+}

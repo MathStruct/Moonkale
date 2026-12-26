@@ -218,8 +218,8 @@ fn changes_elsewhere_keep_cached_results<B: Backend>(s: Store<B>) {
     assert_eq!(cached(&refs), Cache::Hit);
     assert_eq!(cached(&members), Cache::Hit);
     assert_eq!(cached(&names), Cache::Miss);
-    // An annotation scan enumerates subjects through `nominal`, so it misses.
-    assert_eq!(cached(&notes), Cache::Miss);
+    // An annotation scan enumerates its own subjects (G-BUG-19), so it hits.
+    assert_eq!(cached(&notes), Cache::Hit);
     s.add_method(&g, &id(4)).unwrap();
     assert_eq!(cached(&refs), Cache::Hit);
     assert_eq!(cached(&names), Cache::Hit);
@@ -236,11 +236,11 @@ fn changes_elsewhere_keep_cached_results<B: Backend>(s: Store<B>) {
     let (rows, _, c) = run(&notes);
     assert_eq!(c, Cache::Miss);
     assert!(rows.rows.contains(&vec![Val::Id(a.id), Val::Id(id(5))]));
-    // A definition: `refs` and the annotation scan miss; names and members do not.
+    // A definition: only `refs` misses.
     s.add(&[fake(2000, "method", vec![id(6)])], &[]).unwrap();
     assert_eq!(cached(&names), Cache::Hit);
     assert_eq!(cached(&members), Cache::Hit);
-    assert_eq!(cached(&notes), Cache::Miss);
+    assert_eq!(cached(&notes), Cache::Hit);
     let (rows, _, c) = run(&refs);
     assert_eq!(c, Cache::Miss);
     assert!(rows.rows.contains(&vec![Val::Id(id(2000)), Val::Id(id(6))]));

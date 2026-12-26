@@ -33,7 +33,7 @@ The line between 2 and 5 is that a canonical form is *the* representation an id 
 ## 2. Canonical forms
 
 - **Identity:** they *are* the identity's preimage: id = H(canonical bytes).
-- **Provenance:** the normaliser and its version (`moonkale-wp66@6`, `sophia-metamath@2`, `sophialang-core@0`), recorded on every record.
+- **Provenance:** the normaliser and its version (`moonkale-wp66@6`, `sophia-metamath@2`, `sophialang-core@1`), recorded on every record.
 - **Reconstruction:** from (1) plus the normaliser and the resolved references. Cost: linear in source size. LinearAlgebra's whole module: 2.3 s including storage.
 - **Reproducible:** yes, by construction: that is what a normal form is for. Guarded by golden tests (Moonkale's fixtures) and by re-hashing on verification.
 - **Dependencies:** the normaliser version. A normaliser change is a **migration** (SPEC-006 §6): new ids, and `migrated_to` relations.

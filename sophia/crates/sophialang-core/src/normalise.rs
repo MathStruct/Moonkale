@@ -17,7 +17,7 @@ use crate::term::Term;
 /// The language tag of sophialang in the store.
 pub const LANG: &str = "sophialang";
 /// The normaliser's name and version: part of every id (SPEC-001 §4.5).
-pub const NORMALISER: &str = "sophialang-core@0";
+pub const NORMALISER: &str = "sophialang-core@1";
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum NormaliseError {

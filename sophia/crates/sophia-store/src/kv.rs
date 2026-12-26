@@ -112,6 +112,21 @@ fn cat(parts: &[&[u8]]) -> Vec<u8> {
     parts.concat()
 }
 
+/// The distinct leading digests of `(digest, …)` keys, sorted as scanned.
+fn head_digests(rows: Vec<(Vec<u8>, Vec<u8>)>) -> Result<Vec<Digest>> {
+    let mut out: Vec<Digest> = Vec::new();
+    for (k, _) in rows {
+        let d = k
+            .get(..32)
+            .and_then(Digest::from_slice)
+            .ok_or_else(|| StoreError::Codec("key".into()))?;
+        if out.last() != Some(&d) {
+            out.push(d);
+        }
+    }
+    Ok(out)
+}
+
 fn tail_digest(key: &[u8]) -> Result<Digest> {
     key.len()
         .checked_sub(32)
@@ -325,6 +340,14 @@ impl<X: Kv> ReadTx for X {
             .iter()
             .map(|(k, _)| tail_digest(k))
             .collect()
+    }
+
+    fn annotation_subjects(&self) -> Result<Vec<Digest>> {
+        head_digests(self.scan(Table::AnnSub, &[], &[], ALL_ROWS)?)
+    }
+
+    fn fact_subjects(&self) -> Result<Vec<Digest>> {
+        head_digests(self.scan(Table::FactSub, &[], &[], ALL_ROWS)?)
     }
 
     fn facts_of(&self, subject: &Digest) -> Result<Vec<Fact>> {

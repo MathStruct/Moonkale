@@ -1,12 +1,15 @@
 name: CI
 
 # What runs, and when:
-# - Every push to a branch. A pull request from this repository starts nothing of its
-#   own: its commits were pushed to a branch, and those results show on the PR. Only a
-#   fork's pull request runs here (as the merge with its base).
+# - A push to `master`, and nothing else by itself. Work goes to `dev` through pull
+#   requests, whose authors run the checks locally (AGENTS.md); the orchestrator merges
+#   `dev` into `master`, and that push is tested here.
+# - "Run workflow" by hand tests any branch, for example `dev` before a risky merge. By
+#   default it runs only what the branch changed; `everything` runs all jobs.
 # - Only what the change can affect: `changes` asks tools/ci-changes.py, which compares
-#   with the branch's last green run. Documentation and the website start nothing here
-#   (deploy.yml checks them). "Run workflow" by hand runs everything.
+#   with the newest green run on a commit that this one contains, whatever its branch.
+#   What was green on `dev` is not run again on `master`. Documentation and the website
+#   start nothing here (deploy.yml checks them).
 # - The caches (about 9 GB of the 10 GB GitHub keeps per repository) are written by
 #   master and read by every branch. A branch writes its own only while master has none:
 #   GitHub deletes a cache that nothing used for 7 days. A changed Cargo.lock starts
@@ -15,24 +18,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
-    tags-ignore: ["**"]
-    paths-ignore:
-      - "markdown/**"
-      - "site/**"
-      - "sophia/vault/**"
-      - "sophia/meta/**"
-      - "sophia/attic/**"
-      - "sophia/crates/**/*.md"
-      - "sophia/experiments/**/*.md"
-      - "sophia/*.md"
-      - "README.md"
-      - "AGENTS.md"
-      - "CLAUDE.md"
-      - "LICENSE"
-      - ".obsidian/**"
-      - ".tikz-cache/**"
-  pull_request:
+    branches: [master]
     paths-ignore:
       - "markdown/**"
       - "site/**"
@@ -49,6 +35,12 @@ on:
       - ".obsidian/**"
       - ".tikz-cache/**"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "what to run"
+        type: choice
+        options: [changed, everything]
+        default: changed
 
 permissions:
   contents: read
@@ -71,7 +63,6 @@ env:
 jobs:
   changes:
     name: scope changed paths
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -93,6 +84,8 @@ jobs:
         with:
           fetch-depth: 0
       - id: scope
+        env:
+          SCOPE: ${{ inputs.scope }}
         run: python3 tools/ci-changes.py
       - id: cache
         name: Who writes the build caches
@@ -100,7 +93,7 @@ jobs:
           save=false
           if [ "$GITHUB_REF" = refs/heads/master ]; then
             save=true
-          elif [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          else
             n=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=v0-rust-moonkale-e2e&ref=refs/heads/master" --jq .total_count || echo unknown)
             echo "browser build caches on master: $n"
             if [ "$n" = 0 ]; then save=true; fi

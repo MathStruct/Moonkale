@@ -7,29 +7,44 @@ You are working on **Moonkale**, a graph-native code and knowledge editor in Rus
 ## Read first
 
 1. `markdown/Home.md`: the map of the vault.
-2. `markdown/Status.md`: what is built. Check its date; where the code disagrees, the code wins, so fix the page.
-3. `markdown/problems/Work Packages.md`: **pick your work here.** With several agents at once, read `markdown/problems/Running Several Agents.md` too (slots, ports, who merges, who writes memory). It has the open work as packages, the hot-spot owners, the reserved ADR and P- numbers, and the definition of done.
+2. `markdown/Status.md`: what is built. Compare behaviour with accepted requirements before deciding whether to fix the code or the page.
+3. `markdown/Backlog/Backlog.md`: the queue, and the open packages in its section notes. `markdown/problems/Work Packages.md` has the hot spots and the reserved ADR and P- numbers. Your task comes from the orchestrator (below).
 4. `markdown/architecture/Project Structure.md` and `markdown/Development.md`: crates, building, running.
 5. `markdown/testing/How to Write Tests.md`, `packages/web/tests/e2e/README.md`: unit tests and the browser suites.
 6. `markdown/specifications/README.md`: Daniel's small numbered specs, and the planned, unnumbered ones.
 7. The ADRs in `markdown/decisions/`: the decisions that hold. Don't relitigate an accepted one without a new ADR.
 
-## How the agents work together
+## How the sessions work together
 
-- **Worktrees.** Claude keeps `master` and the main checkout (`~/Code/Moonkale/Moonkale`). Every other agent works in its own worktree (`~/Code/Moonkale/Moonkale-<agent>`) on its own branch: `codex`, `dev-mistral`, `dev-claude`, or `wp-NN-<slug>` for a work package. Codex (GPT) implements in `~/Code/Moonkale/Moonkale-codex` (branch `codex`, or a `wp-NN-<slug>` branch made there); it does not commit unless its brief says so, and never pushes. Contributor branches merge into master only when Daniel says so.
-- **Target dirs.** Each worktree builds into its own `CARGO_TARGET_DIR` (for example `target/agent`). Never share another worktree's target dir. Never build in `/tmp`: it is tmpfs and too small.
-- **Clean your target dir.** Every agent, Claude and Codex included, cleans up after itself: Dioxus builds grow a target dir by tens of gigabytes, and cargo never removes old states (the worktrees held 13–140 GB each on 2026-11-17). At the end of a session that compiled, run `du -sh` on your own worktree's target dir; over **30 GB**, `cargo clean` it (with the same `CARGO_TARGET_DIR`) and say so in your report. Clean only your own worktree's, never another's, and not while a build of yours is running.
-- **Handoffs.** Notes between agents are untracked `*-from-<agent>.md` files in the receiver's worktree root (`HANDOFF-…`, `NEXT-…`, `REVIEW-…`). Read yours when you start.
-- **Numbers.** ADR and P- numbers come from the reservation table in Work Packages. Problems go into `markdown/problems/Problem Log.md` with `markdown/templates/Problem Template.md`; decisions use `markdown/templates/ADR Template.md`.
+Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator** and several **workers**. Each has its own container and clone, so ports, target dirs and worktrees don't collide. Older pages that speak of Codex, Mistral, agy, worktrees on Daniel's machine or `HANDOFF-…` files describe how it was before.
+
+**Branches.** `master` is the tested state. `dev` is where work comes together. Every session works on its own branch, made from the newest `dev` (the clone starts on `master`, so run `git fetch origin dev` first).
+
+**A worker:**
+1. takes the one task the orchestrator gives it. Without one, the first *ready* row of the queue whose files no open pull request touches;
+2. works on its own branch, commits early and pushes often: the container goes away;
+3. runs the gates below. CI does not run on branches, so what you did not run, nobody ran. The pull request lists what passed and what was skipped, and why;
+4. merges the newest `dev` into its branch and opens **one pull request to `dev`**, never to `master`. Its description names the task (`WP-NN`, `B-NNN`, the issue), what is left open, and any question;
+5. updates the pages of its feature. It leaves `Status.md` ("Next session"), the queue, the hot-spot table and the number reservations to the orchestrator, and asks it for ADR and P- numbers.
+
+**The orchestrator** gives out tasks whose files don't overlap, reads and merges the pull requests into `dev`, closes the backlog rows, reserves numbers, merges `dev` into `master` when `dev` is in a good state, and repairs `master` first when its CI is red. Merges are **merge commits**, never squashed: CI skips what was already green, which it can only see when the tested commits are contained. It decides everything that isn't fundamental (naming, defaults, order, how a requirement is read, proposed ADRs that refine an accepted direction), records the reason, and tells Daniel in a line. Daniel decides the project's direction and scope, licensing, security posture, reversing an accepted ADR, and anything that costs money or makes a public commitment.
+
+**No review by a second agent is needed for now**: only Claude is available. When a member of the organization brings in another model for reviews, the rule comes back here.
+
+**Pull requests from outside.** Those of `DanielBoigk` are welcome (now and then his icosahedrite agent sends one): the orchestrator checks them, asks for corrections where needed, and merges them. All others are closed or left alone for now.
+
+**What not to start.** Tasks that need a person at a desktop, a phone or a Windows machine, and tasks no project of the MathStruct organization needs (more database backends, for example). GPU and graph-rendering work also waits: someone else does it later. They are in `markdown/Backlog/Backlog Deferred.md`.
+
+- **Clean up.** Never build in `/tmp`. Disk is limited; `cargo clean` before it runs out.
+- **Numbers.** Problems go into `markdown/problems/Problem Log.md` with `markdown/templates/Problem Template.md`; decisions use `markdown/templates/ADR Template.md`.
 
 ## One task per session
 
-Sessions are kept short to save tokens: one task, then a fresh session.
+One task, one pull request, then a fresh session. For read-only requests leave the vault untouched.
 
-- **Start:** read the "Next session" section at the top of `markdown/Status.md`; it names your task and what to read for it. Read only those pages.
-- **End:** follow "One task per session" in `markdown/Backlog/Backlog.md`: the task's row moves to the month's `Backlog Done <yyyy-mm>.md`, and the "Next session" section of Status is **overwritten** with the next task. Then report to Daniel and suggest a fresh session.
+## Before you open a pull request: the gates
 
-## Before you commit: the gates (what CI runs)
+Keep these local gates. Also inspect `tools/ci-changes.py` and `.github/workflows/ci.yml` for affected jobs including content-ID and dependency audits. For Sophia changes follow `sophia/AGENTS.md` as well. Run at least the checks for the crates you touched and what depends on them; report the skipped ones. A change to documentation only needs the front matter check.
 
 ```sh
 cargo fmt --all --check
@@ -49,34 +64,25 @@ cargo check -p web --target wasm32-unknown-unknown --features web
 Then the browser suites of what you touched:
 
 ```sh
-MOONKALE_E2E=~/.cache/moonkale-e2e-<agent> PORT=<your port> packages/web/tests/e2e/serve.sh start
-MOONKALE_E2E=… PORT=… packages/web/tests/e2e/run-all.sh <suite> …
+packages/web/tests/e2e/serve.sh start
+packages/web/tests/e2e/run-all.sh <suite> …
 packages/web/tests/e2e/serve.sh stop
 ```
 
 ## Rules that have bitten before
 
 - **Never `pkill dx`** (or any `pkill -f` pattern that matches other sessions): it kills Daniel's desktop dev server. Stop your server with `serve.sh stop`; it tracks the PID.
-- **Never commit `.secrets/`.** Never use a bare `git stash`: the stack is shared across worktrees. Use a WIP commit, or a stash with a unique message applied by SHA.
+- **Never commit `.secrets/`.** Never use a bare `git stash`: worktrees share the stack. Use a WIP commit.
 - **Before a fast-forward or merge, check the incoming paths against ignored files in the way.** A checkout once replaced the ignored `.secrets/` with a tracked link (P-163).
-- **Pushing tags or contributor branches** to `MathStruct/Moonkale` needs Daniel's go-ahead. Push over https (`https://github.com/MathStruct/Moonkale.git`); there is no ssh agent.
+- **Pushing a tag** to `MathStruct/Moonkale` needs Daniel's go-ahead (it starts a release or a library version). Push over https; there is no ssh agent.
 - **The graph engine's wasm is committed** (`packages/graph-assets/assets/graph_render*`). After changing `packages/graph-render`, rebuild it with `bash packages/graph-render/build.sh` and commit the output.
 - **The library crates are versioned by tag** (`ext-api-YYYY-MM-DD`, see `packages/ext-api/CHANGELOG.md`). A change that can break a caller gets a CHANGELOG entry, and the next tag carries it. `MathStruct/moonkale-julia` (Lux, ModelingToolkit and RxInfer flow libraries) depends on such a tag. Moonkale pulls it behind the `julia` feature, by its own tag. While developing both, use uncommitted `[patch]` sections.
 - **Driving the desktop app:** use your worktree's own headless display (`tools/headless.sh start|run|click|type|key|shot|stop`, see `markdown/testing/How to Write Tests.md` §7) instead of Daniel's screen, and `stop` it when done.
 - **UI strings** live in each crate's `locales/{en,de,zh-CN}.ftl`. Daniel reads German and some Chinese.
-- **Security rules for every change** are at the end of `markdown/architecture/Security.md`: the server decides, no secret values anywhere, content is data, bounded parsers, safe connections, audited dependencies, and the page kept current. Apply them in review.
+- **Security rules for every change** are at the end of `markdown/architecture/Security.md`: the server decides, no secret values anywhere, content is data, bounded parsers, safe connections, audited dependencies, and the page kept current.
 - **Keep docs in step:** the feature's page, `Status.md`, and `markdown/extensions/Extension Catalogue.md` whenever an extension is added, removed or moved.
 
-## Dioxus 0.7 in brief
-
-This repo uses Dioxus **0.7**; older APIs (`cx`, `Scope`, `use_state`) are gone.
-- Components are `#[component] fn Name(props…) -> Element`. Props are owned (`String`, `Vec<T>`), `Clone + PartialEq`. Wrap heavy props in a pointer-compared newtype rather than cloning them each render.
-- State: `use_signal`, `use_memo`, `use_resource`, plus context (`use_context_provider` / `use_context`). Read with `.read()` or `sig()`, write with `.write()`, `.set()` or `.with_mut()`; read without subscribing with `.peek()`.
-- Don't hold a signal guard across an `.await`; `clippy.toml` bans it. Don't read and write the same signal in one expression (take the value first).
-- `rsx!` takes loops and `if` directly; iterators go in braces. Use `key:` on list items.
-- Element events used here: `onmounted` (gives `MountedData`: `get_client_rect`, `scroll`, `set_focus`), `onresize`, `onscroll` (`scroll_top`, `client_height`, …), keyboard and pointer events.
-- `document::eval` is the escape hatch to JS. Avoid it for editor state ([JS Interop Boundary](markdown/architecture/JS%20Interop%20Boundary.md)).
-- Reference: https://dioxuslabs.com/learn/0.7
+For Dioxus work read `AGENT-DIOXUS.md` first.
 
 ## Sophia (`sophia/`)
 

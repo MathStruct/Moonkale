@@ -179,7 +179,6 @@ class Base(unittest.TestCase):
         ci.ROOT = Path(self.dir.name)
         self.run_git("init", "-q", "-b", "master")
         self.c = {n: self.commit(n) for n in ("M1", "M2")}
-        self.run_git("update-ref", "refs/remotes/origin/master", "HEAD")
         self.run_git("checkout", "-q", "-b", "topic")
         self.c |= {n: self.commit(n) for n in ("B1", "B2", "B3")}
 
@@ -200,22 +199,39 @@ class Base(unittest.TestCase):
         jobs = {"B3": ["success tests", "cancelled browser"], "B2": ["success tests", "cancelled macOS (advisory)"]}
         self.addCleanup(setattr, ci, "api", ci.api)
         ci.api = lambda path, jq, **query: jobs[path.split("/")[1]]
-        self.assertEqual(ci.find_base("topic", "HEAD", self.runs("B3 failure", "B2 failure", "B1 success")), self.c["B2"])
+        self.assertEqual(ci.find_base("HEAD", self.runs("B3 failure", "B2 failure", "B1 success")), self.c["B2"])
 
-    def test_first_push_of_a_branch(self):
-        self.assertEqual(ci.find_base("topic", "HEAD", []), self.c["M2"])
-
-    def test_failed_and_cancelled_pushes_are_tested_again(self):
-        base = ci.find_base("topic", "HEAD", self.runs("B2 cancelled", "B1 success"))
+    def test_failed_and_cancelled_runs_are_tested_again(self):
+        base = ci.find_base("HEAD", self.runs("B2 cancelled", "B1 success"))
         self.assertEqual(ci.changed_files(base, "HEAD"), ["B2é.rs", "B3é.rs"])
 
-    def test_green_runs_from_elsewhere_do_not_count(self):
-        self.assertEqual(ci.find_base("topic", "HEAD", [["0" * 40, "success", "1"], *self.runs("M1 success")]), self.c["M2"])
+    def test_a_branch_made_from_a_red_master_tests_its_commits_too(self):
+        self.addCleanup(setattr, ci, "is_green", ci.is_green)
+        ci.is_green = lambda conclusion, run: conclusion == "success"
+        base = ci.find_base("HEAD", self.runs("M2 failure", "M1 success"))
+        self.assertEqual(ci.changed_files(base, "HEAD"), ["B1é.rs", "B2é.rs", "B3é.rs", "M2é.rs"])
 
-    def test_master(self):
-        self.assertEqual(ci.find_base("master", self.c["M2"], self.runs("M1 success")), self.c["M1"])
-        self.assertIsNone(ci.find_base("master", self.c["M2"], []))
+    def test_what_was_green_on_dev_is_not_run_again_on_master(self):
+        self.run_git("checkout", "-q", "master")
+        self.run_git("merge", "-q", "--no-ff", "-m", "merge", "topic")
+        base = ci.find_base("HEAD", self.runs("B3 success", "M2 success"))
+        self.assertEqual(ci.changed_files(base, "HEAD"), [])
+
+    def test_green_runs_of_commits_outside_this_one_do_not_count(self):
+        self.assertEqual(ci.find_base(self.c["M2"], [["0" * 40, "success", "1"], *self.runs("B1 success", "M1 success")]),
+                         self.c["M1"])
+
+    def test_nothing_to_compare_with(self):
+        self.assertIsNone(ci.find_base("HEAD", []))
         self.assertIsNone(ci.changed_files(None, "HEAD"))
+
+
+class Runs(unittest.TestCase):
+    def test_only_master_starts_by_itself(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        triggers = workflow[workflow.index("\non:\n"):workflow.index("\npermissions:")]
+        self.assertEqual(re.findall(r"^  ([\w-]+):", triggers, re.M), ["push", "workflow_dispatch"])
+        self.assertIn("    branches: [master]\n", triggers)
 
 
 if __name__ == "__main__":
