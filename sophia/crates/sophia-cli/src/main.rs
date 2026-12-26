@@ -4,6 +4,7 @@
 //! sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <command>
 //!   init                      create an empty store
 //!   build FOLDER              build the store from a folder of .sph files (SPEC-012)
+//!   test FOLDER               run the `test`s of a folder of .sph files; no store
 //!   sample                    load the sample program (SPEC-004 §9)
 //!   gen N [SEED]              load N synthetic definitions
 //!   ls [PREFIX]               list names
@@ -35,7 +36,7 @@ use sophia_store::{Backend, Store, Target};
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn usage() -> &'static str {
-    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
+    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
 }
 
 fn main() -> ExitCode {
@@ -67,6 +68,16 @@ fn main() -> ExitCode {
         eprintln!("{}", usage());
         return ExitCode::from(2);
     };
+    if cmd == "test" {
+        return match test(&args[1..]) {
+            Ok(true) => ExitCode::SUCCESS,
+            Ok(false) => ExitCode::FAILURE,
+            Err(e) => {
+                eprintln!("sophia: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let path =
         store_path.unwrap_or_else(|| PathBuf::from(".sophia").join(format!("store.{backend}")));
     match open_and_run(&backend, &path, &cmd, &args[1..]) {
@@ -76,6 +87,24 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Runs the tests of a folder of `.sph` files. Whether all passed.
+fn test(args: &[String]) -> AnyResult<bool> {
+    let [folder] = args else {
+        return Err("test FOLDER".into());
+    };
+    let plan = sophia_build::Tree::read(Path::new(folder))?.plan()?;
+    let results = plan.run_tests(Default::default());
+    for t in &results {
+        match &t.problem {
+            None => println!("ok     {}", t.name),
+            Some(why) => println!("FAILED {}: {why}", t.name),
+        }
+    }
+    let failed = results.iter().filter(|t| t.problem.is_some()).count();
+    println!("{} tests, {failed} failed", results.len());
+    Ok(failed == 0)
 }
 
 /// What a command does to the store.

@@ -11326,6 +11326,7 @@ dependencies = [
  "sophia-interface",
  "sophia-store",
  "sophialang-core",
+ "sophialang-eval",
  "sophialang-syntax",
  "tempfile",
  "thiserror 2.0.20",
@@ -11438,6 +11439,17 @@ version = "0.1.12"
 dependencies = [
  "proptest",
  "sophia-hash",
+ "thiserror 2.0.20",
+]
+
+[[package]]
+name = "sophialang-eval"
+version = "0.1.12"
+dependencies = [
+ "proptest",
+ "sophia-hash",
+ "sophialang-core",
+ "sophialang-syntax",
  "thiserror 2.0.20",
 ]
 

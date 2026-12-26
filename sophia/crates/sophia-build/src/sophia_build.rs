@@ -16,8 +16,10 @@ use sophia_store::{
     StoreError, Target,
 };
 use sophialang_core::{
-    Body, Definition, LANG, NominalKind, Term, named_nominal, normalise_batch, samples::builtin,
+    Body, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
+    samples::builtin,
 };
+use sophialang_eval::{Outcome, Records, run_test};
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
@@ -393,6 +395,15 @@ pub struct Captured {
     pub now: String,
 }
 
+/// What a `test` definition of a plan gave.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestResult {
+    /// The test's full name.
+    pub name: String,
+    /// `None` when it passed, else why it did not.
+    pub problem: Option<String>,
+}
+
 /// What a build did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
@@ -407,6 +418,38 @@ impl Plan {
         let content = b.names.iter().map(|(p, k)| (p.clone(), b.records[*k].id));
         let nominal = b.relations.iter().map(|r| (r.path.clone(), r.id));
         content.chain(nominal).collect()
+    }
+
+    /// Runs every `test` definition, in the order of their names.
+    pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
+        let b = &self.build;
+        let records = Records::new(&b.records);
+        let name_of = |id: &Digest| {
+            let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
+            found.map_or_else(|| id.short(12), |(p, _)| p.clone())
+        };
+        b.names
+            .iter()
+            .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
+            .map(|(name, k)| {
+                let id = b.records[*k].id;
+                let problem = match run_test(&records, &id, limits) {
+                    Ok(Outcome::Passed { .. }) => None,
+                    Ok(Outcome::Failed {
+                        sides: Some((l, r)),
+                    }) => Some(format!("it is false, for {l} and {r}")),
+                    Ok(Outcome::Failed { sides: None }) => Some("it is false".into()),
+                    Err(f) => Some(match f.at.filter(|at| *at != id) {
+                        Some(at) => format!("{} (in {})", f.error, name_of(&at)),
+                        None => f.error.to_string(),
+                    }),
+                };
+                TestResult {
+                    name: name.clone(),
+                    problem,
+                }
+            })
+            .collect()
     }
 
     /// Replaces what the store's last build defined ([`Store::replace_sources`]).

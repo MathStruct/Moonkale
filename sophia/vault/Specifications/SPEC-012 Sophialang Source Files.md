@@ -137,7 +137,7 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
 
-**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. Nothing checks types or runs a `test` yet (B-038, B-043): CI shows that the files build and that every text reads back. Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Nothing checks types yet (B-130). Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
 
 Text has no form yet for a generic function's methods or a `struct`: from text, only relations are nominal today. Both need syntax before `std` can use dispatch (B-039).
 
