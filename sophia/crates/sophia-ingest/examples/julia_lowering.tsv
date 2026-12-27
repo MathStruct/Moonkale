@@ -1,0 +1,485 @@
+file	line	function	blockers	calls
+abstract_types.jl	174	ScoreFunctionCoupling	keyword, optional or vararg parameters	ScoreFunctionCoupling
+abstract_types.jl	186	_check_gradient_coupling	a primitive or library call; exceptions; strings; types as values	ArgumentError repr throw
+channels.jl	61	Channel	types as values	Channel typeof
+channels.jl	63	channelname		
+channels.jl	64	channelspace	field access	
+channels.jl	66	Base.show	a primitive or library call; field access; one of several methods; strings	print
+channels.jl	78	default_precision	one of several methods	
+channels.jl	79	default_precision	one of several methods	
+channels.jl	80	default_precision	one of several methods	
+channels.jl	114	Polarity	a primitive or library call; closures; dispatch (several methods); exceptions; one of several methods; strings; types as values	ArgumentError NamedTuple Polarity all map throw values
+channels.jl	119	Polarity	a primitive or library call; dispatch (several methods); keyword, optional or vararg parameters; one of several methods; varargs or splat	NamedTuple Polarity
+channels.jl	121	Base.getindex	a primitive or library call; field access; one of several methods	getfield
+channels.jl	122	Base.keys	one of several methods	
+channels.jl	123	Base.:(==)	field access; symbols	
+channels.jl	124	Base.hash	a primitive or library call; dispatch (several methods); field access; symbols	hash keys values
+channels.jl	131	channel_precision	a primitive or library call; field access	getfield
+channels.jl	139	select	a primitive or library call; closures; field access; types as values	filter getfield
+channels.jl	143	observed_channels		select
+channels.jl	144	unobserved_channels		select
+channels.jl	145	latent_channels		select
+channels.jl	155	ispartition		
+channels.jl	164	channels		
+channels.jl	177	supports_polarity		
+channels.jl	198	supported_polarities	tuples	
+channels.jl	210	polarities	a primitive or library call; arrays; closures; dispatch (several methods); loops; tuples; varargs or splat	Latent NamedTuple Observed Polarity Unobserved channels filter in map product supports_polarity
+channels.jl	225	hasnopolarity	a primitive or library call	isempty supported_polarities
+channels.jl	236	isunidirectional	arrays	length supported_polarities
+channels.jl	247	assemble		
+parameter_tree.jl	2	_flatlen	arrays; one of several methods	length
+parameter_tree.jl	3	_flatlen	one of several methods	
+parameter_tree.jl	4	_flatlen	a primitive or library call; one of several methods	sum values
+parameter_tree.jl	6	_flatfill!	a primitive or library call; arrays; mutation; one of several methods	copyto! length vec
+parameter_tree.jl	7	_flatfill!	a primitive or library call; arrays; mutation; one of several methods	fill! view
+parameter_tree.jl	8	_flatfill!	a primitive or library call; dispatch (several methods); loops; mutation; one of several methods	_flatfill! in values
+parameter_tree.jl	14	_eltype	one of several methods; types as values	eltype
+parameter_tree.jl	15	_eltype	one of several methods; types as values	typeof
+parameter_tree.jl	18	_eltype	a primitive or library call; one of several methods; types as values; varargs or splat	isempty map promote_type values
+parameter_tree.jl	23	_firstleaf	one of several methods	
+parameter_tree.jl	24	_firstleaf	one of several methods	
+parameter_tree.jl	25	_firstleaf	a primitive or library call; dispatch (several methods); early return; loops; one of several methods	=== _firstleaf in values
+parameter_tree.jl	34	_placement_leaf	a primitive or library call; dispatch (several methods)	=== _device_leaf _firstleaf
+parameter_tree.jl	39	_flatten	a primitive or library call; arrays; dispatch (several methods); mutation; tuples	=== Vector _eltype _flatfill! _flatlen _placement_leaf similar
+parameter_tree.jl	50	_offsets	arrays; one of several methods; tuples	length
+parameter_tree.jl	51	_offsets	one of several methods; tuples	
+parameter_tree.jl	58	_offset_sequence	one of several methods; tuples	
+parameter_tree.jl	59	_offset_sequence	a primitive or library call; dispatch (several methods); one of several methods; tuples; varargs or splat	_offset_sequence _offsets first tail
+parameter_tree.jl	64	_offsets	a primitive or library call; arrays; dispatch (several methods); early return; one of several methods; tuples; types as values	NamedTuple _offset_sequence _wide_offsets keys length values
+parameter_tree.jl	69	_wide_offsets	a primitive or library call; arrays; dispatch (several methods); loops; macros; tuples; types as values	NamedTuple Tuple Vector _offsets enumerate in keys length values
+parameter_tree.jl	77	offset_tree	a primitive or library call; dispatch (several methods)	_offsets first
+parameter_tree.jl	79	_rebuild	arrays; one of several methods	length reshape size view
+parameter_tree.jl	80	_rebuild	a primitive or library call; arrays; one of several methods	only view
+parameter_tree.jl	81	_rebuild	a primitive or library call; closures; dispatch (several methods); one of several methods	NamedTuple _rebuild keys map values
+parameter_tree.jl	82	_rebuild	a primitive or library call; closures; dispatch (several methods); one of several methods	_rebuild map
+parameter_tree.jl	83	_unflatten	dispatch (several methods); one of several methods	_rebuild
+parameter_tree.jl	84	_unflatten	dispatch (several methods); one of several methods	_rebuild offset_tree
+parameter_tree.jl	104	(p::_ErasedPullback)	a primitive or library call; field access	back
+parameter_tree.jl	108	_unflatten_erased	a primitive or library call; dispatch (several methods); field access	_Erased _unflatten
+parameter_tree.jl	112	_flatten_active	arrays; one of several methods	copy vec
+parameter_tree.jl	113	_flatten_active	arrays; one of several methods	
+parameter_tree.jl	114	_flatten_active	one of several methods	_flatten_active_tree _placement_leaf
+parameter_tree.jl	117	_flatten_active_tree	a primitive or library call; arrays	filter isempty map reduce values
+parameter_tree.jl	124	_freeze_paths	a primitive or library call; closures; early return; exceptions; strings; symbols; tuples; types as values	=== ArgumentError all isempty throw
+parameter_tree.jl	133	_trainable_indices	a primitive or library call; arrays; dispatch (several methods); early return; exceptions; loops; mutation; strings; symbols; tuples; types as values; updated local	=== ArgumentError _flatlen _freeze_paths append! in keys length pairs setdiff throw
+parameter_tree.jl	163	stop_gradient		
+energy.jl	47	_check_disjoint_keys	a primitive or library call; dispatch (several methods); exceptions; strings	ArgumentError Tuple intersect isempty keys throw
+energy.jl	61	oplus	one of several methods	
+energy.jl	63	oplus	a primitive or library call; field access; one of several methods	GradedEnergySpace _check_disjoint_keys merge
+energy.jl	65	oplus	a primitive or library call; one of several methods; tuples	GradedEnergySpace
+energy.jl	69	dimension	one of several methods	
+energy.jl	70	dimension	field access; one of several methods	
+energy.jl	71	dimension	a primitive or library call; field access; one of several methods	sum values
+energy.jl	88	oplus	a primitive or library call; field access; one of several methods	GradedEnergy _check_disjoint_keys merge
+energy.jl	90	oplus	a primitive or library call; one of several methods; tuples	GradedEnergy
+energy.jl	92	Base.getindex	a primitive or library call; field access; one of several methods	getfield
+energy.jl	93	Base.keys	one of several methods	
+energy.jl	97	Base.:+	a primitive or library call; field access; symbols	GradedEnergy NamedTuple map values
+energy.jl	99	Base.:-	a primitive or library call; field access; symbols	GradedEnergy NamedTuple map values
+energy.jl	101	Base.:*	a primitive or library call; field access; one of several methods; symbols	Fix1 GradedEnergy NamedTuple map values
+energy.jl	103	Base.:*	one of several methods; symbols	
+energy.jl	104	Base.zero	a primitive or library call; field access	GradedEnergy NamedTuple map values
+energy.jl	120	islinear	one of several methods	
+energy.jl	130	islinear	one of several methods	
+energy.jl	142	localise	one of several methods	
+energy.jl	143	localise	exceptions; one of several methods; strings; types as values	ArgumentError throw typeof
+energy.jl	153	islinear	one of several methods	
+energy.jl	167	islinear	one of several methods	
+energy.jl	201	SquaredNorm	keyword, optional or vararg parameters	SquaredNorm
+energy.jl	202	islinear	one of several methods	
+energy.jl	204	_check_metric	LinearAlgebra; a primitive or library call; closures; exceptions; one of several methods; strings	ArgumentError all isreal real throw
+energy.jl	212	_check_metric	closures; one of several methods	_check_host_metric _host_spectral stop_gradient
+energy.jl	221	_check_host_metric	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); exceptions; strings; types as values	ArgumentError Hermitian Matrix Symmetric _small_isposdef cholesky eigvals eltype eps isposdef maximum minimum real size throw zero
+energy.jl	280	sampson_damping	a primitive or library call; arrays; types as values	_eye eltype energy first float length
+energy.jl	285	localise	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); exceptions; field access; one of several methods; strings; types as values	!== === ArgumentError DimensionMismatch SquaredNorm Symmetric _device_leaf _eigvals _on_device _symmetric_inv all eltype energy_jacobian eps isempty iszero maximum minimum sampson_damping size throw zero
+energy.jl	322	islinear	a primitive or library call; field access; one of several methods	all values
+energy.jl	324	_haspoint	one of several methods	
+energy.jl	325	_haspoint	one of several methods	
+energy.jl	326	_haspoint	a primitive or library call; field access; one of several methods	any values
+energy.jl	327	localise	dispatch (several methods); exceptions; one of several methods; strings	ArgumentError _haspoint throw
+energy.jl	333	oplus	a primitive or library call; field access; one of several methods	GradedScalarisation _check_disjoint_keys merge
+energy.jl	335	oplus	a primitive or library call; one of several methods; tuples	GradedScalarisation
+energy.jl	343	scalarise	exceptions; one of several methods; strings	ArgumentError throw
+energy.jl	345	scalarise	one of several methods	
+energy.jl	346	scalarise	arrays; exceptions; one of several methods; strings	ArgumentError _only_entry length throw
+energy.jl	351	scalarise	a primitive or library call; broadcasting; dispatch (several methods); field access; one of several methods; tuples	_first_device _on_device sum
+energy.jl	355	scalarise	a primitive or library call; one of several methods	sum
+energy.jl	356	scalarise	dispatch (several methods); field access; one of several methods; tuples	_first_device _on_device dot_quadratic
+energy.jl	360	scalarise	a primitive or library call; field access; one of several methods	isempty map sum values
+energy.jl	366	dot_quadratic	LinearAlgebra	dot
+energy.jl	381	jensen_gap	a primitive or library call; arrays; dispatch (several methods); early return; exceptions; strings	ArgumentError Fix1 _haspoint isempty islinear length reduce scalarise sum throw
+energy.jl	414	energyspace	a primitive or library call; one of several methods	ScalarEnergySpace
+energy.jl	415	energyspace	dispatch (several methods); one of several methods	energyspace
+energy.jl	428	scalarisation	a primitive or library call; one of several methods	IdentityScalarisation
+energy.jl	429	scalarisation	dispatch (several methods); one of several methods	scalarisation
+energy.jl	443	pointwise_energyspace	dispatch (several methods); one of several methods	energyspace
+energy.jl	444	pointwise_energyspace	dispatch (several methods); one of several methods	pointwise_energyspace
+energy.jl	453	pointwise_scalarisation	dispatch (several methods); one of several methods	scalarisation
+energy.jl	454	pointwise_scalarisation	dispatch (several methods); one of several methods	pointwise_scalarisation
+energy.jl	468	energy		
+energy.jl	484	entropy		
+energy.jl	497	scalar_energy	dispatch (several methods); keyword, optional or vararg parameters; tuples	energy localise scalarise
+energy.jl	504	_pointwise_scalarisation	dispatch (several methods); one of several methods	pointwise_scalarisation
+energy.jl	505	_pointwise_scalarisation	dispatch (several methods); one of several methods	pointwise_scalarisation
+energy.jl	506	_scalarisation	dispatch (several methods); one of several methods	scalarisation
+energy.jl	507	_scalarisation	dispatch (several methods); one of several methods	scalarisation
+energy.jl	523	energy_jacobian	a primitive or library call; dispatch (several methods); early return; exceptions; keyword, optional or vararg parameters; strings; symbols	!== === ArgumentError Val _check_factor_ad _device_leaf _device_point_jacobian _flatten _jacobian offset_tree throw
+energy.jl	537	_check_factor_ad	one of several methods	
+energy.jl	538	_check_factor_ad	dispatch (several methods); one of several methods	_check_factor_ad
+energy.jl	540	_energy_vector	arrays; one of several methods	
+energy.jl	541	_energy_vector	arrays; one of several methods	vec
+energy.jl	542	_energy_vector	a primitive or library call; arrays; field access; one of several methods	isempty map reduce values
+energy.jl	545	_energy_at	a primitive or library call; dispatch (several methods); one of several methods; symbols	_energy_vector _unflatten energy first
+energy.jl	547	_energy_at	a primitive or library call; dispatch (several methods); one of several methods; symbols	_energy_vector energy first
+energy.jl	549	_energy_at	a primitive or library call; dispatch (several methods); one of several methods; symbols	_energy_vector energy first
+energy.jl	554	_device_point_jacobian	a primitive or library call; arrays; broadcasting; dispatch (several methods); keyword, optional or vararg parameters; loops; mutation; tuples; types as values; varargs or splat	T _device_leaf _host_values _on_device _zeros_like abs collect eachindex eltype float fun in length one promote_type
+energy.jl	575	_jacobian	a primitive or library call; arrays; broadcasting; keyword, optional or vararg parameters; mutation; one of several methods; types as values; varargs or splat	T abs eltype float fun length one promote_type typeof zeros
+energy.jl	583	_jacobian	a primitive or library call; arrays; broadcasting; keyword, optional or vararg parameters; loops; mutation; one of several methods; tuples; types as values; varargs or splat	T abs collect eachindex eltype float fun in length one promote_type zeros
+energy.jl	596	_ad_error	exceptions; strings; types as values	ArgumentError throw typeof
+energy.jl	599	_jacobian	keyword, optional or vararg parameters; one of several methods; varargs or splat	_ad_error
+energy.jl	600	_gradient	keyword, optional or vararg parameters; one of several methods; varargs or splat	_ad_error
+energy.jl	601	_scalar_vector	a primitive or library call; arrays; keyword, optional or vararg parameters; varargs or splat	fun
+energy.jl	602	_gradient	arrays; dispatch (several methods); keyword, optional or vararg parameters; one of several methods; varargs or splat	_jacobian vec
+energy.jl	615	parameter_gradient	keyword, optional or vararg parameters	_parameter_gradient
+energy.jl	617	_call_loss	a primitive or library call	loss
+energy.jl	618	_parameter_loss	a primitive or library call; dispatch (several methods); keyword, optional or vararg parameters; varargs or splat	_unflatten fun
+energy.jl	619	_parameter_gradient	a primitive or library call; dispatch (several methods); early return; keyword, optional or vararg parameters; tuples; types as values; varargs or splat	=== _flatten _gradient _unflatten isempty offset_tree zero
+energy.jl	632	_graph_ad		
+energy.jl	633	_graph_gradient	dispatch (several methods); keyword, optional or vararg parameters; tuples; varargs or splat	_gradient _graph_ad
+energy.jl	634	_graph_jacobian	dispatch (several methods); keyword, optional or vararg parameters; tuples; varargs or splat	_graph_ad _jacobian
+energy.jl	640	_graph_parameter_gradient	a primitive or library call; closures; dispatch (several methods); early return; keyword, optional or vararg parameters; tuples; types as values; varargs or splat	=== _Erased _flatten _graph_gradient _unflatten _unflatten_erased fun isempty offset_tree pin zero
+energy.jl	659	energy_gradient	dispatch (several methods); keyword, optional or vararg parameters; tuples; varargs or splat	_check_factor_ad _parameter_gradient
+energy.jl	663	_scalar_energy_params	a primitive or library call; varargs or splat	first scalar_energy
+energy.jl	673	free_energy_gradient	dispatch (several methods); keyword, optional or vararg parameters; one of several methods; tuples; varargs or splat	_check_factor_ad _parameter_gradient
+energy.jl	677	_scalar_free_energy_params	a primitive or library call; varargs or splat	first scalar_free_energy
+energy.jl	691	gauss_newton_metric	LinearAlgebra; a primitive or library call; broadcasting; field access; one of several methods	=== Symmetric
+energy.jl	696	gauss_newton_metric	a primitive or library call; dispatch (several methods); exceptions; keyword, optional or vararg parameters; one of several methods; strings; symbols; types as values	=== ArgumentError energy_jacobian gauss_newton_metric localise throw typeof
+energy.jl	712	Adapt.adapt_structure	a primitive or library call; field access; one of several methods	SquaredNorm adapt
+energy.jl	713	Adapt.adapt_structure	a primitive or library call; field access; one of several methods; symbols	SampsonNorm Val adapt
+open_model.jl	24	Base.show	a primitive or library call; field access; one of several methods; strings	print
+open_model.jl	31	forward		
+open_model.jl	39	logdensity		
+open_model.jl	53	pushforward	one of several methods	
+open_model.jl	61	isexact	one of several methods	
+open_model.jl	70	latentspace		
+open_model.jl	71	observedspace		
+open_model.jl	72	unobservedspace		
+open_model.jl	82	ispure		
+open_model.jl	96	isproper	one of several methods	
+open_model.jl	121	isexact	one of several methods	
+open_model.jl	145	SampleBelief		SampleBelief
+open_model.jl	154	isexact	one of several methods	
+open_model.jl	171	CategoricalBelief	a primitive or library call; arrays; exceptions; keyword, optional or vararg parameters; strings; symbols	=== ArgumentError CategoricalBelief Val _normalised_logweights any collect length throw
+open_model.jl	179	_normalised_logweights	a primitive or library call; broadcasting; exceptions; strings	ArgumentError all isempty log maximum sum throw ≥
+open_model.jl	194	probabilities	broadcasting; field access	
+open_model.jl	201	bernoulli	arrays; keyword, optional or vararg parameters	CategoricalBelief
+open_model.jl	219	MixtureBelief	arrays; dispatch (several methods); one of several methods; types as values	MixtureBelief _compute_eltype _device_leaf _on_device fill length one
+open_model.jl	223	MixtureBelief	a primitive or library call; arrays; dispatch (several methods); exceptions; loops; one of several methods; strings; symbols	ArgumentError MixtureBelief Val _normalised_logweights any in isempty length throw
+open_model.jl	235	mixture_weights	broadcasting; field access	
+open_model.jl	240	Adapt.adapt_structure	a primitive or library call; closures; field access; one of several methods; types as values	SampleBelief adapt map
+open_model.jl	245	Adapt.adapt_structure	a primitive or library call; field access; one of several methods; symbols	CategoricalBelief Val adapt
+open_model.jl	247	Adapt.adapt_structure	a primitive or library call; closures; dispatch (several methods); field access; one of several methods; symbols	MixtureBelief Val adapt map
+open_model.jl	250	_device_leaf	dispatch (several methods); field access; one of several methods	_device_leaf
+open_model.jl	251	_device_leaf	dispatch (several methods); field access; one of several methods; tuples	_first_device
+open_model.jl	252	_device_leaf	dispatch (several methods); field access; one of several methods	_device_leaf
+open_model.jl	253	_device_leaf	dispatch (several methods); field access; one of several methods; tuples	_first_device
+device_arrays.jl	3	_device_leaf	one of several methods	
+device_arrays.jl	4	_device_leaf	dispatch (several methods); one of several methods	_first_device
+device_arrays.jl	5	_device_leaf	one of several methods	
+device_arrays.jl	6	_device_leaf	LinearAlgebra; dispatch (several methods); field access; one of several methods	_device_leaf
+device_arrays.jl	7	_device_leaf	LinearAlgebra; dispatch (several methods); field access; one of several methods; tuples	_first_device
+device_arrays.jl	8	_device_leaf	LinearAlgebra; dispatch (several methods); field access; one of several methods; tuples	_first_device
+device_arrays.jl	9	_device_leaf	LinearAlgebra; dispatch (several methods); field access; one of several methods; tuples	_first_device
+device_arrays.jl	10	_device_leaf	LinearAlgebra; a primitive or library call; dispatch (several methods); one of several methods	_device_leaf parent
+device_arrays.jl	19	_first_device	a primitive or library call; dispatch (several methods); one of several methods	_first_device values
+device_arrays.jl	20	_first_device	one of several methods	
+device_arrays.jl	21	_first_device	a primitive or library call; dispatch (several methods); one of several methods	=== _device_leaf _first_device first tail
+device_arrays.jl	25	_first_device	a primitive or library call; dispatch (several methods); early return; loops; one of several methods	=== _device_leaf in
+device_arrays.jl	33	_on_device		
+device_arrays.jl	36	_host_values	a primitive or library call; arrays; dispatch (several methods)	=== Array _device_leaf copy
+device_arrays.jl	38	_matrix	arrays; one of several methods	Matrix
+device_arrays.jl	39	_matrix	arrays; one of several methods	Matrix
+device_arrays.jl	40	_vector	arrays	Vector
+device_arrays.jl	41	_eye	dispatch (several methods)	_device_leaf _identity
+device_arrays.jl	42	_identity	LinearAlgebra; arrays	Matrix
+device_arrays.jl	46	_host_spectral	dispatch (several methods)	_device_leaf _spectral
+device_arrays.jl	47	_spectral	a primitive or library call	f
+device_arrays.jl	50	_trace	dispatch (several methods); one of several methods	_device_leaf _trace
+device_arrays.jl	51	_trace	LinearAlgebra; one of several methods	tr
+device_arrays.jl	53	_symmetric_cholesky	LinearAlgebra; keyword, optional or vararg parameters; one of several methods	Symmetric cholesky
+device_arrays.jl	54	_symmetric_cholesky	LinearAlgebra; keyword, optional or vararg parameters; one of several methods	_small_cholesky
+device_arrays.jl	56	_symmetric_solve	LinearAlgebra; one of several methods	
+device_arrays.jl	57	_symmetric_solve	LinearAlgebra; a primitive or library call; dispatch (several methods); early return; one of several methods	=== _device_leaf _on_device _small_cholesky_sym _symmetric_solve _well_conditioned_cholesky issymmetric
+device_arrays.jl	64	_symmetric_solve	LinearAlgebra; a primitive or library call; dispatch (several methods); early return; one of several methods	=== _device_leaf _on_device _small_cholesky _symmetric_solve _well_conditioned_cholesky
+device_arrays.jl	70	_symmetric_logdet	LinearAlgebra; one of several methods	logdet
+device_arrays.jl	71	_symmetric_logdet	LinearAlgebra; early return; one of several methods	_small_cholesky_sym _well_conditioned_cholesky issymmetric logdet
+device_arrays.jl	76	_symmetric_logdet	LinearAlgebra; one of several methods	_small_cholesky _well_conditioned_cholesky logdet
+device_arrays.jl	80	_device_diag	LinearAlgebra	diag
+device_arrays.jl	81	_symmetric_inv	LinearAlgebra; one of several methods	Symmetric inv
+device_arrays.jl	82	_symmetric_inv	LinearAlgebra; arrays; one of several methods	Matrix Symmetric _small_cholesky _well_conditioned_cholesky inv
+device_arrays.jl	86	_triangular_inverse	LinearAlgebra; one of several methods	inv
+device_arrays.jl	87	_entry	arrays	
+device_arrays.jl	88	_only_entry	a primitive or library call; arrays; dispatch (several methods); early return; exceptions; strings	=== ArgumentError _device_leaf _entry length only throw
+device_arrays.jl	93	_dense_inv	LinearAlgebra	inv
+device_arrays.jl	94	_eigen	dispatch (several methods); one of several methods	_device_leaf _eigen
+device_arrays.jl	95	_eigen	LinearAlgebra; one of several methods	eigen
+device_arrays.jl	96	_eigvals	LinearAlgebra	_host_spectral
+device_arrays.jl	106	LinearAlgebra.issuccess	LinearAlgebra; a primitive or library call; one of several methods	iszero
+device_arrays.jl	107	Base.eltype	one of several methods; types as values	eltype
+device_arrays.jl	108	Base.size	arrays; one of several methods	size
+device_arrays.jl	109	_device_triangular_solve		
+device_arrays.jl	111	_cholesky_pivots	LinearAlgebra; one of several methods	diag
+device_arrays.jl	112	_lower_matrix	arrays; one of several methods	Matrix
+small_cholesky.jl	37	LinearAlgebra.issuccess	LinearAlgebra; a primitive or library call; one of several methods; symbols	getfield iszero
+small_cholesky.jl	38	LinearAlgebra.isposdef	LinearAlgebra; a primitive or library call; symbols	getfield iszero
+small_cholesky.jl	39	Base.eltype	one of several methods	
+small_cholesky.jl	40	Base.eltype	one of several methods; types as values	eltype typeof
+small_cholesky.jl	41	Base.size	a primitive or library call; arrays; one of several methods; symbols	getfield size
+small_cholesky.jl	42	Base.size	a primitive or library call; arrays; one of several methods; symbols	getfield size
+small_cholesky.jl	44	Base.getproperty	LinearAlgebra; a primitive or library call; early return; symbols	=== UpperTriangular getfield
+small_cholesky.jl	53	_as_cholesky	LinearAlgebra; a primitive or library call; symbols; types as values	Cholesky getfield
+small_cholesky.jl	64	_small_potrf_u!	LinearAlgebra; a primitive or library call; arrays; early return; field access; loops; mutation; types as values; updated local	Int Symmetric checksquare cholesky! in iszero sqrt zero
+small_cholesky.jl	120	_well_conditioned_cholesky	LinearAlgebra; a primitive or library call; arrays; early return; loops; symbols; types as values	T eps getfield in issuccess size sqrt zero
+small_cholesky.jl	136	_symmetrise_upper	LinearAlgebra; a primitive or library call; arrays; loops; mutation; types as values	Matrix T checksquare in zero
+small_cholesky.jl	154	_copy_upper	arrays; one of several methods	copy
+small_cholesky.jl	155	_copy_upper	LinearAlgebra; a primitive or library call; arrays; early return; loops; mutation; one of several methods	Matrix checksquare copy in parent
+small_cholesky.jl	168	_small_cholesky!	LinearAlgebra; a primitive or library call; exceptions; keyword, optional or vararg parameters; mutation; one of several methods	PosDefException SmallCholesky _small_potrf_u! iszero throw
+small_cholesky.jl	173	_small_cholesky!	LinearAlgebra; keyword, optional or vararg parameters; mutation; one of several methods	Symmetric cholesky!
+small_cholesky.jl	175	_small_cholesky	LinearAlgebra; dispatch (several methods); keyword, optional or vararg parameters; mutation	_copy_upper _small_cholesky!
+small_cholesky.jl	179	_small_cholesky_sym	dispatch (several methods); keyword, optional or vararg parameters; mutation	_small_cholesky! _symmetrise_upper
+small_cholesky.jl	185	_small_isposdef	a primitive or library call; arrays; early return; mutation; one of several methods; tuples; types as values	_small_potrf_u! copy iszero size sqrt zero
+small_cholesky.jl	199	_small_isposdef	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; mutation; one of several methods; tuples; types as values	_copy_upper _small_potrf_u! iszero parent size sqrt zero
+small_cholesky.jl	215	_small_isposdef	LinearAlgebra; one of several methods	Symmetric isposdef
+small_cholesky.jl	218	_small_potrs_vec!	a primitive or library call; arrays; early return; loops; mutation; types as values; updated local	R in promote_type size
+small_cholesky.jl	247	_small_potrs_vec	a primitive or library call; arrays; early return; loops; mutation; types as values; updated local	R Vector float in promote_type size
+small_cholesky.jl	277	_small_potrs_mat!	a primitive or library call; arrays; early return; loops; mutation; types as values; updated local	R in promote_type size
+small_cholesky.jl	309	_small_potrs_mat	a primitive or library call; arrays; early return; loops; mutation; types as values; updated local	Matrix R float in promote_type size
+small_cholesky.jl	343	_shares_storage	a primitive or library call; early return; loops; types as values	=== UInt isempty parent pointer sizeof
+small_cholesky.jl	359	LinearAlgebra.ldiv!	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; exceptions; mutation; one of several methods; strings; symbols	=== ArgumentError DimensionMismatch PosDefException _as_cholesky _device_leaf _shares_storage _small_potrs_vec! getfield issuccess ldiv! length require_one_based_indexing size throw
+small_cholesky.jl	374	LinearAlgebra.ldiv!	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; exceptions; mutation; one of several methods; strings; symbols	=== ArgumentError DimensionMismatch PosDefException _as_cholesky _device_leaf _shares_storage _small_potrs_mat! getfield issuccess ldiv! require_one_based_indexing size throw
+small_cholesky.jl	390	Base.:\	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; exceptions; one of several methods; strings; symbols	=== ArgumentError DimensionMismatch PosDefException _as_cholesky _device_leaf _small_potrs_vec getfield issuccess length require_one_based_indexing size throw
+small_cholesky.jl	403	Base.:\	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; exceptions; one of several methods; strings; symbols	=== ArgumentError DimensionMismatch PosDefException _as_cholesky _device_leaf _small_potrs_mat getfield issuccess require_one_based_indexing size throw
+small_cholesky.jl	420	_small_potri_u	LinearAlgebra; a primitive or library call; arrays; early return; loops; mutation; types as values	Matrix in inv size zero
+small_cholesky.jl	474	_inv_concrete	LinearAlgebra; a primitive or library call; arrays; exceptions; symbols	PosDefException _as_cholesky _small_potri_u getfield inv issuccess size throw
+small_cholesky.jl	479	Base.inv	LinearAlgebra; types as values	_inv_concrete
+small_cholesky.jl	483	LinearAlgebra.logdet	LinearAlgebra; a primitive or library call; arrays; exceptions; loops; symbols; types as values; updated local	PosDefException T getfield in issuccess log size throw zero
+small_cholesky.jl	495	_small_trtri_l	LinearAlgebra; a primitive or library call; arrays; loops; mutation; types as values; updated local	LowerTriangular in inv size zero zeros
+small_cholesky.jl	511	_triangular_inverse	LinearAlgebra; a primitive or library call; arrays; exceptions; field access; one of several methods; symbols	PosDefException _as_cholesky _small_trtri_l getfield inv issuccess size throw
+small_cholesky.jl	517	_cholesky_pivots	a primitive or library call; arrays; loops; mutation; one of several methods; symbols	Vector getfield in size
+small_cholesky.jl	527	_lower_matrix	a primitive or library call; arrays; loops; mutation; one of several methods; symbols	getfield in size zeros
+row_qr.jl	42	RowQR	a primitive or library call; arrays; exceptions; keyword, optional or vararg parameters; strings	ArgumentError T _check_rows _row_qr isfinite size throw
+row_qr.jl	50	_row_qr	a primitive or library call; arrays; mutation; symbols; tuples; types as values	RowQR Vector _refactor! permutedims size zero zeros
+row_qr.jl	57	_check_rows	arrays; exceptions; strings	DimensionMismatch _check_entries length size throw
+row_qr.jl	65	_check_entries	a primitive or library call; closures; exceptions; keyword, optional or vararg parameters; strings	ArgumentError T abs all floatmax sqrt throw
+row_qr.jl	72	Base.size	arrays; one of several methods; tuples	length
+row_qr.jl	73	Base.size	arrays; one of several methods	length
+row_qr.jl	74	LinearAlgebra.rank	LinearAlgebra	
+row_qr.jl	75	_isfullrank	arrays	length
+row_qr.jl	76	_rowst	arrays	view
+row_qr.jl	77	_offsets	arrays; one of several methods	view
+row_qr.jl	78	_upper	LinearAlgebra	UpperTriangular
+row_qr.jl	81	_refactor!	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); loops; mutation; symbols; tuples; types as values	_offsets _rowst _update_rank! abs in max qr! size transpose view zero zeros
+row_qr.jl	97	_triangle_rcond	LinearAlgebra; a primitive or library call; types as values	UpperTriangular cond inv isempty one
+row_qr.jl	102	_update_rank!	LinearAlgebra; a primitive or library call; arrays; mutation	_clearly_full _rank_rtol _triangle_rcond count first iszero length svdvals
+row_qr.jl	114	_rank_rtol	a primitive or library call; arrays	eps length max
+row_qr.jl	115	_clearly_full	arrays	_rank_rtol length
+row_qr.jl	122	_reusable	a primitive or library call; arrays; closures	^ _isfullrank abs all eps floatmin length sqrt
+row_qr.jl	126	_absorb_rows!	LinearAlgebra; a primitive or library call; arrays; loops; mutation; tuples; updated local	copysign hypot in iszero length norm size view
+row_qr.jl	162	append_rows!	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); mutation; symbols; tuples	Matrix _absorb_rows! _check_rows _offsets _rowst _update_rank! length max size transpose zeros
+row_qr.jl	186	_downdate!	LinearAlgebra; a primitive or library call; arrays; early return; loops; mutation; types as values	UpperTriangular hypot in ldiv! length one sqrt sum zero
+row_qr.jl	217	remove_rows!	a primitive or library call; arrays; broadcasting; early return; exceptions; loops; mutation; strings; symbols; tuples; types as values; updated local	! ArgumentError BoundsError Vector _clearly_full _downdate! _project_offsets! _refactor! _reusable _update_rank! count eps falses in size sqrt throw view
+row_qr.jl	259	_project_offsets!	LinearAlgebra; a primitive or library call; broadcasting; dispatch (several methods); mutation; types as values; updated local	_offsets _rowst _solve_precision _solve_triangles _upper eltype iszero maximum mul! norm one transpose zero
+row_qr.jl	281	set_offsets!	a primitive or library call; arrays; broadcasting; dispatch (several methods); early return; exceptions; mutation; strings; symbols	DimensionMismatch ^ _check_entries _offsets _project_offsets! _refactor! _reusable length throw
+row_qr.jl	298	clamp_columns	a primitive or library call; arrays; exceptions; mutation; strings	ArgumentError ^ _rank_rtol _refactor! _row_qr all allunique clamped_offsets in length setdiff throw
+row_qr.jl	310	clamped_offsets	a primitive or library call; arrays; broadcasting; exceptions; strings	DimensionMismatch ^ _check_entries length throw
+row_qr.jl	319	_require_full_rank	arrays; exceptions; strings	ArgumentError _isfullrank length throw
+row_qr.jl	325	_solve_triangles	LinearAlgebra; mutation	_upper ldiv!
+row_qr.jl	328	_apply_precision	LinearAlgebra; one of several methods	transpose
+row_qr.jl	329	_apply_precision	LinearAlgebra; one of several methods	transpose
+row_qr.jl	332	_solve_precision	broadcasting; dispatch (several methods); early return; mutation; updated local	_apply_precision _reusable _rowst _solve_triangles
+row_qr.jl	341	solution	LinearAlgebra; strings	_require_full_rank _upper
+row_qr.jl	352	log_evidence	a primitive or library call; arrays; closures; strings; types as values	T ^ _require_full_rank abs length log sum zero
+row_qr.jl	360	free_directions	LinearAlgebra; arrays; field access	svd
+row_qr.jl	365	_finite_adjoint	a primitive or library call; exceptions; strings; tuples	ArgumentError all throw
+row_qr.jl	376	solution_adjoint	LinearAlgebra; arrays; broadcasting; dispatch (several methods); exceptions; strings; tuples	DimensionMismatch _finite_adjoint _offsets _require_full_rank _rowst _solve_precision length solution throw transpose
+row_qr.jl	387	log_evidence_adjoint	LinearAlgebra; arrays; broadcasting; dispatch (several methods); strings; tuples	Matrix _finite_adjoint _offsets _require_full_rank _rowst _solve_precision solution transpose
+row_qr.jl	402	_scale_exponent	a primitive or library call; types as values	eltype exponent iszero maximum zero
+row_qr.jl	403	_scaled	broadcasting; tuples	_scale_exponent
+row_qr.jl	407	_split_svd	LinearAlgebra; arrays; tuples; types as values	_scaled eltype length svd zero
+row_qr.jl	414	_finite_readout	a primitive or library call; exceptions; strings	ArgumentError all throw
+row_qr.jl	421	_least_norm	LinearAlgebra; broadcasting; tuples	_scaled
+row_qr.jl	433	least_norm_solution	broadcasting; early return; tuples	_finite_readout _isfullrank _least_norm _split_svd solution
+row_qr.jl	441	_determined_rows	LinearAlgebra; a primitive or library call; arrays; closures; early return; tuples; types as values	_scaled axes eps first isempty last length map min norm one sqrt
+row_qr.jl	450	_check_readout	arrays; exceptions; strings	DimensionMismatch _check_entries length size throw
+row_qr.jl	456	_require_determined	a primitive or library call; arrays; exceptions; strings	ArgumentError _determined_rows findall isempty length throw
+row_qr.jl	470	determined	arrays	_check_readout _determined_rows _isfullrank _split_svd fill size
+row_qr.jl	482	readout	LinearAlgebra; a primitive or library call; arrays; closures; early return; tuples	_check_readout _finite_readout _isfullrank _least_norm _require_determined _scaled _split_svd axes dot ldexp map solution
+row_qr.jl	506	readout_adjoint	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); early return; exceptions; strings; tuples; types as values; varargs or splat	ArgumentError DimensionMismatch _check_readout _finite_adjoint _isfullrank _least_norm _offsets _pullback _require_determined _rowst _scaled _split_svd eps isempty last length one size solution_adjoint sqrt throw transpose
+row_qr.jl	527	_pullback	a primitive or library call; arrays; broadcasting; closures; early return; loops; mutation; tuples; updated local; varargs or splat	_scaled any axes in iszero maximum only size typemin zeros
+gaussian_belief.jl	60	Gaussian	dispatch (several methods); one of several methods; strings; tuples	GaussianBelief _first_device _on_device _spd_inv
+gaussian_belief.jl	65	Gaussian	arrays; dispatch (several methods); one of several methods; types as values	Gaussian fill float
+gaussian_belief.jl	75	uninformative	arrays; one of several methods	GaussianBelief zeros
+gaussian_belief.jl	76	uninformative	dispatch (several methods); one of several methods	uninformative
+gaussian_belief.jl	85	isuninformative	one of several methods	
+gaussian_belief.jl	86	isuninformative	a primitive or library call; field access; one of several methods	all
+gaussian_belief.jl	87	isuninformative	one of several methods	
+gaussian_belief.jl	89	dimension	arrays; field access; one of several methods	length
+gaussian_belief.jl	98	_nearly_symmetric	LinearAlgebra; a primitive or library call; arrays; one of several methods	Matrix eps maximum sqrt
+gaussian_belief.jl	105	_nearly_symmetric	a primitive or library call; arrays; early return; loops; one of several methods; tuples	Float64 abs eps in invoke isnan max size sqrt
+gaussian_belief.jl	119	_symmetric_part	LinearAlgebra; arrays; broadcasting	Matrix Symmetric
+gaussian_belief.jl	120	_check_symmetric	dispatch (several methods); exceptions; strings	ArgumentError _nearly_symmetric throw
+gaussian_belief.jl	123	_chol	LinearAlgebra; exceptions; one of several methods; strings	ArgumentError _check_symmetric _symmetric_part cholesky throw
+gaussian_belief.jl	131	_chol	LinearAlgebra; exceptions; one of several methods; strings	ArgumentError _check_symmetric _small_cholesky_sym issuccess throw
+gaussian_belief.jl	137	_chol	LinearAlgebra; exceptions; one of several methods; strings	ArgumentError _check_symmetric _small_cholesky issuccess throw
+gaussian_belief.jl	147	_spd_inv	LinearAlgebra; dispatch (several methods)	_chol inv
+gaussian_belief.jl	156	isproper	dispatch (several methods); field access; one of several methods	_precision_isproper
+gaussian_belief.jl	159	_proper_factor		
+gaussian_belief.jl	160	_precision_isproper	LinearAlgebra; dispatch (several methods); one of several methods	_nearly_symmetric _symmetric_part isposdef
+gaussian_belief.jl	161	_precision_isproper	a primitive or library call; arrays; dispatch (several methods); early return; mutation; one of several methods; types as values	T _nearly_symmetric _small_potrf_u! _symmetrise_upper iszero size sqrt zero
+gaussian_belief.jl	177	_precision_isproper	LinearAlgebra; dispatch (several methods); one of several methods	_nearly_symmetric _small_isposdef
+gaussian_belief.jl	189	belief_mean	dispatch (several methods); field access; one of several methods; strings	_improper_check _precision_solve
+gaussian_belief.jl	199	belief_cov	LinearAlgebra; dispatch (several methods); one of several methods; strings	_improper_check inv
+gaussian_belief.jl	211	belief_mean	arrays; dispatch (several methods); one of several methods	_moment_weights _samples_matrix vec
+gaussian_belief.jl	216	belief_cov	LinearAlgebra; arrays; broadcasting; dispatch (several methods); one of several methods	_moment_weights _samples_matrix vec
+gaussian_belief.jl	227	_samples_matrix	dispatch (several methods); field access; one of several methods	_samples_matrix
+gaussian_belief.jl	228	_samples_matrix	one of several methods	
+gaussian_belief.jl	229	_samples_matrix	arrays; one of several methods	reshape
+gaussian_belief.jl	230	_samples_matrix	a primitive or library call; one of several methods	reduce
+gaussian_belief.jl	232	_sample_points	arrays; field access; types as values	eachcol
+gaussian_belief.jl	239	_moment_weights	a primitive or library call; arrays; broadcasting; dispatch (several methods); early return; exceptions; field access; mutation; strings; types as values	!== === ArgumentError _device_leaf _on_device _sample_points _samples_matrix collect eltype fill fill! first float length maximum one similar size sum throw typeof
+gaussian_belief.jl	267	_mean_cov	dispatch (several methods); one of several methods; tuples	belief_cov belief_mean
+gaussian_belief.jl	268	_mean_cov	LinearAlgebra; dispatch (several methods); field access; one of several methods; strings; tuples	_improper_check _precision_solve inv
+gaussian_belief.jl	273	_improper_check	a primitive or library call; dispatch (several methods); early return; exceptions; field access; one of several methods; strings; types as values	ArgumentError _precision_factor rethrow throw
+gaussian_belief.jl	286	_improper_check	LinearAlgebra; exceptions; field access; one of several methods; strings	ArgumentError _check_symmetric _small_cholesky_sym issuccess throw
+gaussian_belief.jl	304	logpartition	LinearAlgebra; dispatch (several methods); field access; strings; types as values	_improper_check _log2π _precision_logdet _precision_solve dimension typeof
+gaussian_belief.jl	311	Base.show	LinearAlgebra; a primitive or library call; broadcasting; dispatch (several methods); field access; one of several methods; strings	_symmetric_part cholesky inv isproper issuccess print
+gaussian_belief.jl	324	_precision_factor	LinearAlgebra; one of several methods; strings	_check_symmetric _symmetric_part cholesky
+gaussian_belief.jl	328	_precision_factor	one of several methods; strings	_check_symmetric _small_cholesky_sym
+gaussian_belief.jl	332	_precision_factor	LinearAlgebra; one of several methods; strings	_check_symmetric _small_cholesky
+gaussian_belief.jl	337	_precision_logdet	LinearAlgebra	logdet
+gaussian_belief.jl	341	_log2π	a primitive or library call; one of several methods; types as values	convert log
+gaussian_belief.jl	342	_log2π	a primitive or library call; one of several methods	log
+gaussian_belief.jl	344	_precision_solve	LinearAlgebra	
+gaussian_belief.jl	348	_numeric_eltype	one of several methods	
+gaussian_belief.jl	349	_numeric_eltype	one of several methods; types as values	typeof
+gaussian_belief.jl	350	_numeric_eltype	one of several methods	
+gaussian_belief.jl	351	_numeric_eltype	one of several methods; types as values	eltype
+gaussian_belief.jl	352	_numeric_eltype	a primitive or library call; one of several methods	mapreduce
+gaussian_belief.jl	354	_numeric_eltype	dispatch (several methods); field access; one of several methods	_numeric_eltype
+gaussian_belief.jl	355	_numeric_eltype	dispatch (several methods); field access; one of several methods; types as values	_numeric_eltype promote_type
+gaussian_belief.jl	356	_numeric_eltype	field access; one of several methods; types as values	eltype
+gaussian_belief.jl	357	_numeric_eltype	dispatch (several methods); field access; one of several methods; types as values	_numeric_eltype eltype promote_type
+gaussian_belief.jl	358	_numeric_eltype	dispatch (several methods); field access; one of several methods; types as values	_numeric_eltype promote_type
+gaussian_belief.jl	360	_compute_eltype	a primitive or library call; dispatch (several methods); types as values	=== _numeric_eltype float
+gaussian_belief.jl	365	_at_eltype	one of several methods	
+gaussian_belief.jl	366	_at_eltype	broadcasting; one of several methods	
+gaussian_belief.jl	367	_zeros_like	arrays; keyword, optional or vararg parameters; one of several methods; varargs or splat	zeros
+gaussian_belief.jl	368	_zeros_like	a primitive or library call; arrays; keyword, optional or vararg parameters; mutation; one of several methods; types as values; varargs or splat	fill! similar zero
+gaussian_belief.jl	371	_device_leaf	dispatch (several methods); field access; one of several methods; tuples	_first_device
+extended_gaussian.jl	67	ExtendedGaussian	arrays; dispatch (several methods); types as values	ExtendedGaussian _zeros_like eltype length
+extended_gaussian.jl	70	_numeric_eltype	one of several methods	
+extended_gaussian.jl	72	dimension	arrays; field access; one of several methods	length
+extended_gaussian.jl	73	isuninformative	arrays; field access; one of several methods	length size
+extended_gaussian.jl	76	_eig_tol	a primitive or library call; arrays; types as values	eltype eps float isempty length maximum zero
+extended_gaussian.jl	92	_tangent	broadcasting	stop_gradient
+extended_gaussian.jl	95	_has_nested_duals		
+extended_gaussian.jl	96	_values	dispatch (several methods); exceptions; strings; types as values	ArgumentError _has_nested_duals _matrix eltype stop_gradient throw
+extended_gaussian.jl	106	_value_eigen		_host_spectral _values
+extended_gaussian.jl	107	_host_value_eigen	LinearAlgebra; arrays; broadcasting; tuples	_eig_tol _symmetric_part eigen
+extended_gaussian.jl	112	_value_svd		_host_spectral _values
+extended_gaussian.jl	113	_host_value_svd	LinearAlgebra; a primitive or library call; broadcasting; tuples	_eig_tol count svd
+extended_gaussian.jl	119	_check_psd	a primitive or library call; arrays; early return; exceptions; strings	ArgumentError _eig_tol _value_eigen isempty minimum throw
+extended_gaussian.jl	128	_check_constant_rank		
+extended_gaussian.jl	131	_scale	a primitive or library call; types as values	eltype float maximum zero
+extended_gaussian.jl	132	_logsum	a primitive or library call; types as values	eltype float sum zero
+extended_gaussian.jl	139	_psd_split	LinearAlgebra; a primitive or library call; broadcasting; dispatch (several methods); early return; tuples; types as values	_check_constant_rank _scale _tangent _value_eigen _zeros_like eltype isempty transpose
+extended_gaussian.jl	154	_split_pinv	LinearAlgebra; arrays; dispatch (several methods); early return; strings; types as values	_spd_inv _zeros_like eltype size
+extended_gaussian.jl	163	_orth	LinearAlgebra; arrays; broadcasting; dispatch (several methods); early return; strings; tuples; types as values	_check_constant_rank _scale _tangent _value_svd _zeros_like eltype float size transpose
+extended_gaussian.jl	178	_complement	LinearAlgebra; arrays; broadcasting; early return; strings; tuples; types as values	_check_constant_rank _eye _scale _tangent _value_svd eltype float size
+extended_gaussian.jl	196	flat_directions	field access	
+extended_gaussian.jl	204	hard_directions	LinearAlgebra; arrays; dispatch (several methods); early return; field access; strings; tuples	_complement _psd_split _zeros_like length size
+extended_gaussian.jl	230	support_entropy	LinearAlgebra; a primitive or library call; arrays; dispatch (several methods); early return; exceptions; field access; strings; tuples; types as values	ArgumentError _chol _log2π _psd_split isempty logdet size throw typeof zero
+extended_gaussian.jl	248	_hard_reduction	LinearAlgebra; field access; tuples	_canonical_part _complement hard_directions
+extended_gaussian.jl	258	_canonical_part	field access; strings; tuples	_psd_split _split_pinv
+extended_gaussian.jl	280	extended	a primitive or library call; dispatch (several methods); early return; exceptions; field access; one of several methods; strings; types as values; varargs or splat	ExtendedGaussian _check_constant_rank _eye _flat_split _information_outside_range _tangent _values _zeros_like all dimension eltype float promote_type stop_gradient throw zero
+extended_gaussian.jl	296	_information_outside_range	exceptions; strings	ArgumentError
+extended_gaussian.jl	303	_flat_split	LinearAlgebra; a primitive or library call; exceptions; strings; tuples; types as values	_check_psd _information_outside_range _psd_split _split_pinv _values eltype eps float norm sqrt stop_gradient throw
+extended_gaussian.jl	314	extended	arrays; broadcasting; dispatch (several methods); field access; one of several methods; types as values	ExtendedGaussian _zeros_like eltype float length
+extended_gaussian.jl	318	extended	one of several methods	
+extended_gaussian.jl	319	extended	dispatch (several methods); one of several methods	extended
+extended_gaussian.jl	321	extended	LinearAlgebra; arrays; keyword, optional or vararg parameters; one of several methods	ExtendedGaussian Matrix zeros
+extended_gaussian.jl	323	extended	a primitive or library call; dispatch (several methods); keyword, optional or vararg parameters; one of several methods	TrivialBelief extended
+extended_gaussian.jl	324	extended	dispatch (several methods); one of several methods	extended
+extended_gaussian.jl	334	GaussianBelief	arrays; exceptions; field access; strings; tuples	ArgumentError GaussianBelief _canonical_part hard_directions size throw
+extended_gaussian.jl	347	pushforward	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); exceptions; field access; keyword, optional or vararg parameters; one of several methods; strings; tuples; types as values	DimensionMismatch ExtendedGaussian _extended_on _first_device _on_device convert eltype fill float iszero length promote_type size throw
+extended_gaussian.jl	370	marginalise	a primitive or library call; arrays; dispatch (several methods); field access; loops; mutation; tuples; types as values	_device_leaf _on_device eltype enumerate float in length pushforward zeros
+extended_gaussian.jl	387	_conjoin	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); exceptions; field access; keyword, optional or vararg parameters; strings; tuples; types as values	DimensionMismatch _canonical_part _from_potential _weight eltype float hard_directions length max norm promote_type sqrt stop_gradient throw vcat
+extended_gaussian.jl	402	_weight	a primitive or library call; one of several methods	T
+extended_gaussian.jl	403	_weight	one of several methods	
+extended_gaussian.jl	414	_from_potential	LinearAlgebra; a primitive or library call; arrays; broadcasting; dispatch (several methods); early return; exceptions; keyword, optional or vararg parameters; strings; tuples; types as values	ArgumentError ExtendedGaussian _check_constant_rank _eye _psd_split _scale _split_pinv _tangent _value_svd _values _zeros_like eltype eps float length max norm one promote_type size sqrt stop_gradient throw
+extended_gaussian.jl	456	preimage	LinearAlgebra; arrays; broadcasting; dispatch (several methods); exceptions; field access; keyword, optional or vararg parameters; strings; tuples; types as values	DimensionMismatch _canonical_part _extended_on _first_device _from_potential _on_device convert eltype fill float hard_directions length norm promote_type size stop_gradient throw
+extended_gaussian.jl	473	_independent_join	a primitive or library call; closures; dispatch (several methods); field access	ExtendedGaussian _block_diagonal _extended_on _first_device map reduce
+extended_gaussian.jl	481	_block_diagonal	a primitive or library call; arrays; dispatch (several methods); tuples; varargs or splat	_matrix cat first length
+extended_gaussian.jl	487	_damp_extended		_conjoin
+extended_gaussian.jl	498	belief_mean	arrays; exceptions; field access; one of several methods; strings	ArgumentError size throw
+extended_gaussian.jl	502	belief_cov	arrays; exceptions; field access; one of several methods; strings	ArgumentError size throw
+extended_gaussian.jl	508	Adapt.adapt_structure	a primitive or library call; field access; one of several methods; symbols	ExtendedGaussian Val adapt
+extended_gaussian.jl	510	_device_leaf	dispatch (several methods); field access; one of several methods	_device_leaf
+extended_gaussian.jl	512	_extended_on	one of several methods	
+extended_gaussian.jl	513	_extended_on	a primitive or library call; field access; one of several methods; symbols	ExtendedGaussian Val _on_device
+interop.jl	26	as_distribution		
+interop.jl	37	as_belief		
+lens.jl	36	invert		
+lens.jl	56	likelihood_message	a primitive or library call; dispatch (several methods); early return; exceptions; strings; types as values	ArgumentError invert invert_is_extrinsic nameof throw typeof
+lens.jl	71	invert_is_extrinsic	one of several methods	
+lens.jl	85	isexact	one of several methods	
+lens.jl	134	invert_is_extrinsic	one of several methods	
+lens.jl	135	isexact	one of several methods	
+lens.jl	154	compose	a primitive or library call; one of several methods	ComposedLens
+statistical_game.jl	32	free_energy		
+statistical_game.jl	57	free_energy_upper_bound		
+statistical_game.jl	58	estimate_free_energy_upper_bound		
+statistical_game.jl	70	scalar_free_energy	dispatch (several methods); keyword, optional or vararg parameters; tuples	free_energy scalarise
+statistical_game.jl	91	islearnable	dispatch (several methods)	parameterlength
+statistical_game.jl	103	isfrozen		
+statistical_game.jl	112	straight_through	a primitive or library call	f
+statistical_game.jl	143	ComposedFactor	dispatch (several methods); one of several methods; types as values	ComposedFactor _check_gradient_coupling typeof
+statistical_game.jl	147	ComposedFactor	dispatch (several methods); keyword, optional or vararg parameters; one of several methods	ComposedFactor
+statistical_game.jl	149	compose	dispatch (several methods); keyword, optional or vararg parameters; one of several methods; varargs or splat	ComposedFactor
+statistical_game.jl	152	free_energy_gradient	field access; keyword, optional or vararg parameters; one of several methods; varargs or splat	_check_composed_members _composed_parameter_gradient
+statistical_game.jl	163	_check_factor_ad	dispatch (several methods); one of several methods	_check_composed_members _check_factor_ad
+statistical_game.jl	167	_check_composed_members	dispatch (several methods); field access; symbols	_check_factor_ad _member_state
+statistical_game.jl	172	_member_state	a primitive or library call; one of several methods	getfield haskey
+statistical_game.jl	173	_member_state	one of several methods	
+statistical_game.jl	174	_composed_parameter_gradient	a primitive or library call; dispatch (several methods); exceptions; keyword, optional or vararg parameters; strings; tuples; types as values; varargs or splat	ArgumentError _parameter_gradient isempty keys throw typeof
+statistical_game.jl	181	energyspace	a primitive or library call; dispatch (several methods); field access; one of several methods; tuples	GradedEnergySpace energyspace
+statistical_game.jl	184	scalarisation	a primitive or library call; dispatch (several methods); field access; one of several methods; tuples	GradedScalarisation scalarisation
+statistical_game.jl	187	pointwise_energyspace	a primitive or library call; dispatch (several methods); field access; one of several methods; tuples	GradedEnergySpace pointwise_energyspace
+statistical_game.jl	193	pointwise_scalarisation	a primitive or library call; dispatch (several methods); field access; one of several methods; tuples	GradedScalarisation pointwise_scalarisation
+statistical_game.jl	214	energyspace	a primitive or library call; field access; one of several methods	GradedEnergySpace NamedTuple map values
+statistical_game.jl	216	scalarisation	a primitive or library call; field access; one of several methods	GradedScalarisation NamedTuple map values
+statistical_game.jl	218	pointwise_energyspace	a primitive or library call; field access; one of several methods	GradedEnergySpace NamedTuple map values
+statistical_game.jl	220	pointwise_scalarisation	a primitive or library call; field access; one of several methods	GradedScalarisation NamedTuple map values
+statistical_game.jl	225	_tensor_game	a primitive or library call; arrays; broadcasting; closures; exceptions; field access; one of several methods; strings; tuples	ArgumentError GradedEnergy NamedTuple all map op throw values
+statistical_game.jl	233	exact_product_game	one of several methods	
+statistical_game.jl	234	exact_product_game	a primitive or library call; field access; one of several methods	all values
+statistical_game.jl	237	$op	dispatch (several methods); macros; one of several methods	_tensor_game
+statistical_game.jl	239	$op	exceptions; macros; one of several methods; strings	ArgumentError throw
+statistical_game.jl	241	$op	exceptions; macros; one of several methods; strings	ArgumentError throw
+statistical_game.jl	245	_tensor_game	exceptions; one of several methods; strings	ArgumentError throw
+statistical_game.jl	263	compose_energy	a primitive or library call; tuples	GradedEnergy
+statistical_game.jl	278	compose_entropy	a primitive or library call; arrays; tuples	GradedEnergy length reduce
+statistical_game.jl	296	compose_free_energy	a primitive or library call; arrays; tuples	GradedEnergy length reduce
+statistical_game.jl	314	chain_rule_defect		jensen_gap
+statistical_game.jl	324	LuxCore.$(op)	a primitive or library call; macros; one of several methods	NamedTuple
+statistical_game.jl	325	LuxCore.$(op)	a primitive or library call; broadcasting; closures; dispatch (several methods); macros; one of several methods; tuples	$(op) NamedTuple map
+statistical_game.jl	330	LuxCore.$(op)	a primitive or library call; closures; dispatch (several methods); field access; macros; one of several methods	$(op) NamedTuple map values
+statistical_game.jl	335	LuxCore.$(op)	a primitive or library call; dispatch (several methods); macros; one of several methods	$(op) getfield
+statistical_game.jl	343	LuxCore.parameterlength	a primitive or library call; broadcasting; one of several methods; tuples	sum
+statistical_game.jl	346	LuxCore.statelength	a primitive or library call; broadcasting; one of several methods; tuples	sum
+statistical_game.jl	349	LuxCore.parameterlength	a primitive or library call; field access; one of several methods	sum values
+statistical_game.jl	352	LuxCore.statelength	a primitive or library call; field access; one of several methods	sum values
+statistical_game.jl	355	LuxCore.parameterlength	a primitive or library call; dispatch (several methods); one of several methods	getfield parameterlength
+statistical_game.jl	357	LuxCore.statelength	a primitive or library call; dispatch (several methods); one of several methods	getfield statelength
+statistical_game.jl	365	setup	a primitive or library call; tuples	initialparameters initialstates
+statistical_game.jl	370	Adapt.adapt_structure	a primitive or library call; field access; one of several methods	TensorFactor adapt

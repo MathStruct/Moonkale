@@ -2,7 +2,8 @@
 //! read-only query guard (SPEC-001 §11, §12; SPEC-004 §5). See `sqlite.md`.
 
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
@@ -221,10 +222,21 @@ impl Sqlite {
     ) -> Result<Table> {
         let conn = self.conn.lock().unwrap();
         let clock = Clock::start(&limits);
+        // Lower-cased, to see whether the text names a table.
+        let text = sql.to_ascii_lowercase();
         conn.authorizer(Some(move |ctx: AuthContext<'_>| match ctx.action {
             AuthAction::Select | AuthAction::Recursive => Authorization::Allow,
-            AuthAction::Read { table_name, .. } => {
-                if readable(table_name, ctx.accessor) {
+            AuthAction::Read {
+                table_name,
+                column_name,
+            } => {
+                // A view read for no column (`count(*)`, `EXISTS`) arrives
+                // as a column-less read of the table under it, without the
+                // view's name. A direct read has to name that table.
+                let under_a_view = column_name.is_empty()
+                    && table_name.starts_with("t_")
+                    && !text.contains(table_name);
+                if under_a_view || readable(table_name, ctx.accessor) {
                     Authorization::Allow
                 } else {
                     Authorization::Deny
@@ -247,10 +259,15 @@ impl Sqlite {
         .map_err(be)?;
         let mut steps = 0u32;
         let max = limits.max_steps_k;
+        let over = Arc::new(AtomicBool::new(false));
+        let spent = over.clone();
         conn.progress_handler(
             1000,
             Some(move || {
                 steps += 1;
+                if steps > max {
+                    spent.store(true, Ordering::Relaxed);
+                }
                 steps > max || clock.check().is_err()
             }),
         )
@@ -265,11 +282,12 @@ impl Sqlite {
             )
             .map_err(be)?;
 
-        // An interrupted statement says only "interrupted"; past the
-        // deadline, the deadline is why.
+        // An interrupted statement says only "interrupted": the deadline or
+        // the step budget is why.
         let refused = |e: rusqlite::Error| match clock.check() {
-            Ok(()) => StoreError::QueryRefused(e.to_string()),
             Err(late) => late,
+            Ok(()) if over.load(Ordering::Relaxed) => StoreError::OverBudget { steps_k: max },
+            Ok(()) => StoreError::QueryRefused(e.to_string()),
         };
         let result = (|| -> Result<Table> {
             let mut stmt = conn

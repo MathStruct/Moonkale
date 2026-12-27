@@ -2,7 +2,6 @@
 //! workers (shell scripts) play the failures. See `bounded.md`.
 #![cfg(target_os = "linux")]
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::time::Duration;
 
@@ -11,11 +10,22 @@ use sophia_query::{Error, Limits, Rows, Strategy, prepare_text};
 
 const MIB: u64 = 1 << 20;
 
+/// Writes an executable script from a child process: written by this one, it
+/// can fail to start with "text file busy" (see `bounded.md`).
+fn write_script(path: &Path, body: &str) {
+    let status = std::process::Command::new("/bin/sh")
+        .args(["-c", r#"printf '%s' "$1" > "$0" && chmod 755 "$0""#])
+        .arg(path)
+        .arg(body)
+        .status()
+        .unwrap();
+    assert!(status.success(), "{status}");
+}
+
 fn run(script: &str, max_memory: u64) -> Result<Rows, Error> {
     let dir = tempfile::tempdir().unwrap();
     let worker = dir.path().join("worker");
-    std::fs::write(&worker, format!("#!/bin/sh\n{script}\n")).unwrap();
-    std::fs::set_permissions(&worker, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_script(&worker, &format!("#!/bin/sh\n{script}\n"));
     let query = prepare_text("select p where name(p, _)").unwrap();
     let limits = Limits {
         deadline: Some(Duration::from_secs(60)),
