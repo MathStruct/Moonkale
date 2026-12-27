@@ -12,16 +12,20 @@
 - **Each constant is computed once per run.** One that needs its own value is an error.
 - **No types are checked.** A `match` compares the value's data type with the one written, and operators refuse operands of different types, so a wrong program stops with a reason.
 
-## Generic functions (B-131, slice a)
+## Generic functions (B-131)
 
 `eval_in` and `test_in` take a `World`, which gives the methods of a generic function; `eval` and `run_test` have none. The interpreter reads nothing else that can change, and says what it read (`Trace`): each different call once, with its caller, the types of its arguments and the methods reached; the generic functions the world does not have; the structs whose layout it used.
 
 - **A call is one application:** in `area(a, b)` all arguments run first, from left to right, then the method is chosen by all of them. `area(a)(b)` is a call with one argument, and then another call.
-- **The type of a value** is its `data`, its struct or its built-in type, whatever that is applied to. Types count as `Type`, functions as functions. A struct's name alone is a type, and can be called.
-- **The method** is the one that [[methods]] says is reached. None, or several with none more specific, stops the call. So does a method whose signature names what a run cannot see, even when another one would take the arguments ([[SP-016 Dispatch on type arguments that are erased]]). None of these results is settled: another world may differ. Messages use the names that `Definitions::name` gives.
+- **The type of a value** is its `data`, its struct or its built-in type, with the type arguments that its constructor keeps: `Array.empty(Float64)` with `empty :: (A::Type) --> Array(A)` is an `Array(Float64)`, and `List.nil(Float64)` with `{A::Type}` is a `List` of something. Types count as `Type`, functions as functions. A struct's name alone is a type, and can be called.
+- **The method** is the one that [[methods]] says is reached. None, or several with none more specific, stops the call. So does a method whose signature names what a run cannot see, or a method that asks for a type an argument does not say, even when another one would take the arguments ([[SP-016 Dispatch on type arguments that are erased]]). None of these results is settled: another world may differ. Messages use the names that `Definitions::name` gives.
 - **Erased arguments:** `{A::Type}` is an argument like the others, written in the call. It is not computed, and it can be passed on. An erased argument that is not known to be a type cannot be given to a generic function.
 - **The table's size does not count as steps.** A method that is never reached changes neither the result nor the number of steps, so it cannot invalidate a kept result.
 - **Operators** use their own meaning first, and a method for other operands. `==` and `!=` on a `data` compare its structure; a method for them stops the call with "cannot be run yet", since it would have to hold inside other values too.
+
+## Types as values (B-131, slice c)
+
+A type that is not erased is a value: `Int64`, `Array(List(Int64))` (`types.rs`). Each different one is kept once and has a number, so comparing two is one step, whatever their size. A function type, and a type that was erased before it got there, is "not known". `==` compares the types that values keep; whether two values with a type that is not known are equal stops with an error. Dispatch looks at no more than 1000 names of a type and 50 levels; what is beyond counts as not known.
 
 ## Bounds
 

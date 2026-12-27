@@ -16,6 +16,7 @@ moonkale-state = { path = "../packages/state" }
 moonkale-learning = { path = "../packages/services/learning" }
 moonkale-core = { path = "../packages/core" }
 moonkale-graph-render = { path = "../packages/graph-render" }
+moonkale-math = { path = "../packages/math" }
 libfuzzer-sys = "=0.4.13"
 pulldown-cmark = { version = "=0.13.4", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }

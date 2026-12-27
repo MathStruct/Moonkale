@@ -53,7 +53,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
 | | `tests/index.rs` | [[resolve]] | `@index`: counted per profile, round trips, its diagnostics (B-042) |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
-| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs`, `dispatch.rs` | [[sophialang_eval]] | the interpreter: closed core terms, generic functions in a given world, and `test`s, bounded, any depth |
+| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs`, `dispatch.rs`, `types.rs` | [[sophialang_eval]] | the interpreter: closed core terms, generic functions in a given world, and `test`s, bounded, any depth |
 | `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
@@ -63,12 +63,14 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `text_comments.rs` | [[text_comments]] | comments between a text and the store |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
 | | `tests/acceptance.rs` | [[sophia_interface]] | SPEC-004 §9 on Sophia's side, both backends |
+| `sophia-datalog` | `sophia_datalog.rs`, `schema.rs` | [[sophia_datalog]], [[schema]] | the Datalog engine without a store: the caller gives the base relations (ADR-0038) |
+| | `ir.rs`, `syntax.rs`, `check.rs` | [[ir]], [[syntax]], [[check]] | the IR; Julia-flavoured syntax and printers; sorts, safety, strata |
+| | `plan.rs`, `magic.rs`, `eval.rs` | [[plan]], [[magic]], [[eval]] | literal ordering; the magic-set rewrite; the native executor |
+| | `test_schema.rs` | [[test_schema]] | a small schema for unit tests |
 | `sophia-query` | `sophia_query.rs` | [[sophia_query]] | Sophia's own query language (SPEC-007): prepare, run, SQL, cache, store |
 | `sophia-query` | `bounded.rs` | [[bounded]] | a hard memory bound for untrusted queries: a worker process under `RLIMIT_DATA` (B-017) |
 | `sophia-query` | `bin/sophia-query-worker.rs` | [[sophia-query-worker]] | the worker binary of `bounded` |
-| | `ir.rs`, `syntax.rs`, `canon.rs` | [[ir]], [[syntax]], [[canon]] | the IR; Julia-flavoured syntax and printers; canonical form and ids |
-| | `check.rs`, `plan.rs`, `magic.rs` | [[check]], [[plan]], [[magic]] | sorts, safety, strata; literal ordering; the magic-set rewrite |
-| | `eval.rs`, `sql.rs` | [[eval]], [[sql]] | the native executor; the SQL translation |
+| | `base.rs`, `facts.rs`, `canon.rs`, `sql.rs` | [[base]], [[facts]], [[canon]], [[sql]] | the store's base relations and reading them; canonical form and ids; the SQL translation |
 | | `tests/set_oriented.rs` | [[eval]] | the prefix path and anti-joins against tuple at a time (every backend) and SQL (B-014) |
 | | `tests/review_gemini_bounded.rs` | [[bounded]] | what the caller keeps of a worker's pipes, and which aborts are the memory bound (issue 40) |
 | | `sophia-mcp`, `sophia-cli`, `sophia-bench`: `tests/review_gemini.rs` | [[sophia_mcp]], [[main]], [[sophia_bench]] | the findings of issues 40 and 41, through the built programs |

@@ -318,10 +318,13 @@ fn erasure() {
     };
     assert_eq!(g(v(0)), []);
     assert_eq!(g(v(1)), used("A"), "the signature erases it");
-    // To an erased parameter of a definition, a constructor, a type.
+    // To an erased parameter of a definition or a constructor.
     assert_eq!(g(Term::app(d(1), [v(1), v(0)])), []);
     assert_eq!(g(Term::app(con(d(0), 0), [v(1), v(0), v(0)])), []);
-    assert_eq!(g(Term::app(d(0), [v(1)])), []);
+    // A type that is computed needs its arguments; one that is erased does not.
+    let list = || Term::app(d(0), [v(1)]);
+    assert_eq!(g(list()), used("A"));
+    assert_eq!(g(Term::app(d(1), [list(), v(0)])), []);
     assert_eq!(g(Term::app(Term::app(d(1), [v(1)]), [v(0)])), []);
     // To one that computes, and to a function nothing is known of.
     assert_eq!(g(Term::app(d(1), [v(1), v(1)])), used("A"));
