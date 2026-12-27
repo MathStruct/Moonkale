@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use sophia_hash::Digest;
 use sophia_store::{Backend, Fact, Input, Store, StoreError};
 use sophialang_core::{Definitions, Kind, LANG};
-use sophialang_eval::{Limits, Outcome, VERSION, run_test};
+use sophialang_eval::{Limits, NoMethods, Outcome, VERSION, test_in};
 
 use crate::check::Stored;
 
@@ -38,9 +38,11 @@ pub(crate) enum Verdict {
 }
 
 impl Verdict {
-    /// Runs a test. Also says whether its id settles the verdict.
+    /// Runs a test. Also says whether its id settles the verdict: not when
+    /// it used a struct, whose layout may change under the same id.
     pub(crate) fn of(defs: &dyn Definitions, id: &Digest, limits: Limits) -> (Verdict, bool) {
-        match run_test(defs, id, limits) {
+        let (outcome, trace) = test_in(defs, &NoMethods, id, limits);
+        let (verdict, settled) = match outcome {
             Ok(Outcome::Passed { .. }) => (Verdict::Passed, true),
             Ok(Outcome::Failed { sides }) => (Verdict::False(sides), true),
             Err(f) => {
@@ -50,7 +52,8 @@ impl Verdict {
                 };
                 (broken, f.error.is_settled())
             }
-        }
+        };
+        (verdict, settled && trace.structs.is_empty())
     }
 
     /// Why the test did not pass.
@@ -114,8 +117,8 @@ fn version(l: Limits) -> String {
 /// results, in the order of their names.
 ///
 /// A test's id covers everything it can read, so an unchanged id has an
-/// unchanged result. This holds while the interpreter reads no nominal
-/// entity (B-131).
+/// unchanged result, unless it uses a struct: such a test runs every time.
+/// Generic functions are not run here yet (B-131, slice b).
 pub fn test_store<B: Backend>(
     store: &Store<B>,
     limits: Limits,

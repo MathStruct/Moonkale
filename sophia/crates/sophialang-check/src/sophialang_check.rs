@@ -30,6 +30,9 @@ pub struct Verdict {
     pub wrong: Vec<Problem>,
     /// What this checker does not decide.
     pub undecided: Vec<Problem>,
+    /// The definitions whose body this answer depends on, by id: a type was
+    /// computed through them. Of all others only the interface counts.
+    pub unfolded: Vec<Digest>,
 }
 
 impl Verdict {

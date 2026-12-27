@@ -4,9 +4,29 @@
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Definition, Kind, Lit, Term, Usage};
+use sophialang_core::{Body, Definition, Lit, Term, Usage};
 
 use crate::ops::Op;
+
+/// Whether an argument is dropped before the program runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Erasure {
+    Kept,
+    /// It is a type.
+    Type,
+    /// It is something else, or it is not known what.
+    Other,
+}
+
+impl Erasure {
+    fn of(usage: Usage, ty: Option<&Term>) -> Erasure {
+        match (usage, ty) {
+            (Usage::Zero, Some(Term::Type(_))) => Erasure::Type,
+            (Usage::Zero, _) => Erasure::Other,
+            _ => Erasure::Kept,
+        }
+    }
+}
 
 /// An index into [`Code::nodes`].
 pub(crate) type NodeId = u32;
@@ -21,7 +41,7 @@ pub(crate) enum Node {
     },
     Op(Op),
     Lam {
-        erased: bool,
+        erased: Erasure,
         body: NodeId,
     },
     App {
@@ -29,7 +49,7 @@ pub(crate) enum Node {
         args: Vec<NodeId>,
     },
     Let {
-        erased: bool,
+        erased: Erasure,
         value: NodeId,
         body: NodeId,
     },
@@ -39,6 +59,8 @@ pub(crate) enum Node {
         cases: Vec<CaseCode>,
     },
     Lit(Lit),
+    /// A struct or a generic function.
+    Nominal(Digest),
     /// A type: it has no content at run time.
     Type,
     Hole,
@@ -62,19 +84,20 @@ pub(crate) struct CaseCode {
     pub body: NodeId,
 }
 
-/// A constructor: its name and, for each argument, whether it is erased.
+/// A constructor, or a struct's: its name and, for each argument, whether
+/// it is erased.
 #[derive(Debug, Clone)]
 pub(crate) struct Constructor {
     pub name: String,
-    pub erased: Vec<bool>,
+    pub erased: Vec<Erasure>,
 }
 
 /// A loaded definition.
 #[derive(Debug)]
 pub(crate) enum Global {
     Term(NodeId),
+    /// A `data`, or a struct with its one constructor.
     Data(Vec<Constructor>),
-    Type,
     NoValue(&'static str),
 }
 
@@ -102,7 +125,10 @@ impl Code {
                 self.erase_by_type(root, def.ty.as_ref());
                 Global::Term(root)
             }
-            (_, Kind::Layout) => Global::Type,
+            (Body::Fields(fs), _) => Global::Data(vec![Constructor {
+                name: "struct".into(),
+                erased: vec![Erasure::Kept; fs.len()],
+            }]),
             (_, kind) => Global::NoValue(kind.as_str()),
         }
     }
@@ -114,7 +140,9 @@ impl Code {
             let Node::Lam { erased, body } = &mut self.nodes[node as usize] else {
                 return;
             };
-            *erased |= by_type;
+            if by_type != Erasure::Kept {
+                *erased = by_type;
+            }
             node = *body;
         }
     }
@@ -149,8 +177,12 @@ impl Code {
                     Matched::Bool => Node::Malformed("a `Bool` that is not a literal"),
                     Matched::Unknown => Node::Malformed("a constructor of no data type"),
                 },
-                Term::Lam { binder, body, .. } => Node::Lam {
-                    erased: binder.usage == Usage::Zero,
+                Term::Lam {
+                    binder,
+                    domain,
+                    body,
+                } => Node::Lam {
+                    erased: Erasure::of(binder.usage, domain.as_deref()),
                     body: child(self, body),
                 },
                 Term::App(head, args) => Node::App {
@@ -159,11 +191,11 @@ impl Code {
                 },
                 Term::Let {
                     binder,
+                    ty,
                     value,
                     body,
-                    ..
                 } => Node::Let {
-                    erased: binder.usage == Usage::Zero,
+                    erased: Erasure::of(binder.usage, ty.as_deref()),
                     value: child(self, value),
                     body: child(self, body),
                 },
@@ -221,7 +253,7 @@ fn nominal(id: &Digest) -> Node {
     if is_builtin_type(id) {
         return Node::Type;
     }
-    Node::NotYet(format!("the nominal entity {} (B-039)", id.short(12)))
+    Node::Nominal(*id)
 }
 
 /// The data type a type term names, whatever it is applied to.
@@ -236,19 +268,22 @@ fn data_of(mut t: &Term, group: &[Digest]) -> Matched {
                     .map_or(Matched::Unknown, |d| Matched::Data(*d));
             }
             Term::Nominal(id) if *id == builtin("Bool") => return Matched::Bool,
+            Term::Nominal(id) if !is_builtin_type(id) => return Matched::Data(*id),
             _ => return Matched::Unknown,
         }
     }
 }
 
 /// For each argument that a term of this type takes, whether it is erased.
-fn parameters(mut ty: &Term) -> Vec<bool> {
+fn parameters(mut ty: &Term) -> Vec<Erasure> {
     let mut out = Vec::new();
     while let Term::Pi {
-        binder, codomain, ..
+        binder,
+        domain,
+        codomain,
     } = ty
     {
-        out.push(binder.usage == Usage::Zero);
+        out.push(Erasure::of(binder.usage, Some(domain)));
         ty = codomain;
     }
     out
