@@ -24,22 +24,38 @@ pub(crate) fn of_text(text: &str) -> HashMap<String, Comments> {
         .collect()
 }
 
-/// The record a name's comments are kept on: its definition, or a
-/// relation's signature.
-pub(crate) fn kept_on<T: ReadTx + ?Sized>(
+/// The member of a nominal entity that its text is printed from: a
+/// relation's signature, a struct's layout. `None`: it has no text.
+pub(crate) fn member_of<T: ReadTx + ?Sized>(
     tx: &T,
-    target: Target,
+    id: &Digest,
 ) -> Result<Option<Digest>, StoreError> {
-    let id = match target {
-        Target::Content(d) => return Ok(Some(d)),
-        Target::Nominal(id) => id,
+    let Some(n) = tx.nominal(id)? else {
+        return Ok(None);
     };
-    for e in tx.relation(&id)? {
-        if tx.kind_of(&e.member)?.as_deref() == Some("relation") {
+    let kind = match n.kind.as_str() {
+        "relation" => "relation",
+        "struct" => "layout",
+        _ => return Ok(None),
+    };
+    for e in tx.relation(id)? {
+        if tx.kind_of(&e.member)?.as_deref() == Some(kind) {
             return Ok(Some(e.member));
         }
     }
     Ok(None)
+}
+
+/// The record a name's comments are kept on: its definition, or the member
+/// its nominal entity is printed from.
+pub(crate) fn kept_on<T: ReadTx + ?Sized>(
+    tx: &T,
+    target: Target,
+) -> Result<Option<Digest>, StoreError> {
+    match target {
+        Target::Content(d) => Ok(Some(d)),
+        Target::Nominal(id) => member_of(tx, &id),
+    }
 }
 
 /// `text`, a printed text, with the comments of what it defines: `defined`

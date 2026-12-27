@@ -64,7 +64,7 @@ fn read_path(t: Term) {
                 def: &back,
                 id: Some(r.id),
                 index: 0,
-                relation: false,
+                nominal: false,
             }],
         );
         let (items, _) =

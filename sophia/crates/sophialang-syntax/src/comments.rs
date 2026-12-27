@@ -143,7 +143,7 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 ));
             }
         }
-        SBody::Layout { fields } => {
+        SBody::Layout { fields } | SBody::Struct { fields } => {
             for (i, (_, ty)) in fields.iter().enumerate() {
                 out.push((Anchor::new(Part::Field(i as u32), Vec::new()), ty.span));
             }

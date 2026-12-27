@@ -290,6 +290,9 @@ impl Parser {
             "layout" => SBody::Layout {
                 fields: self.decl_block()?,
             },
+            "struct" => SBody::Struct {
+                fields: self.decl_block()?,
+            },
             "relation" => SBody::Relation { ty: self.ann()? },
             "postulate" => SBody::Postulate { ty: self.ann()? },
             "test" => {

@@ -18,6 +18,8 @@ Names are resolved in this order:
 
 A `relation` becomes `Item::Relation`. The interface creates the nominal entity (S-ADR-0009).
 
+A `struct` becomes `Item::Struct` (B-123): a nominal entity whose one member is its layout (`Kind::Layout`, the field names and types, both hashed). `Item::nominal_kind` tells the two apart from a definition. A constructor is a call of the struct's name, `Circle(1.0)`. A struct is read by a `match` with one case, number 0, named as the struct is (any of its names). Two fields of one name are refused. The number of fields a call or a case gives is not checked here: B-129.
+
 **An explicit-stack elaborator (2026-10-24).** `Elab::expr` runs steps (`Eval`, `Push` / `Pop` / `Truncate` of scope names, `MatchCases`, `Build`) instead of recursing; a match's constructors are resolved by a `MatchCases` step once its data type is elaborated. The scope is indexed by name (`Scope`), so a variable's de Bruijn index costs O(1) instead of a scan. Same terms as before (20 000 random round trips, the sample, 300 generated definitions saved back unchanged); any depth on every target.
 
 **`match` on `Bool`** (B-125): the cases `false` and `true` are numbers 0 and 1 (`resolve::BOOL_CASES`). `Bool.true` as a value is not a constructor and stays unresolved: the literal is the only form.

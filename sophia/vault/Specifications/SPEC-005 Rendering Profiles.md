@@ -93,6 +93,10 @@ data Vec(A::Type, n::Nat)
     cons(x::A, xs::Vec(A, n)) :: Vec(A, succ(n))
 end
 
+struct Circle
+    r::Float64
+end
+
 relation parent(::Person, ::Person)
 rule ancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)
 ```
