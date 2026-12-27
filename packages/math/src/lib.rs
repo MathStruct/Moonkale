@@ -8,6 +8,7 @@
 //! The spec: `markdown/editors/Math Delimiters and Renderers.md`.
 
 mod guard;
+mod names;
 mod scan;
 #[cfg(test)]
 mod tests;
@@ -114,6 +115,10 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
     // The start of the innermost block: a region opens there, so that the
     // backslash of an escape (which pulldown's text leaves out) is inside it.
     let mut block_start = 0usize;
+    // Where the last block ended: no region starts before it, so a stale
+    // `block_start` (text after a nested block) cannot reach back into it.
+    let mut floor = 0usize;
+    let mut metadata = false;
 
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS
@@ -137,29 +142,37 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
             }
             continue;
         }
+        if metadata {
+            metadata = !matches!(event, Event::End(TagEnd::MetadataBlock(_)));
+            continue;
+        }
+        let start = block_start.max(floor);
         match event {
             Event::Text(_) => {
                 pieces.push(range.clone());
-                extend(&mut region, &range, block_start);
+                extend(&mut region, &range, start);
             }
-            Event::SoftBreak | Event::HardBreak => extend(&mut region, &range, block_start),
+            Event::SoftBreak | Event::HardBreak => extend(&mut region, &range, start),
             Event::Code(_) => {
                 mask(&mut masked, &range);
                 codes.push(range.clone());
                 pieces.push(range.clone());
-                extend(&mut region, &range, block_start);
+                extend(&mut region, &range, start);
             }
             Event::InlineHtml(_) => {
                 mask(&mut masked, &range);
                 pieces.push(range.clone());
-                extend(&mut region, &range, block_start);
+                extend(&mut region, &range, start);
             }
             Event::Html(_) => {
                 mask(&mut masked, &range);
                 close(&mut region, &mut regions);
+                floor = range.end;
             }
+            Event::Rule => floor = range.end,
             Event::Start(Tag::CodeBlock(kind)) => {
                 close(&mut region, &mut regions);
+                floor = range.end;
                 let info = match kind {
                     CodeBlockKind::Fenced(info) => info.to_string(),
                     CodeBlockKind::Indented => String::new(),
@@ -172,7 +185,8 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
             }
             Event::Start(Tag::MetadataBlock(_)) => {
                 close(&mut region, &mut regions);
-                mask(&mut masked, &range);
+                floor = range.end;
+                metadata = true;
             }
             Event::Start(Tag::Link { .. } | Tag::Image { .. }) => {
                 // A link's destination (and title) is not prose.
@@ -182,13 +196,16 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
                 } else if let Some(at) = text.rfind("](") {
                     mask(&mut masked, &(range.start + at + 1..range.end));
                 }
-                extend(&mut region, &range, block_start);
+                extend(&mut region, &range, start);
             }
             Event::Start(tag) if !is_inline(&tag) => {
                 block_start = range.start;
                 close(&mut region, &mut regions);
             }
-            Event::End(tag) if !is_inline_end(&tag) => close(&mut region, &mut regions),
+            Event::End(tag) if !is_inline_end(&tag) => {
+                close(&mut region, &mut regions);
+                floor = range.end;
+            }
             _ => {}
         }
     }
@@ -389,9 +406,9 @@ fn mask(masked: &mut [bool], range: &Range<usize>) {
     }
 }
 
-fn extend(region: &mut Option<Range<usize>>, range: &Range<usize>, block_start: usize) {
+fn extend(region: &mut Option<Range<usize>>, range: &Range<usize>, start: usize) {
     *region = Some(match region.take() {
-        None => block_start.min(range.start)..range.end,
+        None => start.min(range.start)..range.end,
         Some(prev) => prev.start..range.end.max(prev.end),
     });
 }
