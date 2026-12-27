@@ -7549,8 +7549,10 @@ name = "moonkale-ext-plot"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "futures-timer",
  "moonkale-core",
  "moonkale-ext-api",
+ "moonkale-live",
  "moonkale-project-fs",
  "serde",
  "serde_json",
