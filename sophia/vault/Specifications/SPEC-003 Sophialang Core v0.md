@@ -144,6 +144,8 @@ Every stored complete definition must satisfy these rules, whatever optional che
 
 [[well_formed]] implements them (B-129), as a step of its own: it reads hashed definitions and changes no id. `sophia build` refuses a tree that breaks one. A store that holds such a definition stays readable, and `sophia check` reports it.
 
+**Type arguments at run time** (SP-016, Daniel, 2026-12-27; not built): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
+
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 
 **Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.

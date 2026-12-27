@@ -1,6 +1,6 @@
 #open-problem
 
-> **Status: open, with a recommendation. The choice is Daniel's.** Found 2026-12-27 while designing dispatch in the interpreter (B-131). Related: [[SP-006 Open method tables versus content addressing]], [[SPEC-002 Sophialang Principles]] §4, [[SPEC-003 Sophialang Core v0]] §7, [[Generic Functions and Structs]], SR-59, SR-78.
+> **Status: decided, not built. Daniel chose option 3 on 2026-12-27:** each type says whether it keeps its type argument, and a method may name only those that are kept. Built with B-131, slice c. Found 2026-12-27 while designing dispatch in the interpreter (B-131). Related: [[SP-006 Open method tables versus content addressing]], [[SPEC-002 Sophialang Principles]] §4, [[SPEC-003 Sophialang Core v0]] §7, [[Generic Functions and Structs]], SR-59, SR-78.
 
 **Problem.** A call picks its method by the types of its arguments. In `sophia/lang` a type argument is erased:
 
@@ -74,6 +74,6 @@ data Array :: Type --> Type          # example only
 
 **Option 3,** with option 2 as a speed-up only: where the types are known exactly, a compiler picks the method before the program runs, and it is always the method that the run would have picked ([[SPEC-002 Sophialang Principles]] §4, static dispatch). It keeps Julia's meaning, costs numerical code one word for each array, and changes nothing that exists.
 
-**Until Daniel has chosen** (B-131's rule): a method whose signature needs what a run cannot see is refused by the build, and by the interpreter for a store that was built otherwise. That is a type argument that is not a plain type variable used once, and a function type other than `Any`. This is the same under all three options, so the work on dispatch does not wait.
+**Until slice c is built** (the rule of B-131's first slices): a method whose signature needs what a run cannot see is refused by the build, and by the interpreter for a store that was built otherwise. That is a type argument that is not a plain type variable used once, and a function type other than `Any`. Slice c then lifts it for the arguments that a type keeps.
 
 **Not measured:** how much passing types costs an interpreter, and how many of Lenticulum's methods need a type argument. The second can be counted with the ingested corpus before B-131 ends.
