@@ -259,10 +259,13 @@ impl Tree {
         let defs = plan.definitions();
         let mut checker = Checker::new(&defs);
         for (it, k) in items.iter().zip(&records) {
-            let faults = checker.check(&plan.build.records[*k].id);
+            let faults = checker.check_at(&plan.build.records[*k].id);
             errors.extend(faults.iter().map(|f| {
-                let message = format!("`{}`: {}", it.path, f.message(&|d| plan.name_of(d)));
-                locate(it.file, &Diagnostic::error(it.name_span, message))
+                let message = f.fault.message(&|d| plan.name_of(d));
+                let message = format!("`{}`: {message}", it.path);
+                let at = f.at.as_ref().and_then(|p| it.places.find(p));
+                let span = at.unwrap_or(it.name_span);
+                locate(it.file, &Diagnostic::error(span, message))
             }));
         }
         if !errors.is_empty() {
@@ -281,7 +284,8 @@ impl Tree {
                 let verdict = checker.check(&plan.build.records[*k].id);
                 let at = |p: &sophialang_check::Problem| {
                     let message = format!("`{}`: {}", it.path, p.message);
-                    locate(it.file, &Diagnostic::error(it.name_span, message))
+                    let span = it.places.find(&p.place).unwrap_or(it.name_span);
+                    locate(it.file, &Diagnostic::error(span, message))
                 };
                 errors.extend(verdict.wrong.iter().map(at));
                 undecided.extend(verdict.undecided.iter().map(at));

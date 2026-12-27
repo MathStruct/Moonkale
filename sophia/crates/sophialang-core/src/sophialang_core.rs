@@ -17,7 +17,7 @@ pub use load::{Definitions, Records, load_record};
 pub use named::named_nominal;
 pub use normalise::{LANG, NORMALISER, NormaliseError, normalise_batch, normalise_one};
 pub use term::{Aspect, Binder, Case, Lit, Term, Usage};
-pub use well_formed::{Checker, Fault};
+pub use well_formed::{Checker, Fault, Located};
 
 use sophia_hash::Record;
 
