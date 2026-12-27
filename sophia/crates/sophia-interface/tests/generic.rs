@@ -223,3 +223,32 @@ fn an_ambiguous_save_is_refused() {
         "{e:?}"
     );
 }
+
+/// A method that no call could choose is refused on a save and in a
+/// proposal, as `sophia build` refuses it (SP-016).
+#[test]
+fn a_signature_a_run_cannot_see_is_refused() {
+    let (_d, i) = open();
+    let text = "generic apply\n\nmethod apply(f::(Int64 --> Int64))::Int64\n    f(1)\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "apply", text).unwrap_err();
+    assert!(format!("{e:?}").contains("a function type"), "{e:?}");
+    let proposal = i.propose_text("geo", text, 0);
+    assert!(
+        format!("{proposal:?}").contains("a function type"),
+        "{proposal:?}"
+    );
+}
+
+/// The check knows the types the same text declares.
+#[test]
+fn a_save_is_checked_with_its_own_structs() {
+    let (_d, i) = open();
+    let text = "struct Point\n    x::Float64\nend\n\ngeneric near\n\n\
+                method near(a::Point, b::Any)::Int64\n    1\nend\n\n\
+                method near(a::Any, b::Point)::Int64\n    2\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "Point", text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+}

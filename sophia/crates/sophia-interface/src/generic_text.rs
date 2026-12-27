@@ -83,6 +83,7 @@ pub(crate) fn memberships<B: Backend + Sync>(
     items: &[Item],
     nominal_of: &BTreeMap<usize, Digest>,
     def_index: &[usize],
+    sigs: &[(usize, Definition)],
     records: &[Record],
     provisional: &BTreeSet<Digest>,
 ) -> Result<Memberships, MethodError> {
@@ -109,11 +110,12 @@ pub(crate) fn memberships<B: Backend + Sync>(
     };
     // The text's own records, and the layouts it declares its structs with:
     // a method may take a type the same text defines.
-    let layouts = def_index
+    // The records of `sigs` come after those of `def_index`.
+    let layouts = sigs
         .iter()
-        .zip(records)
-        .filter(|(j, _)| items[**j].definition().kind == Kind::Layout)
-        .filter_map(|(j, r)| Some((*nominal_of.get(j)?, r.id)));
+        .zip(&records[def_index.len()..])
+        .filter(|((_, d), _)| d.kind == Kind::Layout)
+        .map(|((j, _), r)| (nominal_of[j], r.id));
     let new = Records::new(records).with_declarations(layouts.collect());
     let mut out = Memberships::default();
     for (id, (name, declared, methods)) in generics {
@@ -156,9 +158,9 @@ pub(crate) fn memberships<B: Backend + Sync>(
             .iter()
             .filter(|m| !ours.contains(m) && !out.leave.iter().any(|(g, l, _)| (g, l) == (&id, m)));
         let after: Vec<Digest> = kept.chain(&ours).copied().collect();
-        if ambiguous(i, &new, &after)? {
+        if let Some(why) = fault(i, &new, &after)? {
             return Err(MethodError::Text(format!(
-                "`{}`: some calls would fit two of its methods, and neither is more specific",
+                "`{}`: {why}",
                 last_segment(&name)
             )));
         }
@@ -171,12 +173,12 @@ pub(crate) fn memberships<B: Backend + Sync>(
     Ok(out)
 }
 
-/// Whether some call would fit two of `methods` with neither more specific.
-fn ambiguous<B: Backend + Sync>(
+/// What `sophia build` would refuse in a generic function with `methods`.
+fn fault<B: Backend + Sync>(
     i: &Interface<B>,
     new: &Records,
     methods: &[Digest],
-) -> Result<bool, StoreError> {
+) -> Result<Option<String>, StoreError> {
     i.store().read(|tx| {
         let defs = Pending {
             tx,
@@ -191,9 +193,14 @@ fn ambiguous<B: Backend + Sync>(
         if let Some(e) = defs.error.take() {
             return Err(e);
         }
-        Ok(table_faults(&types)
-            .iter()
-            .any(|f| matches!(f, Fault::Ambiguous(..))))
+        Ok(table_faults(&types).first().map(|f| match f {
+            Fault::Unseen(_, why) => {
+                format!("a call could not choose one of its methods: its parameters name {why}")
+            }
+            Fault::Ambiguous(..) => {
+                "some calls would fit two of its methods, and neither is more specific".into()
+            }
+        }))
     })
 }
 
