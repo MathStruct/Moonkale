@@ -95,10 +95,7 @@ impl Frame {
             let margin = Some(low.abs() * 0.1)
                 .filter(|m| *m >= f64::MIN_POSITIVE)
                 .unwrap_or(1.0);
-            (low, high) = (
-                (low - margin).max(f64::MIN),
-                (high + margin).min(f64::MAX),
-            );
+            (low, high) = ((low - margin).max(f64::MIN), (high + margin).min(f64::MAX));
         }
         Self {
             first,
