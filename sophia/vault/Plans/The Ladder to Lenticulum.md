@@ -13,7 +13,7 @@ A method can have several. "Today" is the interpreter (`sophialang_eval`, B-127 
 | methods | blocker | today |
 |---|---|---|
 | 280 | is one of several methods of its function | runs in sophialang (B-131 slice a); whether its rules match Julia's for these signatures is B-115 |
-| 207 | calls a primitive or a library function | no `@prim` runs |
+| 207 | calls a primitive or a library function | the 21 operations of [[prims]] run; other primitives have no meaning yet, library functions are not written |
 | 155 | calls a function with several methods | as above |
 | 138 | arrays (indexing, literals, ranges, `size`, `length`) | no array value, no `getindex` |
 | 106 | `LinearAlgebra` | needs arrays and either kernels or foreign calls |
@@ -56,13 +56,13 @@ It is real numerics that the package uses (`_precision_logdet`, then `logpartiti
 
 | need | what is missing |
 |---|---|
-| `log` | the interpreter runs no `@prim`: the first primitive with a stated meaning (B-113) |
+| `log` | runs: `@prim(log_float)`, wrapped in `sophia/lang/std/float.sph` |
 | the matrix's size and diagonal | an array value with a length and an element read, or for a first run the diagonal as a `data` list, which runs today |
 | the loop | nothing: a tail-recursive function |
 | `getfield` of `info` and `factors` | nothing: `match` on the struct's constructor |
 | the failure | a result `data` (`Ok` or `NotPosDef(info)`) until errors are decided |
 
-So the smallest step is **one `Float64` primitive, `log`**, with the diagonal as a list; the next is an array value with `length` and `getindex`.
+So the smallest step was **one `Float64` primitive, `log`** (it runs), with the diagonal as a list; the next is an array value with `length` and `getindex`.
 
 ## The rungs after it (proposed)
 

@@ -321,6 +321,16 @@ fn a_configuration_this_program_does_not_implement_is_refused() {
             "--> Int64\\nconst b::Int64 = 1\" }",
             "add_int",
         ),
+        (
+            "Int64 --> Int64 --> Int64\" }",
+            "Int64 --> Int64\" }",
+            "its type is",
+        ),
+        (
+            "Int64\" }",
+            "Int64\", add_things = \"Int64\" }",
+            "no primitive `add_things`",
+        ),
         ("\"function\"", "\"proc\"", "`syntax.function`"),
         ("\"end\"", "\"braces\"", "`syntax.blocks`"),
         ("\"+\" = \"sum\"", "\"+\" = \"product\"", "`+`"),

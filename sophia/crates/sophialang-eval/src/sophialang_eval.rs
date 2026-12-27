@@ -1,5 +1,5 @@
 //! Runs closed sophialang terms: functions, `data`, structs, `match`,
-//! recursion, constants, the built-in operators and generic functions, without
+//! recursion, constants, the built-in operators, primitives and generic functions, without
 //! effects or types (B-127, B-131). See `sophialang_eval.md`.
 
 mod code;
@@ -15,8 +15,9 @@ pub use sophialang_core::{Definitions, Records};
 
 /// The interpreter's version, part of the key of a stored test result. Raise
 /// it with every change after which a program may give another result, or
-/// take another number of steps.
-pub const VERSION: &str = "2";
+/// take another number of steps. A primitive's meaning is part of that
+/// (`tests/prims.rs` fails when the table changes and this does not).
+pub const VERSION: &str = "4";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
