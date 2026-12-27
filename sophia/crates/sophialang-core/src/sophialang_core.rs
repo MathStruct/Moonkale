@@ -11,6 +11,7 @@ pub mod named;
 pub mod normalise;
 pub mod prims;
 pub mod samples;
+pub mod signatures;
 pub mod term;
 pub mod well_formed;
 
