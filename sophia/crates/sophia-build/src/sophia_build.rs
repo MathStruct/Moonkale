@@ -263,7 +263,8 @@ impl Tree {
             errors.extend(faults.iter().map(|f| {
                 let message = f.fault.message(&|d| plan.name_of(d));
                 let message = format!("`{}`: {message}", it.path);
-                let span = it.places.find(&f.at).unwrap_or(it.name_span);
+                let at = f.at.as_ref().and_then(|p| it.places.find(p));
+                let span = at.unwrap_or(it.name_span);
                 locate(it.file, &Diagnostic::error(span, message))
             }));
         }

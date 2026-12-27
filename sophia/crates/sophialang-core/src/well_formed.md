@@ -1,6 +1,6 @@
 #implementation
 
-> The mandatory checks of a stored definition: `Checker::check(id)` gives its faults. Source: `well_formed.rs`.
+> The mandatory checks of a stored definition: `Checker::check(id)` gives its faults, `check_at` each with its [[definition]] place (`None`: the definition as a whole; of several equal faults, the first place; a fault of a `match` case is at its body). Source: `well_formed.rs`.
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §7 (SR-78); [[Backlog Sophialang]] B-129; issue 31, item 6. code: [[load]], [[term]], [[definition]].
 

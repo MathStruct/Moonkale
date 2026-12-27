@@ -7,9 +7,8 @@ use std::sync::LazyLock;
 
 use sophia_hash::{Digest, NominalId};
 
-use crate::definition::{Body, Definition, Kind};
+use crate::definition::{Body, Definition, Kind, Place};
 use crate::load::Definitions;
-use crate::path::{Part, TermPath};
 use crate::samples::builtin;
 use crate::term::{Binder, Lit, Term, Usage};
 
@@ -153,7 +152,8 @@ fn usage(u: Usage) -> &'static str {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Located {
     pub fault: Fault,
-    pub at: TermPath,
+    /// `None`: about the definition as a whole.
+    pub at: Option<Place>,
 }
 
 /// What others see of a definition. References to its group are by id.
@@ -192,7 +192,7 @@ impl<'d> Checker<'d> {
         let Some((def, group)) = self.defs.load(id) else {
             return vec![Located {
                 fault: Fault::Unreadable,
-                at: TermPath::default(),
+                at: None,
             }];
         };
         let def = by_id(def, &group);
@@ -228,7 +228,7 @@ impl<'d> Checker<'d> {
             structs: &structs,
             env: Vec::new(),
             work: Vec::new(),
-            part: Part::Definition,
+            part: None,
             trail: Vec::new(),
             here: ROOT,
             faults: Vec::new(),
@@ -365,8 +365,8 @@ struct Walk<'t> {
     structs: &'t HashMap<NominalId, usize>,
     env: Vec<Bound<'t>>,
     work: Vec<Task<'t>>,
-    /// The part being walked.
-    part: Part,
+    /// Which of the definition's terms is being walked.
+    part: Option<usize>,
     /// (the place above, the step from it). A place is its index here, so
     /// each node costs the same at any depth, and a path is built for a
     /// fault only.
@@ -379,18 +379,15 @@ struct Walk<'t> {
 impl<'t> Walk<'t> {
     fn fault(&mut self, fault: Fault) {
         if self.faults.len() < MAX_FAULTS && !self.faults.iter().any(|f| f.fault == fault) {
-            let mut steps = Vec::new();
+            let mut path = Vec::new();
             let mut at = self.here;
             while at != ROOT {
                 let (above, step) = self.trail[at as usize];
-                steps.push(step);
+                path.push(step);
                 at = above;
             }
-            steps.reverse();
-            let at = TermPath {
-                part: self.part,
-                steps,
-            };
+            path.reverse();
+            let at = self.part.map(|part| Place { part, path });
             self.faults.push(Located { fault, at });
         }
     }
@@ -423,22 +420,24 @@ impl<'t> Walk<'t> {
             });
         }
         if let Some(t) = &def.ty {
-            self.run(Part::Type, t, Vec::new(), false, None);
+            self.run(0, t, Vec::new(), false, None);
         }
+        // Parts are numbered as `Definition::terms` lists them.
+        let first = usize::from(def.ty.is_some());
         match &def.body {
             Body::None => {}
             Body::Term(t) => {
                 let declared = def.ty.as_ref().map(Spine::Type);
-                self.run(Part::Body, t, Vec::new(), true, declared);
+                self.run(first, t, Vec::new(), true, declared);
             }
             Body::Constructors(cs) => {
                 for (i, c) in cs.iter().enumerate() {
-                    self.run(Part::Constructor(i as u32), &c.ty, Vec::new(), false, None);
+                    self.run(first + i, &c.ty, Vec::new(), false, None);
                 }
             }
             Body::Fields(fs) => {
                 for (i, f) in fs.iter().enumerate() {
-                    self.run(Part::Field(i as u32), &f.ty, Vec::new(), false, None);
+                    self.run(first + i, &f.ty, Vec::new(), false, None);
                 }
             }
             Body::Rule {
@@ -454,9 +453,9 @@ impl<'t> Walk<'t> {
                 }
                 // A rule is matched, not run: nothing in it is erased.
                 let vars: Vec<Bound> = vars.iter().map(|b| bound(b, None)).collect();
-                self.run(Part::Head, head, vars.clone(), false, None);
+                self.run(first, head, vars.clone(), false, None);
                 for (i, t) in premises.iter().enumerate() {
-                    self.run(Part::Premise(i as u32), t, vars.clone(), false, None);
+                    self.run(first + 1 + i, t, vars.clone(), false, None);
                 }
             }
         }
@@ -466,13 +465,13 @@ impl<'t> Walk<'t> {
     /// before its siblings begin, so one environment serves all.
     fn run(
         &mut self,
-        part: Part,
+        part: usize,
         term: &'t Term,
         binds: Vec<Bound<'t>>,
         computes: bool,
         expected: Option<Spine<'t>>,
     ) {
-        self.part = part;
+        self.part = Some(part);
         self.trail.clear();
         self.work.push(Task {
             term,
@@ -492,7 +491,7 @@ impl<'t> Walk<'t> {
         }
         self.env.clear();
         // What is found next is about no term, until the next part.
-        self.part = Part::Definition;
+        self.part = None;
         self.here = ROOT;
     }
 

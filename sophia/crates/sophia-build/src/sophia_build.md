@@ -23,3 +23,5 @@ Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a f
 **The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, runs its tests, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.
 
 **File comments** (B-132): what a file holds above `namespace` and after its last definition is kept for the namespace ([[comment_sets]]), one block per file, distinct blocks only, sorted by their lines.
+
+**Where a fault is** (B-130b): the range of the fault's place ([[places]]), of the nearest place above it that is written, or the name's.

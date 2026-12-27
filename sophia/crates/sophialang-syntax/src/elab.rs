@@ -9,7 +9,7 @@ use crate::places::Places;
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
-    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Part, Term,
+    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
 };
 
 use crate::ast::*;
@@ -236,8 +236,8 @@ impl Elab<'_> {
                     type_place = self.places.node(it.span, vec![domain, type_place]);
                     body_place = self.places.node(it.span, vec![body_place]);
                 }
-                self.places.part(Part::Type, type_place);
-                self.places.part(Part::Body, body_place);
+                self.places.part(type_place);
+                self.places.part(body_place);
                 let mut ty = ret;
                 for (b, d) in binders.iter().zip(domains).rev() {
                     ty = Term::Pi {
@@ -257,22 +257,21 @@ impl Elab<'_> {
                 Definition::method(ty, value)
             }
             SBody::Typed { ty, body } => {
-                let ty = self.part(Part::Type, ty)?;
-                Definition::method(ty, self.part(Part::Body, body)?)
+                let ty = self.part(ty)?;
+                Definition::method(ty, self.part(body)?)
             }
             SBody::Constant { ty, value } => {
-                let ty = self.part(Part::Type, ty)?;
-                Definition::constant(ty, self.part(Part::Body, value)?)
+                let ty = self.part(ty)?;
+                Definition::constant(ty, self.part(value)?)
             }
             SBody::Data { ty, constructors } => {
-                let ty = self.part(Part::Type, ty)?;
+                let ty = self.part(ty)?;
                 let cs = constructors
                     .iter()
-                    .enumerate()
-                    .map(|(i, (n, t))| {
+                    .map(|(n, t)| {
                         Ok(Constructor {
                             name: n.clone(),
-                            ty: self.part(Part::Constructor(i as u32), t)?,
+                            ty: self.part(t)?,
                         })
                     })
                     .collect::<R<Vec<_>>>()?;
@@ -284,11 +283,10 @@ impl Elab<'_> {
                 body: Body::Fields(
                     fields
                         .iter()
-                        .enumerate()
-                        .map(|(i, (n, t))| {
+                        .map(|(n, t)| {
                             Ok(Field {
                                 name: n.clone(),
-                                ty: self.part(Part::Field(i as u32), t)?,
+                                ty: self.part(t)?,
                             })
                         })
                         .collect::<R<_>>()?,
@@ -297,7 +295,7 @@ impl Elab<'_> {
             SBody::Struct { fields } => {
                 let mut seen = std::collections::HashSet::new();
                 let mut out = Vec::new();
-                for (i, (n, t)) in fields.iter().enumerate() {
+                for (n, t) in fields {
                     if !seen.insert(n) {
                         return Err(Diagnostic::error(
                             t.span,
@@ -306,7 +304,7 @@ impl Elab<'_> {
                     }
                     out.push(Field {
                         name: n.clone(),
-                        ty: self.part(Part::Field(i as u32), t)?,
+                        ty: self.part(t)?,
                     });
                 }
                 let layout = Definition {
@@ -319,13 +317,13 @@ impl Elab<'_> {
             SBody::Relation { ty } => {
                 let signature = Definition {
                     kind: Kind::Relation,
-                    ty: Some(self.part(Part::Type, ty)?),
+                    ty: Some(self.part(ty)?),
                     body: Body::None,
                 };
                 return Ok(Item::Relation { name, signature });
             }
-            SBody::Postulate { ty } => Definition::postulate(self.part(Part::Type, ty)?),
-            SBody::Test { body } => Definition::test(self.part(Part::Body, body)?),
+            SBody::Postulate { ty } => Definition::postulate(self.part(ty)?),
+            SBody::Test { body } => Definition::test(self.part(body)?),
             SBody::Rule {
                 vars,
                 weight,
@@ -349,11 +347,10 @@ impl Elab<'_> {
                 for v in vars {
                     self.scope.push(v.name.clone());
                 }
-                let head = self.part(Part::Head, head)?;
+                let head = self.part(head)?;
                 let premises = premises
                     .iter()
-                    .enumerate()
-                    .map(|(i, p)| self.part(Part::Premise(i as u32), p))
+                    .map(|p| self.part(p))
                     .collect::<R<Vec<_>>>()?;
                 let vars = vars.iter().map(Self::binder).collect();
                 Definition {
@@ -371,10 +368,10 @@ impl Elab<'_> {
         Ok(Item::Definition { name, def })
     }
 
-    /// [`Elab::expr`] for the term of a part.
-    fn part(&mut self, part: Part, e: &SExpr) -> R<Term> {
+    /// [`Elab::expr`] for the next of the definition's terms.
+    fn part(&mut self, e: &SExpr) -> R<Term> {
         let t = self.expr(e)?;
-        self.places.part(part, self.place);
+        self.places.part(self.place);
         Ok(t)
     }
 
@@ -489,7 +486,18 @@ impl Elab<'_> {
                 Step::Eval(e) => {
                     self.plan(e, &mut steps, &mut vals)?;
                     if vals.len() > at.len() {
-                        at.push(self.places.node(e.span, Vec::new()));
+                        // `T.c` is one name and a `Con` around its type.
+                        let mut term = vals.last();
+                        let mut depth = 0;
+                        while let Some(Term::Con { ty, .. }) = term {
+                            depth += 1;
+                            term = Some(ty);
+                        }
+                        let mut node = self.places.node(e.span, Vec::new());
+                        for _ in 0..depth {
+                            node = self.places.node(e.span, vec![node]);
+                        }
+                        at.push(node);
                     }
                 }
                 Step::Push(n) => self.scope.push(n),
