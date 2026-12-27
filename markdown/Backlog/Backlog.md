@@ -29,7 +29,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | B-082 | The ids in a stored query's answer are described by kind and label only, in one read of the store (pull request 130, in work) | `sophia-interface`, `sophia-mcp` | S | haiku 1 |
+| 1 | WP-85 | The links of Rust imports follow the module tree, as the names do since WP-21: `#[path]` modules and custom targets | `services/index` | S | haiku 1 |
 | 2 | B-130c, or the part of B-123 below the syntax | The type checker looks inside a constant or a function in a type; or generic functions and methods without their text, which waits for Daniel's choice ([[Generic Functions and Structs]] §2). The session says which helps the language more | `sophialang-check`; `sophialang-core` | S, M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
 | 4 | B-042 | An `Index` type, so that an index is shown right in the Julia and the Rust profile. A design first; no existing content id changes | `sophia/lang`, `sophialang-syntax` | M | helper 2 |
