@@ -106,7 +106,7 @@ An external review (ChatGPT) of commit `27cb3a7`, passed on by Daniel, who asked
 | SR-82 | Proof trust is recorded per proof: checker, trusted kernel, assumptions, certificate, versions, world. Policies say which checkers they trust. | Rev §8.4 | M4/M6 | specified (SPEC-006 §5) |
 | SR-83 | Benchmarks include real repositories and Moonkale's **edit-to-updated-graph latency**, with cold and warm caches, allocations, resident memory and latency distributions. | Rev §7 | M2/M3 | planned (B-15, B-16) |
 | SR-84 | Cross-system and cross-language claims go through explicit interpretations that state which properties they preserve, with proof obligations. | Rev §6 | later | specified ([[Computational Trinitarianism]] §0) |
-| SR-85 | Invalidation after a method-table change is minimal, by signature overlap, not "any change invalidates all". | Rev §3 | M4 | open (SP-006, B-09) |
+| SR-85 | Invalidation after a method-table change is minimal, by signature overlap, not "any change invalidates all". | Rev §3 | M4 | dispatch resolutions, measured on Julia's recordings (B-039); other facts open (SP-006) |
 | SR-86 | Macro hygiene, phases and quotation are specified, not assumed from de Bruijn indices. | Rev §8.1 | with macros | open |
 | SR-87 | A closed-world contract governs standalone binaries: reflection, dynamic loading, foreign calls and generated code. | Rev §8.2 | M5 | specified (SPEC-006 §3) |
 | SR-88 | Migrations separate canonical identity (normaliser, hash) from physical encoding. | Rev §8.7 | later | specified (SPEC-006 §6) |

@@ -17,7 +17,7 @@
   - `new_nominal` draws a fresh id (`fresh_nonce`: time, process, a counter and an address, hashed);
   - `ensure_nominal` registers built-ins idempotently;
   - `add_method` and `remove_method` change the relation and bump its `version`.
-- **Facts are stale** when a relation they recorded has a newer version (`is_stale`). Facts about immutable content are otherwise never wrong.
+- **Facts are stale** when a relation they recorded has a newer version (`is_stale`). Facts about immutable content are otherwise never wrong. A `dispatch` fact is judged by what changed in the table instead ([[dispatch]]).
 - **Relation epochs** (`log`, `relation_epoch`, `EPOCH_PREFIX`; SP-010 step 1, B-016): every logged entry also sets, in the same transaction, the meta row `relation-epoch/<relation>` of each base relation its op changes (`LogOp::relations`) to its seq. The first entry a store logs with epochs first sets all eight to the seq before it. The invariant: a relation's epoch is at or after its last change and at or before the last seq, so its contents are a function of its epoch. A missing row reads as the last seq: coarse, never stale (a store written before epochs). Cost: one meta read and up to three meta writes per logged entry, not yet measured (benchmarks are deferred). The query result cache uses them for its snapshots (`sophia_query::snapshot`).
 - **World snapshots** (`snapshot_world`, `world_members`): a content-addressed snapshot of every nominal entity's member set, stored once under `world/<id>` (SPEC-006 §2). Nominal ids are indexed under `nominal-index/` so that every backend can enumerate them.
 - **`changes_since`** pages through the log.
@@ -35,7 +35,7 @@
 
 ## Not yet
 
-Garbage collection, branches, update propagation, the overlap check that would let a new method make only *affected* facts stale (SP-006; today any change to a relation makes all its facts stale), and migration.
+Garbage collection, branches, update propagation, the overlap check for facts other than dispatch resolutions (SP-006; for them any change to a relation makes all its facts stale), and migration.
 
 **Batches** (2026-10-20): `add_members` adds many members to one nominal entity in a single transaction, checking membership once. `add_method` checks it per call, which was quadratic for set.mm's 48 000 proofs. `annotate_many` adds many annotations in one transaction. Since B-002 (2026-11-17, SPEC-010 §7) it skips an annotation stored exactly as given, so reloading a derived store's jsonl logs nothing; one whose `status` or `inputs` changed (the id does not cover them) is stored over the old one and logged, which keeps the status update that `put_annotation` already allowed. `take_truth` uses the same rule.
 
