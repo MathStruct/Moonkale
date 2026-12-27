@@ -1,6 +1,6 @@
 #open-problem
 
-> **Status: decided, not built. Daniel chose option 3 on 2026-12-27:** each type says whether it keeps its type argument, and a method may name only those that are kept. Built with B-131, slice c. Found 2026-12-27 while designing dispatch in the interpreter (B-131). Related: [[SP-006 Open method tables versus content addressing]], [[SPEC-002 Sophialang Principles]] §4, [[SPEC-003 Sophialang Core v0]] §7, [[Generic Functions and Structs]], SR-59, SR-78.
+> **Status: solved 2026-12-27 (B-131, slice c). Daniel chose option 3:** each type says whether it keeps its type argument, and a method may name only those that are kept. Found 2026-12-27 while designing dispatch in the interpreter (B-131). Related: [[SP-006 Open method tables versus content addressing]], [[SPEC-002 Sophialang Principles]] §4, [[SPEC-003 Sophialang Core v0]] §7, [[Generic Functions and Structs]], SR-59, SR-78.
 
 **Problem.** A call picks its method by the types of its arguments. In `sophia/lang` a type argument is erased:
 
@@ -74,6 +74,31 @@ data Array :: Type --> Type          # example only
 
 **Option 3,** with option 2 as a speed-up only: where the types are known exactly, a compiler picks the method before the program runs, and it is always the method that the run would have picked ([[SPEC-002 Sophialang Principles]] §4, static dispatch). It keeps Julia's meaning, costs numerical code one word for each array, and changes nothing that exists.
 
-**Until slice c is built** (the rule of B-131's first slices): a method whose signature needs what a run cannot see is refused by the build, and by the interpreter for a store that was built otherwise. That is a type argument that is not a plain type variable used once, and a function type other than `Any`. Slice c then lifts it for the arguments that a type keeps.
+## Built
 
-**Not measured:** how much passing types costs an interpreter, and how many of Lenticulum's methods need a type argument. The second can be counted with the ingested corpus before B-131 ends.
+- **A type keeps an argument** when each of its constructors takes it as `(A::Type)` or writes it out ([[methods]], `keeps`). A method may then name it: `Array(Float64)`, `Array(Array(A))`, or one `A` in several places, as in `join({A::Type}, xs::Array(A), ys::Array(A))`.
+- **The interpreter holds types as values** ([[sophialang_eval]]), so an empty array says of what it is.
+- **`sophia build` refuses** a method that names an erased argument, and says which type to change. The interpreter stops at such a method in a store that was built otherwise.
+- **A kept type is computed,** so what it is made of cannot be erased: `Array.empty(List(A))` needs an `A` that is not erased ([[well_formed]]).
+- No content id changed.
+
+## How much of Lenticulum needs it
+
+Counted from syntax on `LenticulumCore` at `cf39398` ([[julia_lowering]]): of 484 methods, **85 ask for a type argument**, and 54 of these are one of several methods, where it can decide the choice. A method can be in more than one row.
+
+| methods | asks for | sophialang |
+|---|---|---|
+| 33 | a bound, as in `where {T<:_SmallFloat}` | needs abstract types (B-115) |
+| 37 | a type written out, most of them a bound too (`AbstractArray{<:Number}`) | runs, without the bound |
+| 27 | one variable in two places (`RowQR{T}`, `AbstractVector{T}`) | runs |
+| 17 | a type as an argument (`::Type{T}`) | open: a method cannot ask *which* type it is given |
+| 3 | a value (`Val{:ps}`) | a `match` on a `data` |
+| 2 | a tuple's types | with tuples |
+
+Apart from these, 70 methods name a `Vector` or a `Matrix`. In Julia that is one type with the number of dimensions as an argument. In sophialang they are two types, or a type that keeps a number, which a method cannot name yet.
+
+**Still open**
+- **A mistake, found 2026-12-27, fix to follow:** a type parameter used for a value and as a type argument too, `f({A::Type}, x::A, xs::Array(A))`, is read as "`x` has exactly the type `A`". With `1` and an `Array(Any)` the method does not fit, and a wider one is chosen without a word. In Julia it fits. One of `LenticulumCore`'s methods has this form (`_row_qr`), nothing in the repository does.
+- **A method for one type as an argument:** `zero(::Type{Float64})`. A parameter `A::Type` takes every type.
+- **A number as a type argument** (`Vec(Float64, 3)`): kept values say it, dispatch does not look at it.
+- **Speed:** what passing types costs the interpreter was not measured.

@@ -18,7 +18,7 @@ pub trait Definitions {
         None
     }
 
-    /// A full name of a nominal entity, for messages.
+    /// A full name of a nominal entity or a definition, for messages.
     fn name(&self, _: &NominalId) -> Option<String> {
         None
     }
@@ -74,7 +74,7 @@ impl Records {
         }
     }
 
-    /// With names of nominal entities.
+    /// With names of nominal entities and definitions.
     pub fn with_names(self, names: HashMap<NominalId, String>) -> Records {
         Records { names, ..self }
     }

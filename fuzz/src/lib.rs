@@ -9,8 +9,55 @@ mod markdown_guard;
 #[path = "../../packages/code-view/src/native_math_parser.rs"]
 mod math;
 
+/// The shared parser of WP-36 (`moonkale-math`): every formula of every form is
+/// ordered, disjoint, on char boundaries, its body inside its span and within
+/// the bound. The body is the source span; `text` (the formula without the
+/// container prefixes) is never longer than the body and stays within the bound.
+pub fn math_find(source: &str) {
+    let mut end = 0;
+    for formula in moonkale_math::find(source) {
+        assert!(formula.range.start >= end, "overlap: {formula:?}");
+        assert!(formula.range.start <= formula.range.end);
+        assert!(source.get(formula.range.clone()).is_some());
+        assert!(source.get(formula.body.clone()).is_some());
+        assert!(formula.range.start <= formula.body.start);
+        assert!(formula.body.start <= formula.body.end);
+        assert!(formula.body.end <= formula.range.end);
+        assert!(formula.body.len() <= moonkale_math::MAX_BODY);
+        let text = formula.text(source);
+        assert!(text.len() <= formula.body.len(), "{formula:?}");
+        assert!(text.len() <= moonkale_math::MAX_BODY);
+        math_classify(&text, formula.forced);
+        end = formula.range.end;
+    }
+}
+
+/// The classifier (`moonkale_math::classify`) on any text: the marker and
+/// `force` leave one renderer, everything else names both, and the evidence
+/// lies on char boundaries of the text.
+pub fn math_classify(text: &str, marker: Option<moonkale_math::Language>) {
+    use moonkale_math::{classify, Language, Preference};
+    for first in [Language::Latex, Language::Typst] {
+        for force in [None, Some(Language::Latex), Some(Language::Typst)] {
+            let choice = classify(text, marker, Preference { first, force });
+            match marker.or(force) {
+                Some(only) => assert_eq!((choice.first, choice.second), (only, None)),
+                None => assert_eq!(choice.second, Some(choice.first.other())),
+            }
+            if let Some(e) = &choice.latex {
+                assert!(text.get(e.at.clone()).is_some());
+            }
+            if let Some(e) = &choice.typst {
+                assert!(text.get(e.at.clone()).is_some());
+            }
+        }
+    }
+}
+
 /// Assert valid, ordered UTF-8 ranges and the renderer's formula size bound.
 pub fn math_delimiters(source: &str) {
+    math_find(source);
+    math_classify(source, None);
     let mut end = 0;
     for (range, formula) in math::displays(source) {
         assert!(range.start >= end);
