@@ -867,6 +867,8 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
     // palette all serve whichever scope is on top; the engine never
     // knows a level exists.
     let mut scope: Signal<Vec<String>> = use_signal(Vec::new);
+    // The blocks entered to get there: a run names what is inside by them.
+    let mut entered: Signal<Vec<String>> = use_signal(Vec::new);
     // One DOM id per panel: two split views show two flows at once, and
     // the canvas ids and `flowViews` key derive from it — a fixed id
     // made the second view draw into the first's canvas (the review's #6).
@@ -985,6 +987,10 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                                 .and_then(|b| b.subflow.clone());
                             if let Some(sub) = enters {
                                 if flow.read().subflow(&sub).is_some() {
+                                    entered.with_mut(|blocks| {
+                                        blocks.truncate(open.len());
+                                        blocks.push(id);
+                                    });
                                     scope.with_mut(|sc| sc.push(sub));
                                     selected.set((Vec::new(), Vec::new()));
                                     notice.set(None);
@@ -1854,7 +1860,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                             // top) and takes the focus for the panel's keys.
                             canvas { id: "{id}-ov", class: "mk-flow-ov", tabindex: "0" }
                             CanvasLayer { camera: camera(),
-                            if scope.read().is_empty() { crate::run::RunValues { ws, flow, version: runs, view: run_view, node } }
+                            crate::run::RunValues { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>() }
                             if let (Some(b), Some(k)) = (sel_block.as_ref(), sel_kind.as_ref()) {
                                 CanvasItem { camera: camera(), bounds: parameter_card_bounds(b, k.params.len() + if b.plate.is_some() { 3 } else { 1 }),
                                 div {

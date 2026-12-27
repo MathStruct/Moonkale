@@ -91,7 +91,14 @@ impl Frame {
         if low > high {
             (low, high) = (0.0, 1.0);
         } else if low == high {
-            (low, high) = (low - 1.0, high + 1.0);
+            // A margin of the value's own size: ±1 is lost on 1e300.
+            let margin = Some(low.abs() * 0.1)
+                .filter(|m| *m >= f64::MIN_POSITIVE)
+                .unwrap_or(1.0);
+            (low, high) = (
+                (low - margin).max(f64::MIN),
+                (high + margin).min(f64::MAX),
+            );
         }
         Self {
             first,
@@ -116,7 +123,14 @@ impl Frame {
     }
 
     fn y(&self, value: f64) -> f64 {
-        TOP + (1.0 - (value - self.low) / (self.high - self.low)) * self.inner().1
+        // Halves, because `high - low` overflows from -1e308 to 1e308.
+        let span = self.high / 2.0 - self.low / 2.0;
+        let part = if span > 0.0 {
+            (value / 2.0 - self.low / 2.0) / span
+        } else {
+            0.5
+        };
+        TOP + (1.0 - part) * self.inner().1
     }
 
     /// The step nearest to a position across the drawing.
@@ -290,7 +304,7 @@ pub(crate) fn RunPlot(ws: Workspace) -> Element {
                 },
                 line { class: "mk-plot-axis", x1: "{LEFT}", y1: "{TOP + inner_height}", x2: "{LEFT + inner_width}", y2: "{TOP + inner_height}" }
                 line { class: "mk-plot-axis", x1: "{LEFT}", y1: "{TOP}", x2: "{LEFT}", y2: "{TOP + inner_height}" }
-                for (i, v) in [frame.high, (frame.low + frame.high) / 2.0, frame.low].into_iter().enumerate() {
+                for (i, v) in [frame.high, frame.low / 2.0 + frame.high / 2.0, frame.low].into_iter().enumerate() {
                     text { key: "y{i}", class: "mk-plot-tick", "text-anchor": "end", x: "{LEFT - 6.0}", y: "{frame.y(v) + 4.0}", "{Number(v).short()}" }
                 }
                 text { class: "mk-plot-tick", x: "{LEFT}", y: "{frame.height - 8.0}", "{first}" }
@@ -344,6 +358,26 @@ mod tests {
         assert_eq!(value_at(&c, 0), None);
         assert!(value_at(&c, 2).unwrap().is_nan());
         assert_eq!(value_at(&c, 9), Some(3.0));
+    }
+
+    #[test]
+    fn huge_and_constant_values_get_numbers_for_places() {
+        for values in [
+            vec![1e300, 1e300],
+            vec![-1e308, 1e308],
+            vec![f64::MAX],
+            vec![f64::MIN],
+            vec![5e-324],
+            vec![0.0],
+        ] {
+            let points: Vec<_> = (1..).zip(values.iter().copied()).collect();
+            let c = curve(&points);
+            let f = Frame::new(1, points.len() as u64, &c, 640.0, 320.0);
+            for v in values.iter().copied().chain([f.low, f.high]) {
+                let y = f.y(v);
+                assert!((TOP..=320.0 - BOTTOM).contains(&y), "{values:?}: {y}");
+            }
+        }
     }
 
     #[test]
