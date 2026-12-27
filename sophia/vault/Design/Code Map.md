@@ -15,7 +15,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `component.rs` | [[component]] | SCCs and the canonical order of recursive groups |
 | | `merkle.rs` | [[merkle]] | component, member and nominal digests; `Record` |
 | | `digest.rs` | [[digest]] | the 256-bit digest type |
-| `sophialang-core` | `sophialang_core.rs` | [[sophialang_core]] | sophialang's core calculus and normaliser |
+| `sophialang-core` | `sophialang_core.rs` | [[sophialang_core]] | sophialang's core calculus and normaliser, and the mandatory checks ([[well_formed]]) |
 | | `debug.rs` | [[debug]] | `Debug` in derive's layout without recursion (SP-015) |
 | | `term.rs` | [[term]] | core terms |
 | | `definition.rs` | [[definition]] | definition kinds and bodies |
@@ -33,6 +33,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `logic.rs` | [[logic]] | the store's rules |
 | | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `comment_sets.rs` | [[comment_sets]] | the comments of a definition, as annotations (B-041) |
+| | `dispatch.rs` | [[dispatch]] | multiple dispatch: resolutions as facts of a world, and which a change of a method table makes stale (B-039) |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
@@ -42,6 +43,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `places.rs` | [[places]] | the source range of every node of an item's terms, for faults (B-130b) |
 | | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
@@ -50,6 +52,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
 | `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs` | [[sophialang_eval]] | the interpreter: closed core terms and `test`s, bounded, any depth |
+| `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
@@ -115,7 +118,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `experiments/lean-recheck` | `recheck.sh` | [[recheck]] | E-10: re-checks every Mathlib module with Lean's kernel (`leanchecker`), per module |
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
-| `sophia-build` | `sophia_build.rs`, `config.rs` | [[sophia_build]], [[config]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
+| `sophia-build` | `sophia_build.rs`, `config.rs`, `check.rs`, `test_results.rs` | [[sophia_build]], [[config]], [[test_results]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
 | | `tests/lang.rs` | [[sophia_build]] | builds `sophia/lang/`, sophialang's own source |
 
 The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].

@@ -19,7 +19,7 @@
 | `sophia-query` | Sophia's own query language: IR, Julia-flavoured syntax, canonical ids, native executor, magic sets, SQL translation ([[SPEC-007 Sophia Query Language]]) | M3a |
 | `sophia-ingest` | frontends for real code: Metamath, and Julia, Rust and Python through Moonkale's normaliser | M2 onwards |
 | `sophia-mcp` | the tool server for agents ([[LLMs and Mixed-Language Code]]) | M3b |
-| `sophialang-eval`, `-check` | interpreter (first slice built, [[sophialang_eval]]), simple checker, dispatch resolution, test runner with caching | M4 |
+| `sophialang-eval`, `-check` | interpreter (first slice built, [[sophialang_eval]]), simple checker (first slice built, [[sophialang_check]]), dispatch resolution, test runner with caching | M4 |
 | `sophia-build` | a store from `.sph` files ([[sophia_build]]) | before M4 |
 | `sophialang-compile` (name open) | lowering to LLVM, minimal binaries | M5 |
 

@@ -780,6 +780,66 @@ fn a_body_comment_round_trips<B: Backend + Sync>(i: Interface<B>) {
     assert!(!i.fetch_text(&key).unwrap().0.contains('#'));
 }
 
+/// B-132: the comments that are the namespace's and no definition's.
+fn a_namespace_keeps_its_own_comments<B: Backend + Sync>(i: Interface<B>) {
+    use sophialang_syntax::comments::HEAD_END;
+    let e = i.export("sample").unwrap();
+    let text = format!(
+        "# About the sample.\n{HEAD_END}\n\n{}\n# The end.\n",
+        e.text
+    );
+    let ids: Vec<_> = e
+        .spans
+        .iter()
+        .map(|s| i.store().resolve(&s.0).unwrap())
+        .collect();
+    let p = i.propose_text("sample", &text, e.token).unwrap();
+    assert_eq!(p.comments, ["sample"]);
+    let remarks = p.diagnostics.iter().filter(|d| d.message.contains("`#!`"));
+    assert_eq!(remarks.count(), 0, "{:?}", p.diagnostics);
+    let w = i.accept_text("sample", &text, e.token).unwrap();
+    let after: Vec<_> = e
+        .spans
+        .iter()
+        .map(|s| i.store().resolve(&s.0).unwrap())
+        .collect();
+    let target = |n: &[Option<sophia_store::NameEntry>]| -> Vec<_> {
+        n.iter().map(|n| n.as_ref().unwrap().target).collect()
+    };
+    assert_eq!(target(&ids), target(&after), "no content id changes");
+
+    let held = i.export("sample").unwrap();
+    assert_eq!(held.text, text);
+    assert_eq!(held.token, w.version);
+    assert_ne!(held.token, e.token);
+    // Each span still covers its definition.
+    for (was, is) in e.spans.iter().zip(&held.spans) {
+        assert_eq!(
+            e.text[was.1 as usize..was.2 as usize],
+            held.text[is.1 as usize..is.2 as usize]
+        );
+    }
+    let seq = i.store().last_seq().unwrap();
+    i.accept_text("sample", &held.text, held.token).unwrap();
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+    // A name's own text does not show them.
+    let (one, _) = i.fetch_text(&Key::name("sample.double")).unwrap();
+    assert!(!one.contains("About") && !one.contains("The end"), "{one}");
+
+    // Without its closing line, the head is the first definition's: kept.
+    let moved = held.text.replace(&format!("{HEAD_END}\n"), "");
+    i.accept_text("sample", &moved, held.token).unwrap();
+    let held = i.export("sample").unwrap();
+    assert!(!held.text.contains(HEAD_END), "{}", held.text);
+    assert!(held.text.contains("About the sample"), "{}", held.text);
+    assert!(held.text.ends_with("# The end.\n"), "{}", held.text);
+
+    // A text without them removes them.
+    let bare = held.text.replace("\n# The end.\n", "");
+    i.accept_text("sample", &bare, held.token).unwrap();
+    assert!(!i.export("sample").unwrap().text.contains("The end"));
+}
+
 /// An edit that brings no text keeps the old version's lines, above the
 /// definition.
 fn an_edit_without_text_keeps_the_comments<B: Backend + Sync>(i: Interface<B>) {
@@ -1742,6 +1802,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 both!(
     a_struct_is_nominal,
     annotations_are_nodes_with_their_edges,
+    annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,
     a_removed_fact_reaches_the_feed_with_its_key,
     an_exported_file_proposes_back,
@@ -1773,6 +1834,7 @@ both!(
     an_export_lists_what_it_leaves_out,
     an_accept_keeps_what_the_export_leaves_out,
     a_body_comment_round_trips,
+    a_namespace_keeps_its_own_comments,
     an_edit_without_text_keeps_the_comments,
     remarks_of_sophia_are_never_stored
 );
@@ -1823,6 +1885,74 @@ fn group_members_cannot_be_overwritten_silently<B: Backend + Sync>(i: Interface<
         .unwrap();
     let w = i.write_text(&Key::name("sample.add"), tok, &t).unwrap();
     assert!(w.targets.iter().any(|(p, _)| p == "sample.add"));
+}
+
+/// WP-19: what an annotation's node says of its check and its subjects. A
+/// checked claim stays checked when its subject is replaced, and says it is
+/// about an earlier version.
+fn annotations_say_who_checked_and_of_which_version<B: Backend + Sync>(i: Interface<B>) {
+    let digest = |name: &str| {
+        let found = i.store().resolve(name).unwrap().unwrap();
+        found.target.digest()
+    };
+    let add = digest("sample.add");
+    let mut proof = sophia_store::Annotation::new(
+        "proof",
+        vec![add],
+        b"certificate".to_vec(),
+        Some(("kernel", "3")),
+    );
+    let claim =
+        sophia_store::Annotation::new("doc", vec![add], b"adds".to_vec(), Some(("ann", "1")));
+    proof.status = "checked".into();
+    // About the claim, which has no name and nothing later: not superseded.
+    let mut about = sophia_store::Annotation::new("note", vec![claim.id], Vec::new(), None);
+    about.status = String::new();
+    i.store()
+        .annotate_many(&[proof.clone(), claim.clone(), about.clone()])
+        .unwrap();
+
+    let props = |id| {
+        let node = i.node(&Key::Content(id)).unwrap().unwrap();
+        (
+            node.label,
+            node.props
+                .into_iter()
+                .collect::<std::collections::HashMap<_, _>>(),
+        )
+    };
+    let text = |s: &str| Some(Prop::Text(s.into()));
+    let (label, p) = props(proof.id);
+    assert!(label.starts_with("proof (checked) "), "{label}");
+    assert_eq!(p.get("checker").cloned(), text("kernel"));
+    assert_eq!(p.get("checker_version").cloned(), text("3"));
+    assert_eq!(p.get("subjects").cloned(), text("sample.add"));
+    assert_eq!(p.get("superseded"), None);
+    assert!(!p.values().any(|v| *v == Prop::Text("certificate".into())));
+    let (_, p) = props(claim.id);
+    assert_eq!(p.get("asserted_by").cloned(), text("ann"));
+    assert_eq!(p.get("checker"), None);
+    assert_eq!(p.get("checker_version"), None);
+    let (label, p) = props(about.id);
+    assert!(label.starts_with("note (unknown) "), "{label}");
+    assert_eq!(p.get("superseded"), None);
+
+    // A new version of `add` takes its name.
+    let (source, token) = i.fetch_text(&Key::name("sample.add")).unwrap();
+    let changed = source.replace("zero => ", "zero => succ(zero) + ");
+    assert_ne!(changed, source, "{source}");
+    i.write_text(&Key::name("sample.add"), token, &changed)
+        .unwrap();
+    assert_ne!(digest("sample.add"), add);
+    let (label, p) = props(proof.id);
+    assert!(
+        label.starts_with("proof (checked, earlier version) "),
+        "{label}"
+    );
+    assert_eq!(p.get("status").cloned(), text("checked"));
+    assert_eq!(p.get("superseded"), Some(&Prop::Bool(true)));
+    assert_eq!(p.get("earlier_version_of").cloned(), text("sample.add"));
+    assert_eq!(p.get("subjects").cloned(), text(&add.short(8)));
 }
 
 /// Gemini review G-BUG-13: an annotation is a node (SPEC-004 §2), so its

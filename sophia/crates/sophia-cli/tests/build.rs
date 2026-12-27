@@ -41,6 +41,8 @@ fn a_folder_becomes_a_store_and_faults_leave_none() {
     let text = out(&sophia(&store, &["text", "a.x"]));
     assert_eq!(text, "const x::Int64 = 1\n");
     out(&sophia(&store, &["verify"]));
+    let said = out(&sophia(&store, &["check"]));
+    assert_eq!(said, "every definition is well-formed\n");
 
     std::fs::write(&file, "namespace a\nconst x::Int64 = 2\n").unwrap();
     let said = out(&sophia(&store, &["build", folder]));
@@ -83,4 +85,17 @@ FAILED a.wrong: it is false, for 2 and 3
 "
     );
     assert!(!store.exists());
+
+    // On a store, results are kept.
+    out(&sophia(&store, &["build", folder]));
+    for kept in ["", ", 3 known from before"] {
+        let o = sophia(&store, &["test"]);
+        assert!(!o.status.success());
+        let said = String::from_utf8(o.stdout).unwrap();
+        assert!(
+            said.ends_with(&format!("\n3 tests, 2 failed{kept}\n")),
+            "{said}"
+        );
+        assert!(said.contains("it reached a hole (in a.open)"), "{said}");
+    }
 }

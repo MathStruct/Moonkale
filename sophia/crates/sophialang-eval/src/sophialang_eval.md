@@ -7,7 +7,7 @@
 **What runs:** functions, `data` and its constructors, `match` (on a `data` or a `Bool`), `let`, recursion alone and in groups, constants, and the operators below. **What does not yet,** and says so: `getindex`, `length`, `map`, every `@prim`, calls of a nominal generic function (dispatch), relations and rules. There are no effects in the core, so this slice decides nothing of B-114.
 
 - **Strict, left to right.** `f(a, b)` runs `f`, then `a`, applies, then `b`, applies. In a language without effects the difference to "all arguments first" shows only when something does not end.
-- **Erased means not run.** An argument with usage 0 is never computed. The declared type decides which these are: for a constructor its type, for a function its signature. (The text form stores a parameter's usage in the signature only, not on the function term. A later well-formedness check has to compare them.) Using an erased value is an error.
+- **Erased means not run.** An argument with usage 0 is never computed. The declared type decides which these are: for a constructor its type, for a function its signature. (The text form stores a parameter's usage in the signature only, not on the function term. The well-formedness checks ([[well_formed]]) compare them.) Using an erased value is an error.
 - **`@unsafe(aspect, t)`** runs `t` as written.
 - **Each constant is computed once per run.** One that needs its own value is an error.
 - **No types are checked.** A `match` compares the value's data type with the one written, and operators refuse operands of different types, so a wrong program stops with a reason.
@@ -16,7 +16,7 @@
 
 `Limits`: steps, depth (results waited for; a tail call adds none), and values made. The machine has its own stack, definitions are compiled with a work list, and values live in tables dropped as a whole, so neither deep recursion nor a deep value nor a deep term can overflow the thread's stack. Nothing is freed during a run: this is an interpreter for tests, not the runtime.
 
-Every run starts from nothing, so the number of steps does not depend on what ran before. Cached results (the next slice) need that.
+Every run starts from nothing, so the number of steps does not depend on what ran before. Kept results ([[test_results]]) need that, and `VERSION` stands for the interpreter in their key.
 
 ## The operators
 

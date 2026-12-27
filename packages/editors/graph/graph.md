@@ -115,3 +115,15 @@ WP-59 contributes graph:<group> instances with separate engine identities, camer
 
 
 WP-72: 2D pointer sharing uses world-space coordinates and semantic source/scope/filter view keys. A pointer-only adapter projects through the receiver camera every frame; 3D positions are hidden. Labels are inert and have no hit target.
+
+## WP-19 — annotations as layers (2026-12-27)
+
+A source's annotation nodes (kind `Custom("Annotation")`, today from a Sophia store) are drawn in one engine layer each for **Proofs** (`proof`, `proves:*`), **Checks** (`checked`, `check-failed`), **Tests** (`test-result`, `equivalent-tested`, `equivalent-test-failed`) and **Other claims**, with their `Annotates` edges. A toggle appears for each layer that holds something, with its count.
+
+- The node's colour is its status, from theme tokens: checked, tested, asserted, failed, anything else. Only `checked` has the colour of success. The label and the list name the status, so colour is never alone.
+- Selecting one node lists what is claimed about it: kind and status, checker and version (only where a check ran) or who claimed it, the versions it is about, and *about an earlier version of …* for claims on a version a later one replaced. That line stands beside the status: a checked proof stays checked.
+- Payloads never reach the view.
+- A source lists annotations last, so a cap cuts them first; a truncated Sophia graph says *Not all annotations are shown*.
+- The engine is unchanged: the panel adds `layers` and `color` to the graph's JSON, and the page fills the colour tokens in, again after a change of theme.
+
+E2E: `graph-annotations.mjs` (needs the `sophia` feature; not in the default list). Not built: `.moonkale/annotations.jsonl` for plain folders (ADR-0031 §2).

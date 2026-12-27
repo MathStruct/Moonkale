@@ -5,26 +5,32 @@
 //! records and ids without touching a store, and [`Plan::write`] puts them
 //! into one.
 
+mod check;
 pub mod config;
+mod test_results;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{
-    Backend, CommentSet, Comments, ReadTx, SourceBuild, SourceRelation, SourceReport, Store,
-    StoreError, Target,
+    Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
+    SourceReport, Store, StoreError, Target,
 };
 use sophialang_core::{
-    Body, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
+    Body, Checker, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
     samples::builtin,
 };
-use sophialang_eval::{Outcome, Records, run_test};
+use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 
+pub use check::{IllFormed, check_store};
 pub use config::Config;
+pub use test_results::{TEST_RESULT, TestResult, test_store};
+
+use test_results::Verdict;
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -166,12 +172,25 @@ impl Tree {
         let mut remarks = Vec::new();
         // Comments, by full name.
         let mut comments: HashMap<String, Comments> = HashMap::new();
+        // And of each namespace: a block a file, each distinct block once and
+        // in the order of its lines, so which file holds it changes nothing.
+        let mut namespaces: BTreeMap<String, [BTreeSet<Vec<String>>; 2]> = BTreeMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
                 Ok(f) => {
                     // A source file is the writer's: no line of it is Sophia's.
                     remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
                     let found = extract_file(text, Limits::default()).unwrap_or_default();
+                    for (blocks, lines) in namespaces
+                        .entry(f.namespace.clone())
+                        .or_default()
+                        .iter_mut()
+                        .zip([found.head, found.trailing])
+                    {
+                        if !lines.is_empty() {
+                            blocks.insert(lines);
+                        }
+                    }
                     for item in found.items {
                         let lines = item
                             .comments
@@ -225,8 +244,58 @@ impl Tree {
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
         }
-        let mut plan = hash(items, comments)?;
+        let (mut plan, records) = hash(&items, comments)?;
+        plan.build
+            .comments
+            .extend(namespaces.into_iter().map(|(namespace, blocks)| {
+                let [head, tail] = blocks.map(|b| {
+                    // An empty line between two files' blocks.
+                    b.into_iter().collect::<Vec<_>>().join(&String::new())
+                });
+                CommentSet::of_namespace(&namespace, NamespaceComments { head, tail })
+            }));
+        // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
+        // they cannot change an id.
+        let defs = plan.definitions();
+        let mut checker = Checker::new(&defs);
+        for (it, k) in items.iter().zip(&records) {
+            let faults = checker.check_at(&plan.build.records[*k].id);
+            errors.extend(faults.iter().map(|f| {
+                let message = f.fault.message(&|d| plan.name_of(d));
+                let message = format!("`{}`: {message}", it.path);
+                let at = f.at.as_ref().and_then(|p| it.places.find(p));
+                let span = at.unwrap_or(it.name_span);
+                locate(it.file, &Diagnostic::error(span, message))
+            }));
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
+        let mut undecided = Vec::new();
+        if config.checks.types.is_some() {
+            let prims = config.prim_types();
+            let checker = sophialang_check::Checker {
+                defs: &defs,
+                prims: &prims,
+                names: &|d| plan.name_of(d),
+                steps: sophialang_check::STEPS,
+            };
+            for (it, k) in items.iter().zip(&records) {
+                let verdict = checker.check(&plan.build.records[*k].id);
+                let at = |p: &sophialang_check::Problem| {
+                    let message = format!("`{}`: {}", it.path, p.message);
+                    let span = it.places.find(&p.place).unwrap_or(it.name_span);
+                    locate(it.file, &Diagnostic::error(span, message))
+                };
+                errors.extend(verdict.wrong.iter().map(at));
+                undecided.extend(verdict.undecided.iter().map(at));
+            }
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
         plan.remarks = remarks;
+        plan.undecided = undecided;
         Ok(plan)
     }
 }
@@ -261,6 +330,8 @@ pub struct Plan {
     pub incomplete: Vec<String>,
     /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
     pub remarks: Vec<SourceError>,
+    /// What the type checker of `sophialang.toml` does not decide.
+    pub undecided: Vec<SourceError>,
     /// Per full name, the paths its definition was resolved with.
     uses: BTreeMap<String, Vec<Use>>,
 }
@@ -268,7 +339,8 @@ pub struct Plan {
 /// Hashes the tree's items. A relation and a struct are nominal: the id comes
 /// from the full name, and the members are a relation's signature and rules
 /// (S-ADR-0009) or a struct's layout.
-fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result<Plan> {
+/// Also gives the record of each item, by its place in the build.
+fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(Plan, Vec<usize>)> {
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
     let mut position = 0;
@@ -379,7 +451,15 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
             (builtin(b), LANG.into(), kind.into(), b.to_string())
         })
         .collect();
-    Ok(Plan {
+    let (mut content, mut signature) = (0.., definitions.len()..);
+    let places = items
+        .iter()
+        .filter_map(|it| match it.item.nominal_kind() {
+            None => content.next(),
+            Some(_) => signature.next(),
+        })
+        .collect();
+    let plan = Plan {
         build: SourceBuild {
             records,
             names,
@@ -389,8 +469,10 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
         },
         incomplete,
         remarks: Vec::new(),
+        undecided: Vec::new(),
         uses,
-    })
+    };
+    Ok((plan, places))
 }
 
 /// A definition that means something else because a path in it does.
@@ -403,15 +485,6 @@ pub struct Captured {
     /// What it meant in the last build, and what it means now.
     pub was: String,
     pub now: String,
-}
-
-/// What a `test` definition of a plan gave.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestResult {
-    /// The test's full name.
-    pub name: String,
-    /// `None` when it passed, else why it did not.
-    pub problem: Option<String>,
 }
 
 /// What a build did.
@@ -430,33 +503,43 @@ impl Plan {
         content.chain(nominal).collect()
     }
 
+    /// A name of a definition, or the start of its id.
+    fn name_of(&self, id: &Digest) -> String {
+        let b = &self.build;
+        let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
+        let nominal = || b.relations.iter().find(|r| r.id == *id);
+        found
+            .map(|(p, _)| p.clone())
+            .or_else(|| nominal().map(|r| r.path.clone()))
+            .or_else(|| b.built_ins.iter().find(|n| n.0 == *id).map(|n| n.3.clone()))
+            .unwrap_or_else(|| id.short(12))
+    }
+
+    /// The definitions, for the checks and the interpreter.
+    fn definitions(&self) -> Records {
+        let b = &self.build;
+        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
+        let declarations = b.relations.iter().filter_map(|r| {
+            let mut members = r.members.iter().map(|k| &b.records[*k]);
+            let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
+            Some((r.id, one.id))
+        });
+        Records::new(&b.records).with_declarations(declarations.collect())
+    }
+
     /// Runs every `test` definition, in the order of their names.
     pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
         let b = &self.build;
-        let records = Records::new(&b.records);
-        let name_of = |id: &Digest| {
-            let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
-            found.map_or_else(|| id.short(12), |(p, _)| p.clone())
-        };
+        let records = self.definitions();
         b.names
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let id = b.records[*k].id;
-                let problem = match run_test(&records, &id, limits) {
-                    Ok(Outcome::Passed { .. }) => None,
-                    Ok(Outcome::Failed {
-                        sides: Some((l, r)),
-                    }) => Some(format!("it is false, for {l} and {r}")),
-                    Ok(Outcome::Failed { sides: None }) => Some("it is false".into()),
-                    Err(f) => Some(match f.at.filter(|at| *at != id) {
-                        Some(at) => format!("{} (in {})", f.error, name_of(&at)),
-                        None => f.error.to_string(),
-                    }),
-                };
+                let (verdict, _) = Verdict::of(&records, &b.records[*k].id, limits);
                 TestResult {
                     name: name.clone(),
-                    problem,
+                    problem: verdict.problem(&|d| self.name_of(d)),
+                    kept: false,
                 }
             })
             .collect()

@@ -4,6 +4,7 @@
 //! sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <command>
 //!   init                      create an empty store
 //!   build FOLDER              build the store from a folder of .sph files (SPEC-012)
+//!   test                      run the store's `test`s that have no result yet
 //!   test FOLDER               run the `test`s of a folder of .sph files; no store
 //!   sample                    load the sample program (SPEC-004 §9)
 //!   gen N [SEED]              load N synthetic definitions
@@ -16,6 +17,7 @@
 //!   deps NAME|ID              direct dependencies and dependants
 //!   log [SINCE] [LIMIT]       the change log
 //!   verify                    rehash every definition
+//!   check                     the definitions that break a rule of the core
 //!   stats                     counts and size on disk
 //!   sql QUERY                 a read-only query over the views (SQLite only)
 //!   query Q [ARG..] [FLAGS]   a query in Sophia's query language (SPEC-007);
@@ -36,7 +38,7 @@ use sophia_store::{Backend, Store, Target};
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn usage() -> &'static str {
-    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
+    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test [FOLDER]|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|check|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
 }
 
 fn main() -> ExitCode {
@@ -68,10 +70,11 @@ fn main() -> ExitCode {
         eprintln!("{}", usage());
         return ExitCode::from(2);
     };
-    if cmd == "test" {
-        return match test(&args[1..]) {
-            Ok(true) => ExitCode::SUCCESS,
-            Ok(false) => ExitCode::FAILURE,
+    if let [cmd, folder] = &args[..]
+        && cmd == "test"
+    {
+        return match test(folder) {
+            Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("sophia: {e}");
                 ExitCode::FAILURE
@@ -89,22 +92,31 @@ fn main() -> ExitCode {
     }
 }
 
-/// Runs the tests of a folder of `.sph` files. Whether all passed.
-fn test(args: &[String]) -> AnyResult<bool> {
-    let [folder] = args else {
-        return Err("test FOLDER".into());
-    };
+/// Runs the tests of a folder of `.sph` files.
+fn test(folder: &str) -> AnyResult<()> {
     let plan = sophia_build::Tree::read(Path::new(folder))?.plan()?;
-    let results = plan.run_tests(Default::default());
-    for t in &results {
+    print_tests(&plan.run_tests(Default::default()))
+}
+
+/// Prints test results. An error when one did not pass.
+fn print_tests(results: &[sophia_build::TestResult]) -> AnyResult<()> {
+    for t in results {
         match &t.problem {
             None => println!("ok     {}", t.name),
             Some(why) => println!("FAILED {}: {why}", t.name),
         }
     }
-    let failed = results.iter().filter(|t| t.problem.is_some()).count();
-    println!("{} tests, {failed} failed", results.len());
-    Ok(failed == 0)
+    let count = |f: fn(&sophia_build::TestResult) -> bool| results.iter().filter(|t| f(t)).count();
+    let failed = count(|t| t.problem.is_some());
+    let kept = match count(|t| t.kept) {
+        0 => String::new(),
+        n => format!(", {n} known from before"),
+    };
+    println!("{} tests, {failed} failed{kept}", results.len());
+    match failed {
+        0 => Ok(()),
+        n => Err(format!("{n} tests did not pass").into()),
+    }
 }
 
 /// What a command does to the store.
@@ -123,9 +135,11 @@ fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
         "init" | "build" | "sample" | "gen" | "add" | "ingest-code" | "ingest-mm" => Access::Create,
         "query" if args.iter().any(|a| a == "--save") => Access::Create,
         "edit" => Access::Change,
+        "test" if args.is_empty() => Access::Change,
+        "test" => return Err("test [FOLDER]".into()),
         "profile" if !args.is_empty() => Access::Change,
-        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "stats" | "sql"
-        | "query" | "reconstruct" => Access::Read,
+        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "check" | "stats"
+        | "sql" | "query" | "reconstruct" => Access::Read,
         other => return Err(format!("unknown command {other:?}\n{}", usage()).into()),
     })
 }
@@ -210,6 +224,13 @@ fn run_on<B: Backend + Sync>(
     if let Some(plan) = plan {
         return build(plan, &Store::new(b).with_actor(actor()));
     }
+    if cmd == "check" {
+        return check(&Store::new(b));
+    }
+    if cmd == "test" {
+        let store = Store::new(b).with_actor(actor());
+        return print_tests(&sophia_build::test_store(&store, Default::default())?);
+    }
     let i = if read_only {
         Interface::open_read_only(b, actor())
     } else {
@@ -239,6 +260,9 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
     for e in &plan.remarks {
         println!("warning: {}:{}:{}: {}", e.file, e.line, e.column, e.message);
     }
+    for e in &plan.undecided {
+        println!("types not decided: {e}");
+    }
     for p in &plan.incomplete {
         println!("incomplete: {p}");
     }
@@ -249,6 +273,25 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
         r.store.removed.len(),
         r.store.changed.len()
     );
+    Ok(())
+}
+
+/// Reports the definitions that are not well-formed (SPEC-003 §7).
+fn check<B: Backend>(store: &Store<B>) -> AnyResult<()> {
+    let bad = sophia_build::check_store(store)?;
+    for d in &bad {
+        let name = match d.names.is_empty() {
+            true => d.id.short(12),
+            false => d.names.join(", "),
+        };
+        for f in &d.faults {
+            println!("{name}: {f}");
+        }
+    }
+    if !bad.is_empty() {
+        return Err(format!("{} definitions are not well-formed", bad.len()).into());
+    }
+    println!("every definition is well-formed");
     Ok(())
 }
 

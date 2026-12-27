@@ -326,6 +326,16 @@ fn a_configuration_this_program_does_not_implement_is_refused() {
         ("\"+\" = \"sum\"", "", "`+`"),
         ("\"+\" = \"sum\"", "\"+\" = \"sum\"\n\"%\" = \"sum\"", "`%`"),
         ("[syntax]", "[syntax]\ncolour = 1", "colour"),
+        (
+            "[syntax]",
+            "[checks]\ntypes = \"simpel\"\n[syntax]",
+            "`checks.types`",
+        ),
+        (
+            "[syntax]",
+            "[checks]\ntype = \"simple\"\n[syntax]",
+            "`type`",
+        ),
     ] {
         let e = with(from, to);
         assert!(e.starts_with("sophialang.toml: "), "{e}");
@@ -366,9 +376,12 @@ fn a_captured_name_is_reported() {
         ("u.sph", &user.replace("f(1)", "g(1)")),
         (
             "o.sph",
-            &(outer.replace("    x\n", "    3\n") + "const g::Int64 = 1\n"),
+            &(outer.replace("    x\n", "    3\n") + "function g(x::Int64)::Int64\n    1\nend\n"),
         ),
-        ("i.sph", "namespace a.b\nconst g::Int64 = 1\n"),
+        (
+            "i.sph",
+            "namespace a.b\nfunction g(x::Int64)::Int64\n    1\nend\n",
+        ),
     ]);
     assert!(said(&changed.plan().unwrap(), &store).is_empty());
 }
@@ -445,8 +458,9 @@ fn comments_are_those_of_the_files() {
     ] {
         let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
         plan.write(&store).unwrap();
+        // The namespaces' sets (`std.parity` and `std.nat`) and the one of `even`.
         let sets = store.read(|tx| tx.annotation_ids()).unwrap().len();
-        assert_eq!(sets, usize::from(expected.is_some()));
+        assert_eq!(sets, 2 + usize::from(expected.is_some()));
         drop(store);
         let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
         let (text, _) = i.fetch_text(&Key::name("std.parity.even")).unwrap();
@@ -457,6 +471,78 @@ fn comments_are_those_of_the_files() {
         }
         assert!(!text.contains("the file's"), "{text}");
     }
+}
+
+/// B-132: a file generated from a built store holds the comments its files
+/// held above `namespace` and after the last definition.
+#[test]
+fn a_built_store_holds_the_comments_of_its_files() {
+    let odd = format!("# Odd numbers.\n{}\n# done with odd\n", ODD.trim_start());
+    let nat = format!("{NAT}\n# More to come.\n");
+    let export = |files: &[(&str, &str)]| {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("s");
+        let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
+        tree(files).plan().unwrap().write(&store).unwrap();
+        drop(store);
+        let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
+        i.export("std.nat").unwrap().text
+    };
+    let text = export(&[("nat.sph", &nat), ("parity.sph", PARITY), ("odd.sph", &odd)]);
+    assert!(text.starts_with("# The numbers.\n#! "), "{text}");
+    assert!(text.ends_with("\n# More to come.\n"), "{text}");
+
+    // Two files of one namespace: each distinct block once, whatever the
+    // files are called.
+    let other = "# Another part.\nnamespace std.nat\n# More to come.\n";
+    let two = |a, b| {
+        export(&[
+            (a, nat.as_str()),
+            (b, other),
+            ("c.sph", "namespace std.nat\n"),
+        ])
+    };
+    let text = two("a.sph", "b.sph");
+    assert_eq!(text, two("z.sph", "b.sph"));
+    assert_eq!(text.matches("More to come").count(), 1, "{text}");
+    assert!(
+        text.starts_with("# Another part.\n#\n# The numbers.\n#! "),
+        "{text}"
+    );
+}
+
+/// A namespace that vanishes from the files leaves no comments behind.
+#[test]
+fn a_vanished_namespace_keeps_no_comments() {
+    let mut with = all();
+    with.files.insert(
+        "gone.sph".into(),
+        "# Head.\nnamespace gone\nconst one::Int64 = 1\n# Tail.\n".into(),
+    );
+    let (with, without) = (with.plan().unwrap(), all().plan().unwrap());
+    fn check<B: Backend>(open: B, with: &Plan, without: &Plan) {
+        let store = Store::new(open);
+        with.write(&store).unwrap();
+        let tail = store.namespace_comments("gone").unwrap().tail;
+        assert_eq!(tail, [" Tail."]);
+        without.write(&store).unwrap();
+        assert_eq!(
+            store.namespace_comments("gone").unwrap(),
+            Default::default()
+        );
+        // Only the set of `std.nat` is left: nothing of `gone` is kept.
+        assert_eq!(store.read(|tx| tx.annotation_ids()).unwrap().len(), 1);
+    }
+    let d = tempfile::tempdir().unwrap();
+    let d = d.path();
+    let sqlite = sophia_store::sqlite::Sqlite::open(d.join("s")).unwrap();
+    check(sqlite, &with, &without);
+    let redb = sophia_store::redb_store::Redb::open(d.join("r")).unwrap();
+    check(redb, &with, &without);
+    let lmdb = sophia_store::lmdb_store::Lmdb::open(d.join("l")).unwrap();
+    check(lmdb, &with, &without);
+    let duckdb = sophia_store::duckdb_store::DuckDb::open(d.join("d")).unwrap();
+    check(duckdb, &with, &without);
 }
 
 #[test]
@@ -577,6 +663,141 @@ proptest! {
 }
 
 #[test]
+fn ill_formed_definitions_are_refused_and_named() {
+    let with = |text: &str| {
+        let mut t = all();
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        refusal(&t)
+    };
+    // Erased in the signature, used by the body.
+    let e = with("function f({A::Type}, x::Int64)::Bool\n    A == x\nend\n");
+    assert_eq!(
+        e,
+        "x.sph:3:5: `x.f`: `A` is erased (usage 0), and is used where a value is computed"
+    );
+    // Every fault of every definition, by its place.
+    let e = with(
+        "const a::Any = std.nat.Nat.succ(1, 2)
+const b::Int64 = std.parity.even(std.nat.Nat.zero, 1)
+",
+    );
+    assert_eq!(
+        e,
+        "x.sph:2:16: `x.a`: `succ` gets 2 arguments, and takes 1
+x.sph:3:18: `x.b`: `std.parity.even` gets 2 arguments, and takes 1"
+    );
+    // A struct has the fields of its layout.
+    let e = with("struct P\n    a::Int64\nend\nconst p::P = P(1, 2)\n");
+    assert_eq!(e, "x.sph:5:14: `x.p`: `x.P` gets 2 arguments, and takes 1");
+}
+
+/// B-130b: a fault points at what is wrong, at any depth, and at the name
+/// only when nothing of it is written.
+#[test]
+fn a_fault_points_at_what_is_wrong() {
+    let with = |text: &str| {
+        let mut t = all();
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        refusal(&t)
+    };
+    let at = |e: &str| e.split(": ").next().unwrap().to_string();
+    // The call inside a body, after a `let`.
+    let e = with(
+        "function f(n::Int64)::Int64\n    let y = n + 1\n    y + std.nat.Nat.succ(1, 2)\n    end\nend\n",
+    );
+    assert_eq!(at(&e), "x.sph:4:9", "{e}");
+    // A case of a match, at its body.
+    let e = with(
+        "function g(n::std.nat.Nat)::Int64\n    match n :: std.nat.Nat\n        zero => 0\n        succ(a, b) => 1\n    end\nend\n",
+    );
+    assert_eq!(at(&e), "x.sph:5:23", "{e}");
+    // Far down: each level of the term is one call.
+    let deep = |n: usize| {
+        format!(
+            "const d::Any = {}std.nat.Nat.succ(1, 2){}\n",
+            "std.nat.Nat.succ(".repeat(n),
+            ")".repeat(n)
+        )
+    };
+    let e = with(&deep(2000));
+    let column = "const d::Any = ".len() + 2000 * "std.nat.Nat.succ(".len() + 1;
+    assert_eq!(at(&e), format!("x.sph:2:{column}"), "{}", at(&e));
+    // In a type, and in a field of a struct.
+    let e = with("const t::std.nat.Nat.succ(1, 2) = 1\n");
+    assert_eq!(at(&e), "x.sph:2:10", "{e}");
+    let e = with("struct S\n    a::Int64\n    b::std.nat.Nat.succ(1, 2)\nend\n");
+    assert_eq!(at(&e), "x.sph:4:8", "{e}");
+}
+
+/// The type checker runs where the configuration asks for it (B-130).
+#[test]
+fn types_are_checked_on_request() {
+    let with = |checks: &str, text: &str| {
+        let mut t = all();
+        t.config += checks;
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        t
+    };
+    let simple = "\n[checks]\ntypes = \"simple\"\n";
+    let bad = "struct P\n    a::Int64\nend\nconst p::P = P(true)\nconst q::Int64 = @prim(add_int)(1, p)\n";
+    assert_eq!(
+        refusal(&with(simple, bad)),
+        "x.sph:5:16: `x.p`: `true` has type `Bool`, where `Int64` is expected
+x.sph:6:36: `x.q`: `x.p` has type `x.P`, where `Int64` is expected"
+    );
+    let ids = with("", bad).plan().unwrap().ids();
+    assert!(ids.contains_key("x.p"));
+
+    let good = "struct P
+    a::Int64
+end
+const p::P = P(3)
+function a_of(p::P)::Int64
+    match p :: P
+        P(a) => a
+    end
+end
+const q::Int64 = @prim(add_int)(1, a_of(p))
+relation near :: P --> P --> Prop
+rule far(X, Y, Z) = near(X, Z) :- near(X, Y), near(Y, Z)
+const n::Int64 = length(\"ab\")
+";
+    let (typed, plain) = (with(simple, good).plan().unwrap(), with("", good).plan());
+    let plain = plain.unwrap();
+    // The checker changes no id.
+    assert_eq!(typed.ids(), plain.ids());
+    assert_eq!(plain.undecided, []);
+    let open: Vec<String> = typed.undecided.iter().map(|e| e.to_string()).collect();
+    assert_eq!(
+        open,
+        ["x.sph:14:18: `x.n`: `length` needs dispatch (B-131)"]
+    );
+}
+
+/// A store may hold what an older version, or another writer, let in.
+#[test]
+fn an_ill_formed_definition_in_a_store_is_reported_and_read() {
+    let int = || sophialang_core::Term::Nominal(sophialang_core::samples::builtin("Int64"));
+    let bad = Definition::constant(int(), sophialang_core::Term::Var(4));
+    let record = normalise_batch(std::slice::from_ref(&bad), &mut Default::default())
+        .unwrap()
+        .remove(0);
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    all().plan().unwrap().write(&store).unwrap();
+    assert_eq!(sophia_build::check_store(&store).unwrap(), []);
+    store.put_records(std::slice::from_ref(&record)).unwrap();
+    let found = sophia_build::check_store(&store).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, record.id);
+    assert_eq!(found[0].faults, ["nothing binds the variable 4"]);
+    let back = store.read(|tx| tx.record(&record.id)).unwrap().unwrap();
+    assert_eq!(sophialang_core::definition_of(&back).unwrap(), bad);
+}
+
+#[test]
 fn a_struct_is_nominal_and_its_layout_its_member() {
     let shapes = |fields: &str| {
         let text = format!(
@@ -612,4 +833,76 @@ fn a_struct_is_nominal_and_its_layout_its_member() {
         "namespace geo\nstruct P\n    a::Int64\n    a::Bool\nend\n".into(),
     );
     assert!(refusal(&t).contains("two fields named `a`"));
+}
+
+/// SR-54: a test runs again only when something it reaches has changed.
+#[test]
+fn results_are_kept_until_the_test_changes() {
+    use sophialang_eval::Limits;
+    let text = "namespace t
+function twice(x::Int64)::Int64
+    x + x
+end
+function thrice(x::Int64)::Int64
+    x + twice(x)
+end
+test one = 1 + 1 == 2
+test two = twice(2) == 4
+test three = thrice(2) == 7
+test open = ?(Int64) == 1
+test later = length(\"a\") == 1
+";
+    let plan = |text: &str| tree(&[("t.sph", text)]).plan().unwrap();
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    // The names of the tests that ran, and those that did not pass.
+    let run = |limits: Limits| {
+        let r = sophia_build::test_store(&store, limits).unwrap();
+        assert_eq!(r.len(), 5);
+        let names = |f: &dyn Fn(&sophia_build::TestResult) -> bool| {
+            let found = r.iter().filter(|t| f(t)).map(|t| t.name[2..].to_string());
+            found.collect::<Vec<_>>().join(" ")
+        };
+        (names(&|t| !t.kept), names(&|t| t.problem.is_some()), r)
+    };
+    let all = Limits::default();
+    plan(text).write(&store).unwrap();
+    let (ran, failed, first) = run(all);
+    assert_eq!(ran, "later one open three two");
+    assert_eq!(failed, "later open three");
+    let seq = store.last_seq().unwrap();
+    // What the interpreter cannot do yet is not kept.
+    let (ran, failed, again) = run(all);
+    assert_eq!((&ran[..], &failed[..]), ("later", "later open three"));
+    assert_eq!(store.last_seq().unwrap(), seq);
+    for (a, b) in first.iter().zip(&again) {
+        assert_eq!((&a.name, &a.problem), (&b.name, &b.problem));
+    }
+    let three = again.iter().find(|t| t.name == "t.three").unwrap();
+    assert_eq!(three.problem.as_deref(), Some("it is false, for 6 and 7"));
+    // An unrelated definition, and another name for a parameter.
+    let more = text.replace(
+        "(x::Int64)::Int64\n    x + x",
+        "(n::Int64)::Int64\n    n + n",
+    );
+    plan(&format!("{more}const new::Int64 = 1\n"))
+        .write(&store)
+        .unwrap();
+    assert_eq!(run(all).0, "later");
+    // A change to `thrice`, then one to `twice`.
+    let thrice = text.replace("x + twice(x)", "1 + (x + twice(x))");
+    plan(&thrice).write(&store).unwrap();
+    let (ran, failed, _) = run(all);
+    assert_eq!((&ran[..], &failed[..]), ("later three", "later open"));
+    let twice = thrice.replace("    x + x", "    2 * x");
+    plan(&twice).write(&store).unwrap();
+    assert_eq!(run(all).0, "later three two");
+    // The old text again: its results are still known.
+    plan(text).write(&store).unwrap();
+    assert_eq!(run(all).0, "later");
+    // Other limits are another question.
+    let few = Limits { steps: 5, ..all };
+    assert_eq!(run(few).0, "later one open three two");
+    // `later` too is kept: five steps end before `length` is reached.
+    assert_eq!(run(few).0, "");
+    assert_eq!(run(all).0, "later");
 }

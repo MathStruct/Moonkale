@@ -29,16 +29,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-21 | The folder cache names `#[path]` modules and custom Cargo targets as Rust does | `services/index`, `services/content-id` | S | haiku 1 |
-| 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
+| 1 | B-082 | The rows of a stored query's answer are described in one read of the store, instead of one per id | `sophia-interface` | S | haiku 1 |
+| 2 | B-130a | A simple type checker for definitions without dispatch, switched on in `sophialang.toml`; it answers typed, wrong or not decided | a new crate `sophialang-check`, `sophia-build` | M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-039 | Dispatch: which method a call reaches, as derived facts of a world, and what a new or changed method invalidates. B-123's `struct` is built; its `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophia-query`, `sophia-store` | M | helper 2 |
-| 5 | WP-38, the Moonkale half | A run's values inside a subsystem; then a design for messages on wires | `services/live`, `editors/flow` | M | helper 4 |
+| 4 | B-130b | An error of the checks points at the place inside a definition, not at its name. B-123's `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-build` | M | helper 2 |
+| 5 | WP-19 | First the wires of a flow are looked up once per flow and not at every step of a run (left by WP-38). Then annotations with their provenance as layers of the graph, proof annotations included | `editors/flow`; the graph editor, `moonkale-core` ★ | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 4 and the rest of B-123: B-131 (generic calls in the interpreter, milestone M4);
-- after 2: B-130 (a simple type checker), B-042 (an `Index` type), WP-19 (annotations as layers).
+- after the rest of B-123: B-131 (generic calls in the interpreter, milestone M4; dispatch as facts is built, B-039);
+- ready when a session is free: B-042 (an `Index` type).
 
 ## Sections
 
@@ -68,7 +68,6 @@ graph LR
   WP19 --> WP30[WP-30 rendering<br/>settings]
   WP18[WP-18 Unison source] --> WP30
   WP19 -.-> WP50[WP-50 comments]
-  WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   classDef deferred fill:#f3d36b,color:#222;

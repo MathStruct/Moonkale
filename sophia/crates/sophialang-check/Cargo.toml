@@ -1,0 +1,20 @@
+# The simple type checker of sophialang. See src/sophialang_check.md and
+# vault/Specifications/SPEC-003 Sophialang Core v0.md §7.
+[package]
+name = "sophialang-check"
+version = "0.1.12"
+edition = "2024"
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/sophialang_check.rs"
+
+[dependencies]
+sophia-hash.workspace = true
+sophialang-core.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+sophialang-eval.workspace = true
+sophialang-syntax.workspace = true

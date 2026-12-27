@@ -135,14 +135,24 @@ In the core:
 ## 7. Mandatory well-formedness and execution (SR-78)
 
 Every stored complete definition must satisfy these rules, whatever optional checker is or is not present:
+- **shape:** the kind goes with the declared type and the body, and a rule's weight is a number;
 - **scoping:** every `Var(i)` is bound; `Member(k)` and `Ref` resolve;
-- **constructors:** with a known data type, constructor indices are in range;
+- **constructors:** with a known data type, constructor indices are in range, a case names as many fields as the constructor has, and no constructor has two cases;
 - **erasure:** a usage-0 variable occurs only in erased positions (types, proofs, other usage-0 arguments). Erasure changes the generated code, so this check is mandatory, not optional;
-- **arity:** `App` heads that are known definitions get at most as many arguments as their type has binders.
+- **arity:** `App` heads that are known definitions get at most as many arguments as their type has binders, unless the result's type may itself be a function type (`id({A::Type}, x::A)::A`);
+- **usages:** a function term's usage of a parameter is ω, which says nothing, or the usage its signature declares.
+
+[[well_formed]] implements them (B-129), as a step of its own: it reads hashed definitions and changes no id. `sophia build` refuses a tree that breaks one. A store that holds such a definition stays readable, and `sophia check` reports it.
 
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 
-**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It stops with a reason where a rule is broken, but nothing checks the rules before running (B-129). A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
+**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
+
+## 7a. The simple type checker (optional)
+
+[[sophialang_check]] (B-130, 2026-12-27) checks declared types: calls, `data` with arguments, structs, complete `match` cases, literals and the built-in operators. It is one possible checker, not part of what a definition is (SR-78). It answers *typed*, *wrong* or *not decided*, and a tree asks for it in `sophialang.toml` ([[SPEC-012 Sophialang Source Files]] §3).
+
+"Typed" means that calls, cases and results fit. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
 
 ## 8. Effects boundary (SR-81)
 

@@ -1,5 +1,6 @@
 //! One value of a run over its steps, to be plotted: a number of the whole
-//! run by its name, or a block's as `block.field`, as a record names them.
+//! run by its name, a block's as `block.field`, as a record names them, or a
+//! message's as `sender>receiver.field`.
 
 use crate::{Live, Past};
 
@@ -17,6 +18,7 @@ impl Live {
         let blocks = now
             .nodes
             .iter()
+            .chain(&now.edges)
             .flat_map(|(id, fields)| fields.keys().map(move |field| format!("{id}.{field}")));
         now.scalars.keys().cloned().chain(blocks).collect()
     }
@@ -27,7 +29,10 @@ impl Live {
         let points = self.steps().filter_map(|step| {
             let value = step.scalars.get(name).or_else(|| {
                 let (id, field) = block?;
-                step.nodes.get(id)?.get(field)
+                step.nodes
+                    .get(id)
+                    .or_else(|| step.edges.get(id))?
+                    .get(field)
             })?;
             Some((step.n, value.0))
         });

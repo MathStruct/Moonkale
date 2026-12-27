@@ -12,10 +12,10 @@ pub mod profiles;
 mod propose;
 mod text_comments;
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use sophia_hash::{Digest, Record};
-use sophia_store::{Backend, NameEntry, ReadTx, Store, StoreError, Target};
+use sophia_store::{Backend, NameEntry, NamespaceComments, ReadTx, Store, StoreError, Target};
 use sophialang_core::{Body, definition_of};
 use sophialang_syntax::{Env, Found, Profile, ToPrint};
 
@@ -261,10 +261,6 @@ impl<B: Backend + Sync> Interface<B> {
             .unwrap_or_else(|| label.to_string()))
     }
 
-    fn annotation_label(a: &sophia_store::Annotation) -> String {
-        format!("{} {}", a.kind, a.id.short(8))
-    }
-
     fn lineage_label(l: &Digest) -> String {
         format!("lineage {}", l.short(8))
     }
@@ -324,22 +320,130 @@ impl<B: Backend + Sync> Interface<B> {
         }))
     }
 
+    /// The status an annotation shows: its stored word, `unknown` where there
+    /// is none.
+    fn annotation_status(a: &sophia_store::Annotation) -> &str {
+        match a.status.as_str() {
+            "" => "unknown",
+            s => s,
+        }
+    }
+
+    /// The subjects an annotation shows, by name or short id; whether a later
+    /// version replaced one of them; and the names of those later versions.
+    /// `annotation_view` and `annotation_label` both use this, so they agree.
+    fn annotation_subjects(
+        tx: &dyn ReadTx,
+        a: &sophia_store::Annotation,
+    ) -> Result<(Vec<String>, bool, BTreeSet<String>)> {
+        let mut subjects = Vec::new();
+        let mut earlier = BTreeSet::new();
+        let mut superseded = false;
+        for d in a.subjects.iter().take(SUBJECTS) {
+            let names = tx.names_of(d)?;
+            if let Some(n) = names.first() {
+                subjects.push(n.path.clone());
+                continue;
+            }
+            subjects.push(d.short(8));
+            if let Some(later) = Self::later_version(tx, d)? {
+                superseded = true;
+                earlier.extend(later);
+            }
+        }
+        if a.subjects.len() > SUBJECTS {
+            subjects.push(format!("+{}", a.subjects.len() - SUBJECTS));
+        }
+        Ok((subjects, superseded, earlier))
+    }
+
+    /// The label of an annotation: its kind, its status, and its id's short form.
+    fn annotation_text(a: &sophia_store::Annotation, status: &str, superseded: bool) -> String {
+        let later = if superseded { ", earlier version" } else { "" };
+        format!("{} ({status}{later}) {}", a.kind, a.id.short(8))
+    }
+
+    /// The label `node` gives an annotation, without its properties.
+    fn annotation_label(tx: &dyn ReadTx, a: &sophia_store::Annotation) -> Result<String> {
+        let (_, superseded, _) = Self::annotation_subjects(tx, a)?;
+        Ok(Self::annotation_text(
+            a,
+            Self::annotation_status(a),
+            superseded,
+        ))
+    }
+
     /// An annotation (SPEC-004 §2): Moonkale's `Annotation` node, with
-    /// Sophia's kind and status as properties.
-    fn annotation_view(a: &sophia_store::Annotation) -> NodeView {
+    /// Sophia's kind and status as properties. Its payload stays in the store.
+    ///
+    /// - `status` is the stored word, `unknown` where there is none.
+    /// - A status that says a check ran (`checked`, `failed`, `tested`) comes
+    ///   with `checker` and `checker_version`; on any other, the same name is
+    ///   only who claimed it: `asserted_by`.
+    /// - `subjects` are the versions it is about, by name or short id.
+    /// - `superseded` (with `earlier_version_of` where a later version has a
+    ///   name) says one of them has no name now and a later version replaced
+    ///   it. The claim still holds of the version it was made about.
+    fn annotation_view(&self, tx: &dyn ReadTx, a: &sophia_store::Annotation) -> Result<NodeView> {
+        let status = Self::annotation_status(a);
         let mut props = vec![
             ("sophia_kind".into(), Prop::Text(a.kind.clone())),
-            ("status".into(), Prop::Text(a.status.clone())),
+            ("status".into(), Prop::Text(status.into())),
         ];
+        let checked = matches!(status, "checked" | "failed" | "tested");
         if let Some(c) = &a.checker {
-            props.push(("checker".into(), Prop::Text(c.clone())));
+            let key = if checked { "checker" } else { "asserted_by" };
+            props.push((key.into(), Prop::Text(c.clone())));
         }
-        NodeView {
+        if let (true, Some(v)) = (checked, &a.checker_version) {
+            props.push(("checker_version".into(), Prop::Text(v.clone())));
+        }
+        let (subjects, superseded, earlier) = Self::annotation_subjects(tx, a)?;
+        props.push(("subjects".into(), Prop::Text(subjects.join(", "))));
+        if superseded {
+            props.push(("superseded".into(), Prop::Bool(true)));
+            if !earlier.is_empty() {
+                let names = earlier.into_iter().collect::<Vec<_>>().join(", ");
+                props.push(("earlier_version_of".into(), Prop::Text(names)));
+            }
+        }
+        Ok(NodeView {
             key: Key::Content(a.id),
             kind: Self::KIND_ANNOTATION.into(),
-            label: Self::annotation_label(a),
+            label: Self::annotation_text(a, status, superseded),
             props,
+        })
+    }
+
+    /// Whether a later version replaced `d`, and if so the name of the
+    /// nearest later one that has a name. A definition that only lost its
+    /// name was not replaced.
+    fn later_version(tx: &dyn ReadTx, d: &Digest) -> Result<Option<Option<String>>> {
+        let mut superseded = false;
+        for lineage in tx.lineages_of(d)? {
+            let entries = tx.lineage(&lineage)?;
+            let mut next: HashMap<Digest, Vec<Digest>> = HashMap::new();
+            for e in &entries {
+                if let Some(old) = e.supersedes {
+                    next.entry(old).or_default().push(e.id);
+                }
+            }
+            let mut queue = VecDeque::from([*d]);
+            let mut seen = HashSet::from([*d]);
+            while let Some(old) = queue.pop_front() {
+                for new in next.get(&old).into_iter().flatten() {
+                    if !seen.insert(*new) {
+                        continue;
+                    }
+                    superseded = true;
+                    if let Some(n) = tx.names_of(new)?.first() {
+                        return Ok(Some(Some(n.path.clone())));
+                    }
+                    queue.push_back(*new);
+                }
+            }
         }
+        Ok(superseded.then_some(None))
     }
 
     fn name_view(n: &NameEntry) -> NodeView {
@@ -397,7 +501,7 @@ impl<B: Backend + Sync> Interface<B> {
                     return Ok(Some(self.definition_view(tx, &r)?));
                 }
                 if let Some(a) = tx.annotation(d)? {
-                    return Ok(Some(Self::annotation_view(&a)));
+                    return Ok(Some(self.annotation_view(tx, &a)?));
                 }
                 self.nominal_view(tx, d)
             }
@@ -449,10 +553,8 @@ impl<B: Backend + Sync> Interface<B> {
                     return Ok(Some((Self::KIND_DEFINITION.into(), label)));
                 }
                 if let Some(a) = tx.annotation(d)? {
-                    return Ok(Some((
-                        Self::KIND_ANNOTATION.into(),
-                        Self::annotation_label(&a),
-                    )));
+                    let label = Self::annotation_label(tx, &a)?;
+                    return Ok(Some((Self::KIND_ANNOTATION.into(), label)));
                 }
                 match tx.nominal(d)? {
                     Some(n) => {
@@ -963,8 +1065,10 @@ impl<B: Backend + Sync> Interface<B> {
         // reference, the profile). Export again until nothing at all was
         // written while printing: the log position is unchanged.
         for _ in 0..8 {
-            let (names, signatures, left_out, token, seq) = self.export_snapshot(namespace)?;
+            let (names, signatures, left_out, comments, token, seq) =
+                self.export_snapshot(namespace)?;
             let mut file = self.export_names(namespace, names, token)?;
+            text_comments::around(&mut file, &comments);
             for (name, relation) in signatures {
                 // Without its relation in the text, the signature is not
                 // there either.
@@ -1068,9 +1172,15 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 out.push((n, component));
             }
+            // The namespace's own comments are part of its text.
+            let (comments, set) = sophia_store::namespace_comments_in(tx, namespace)?;
+            if let Some(set) = set {
+                h.update(b"namespace-comments");
+                h.update(set.as_bytes());
+            }
             let token =
                 u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
-            Ok((out, signatures, left_out, token, seq))
+            Ok((out, signatures, left_out, comments, token, seq))
         })
     }
 
@@ -1653,6 +1763,7 @@ type ExportSnapshot = (
     Vec<ExportName>,
     Vec<(String, String)>,
     Vec<(String, LeftOut)>,
+    NamespaceComments,
     u64,
     u64,
 );
@@ -1686,6 +1797,9 @@ impl Printed {
         }
     }
 }
+
+/// How many subjects of an annotation are named in its properties.
+const SUBJECTS: usize = 16;
 
 /// Comment sets are part of the texts, not nodes of the graph.
 fn shown(a: &sophia_store::Annotation) -> bool {

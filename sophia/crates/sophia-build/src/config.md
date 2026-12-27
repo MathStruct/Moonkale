@@ -8,5 +8,6 @@ The file declares; the program implements. `Config::parse` refuses every differe
 
 - **`identity`** is what can change ids, **`syntax`** what cannot.
 - **`prims`:** the program has no table of primitives yet (B-113), so the file is the only list. Each type must read as one type over the built-ins. [[sophia_build]] refuses a definition that uses a primitive not listed.
+- **`checks`** changes no id and may be absent: `types = "simple"` asks for [[sophialang_check]]. Any other name is refused. `prim_types()` gives it the primitives' types.
 - **`stage = "frozen"`** is refused until B-122.
 - **`Config::current()`** is the configuration this program implements, without primitives. A test compares it with a written one, so a new built-in cannot be forgotten there.
