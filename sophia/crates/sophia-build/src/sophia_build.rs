@@ -457,11 +457,7 @@ fn dispatch_faults(
     for table in tables.values() {
         for (i, (it, a)) in table.iter().enumerate() {
             for (first, b) in &table[..i] {
-                let Some(both) = lattice.meet(a, b) else {
-                    continue;
-                };
-                let decided = both != *a && both != *b && table.iter().any(|(_, t)| *t == both);
-                if a != b && (decided || both == *a || both == *b) {
+                if !lattice.ambiguous(a, b, table.iter().map(|(_, t)| &t[..])) {
                     continue;
                 }
                 let there = locate(

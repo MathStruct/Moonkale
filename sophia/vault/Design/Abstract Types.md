@@ -108,7 +108,7 @@ The rule stays: **the method whose signature is strictly within all others that 
 
 - A value fits `Shape` when its type is within `Shape`, by following parents.
 - **Type arguments compare exactly,** as in Julia: an `Array(Int64)` is no `Array(Real)`, but it fits `{T<:Real}, xs::Array(T)`.
-- **A parameter that is a value and a type argument too,** `f({T::Type}, x::T, xs::Array(T))`: `x` has to be within the `T` that the array says. With `Array(Any)`, every `x` fits. Slice c of B-131 reads this as "exactly `T`", which is a mistake and gets its own fix.
+- **A parameter that is a value and a type argument too,** `f({T::Type}, x::T, xs::Array(T))`: `x` has to be within the `T` that the array says. With `Array(Any)`, every `x` fits. Built for `Any`, the only type that others are within today.
 - **A parameter for values only,** `f({T::Type}, x::T, y::T)`: both have the same type, as Julia's diagonal rule says.
 
 **Ambiguity stays decidable.** With one parent, exact type arguments and bounds, what two signatures have in common is a signature again, or nothing. `sophia build` can compute it, and the user can write the method that settles it. One form is the exception: the mixed parameter above needs "all types *above* `Int64`", which cannot be written. The build then reports the pair, though perhaps no call meets it. One of the 484 methods has this form.
