@@ -312,10 +312,12 @@ impl Lattice {
     }
 }
 
-/// Whether `a` is a proper part of `b`: every value of `a` is one of `b`,
-/// and they are not the same known type. True only when sure.
+/// Whether `a` is a proper part of `b`: `a` is surely within `b`, and `b` is
+/// not also within `a`. The second half keeps equivalent types that are written
+/// differently (`Union{A,B}` and `Union{B,A}`, `Type{T} where T` twice) from
+/// each shadowing the other.
 fn strictly(l: &Lattice, a: &Ty, b: &Ty) -> bool {
-    l.subtype(a, b) && !(a == b && a.ground())
+    a != b && l.subtype(a, b) && !l.subtype(b, a)
 }
 
 /// Whether adding a method of signature `new` can change what a call of
@@ -649,5 +651,93 @@ impl<B: Backend> Store<B> {
         }
         self.record_facts(&facts)?;
         Ok((world, facts))
+    }
+}
+
+#[cfg(test)]
+mod rule_tests {
+    use super::*;
+
+    fn lattice() -> Lattice {
+        let mut l = Lattice::default();
+        l.insert("A", true, vec![]);
+        l.insert("B", false, vec!["A".into()]);
+        l.insert("C", false, vec!["A".into()]);
+        l
+    }
+
+    fn named(n: &str) -> Ty {
+        Ty::Named {
+            name: n.into(),
+            exact: Some(n.into()),
+        }
+    }
+
+    fn one(t: Ty) -> Ty {
+        Ty::Tuple(vec![t])
+    }
+
+    fn id(n: usize) -> Digest {
+        Digest::of(&n.to_le_bytes())
+    }
+
+    #[test]
+    fn equivalent_signatures_do_not_shadow_each_other() {
+        let l = lattice();
+        let union = |a, b| one(Ty::Union(vec![named(a), named(b)]));
+        let any_type = || one(Ty::Type(Box::new(Ty::Var(Box::new(Ty::Any)))));
+        let pairs = [
+            (union("B", "C"), union("C", "B"), one(named("B"))),
+            (any_type(), any_type(), one(Ty::Type(Box::new(named("B"))))),
+        ];
+        for (x, y, call) in pairs {
+            let methods = [(id(1), Some(&x)), (id(2), Some(&y))];
+            assert_eq!(reaches(&l, &call, false, &methods), [id(1), id(2)]);
+            // A new method equivalent to a reached one may win the call.
+            assert!(may_change(&l, &call, false, &[&x], &y));
+            assert!(may_change(&l, &call, true, &[&x], &y));
+        }
+    }
+
+    /// Over every call and every three methods from a small pool of types.
+    #[test]
+    fn a_covered_call_always_reaches_a_method() {
+        let l = lattice();
+        let (a, b, c) = (named("A"), named("B"), named("C"));
+        let var = |t: &Ty| Ty::Var(Box::new(t.clone()));
+        let ty = |t: &Ty| Ty::Type(Box::new(t.clone()));
+        let mut pool = vec![
+            Ty::Any,
+            Ty::Unknown,
+            a.clone(),
+            b.clone(),
+            c.clone(),
+            var(&Ty::Any),
+            var(&a),
+            var(&b),
+            ty(&b),
+            ty(&var(&Ty::Any)),
+            ty(&var(&a)),
+        ];
+        for u in [[&a, &b], [&b, &c], [&c, &b]] {
+            pool.push(Ty::Union(u.map(Clone::clone).to_vec()));
+        }
+        pool.push(Ty::Union(vec![var(&a), a.clone()]));
+        let pool: Vec<Ty> = pool.into_iter().map(one).collect();
+        for call in &pool {
+            for x in &pool {
+                for y in &pool {
+                    for z in &pool {
+                        let methods = [(id(1), Some(x)), (id(2), Some(y)), (id(3), Some(z))];
+                        if methods.iter().any(|(_, m)| l.subtype(call, m.unwrap())) {
+                            assert!(
+                                !reaches(&l, call, false, &methods).is_empty(),
+                                "{call:?} {x:?} {y:?} {z:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }
