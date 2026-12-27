@@ -7606,6 +7606,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonkale-graph-query"
+version = "0.1.0"
+dependencies = [
+ "moonkale-core",
+ "moonkale-index",
+ "moonkale-project-fs",
+ "moonkale-sources-sql",
+ "rusqlite",
+ "sophia-datalog",
+ "sophia-hash",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "moonkale-graph-render"
 version = "0.1.0"
 dependencies = [
