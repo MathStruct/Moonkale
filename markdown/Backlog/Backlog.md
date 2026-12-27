@@ -33,12 +33,12 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 2 | B-130a | A simple type checker for definitions without dispatch, switched on in `sophialang.toml`; it answers typed, wrong or not decided | a new crate `sophialang-check`, `sophia-build` | M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
 | 4 | B-130b | An error of the checks points at the place inside a definition, not at its name. B-123's `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-build` | M | helper 2 |
-| 5 | WP-38, the Moonkale half | The messages of a run on the wires of its flow, as designed in [[Messages on Wires]] | `services/live`, `editors/flow` | M | helper 4 |
+| 5 | WP-19 | First the wires of a flow are looked up once per flow and not at every step of a run (left by WP-38). Then annotations with their provenance as layers of the graph, proof annotations included | `editors/flow`; the graph editor, `moonkale-core` ★ | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
 - after the rest of B-123: B-131 (generic calls in the interpreter, milestone M4; dispatch as facts is built, B-039);
-- ready when a session is free: B-042 (an `Index` type), WP-19 (annotations as layers).
+- ready when a session is free: B-042 (an `Index` type).
 
 ## Sections
 
