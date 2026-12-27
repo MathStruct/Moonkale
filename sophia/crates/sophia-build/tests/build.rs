@@ -448,8 +448,9 @@ fn comments_are_those_of_the_files() {
     ] {
         let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
         plan.write(&store).unwrap();
+        // The namespaces' sets (`std.parity` and `std.nat`) and the one of `even`.
         let sets = store.read(|tx| tx.annotation_ids()).unwrap().len();
-        assert_eq!(sets, usize::from(expected.is_some()));
+        assert_eq!(sets, 2 + usize::from(expected.is_some()));
         drop(store);
         let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
         let (text, _) = i.fetch_text(&Key::name("std.parity.even")).unwrap();
@@ -460,6 +461,44 @@ fn comments_are_those_of_the_files() {
         }
         assert!(!text.contains("the file's"), "{text}");
     }
+}
+
+/// B-132: a file generated from a built store holds the comments its files
+/// held above `namespace` and after the last definition.
+#[test]
+fn a_built_store_holds_the_comments_of_its_files() {
+    let odd = format!("# Odd numbers.\n{}\n# done with odd\n", ODD.trim_start());
+    let nat = format!("{NAT}\n# More to come.\n");
+    let export = |files: &[(&str, &str)]| {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join("s");
+        let store = Store::new(sophia_store::sqlite::Sqlite::open(&file).unwrap());
+        tree(files).plan().unwrap().write(&store).unwrap();
+        drop(store);
+        let i = Interface::open(sophia_store::sqlite::Sqlite::open(&file).unwrap(), "t").unwrap();
+        i.export("std.nat").unwrap().text
+    };
+    let text = export(&[("nat.sph", &nat), ("parity.sph", PARITY), ("odd.sph", &odd)]);
+    assert!(text.starts_with("# The numbers.\n#! "), "{text}");
+    assert!(text.ends_with("\n# More to come.\n"), "{text}");
+
+    // Two files of one namespace: each distinct block once, whatever the
+    // files are called.
+    let other = "# Another part.\nnamespace std.nat\n# More to come.\n";
+    let two = |a, b| {
+        export(&[
+            (a, nat.as_str()),
+            (b, other),
+            ("c.sph", "namespace std.nat\n"),
+        ])
+    };
+    let text = two("a.sph", "b.sph");
+    assert_eq!(text, two("z.sph", "b.sph"));
+    assert_eq!(text.matches("More to come").count(), 1, "{text}");
+    assert!(
+        text.starts_with("# Another part.\n#\n# The numbers.\n#! "),
+        "{text}"
+    );
 }
 
 #[test]

@@ -13,8 +13,8 @@ use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{
-    Backend, CommentSet, Comments, ReadTx, SourceBuild, SourceRelation, SourceReport, Store,
-    StoreError, Target,
+    Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
+    SourceReport, Store, StoreError, Target,
 };
 use sophialang_core::{
     Body, Checker, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
@@ -168,12 +168,25 @@ impl Tree {
         let mut remarks = Vec::new();
         // Comments, by full name.
         let mut comments: HashMap<String, Comments> = HashMap::new();
+        // And of each namespace: a block a file, each distinct block once and
+        // in the order of its lines, so which file holds it changes nothing.
+        let mut namespaces: BTreeMap<String, [BTreeSet<Vec<String>>; 2]> = BTreeMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
                 Ok(f) => {
                     // A source file is the writer's: no line of it is Sophia's.
                     remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
                     let found = extract_file(text, Limits::default()).unwrap_or_default();
+                    for (blocks, lines) in namespaces
+                        .entry(f.namespace.clone())
+                        .or_default()
+                        .iter_mut()
+                        .zip([found.head, found.trailing])
+                    {
+                        if !lines.is_empty() {
+                            blocks.insert(lines);
+                        }
+                    }
                     for item in found.items {
                         let lines = item
                             .comments
@@ -228,6 +241,15 @@ impl Tree {
             return Err(BuildError::Sources(errors));
         }
         let (mut plan, records) = hash(&items, comments)?;
+        plan.build
+            .comments
+            .extend(namespaces.into_iter().map(|(namespace, blocks)| {
+                let [head, tail] = blocks.map(|b| {
+                    // An empty line between two files' blocks.
+                    b.into_iter().collect::<Vec<_>>().join(&String::new())
+                });
+                CommentSet::of_namespace(&namespace, NamespaceComments { head, tail })
+            }));
         // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
         // they cannot change an id.
         let defs = plan.definitions();

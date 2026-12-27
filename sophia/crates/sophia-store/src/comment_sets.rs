@@ -85,6 +85,56 @@ impl CommentSet {
     }
 }
 
+/// The places of a namespace's comments.
+const HEAD: &str = "head";
+const TAIL: &str = "tail";
+
+/// The comments that are a namespace's and no definition's: those above its
+/// definitions and those after them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NamespaceComments {
+    pub head: Vec<String>,
+    pub tail: Vec<String>,
+}
+
+impl CommentSet {
+    /// The set that holds `comments` for `namespace`. Its subject is derived
+    /// from the path: no content, and no part of any content id.
+    pub fn of_namespace(namespace: &str, comments: NamespaceComments) -> CommentSet {
+        let mut w = Writer::new();
+        w.str("sophia", "namespace-comments-v1");
+        w.str("path", namespace);
+        let places = [(HEAD, comments.head), (TAIL, comments.tail)];
+        CommentSet {
+            name: namespace.to_string(),
+            target: Digest::of(&w.finish()),
+            comments: places
+                .into_iter()
+                .filter(|(_, lines)| !lines.is_empty())
+                .map(|(place, lines)| (place.to_string(), lines))
+                .collect(),
+        }
+    }
+}
+
+/// The comments of `namespace` and the annotation they come from.
+pub fn namespace_comments_in<T: ReadTx + ?Sized>(
+    tx: &T,
+    namespace: &str,
+) -> Result<(NamespaceComments, Option<Digest>)> {
+    let subject = CommentSet::of_namespace(namespace, NamespaceComments::default()).target;
+    let (comments, id) = comments_in(tx, namespace, &subject)?;
+    let mut out = NamespaceComments::default();
+    for (place, lines) in comments {
+        match place.as_str() {
+            HEAD => out.head = lines,
+            TAIL => out.tail = lines,
+            _ => {}
+        }
+    }
+    Ok((out, id))
+}
+
 /// Every set about `target`: (number, set, annotation id).
 fn sets_about<T: ReadTx + ?Sized>(
     tx: &T,
@@ -156,6 +206,11 @@ impl<B: Backend> Store<B> {
     /// The comments `name` has on `target` ([`comments_in`]).
     pub fn comments(&self, name: &str, target: &Digest) -> Result<Comments> {
         self.read(|tx| Ok(comments_in(tx, name, target)?.0))
+    }
+
+    /// The comments of `namespace` ([`namespace_comments_in`]).
+    pub fn namespace_comments(&self, namespace: &str) -> Result<NamespaceComments> {
+        self.read(|tx| Ok(namespace_comments_in(tx, namespace)?.0))
     }
 
     /// Records `set`, unless the store already reads it that way.
