@@ -33,7 +33,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 2 | B-130c, or the part of B-123 below the syntax | The type checker looks inside a constant or a function in a type; or generic functions and methods without their text, which waits for Daniel's choice ([[Generic Functions and Structs]] §2). The session says which helps the language more | `sophialang-check`; `sophialang-core` | S, M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
 | 4 | B-042 | An `Index` type, so that an index is shown right in the Julia and the Rust profile. A design first; no existing content id changes | `sophia/lang`, `sophialang-syntax` | M | helper 2 |
-| 5 | WP-19 | Annotations with their provenance as layers of the graph, proof annotations included. The nodes say who checked what (slice 1, built); left are the layers, their switches and the list on a definition | the graph view | M | helper 4 |
+| 5 | WP-20 | A Datalog dialect over graph sources, with Sophia's engine if that can be shared. A plan first. Annotations as graph layers (WP-19) are built but for a small follow-up | a new crate, `sophia-query` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
