@@ -144,15 +144,17 @@ Every stored complete definition must satisfy these rules, whatever optional che
 
 [[well_formed]] implements them (B-129), as a step of its own: it reads hashed definitions and changes no id. `sophia build` refuses a tree that breaks one. A store that holds such a definition stays readable, and `sophia check` reports it.
 
+**Type arguments at run time** (SP-016, Daniel, 2026-12-27; not built): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
+
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 
-**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
+**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, with the methods of the world it is given (B-131). What a call of a generic function runs is chosen by all arguments of one application, and by what a value shows of its type. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
 
 ## 7a. The simple type checker (optional)
 
 [[sophialang_check]] (B-130, 2026-12-27) checks declared types: calls, `data` with arguments, structs, complete `match` cases, literals and the built-in operators. It is one possible checker, not part of what a definition is (SR-78). It answers *typed*, *wrong* or *not decided*, and a tree asks for it in `sophialang.toml` ([[SPEC-012 Sophialang Source Files]] §3).
 
-"Typed" means that calls, cases and results fit. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
+Types are computed through the bodies of constants and functions, within a bound on the steps (B-130c). "Typed" means that calls, cases and results fit, provided the definitions it rests on are typed. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
 
 ## 8. Effects boundary (SR-81)
 
