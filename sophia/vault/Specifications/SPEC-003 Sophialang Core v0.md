@@ -40,7 +40,7 @@ Term ::= Var(i)                         -- de Bruijn index
        | Match(Term, Term?, Term?, [Case]) -- scrutinee, optional data type (names the constructors; hashed), optional motive, cases
        | Type(level) | Prop
        | Lit(Int64 | UInt64 | Float64 | String | Bool | Char)
-       | Prim(op)                       -- a built-in operation from a versioned table (add_int, …)
+       | Prim(op)                       -- a built-in operation from a versioned table (add_int, …; sophialang-core/src/prims.rs)
        | Hole(Term)                     -- expected type; numbered by first visit when hashing
        | Unresolved([segment])          -- a name that did not resolve
        | Unsafe(aspect, Term)           -- the term opts into explicit control (SPEC-002 §2)

@@ -9,6 +9,7 @@ pub mod load;
 pub mod methods;
 pub mod named;
 pub mod normalise;
+pub mod prims;
 pub mod samples;
 pub mod term;
 pub mod well_formed;
