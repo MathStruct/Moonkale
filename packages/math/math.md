@@ -16,4 +16,17 @@ The one parser for math in Markdown (WP-36). It finds every formula of a documen
 - The parse runs inside a guard: a panic in pulldown discards the partial result and `find` returns no formulas, so callers need not catch anything. Control characters NUL, VT and FF are rejected before the parser, as in `code-view`'s `markdown_guard`; `code-view` keeps its own copy until its editors move onto this crate.
 - Work is linear in the document: escapes are read once per region, every closer kind is searched once per scan, and each line's end is read once. The tests count loop steps, not time.
 
-It is pure (pulldown-cmark, the vendored patched copy) and builds for wasm. The `native_math_parser` in `code-view` is unchanged; the editors move onto this crate in later slices. The fuzz target `math_delimiters` checks the invariants of every result on any input.
+## Which renderer
+
+`classify(text, marker, preference)` (and `Formula::classify`) says which renderer to try first, which second, and why. It renders nothing. In this order:
+
+1. the formula's marker: only that renderer, over `force` too;
+2. `force`: only that renderer;
+3. a `\command`, `_{…}` or `^{…}`: LaTeX;
+4. else a Typst signal (a symbol or operator name without a backslash, a modifier such as `arrow.r`, a math call such as `frac(`, `"text"`, `_(…)`, `->`, `=>`, `!=`): Typst;
+5. else other braces or `\,` `\{` `\\`: LaTeX;
+6. else a tie: the first of `order`.
+
+Under 3 to 6 the other renderer is second. The names are in `src/names.rs`, taken from `codex` 0.3.0 and `typst-library` 0.15.1; look them up again when Typst is upgraded. Two exceptions keep LaTeX prose-math from reading as Typst: `AA^T` is no double-struck A, and `!=` counts only after a space (`n!=…`). The work is one pass over the formula.
+
+It is pure (pulldown-cmark, the vendored patched copy) and builds for wasm. The `native_math_parser` in `code-view` is unchanged; the editors move onto this crate in later slices. The fuzz target `math_delimiters` checks the invariants of every result and of the classifier on any input.

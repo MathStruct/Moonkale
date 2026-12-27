@@ -7,11 +7,16 @@
 //!
 //! The spec: `markdown/editors/Math Delimiters and Renderers.md`.
 
+mod classify;
+#[cfg(test)]
+mod classify_tests;
 mod guard;
 mod names;
 mod scan;
 #[cfg(test)]
 mod tests;
+
+pub use classify::{classify, Choice, Evidence, LatexSignal, Preference, Reason, TypstSignal};
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use std::borrow::Cow;

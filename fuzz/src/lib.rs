@@ -27,13 +27,37 @@ pub fn math_find(source: &str) {
         let text = formula.text(source);
         assert!(text.len() <= formula.body.len(), "{formula:?}");
         assert!(text.len() <= moonkale_math::MAX_BODY);
+        math_classify(&text, formula.forced);
         end = formula.range.end;
+    }
+}
+
+/// The classifier (`moonkale_math::classify`) on any text: the marker and
+/// `force` leave one renderer, everything else names both, and the evidence
+/// lies on char boundaries of the text.
+pub fn math_classify(text: &str, marker: Option<moonkale_math::Language>) {
+    use moonkale_math::{classify, Language, Preference};
+    for first in [Language::Latex, Language::Typst] {
+        for force in [None, Some(Language::Latex), Some(Language::Typst)] {
+            let choice = classify(text, marker, Preference { first, force });
+            match marker.or(force) {
+                Some(only) => assert_eq!((choice.first, choice.second), (only, None)),
+                None => assert_eq!(choice.second, Some(choice.first.other())),
+            }
+            if let Some(e) = &choice.latex {
+                assert!(text.get(e.at.clone()).is_some());
+            }
+            if let Some(e) = &choice.typst {
+                assert!(text.get(e.at.clone()).is_some());
+            }
+        }
     }
 }
 
 /// Assert valid, ordered UTF-8 ranges and the renderer's formula size bound.
 pub fn math_delimiters(source: &str) {
     math_find(source);
+    math_classify(source, None);
     let mut end = 0;
     for (range, formula) in math::displays(source) {
         assert!(range.start >= end);
