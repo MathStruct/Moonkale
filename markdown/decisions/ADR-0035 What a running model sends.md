@@ -46,3 +46,13 @@ Built this way in `packages/services/live` and in `Moonkale.jl`; nothing in the 
 - `params` are kept as they were given. A program must not put a password there ([[ADR-0034 Run records]] §4); nothing can check it.
 - Tried with Julia 1.13.4 without RxInfer: a step with ten nodes took about 0.09 ms to send. RxInfer's callbacks are still to be connected.
 - Next: the run is started from the flow editor (WP-10) or found by it, then its state is drawn on the graph and scrubbed.
+
+## Amendment 2026-12-27: blocks inside subsystems (WP-38)
+
+A key of `nodes` may be a **path**: the ids of the subsystem blocks from the flow down to the block and the block's own id, joined by `/`. `sub_1/x` is the block `x` of the subflow that the block `sub_1` renders.
+
+- The path names **blocks, not subflows**: two blocks may render the same subflow, and each has its own values.
+- A key without `/` means what it meant, so older messages and records read as before. The version stays 1 (§6).
+- A record's series is named `sub_1/x.mean`, by the same path.
+- A closed subsystem shows nothing of what is inside it; what a subsystem as a whole has, a program may send under its own id.
+- `edges` are unchanged here; a proposal is in [[Messages on Wires]].
