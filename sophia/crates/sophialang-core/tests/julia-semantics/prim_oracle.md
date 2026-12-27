@@ -14,6 +14,6 @@ nix develop ./sophia -c julia --startup-file=no \
 - **Julia's side** is `Core.Intrinsics` (`add_int`, …, `sqrt_llvm`) and `Base.log`; a `log` below zero is checked to throw `DomainError` and recorded as NaN.
 - **Integers, all 8-bit operands:** one FNV-1a digest of the 256 results per operation and first operand, so a difference names both.
 - **Rows:** eight special `Int64` values in all pairs and 100 random inputs per integer operation; 21 special floats (signed zeros, infinities, NaNs, subnormals, the largest, neighbours of 1) in all pairs, and random bit patterns and magnitudes.
-- **How equal is equal:** the same bits; any NaN equals any NaN, except for `neg_float`; `log_float` may differ by 1 unit in the last place, because libm differs between machines. Measured 2026-12-27 on x86-64 Linux: the 330 finite positive `log` rows agree bit for bit with the machine's libm.
+- **How equal is equal:** the same bits; any NaN equals any NaN, except for `neg_float`; `log_float` may differ by 1 unit in the last place: that is a property of the comparison, the meaning is libm's bits ([[prims]]). The script uses only Julia's standard library and needs no network, and the tests need no Julia.
 
 **Not covered:** 16 and 32 bit integers (the code is the same for every width), and other machines than x86-64.

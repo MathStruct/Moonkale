@@ -37,6 +37,7 @@ macro_rules! table {
 /// Every operation with a stated meaning. The names are Julia's intrinsics
 /// where Julia has one.
 pub const PRIMS: &[Prim] = table! {
+    // The names are part of the ids of stored terms: stable from here.
     "add_int" (Int, Int) -> Int: "the sum modulo 2^width";
     "sub_int" (Int, Int) -> Int: "the difference modulo 2^width";
     "mul_int" (Int, Int) -> Int: "the product modulo 2^width";
@@ -57,7 +58,7 @@ pub const PRIMS: &[Prim] = table! {
     "lt_float" (Float64, Float64) -> Bool: "IEEE 754 less than: false with a NaN";
     "le_float" (Float64, Float64) -> Bool: "IEEE 754 at most: false with a NaN";
     "sqrt_float" (Float64) -> Float64: "IEEE 754 square root, correctly rounded; NaN below -0.0, and -0.0 for -0.0";
-    "log_float" (Float64) -> Float64: "the natural logarithm within 1 unit in the last place; -inf for a zero of either sign, NaN below zero";
+    "log_float" (Float64) -> Float64: "the natural logarithm as fdlibm's algorithm computes it (the libm crate, 0.2); -inf for a zero of either sign, NaN below zero";
 };
 
 /// Operations that appear in sources and have no meaning here yet, with why.
@@ -96,6 +97,18 @@ impl PrimValue {
     }
 }
 
+/// The one NaN that arithmetic gives. Processors differ in the NaN they
+/// make, and results are kept by content id.
+pub const NAN_BITS: u64 = 0x7ff8_0000_0000_0000;
+
+fn float(x: f64) -> PrimValue {
+    // Chosen on the bits: written with `x.is_nan()`, an optimised build may
+    // hand back `x`, any NaN being as good as another to the compiler.
+    let bits = x.to_bits();
+    let nan = bits << 1 > 0x7ff0_0000_0000_0000 << 1;
+    PrimValue::Float64(f64::from_bits(if nan { NAN_BITS } else { bits }))
+}
+
 /// What the operation `name` gives for `arguments`. `None` when the table
 /// has no such operation or the arguments are not of its types.
 pub fn apply(name: &str, arguments: &[PrimValue]) -> Option<PrimValue> {
@@ -122,10 +135,10 @@ pub fn apply(name: &str, arguments: &[PrimValue]) -> Option<PrimValue> {
             (name == "neg_int").then(|| V::int(width, bits.wrapping_neg()))
         }
         [V::Float64(a), V::Float64(b)] => Some(match name {
-            "add_float" => V::Float64(a + b),
-            "sub_float" => V::Float64(a - b),
-            "mul_float" => V::Float64(a * b),
-            "div_float" => V::Float64(a / b),
+            "add_float" => float(a + b),
+            "sub_float" => float(a - b),
+            "mul_float" => float(a * b),
+            "div_float" => float(a / b),
             "eq_float" => V::Bool(a == b),
             "ne_float" => V::Bool(a != b),
             "lt_float" => V::Bool(a < b),
@@ -134,8 +147,8 @@ pub fn apply(name: &str, arguments: &[PrimValue]) -> Option<PrimValue> {
         }),
         [V::Float64(a)] => Some(match name {
             "neg_float" => V::Float64(-a),
-            "sqrt_float" => V::Float64(a.sqrt()),
-            "log_float" => V::Float64(a.ln()),
+            "sqrt_float" => float(a.sqrt()),
+            "log_float" => float(libm::log(a)),
             _ => return None,
         }),
         _ => None,

@@ -67,7 +67,7 @@ Not in v0: effects in the type, arrays, mutation, `ccall`, macros. They need the
   - implicitness;
   - `Unsafe` marks;
   - literal values (floats by their bits);
-  - primitive op names (the table is versioned with the normaliser);
+  - primitive op names (the table is versioned with the normaliser). Named so far, stable from here: add_int, sub_int, mul_int, neg_int, eq_int, ne_int, slt_int, sle_int, ult_int, ule_int, add_float, sub_float, mul_float, div_float, neg_float, eq_float, ne_float, lt_float, le_float, sqrt_float, log_float. Their meanings: [[prims]];
   - a hole's expected type (holes are numbered in first-visit order);
   - an unresolved name's path;
   - declared rule weights;

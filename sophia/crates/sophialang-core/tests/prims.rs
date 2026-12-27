@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use sophialang_core::prims::{PRIMS, PrimType, PrimValue, UNSTATED, apply, prim};
+use sophialang_core::prims::{NAN_BITS, PRIMS, PrimType, PrimValue, UNSTATED, apply, prim};
 
 const TABLE: &str = include_str!("julia-semantics/prim_oracle.tsv");
 
@@ -161,4 +161,43 @@ fn wrong_arguments_have_no_result() {
     assert_eq!(apply("add_int", &[int(64)]), None);
     assert_eq!(apply("add_float", &[int(64), int(64)]), None);
     assert_eq!(apply("load_int64", &[int(64)]), None);
+}
+
+/// The bits are the meaning, not only closeness to Julia: the same on every
+/// machine. A change of this digest changes what stored results mean.
+#[test]
+fn float_results_have_fixed_bits() {
+    let mut h = 0xcbf29ce484222325u64;
+    for f in lines("row") {
+        let p = prim(f[1]).unwrap();
+        if p.arguments[0] != PrimType::Float64 {
+            continue;
+        }
+        let arguments: Vec<PrimValue> = f[2..f.len() - 1]
+            .iter()
+            .map(|s| PrimValue::Float64(f64::from_bits(hex(s))))
+            .collect();
+        for byte in bits(apply(p.name, &arguments).unwrap()).to_le_bytes() {
+            h = (h ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+    }
+    assert_eq!(h, 0x2787_687d_8b78_3bcc, "{h:#x}");
+}
+
+#[test]
+fn arithmetic_gives_one_nan() {
+    let x = |b| PrimValue::Float64(f64::from_bits(b));
+    let odd = 0xfff0_0000_0000_0001;
+    for (name, arguments) in [
+        ("add_float", vec![x(odd), x(0)]),
+        ("sqrt_float", vec![PrimValue::Float64(-1.0)]),
+        ("log_float", vec![PrimValue::Float64(-1.0)]),
+        ("div_float", vec![x(0), x(0)]),
+    ] {
+        assert_eq!(bits(apply(name, &arguments).unwrap()), NAN_BITS, "{name}");
+    }
+    assert_eq!(
+        bits(apply("neg_float", &[x(odd)]).unwrap()),
+        odd ^ (1 << 63)
+    );
 }
