@@ -125,8 +125,7 @@ impl Source {
             Data::Past(past) => {
                 let (first, last) = past.steps()?;
                 let n = at.map_or(last, |n| n.clamp(first, last));
-                let is_block = |id: &str| flow.blocks.iter().any(|b| b.id == id);
-                Some(read(&past.values_at(n, is_block)))
+                Some(read(&past.values_at(n, |id| is_block(flow, id))))
             }
         }
     }
@@ -200,10 +199,33 @@ fn live_runs(ws: Workspace) -> LiveRuns {
     ws.shared_state(LiveRuns::default)
 }
 
+/// Whether a run's node id names a block of this flow: the block's id, or for
+/// a block inside subsystems the ids of the subsystem blocks from the flow down
+/// and its own, joined by `/` (ADR-0035). Block ids, not subflow ids: two
+/// blocks may render the same subflow, and each has its own values.
+fn is_block(flow: &Flow, id: &str) -> bool {
+    if flow.blocks.iter().any(|b| b.id == id) {
+        return true;
+    }
+    let Some((outer, own)) = id.rsplit_once('/') else {
+        return false;
+    };
+    let outer: Vec<&str> = outer.split('/').collect();
+    scope_blocks(flow, &outer).is_some_and(|blocks| blocks.iter().any(|b| b.id == own))
+}
+
+/// The blocks inside the subsystem blocks of `path`, entered one after another;
+/// the flow's own for an empty path.
+fn scope_blocks<'a>(flow: &'a Flow, path: &[impl AsRef<str>]) -> Option<&'a [Block]> {
+    path.iter().try_fold(&flow.blocks[..], |blocks, id| {
+        let block = blocks.iter().find(|b| b.id == id.as_ref())?;
+        Some(&flow.subflow(block.subflow.as_deref()?)?.blocks[..])
+    })
+}
+
 /// Does the run have a value for a block of this flow?
 fn fits(flow: &Flow, live: &Live) -> bool {
-    let nodes = &live.now().nodes;
-    flow.blocks.iter().any(|b| nodes.contains_key(&b.id))
+    live.now().nodes.keys().any(|id| is_block(flow, id))
 }
 
 /// The runs of this flow, the live ones newest first, then the recorded ones;
@@ -235,7 +257,7 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
         let Some((put, past)) = runs.past(slot) else {
             continue;
         };
-        if !flow.blocks.iter().any(|b| past.has_block(&b.id)) {
+        if !past.has_block(|id| is_block(flow, id)) {
             continue;
         }
         new[slot as usize] = put > view.seen[slot as usize];
@@ -561,13 +583,15 @@ struct BlockLabel {
     delta: Option<String>,
 }
 
-/// The labels of the blocks that one of the two runs has a value for.
+/// The labels of the blocks that one of the two runs has a value for, in the
+/// scope that is open: `inside` names the subsystem blocks entered.
 fn labels(
     runs: &LiveRuns,
     flow: &Flow,
     libs: &[FlowLibrary],
     chosen: &Chosen,
     at: Option<u64>,
+    inside: &[String],
 ) -> Vec<BlockLabel> {
     let Some(run) = &chosen.main else {
         return Vec::new();
@@ -580,14 +604,21 @@ fn labels(
         .as_ref()
         .and_then(|other| other.values(runs, flow, step, |values| values.nodes.clone()));
     let labels = run.values(runs, flow, at, |values| {
-        let blocks = flow.blocks.iter().filter_map(|b| {
-            let fields = values.nodes.get(&b.id);
-            let was = other.as_ref().and_then(|o| o.get(&b.id));
+        let open = scope_blocks(flow, inside).unwrap_or_default();
+        let blocks = open.iter().filter_map(|b| {
+            let id = inside
+                .iter()
+                .chain([&b.id])
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("/");
+            let fields = values.nodes.get(&id);
+            let was = other.as_ref().and_then(|o| o.get(&id));
             if fields.is_none() && was.is_none() {
                 return None;
             }
             Some(BlockLabel {
-                id: b.id.clone(),
+                id,
                 x: b.x,
                 y: b.y - above(flow, b, libs) - 4.0,
                 text: fields.map_or_else(|| "–".into(), describe),
@@ -601,7 +632,7 @@ fn labels(
 }
 
 /// The values, above their blocks; for the canvas layer, in its coordinates.
-/// Only the outer flow: a run names blocks by their ids there.
+/// A closed subsystem shows nothing of what is inside it.
 #[component]
 pub(crate) fn RunValues(
     ws: Workspace,
@@ -609,6 +640,8 @@ pub(crate) fn RunValues(
     version: Signal<u64>,
     view: Signal<RunView>,
     node: NodeId,
+    /// The subsystem blocks entered, outermost first.
+    inside: Vec<String>,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
@@ -616,7 +649,7 @@ pub(crate) fn RunValues(
     let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
     rsx! {
-        for label in labels(&runs, &flow, &libs, &chosen, chosen.main.as_ref().and_then(|run| runs.cursor(run.key()))) {
+        for label in labels(&runs, &flow, &libs, &chosen, chosen.main.as_ref().and_then(|run| runs.cursor(run.key())), &inside) {
             div { key: "{label.id}", class: "mk-flow-run-value", "data-block": "{label.id}", style: "left:{label.x}px;top:{label.y}px;",
                 "{label.text}"
                 if let Some(other) = &label.other {
@@ -633,6 +666,7 @@ pub(crate) fn RunValues(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use moonkale_ext_api::flow::Subflow;
     use moonkale_state::runs::{RunId, Series};
 
     fn flow(ids: &[&str]) -> Flow {
@@ -719,7 +753,7 @@ mod tests {
             (Some(shown), Some(compared))
         );
         let chosen = choose(&runs, &flow, view(Choice::Newest));
-        let labels = labels(&runs, &flow, &[], &chosen, None);
+        let labels = labels(&runs, &flow, &[], &chosen, None, &[]);
         assert_eq!(labels[0].text, "mean 1.000");
         assert_eq!(labels[0].other.as_deref(), Some("mean 4.000"));
         assert_eq!(labels[0].delta.as_deref(), Some("Δ -3.000"));
@@ -748,6 +782,59 @@ mod tests {
         run(&runs, "x");
         assert!(!choose(&runs, &flow, chosen).waiting);
         assert_eq!(picks(&runs, &flow, chosen).0, Some(own));
+    }
+
+    /// A flow with a subsystem `sub` that holds `x` and, one level down, `y`.
+    fn nested() -> Flow {
+        let block = |id: &str, subflow: Option<&str>| Block {
+            id: id.into(),
+            subflow: subflow.map(Into::into),
+            ..Default::default()
+        };
+        let sub = |id: &str, blocks| Subflow {
+            id: id.into(),
+            blocks,
+            ..Default::default()
+        };
+        Flow {
+            blocks: vec![block("sub", Some("outer")), block("z", None)],
+            subflows: vec![
+                sub(
+                    "outer",
+                    vec![block("x", None), block("deeper", Some("inner"))],
+                ),
+                sub("inner", vec![block("y", None)]),
+            ],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_block_inside_a_subsystem_is_named_by_the_blocks_down_to_it() {
+        let flow = nested();
+        for id in ["z", "sub", "sub/x", "sub/deeper/y"] {
+            assert!(is_block(&flow, id), "{id}");
+        }
+        // Not by the subflow's id, nor without the way down.
+        for id in ["x", "outer/x", "sub/y", "z/x", "sub/", "/x", ""] {
+            assert!(!is_block(&flow, id), "{id}");
+        }
+    }
+
+    #[test]
+    fn inner_values_stand_on_the_blocks_of_the_open_subsystem() {
+        let flow = nested();
+        let runs = LiveRuns::default();
+        run(&runs, "sub/deeper/y");
+        let chosen = choose(&runs, &flow, RunView::default());
+        let shown = |inside: &[&str]| {
+            let inside: Vec<String> = inside.iter().map(|id| id.to_string()).collect();
+            let labels = labels(&runs, &flow, &[], &chosen, None, &inside);
+            labels.into_iter().map(|l| l.id).collect::<Vec<_>>()
+        };
+        assert!(shown(&[]).is_empty(), "a closed subsystem shows nothing");
+        assert!(shown(&["sub"]).is_empty());
+        assert_eq!(shown(&["sub", "deeper"]), ["sub/deeper/y"]);
     }
 
     #[test]
