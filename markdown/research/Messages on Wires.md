@@ -2,9 +2,9 @@
 title: "Messages on wires — a design for drawing a run's messages"
 description: "Proposal for the second part of WP-38 (LT-12, LT-13, LT-19): how a running model names a message, what the flow editor draws on a wire, and how much a run may send. Not built."
 tags: [research, runs, lenticulum, design]
-status: proposed
+status: accepted
 ---
-**Status:** proposed 2026-12-27 (Claude), design only, nothing built. It builds on [[ADR-0035 What a running model sends]], which already has `edges` in a step, keyed `from>to`, and keeps them in memory but not in records. Requirements: [[Lenticulum Frontend Requirements]] LT-10, LT-12, LT-13, LT-19.
+**Status:** accepted 2026-12-27 (the orchestrator), with both open points as proposed; not built yet. It builds on [[ADR-0035 What a running model sends]], which already has `edges` in a step, keyed `from>to`, and keeps them in memory but not in records. Requirements: [[Lenticulum Frontend Requirements]] LT-10, LT-12, LT-13, LT-19.
 
 ## What is sent
 
@@ -47,7 +47,7 @@ The limits of ADR-0035 §7 and §8 stay: 1 MiB a line, 200,000 numbers in the st
 
 Stepping a schedule message by message and breaking on a condition (LT-19) is the message debugger, and a schedule drawn as an overlay (LT-11) comes with it.
 
-## Open points
+## Open points, both decided as proposed
 
 - Whether the port after `#` is the port's name (proposed, readable and stable in the file) or the wire's id.
 - Whether direction of edges in the flow model (WP-09a) changes which arrow is drawn: no is proposed, a message's direction comes from its key alone.
