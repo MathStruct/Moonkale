@@ -501,6 +501,40 @@ fn a_built_store_holds_the_comments_of_its_files() {
     );
 }
 
+/// A namespace that vanishes from the files leaves no comments behind.
+#[test]
+fn a_vanished_namespace_keeps_no_comments() {
+    let mut with = all();
+    with.files.insert(
+        "gone.sph".into(),
+        "# Head.\nnamespace gone\nconst one::Int64 = 1\n# Tail.\n".into(),
+    );
+    let (with, without) = (with.plan().unwrap(), all().plan().unwrap());
+    fn check<B: Backend>(open: B, with: &Plan, without: &Plan) {
+        let store = Store::new(open);
+        with.write(&store).unwrap();
+        let tail = store.namespace_comments("gone").unwrap().tail;
+        assert_eq!(tail, [" Tail."]);
+        without.write(&store).unwrap();
+        assert_eq!(
+            store.namespace_comments("gone").unwrap(),
+            Default::default()
+        );
+        // Only the set of `std.nat` is left: nothing of `gone` is kept.
+        assert_eq!(store.read(|tx| tx.annotation_ids()).unwrap().len(), 1);
+    }
+    let d = tempfile::tempdir().unwrap();
+    let d = d.path();
+    let sqlite = sophia_store::sqlite::Sqlite::open(d.join("s")).unwrap();
+    check(sqlite, &with, &without);
+    let redb = sophia_store::redb_store::Redb::open(d.join("r")).unwrap();
+    check(redb, &with, &without);
+    let lmdb = sophia_store::lmdb_store::Lmdb::open(d.join("l")).unwrap();
+    check(lmdb, &with, &without);
+    let duckdb = sophia_store::duckdb_store::DuckDb::open(d.join("d")).unwrap();
+    check(duckdb, &with, &without);
+}
+
 #[test]
 fn a_remark_in_a_file_is_reported() {
     let mut t = all();
@@ -630,7 +664,7 @@ fn ill_formed_definitions_are_refused_and_named() {
     let e = with("function f({A::Type}, x::Int64)::Bool\n    A == x\nend\n");
     assert_eq!(
         e,
-        "x.sph:2:10: `x.f`: `A` is erased (usage 0), and is used where a value is computed"
+        "x.sph:3:5: `x.f`: `A` is erased (usage 0), and is used where a value is computed"
     );
     // Every fault of every definition, by its place.
     let e = with(
@@ -640,12 +674,51 @@ const b::Int64 = std.parity.even(std.nat.Nat.zero, 1)
     );
     assert_eq!(
         e,
-        "x.sph:2:7: `x.a`: `succ` gets 2 arguments, and takes 1
-x.sph:3:7: `x.b`: `std.parity.even` gets 2 arguments, and takes 1"
+        "x.sph:2:16: `x.a`: `succ` gets 2 arguments, and takes 1
+x.sph:3:18: `x.b`: `std.parity.even` gets 2 arguments, and takes 1"
     );
     // A struct has the fields of its layout.
     let e = with("struct P\n    a::Int64\nend\nconst p::P = P(1, 2)\n");
-    assert_eq!(e, "x.sph:5:7: `x.p`: `x.P` gets 2 arguments, and takes 1");
+    assert_eq!(e, "x.sph:5:14: `x.p`: `x.P` gets 2 arguments, and takes 1");
+}
+
+/// B-130b: a fault points at what is wrong, at any depth, and at the name
+/// only when nothing of it is written.
+#[test]
+fn a_fault_points_at_what_is_wrong() {
+    let with = |text: &str| {
+        let mut t = all();
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        refusal(&t)
+    };
+    let at = |e: &str| e.split(": ").next().unwrap().to_string();
+    // The call inside a body, after a `let`.
+    let e = with(
+        "function f(n::Int64)::Int64\n    let y = n + 1\n    y + std.nat.Nat.succ(1, 2)\n    end\nend\n",
+    );
+    assert_eq!(at(&e), "x.sph:4:9", "{e}");
+    // A case of a match, at its body.
+    let e = with(
+        "function g(n::std.nat.Nat)::Int64\n    match n :: std.nat.Nat\n        zero => 0\n        succ(a, b) => 1\n    end\nend\n",
+    );
+    assert_eq!(at(&e), "x.sph:5:23", "{e}");
+    // Far down: each level of the term is one call.
+    let deep = |n: usize| {
+        format!(
+            "const d::Any = {}std.nat.Nat.succ(1, 2){}\n",
+            "std.nat.Nat.succ(".repeat(n),
+            ")".repeat(n)
+        )
+    };
+    let e = with(&deep(2000));
+    let column = "const d::Any = ".len() + 2000 * "std.nat.Nat.succ(".len() + 1;
+    assert_eq!(at(&e), format!("x.sph:2:{column}"), "{}", at(&e));
+    // In a type, and in a field of a struct.
+    let e = with("const t::std.nat.Nat.succ(1, 2) = 1\n");
+    assert_eq!(at(&e), "x.sph:2:10", "{e}");
+    let e = with("struct S\n    a::Int64\n    b::std.nat.Nat.succ(1, 2)\nend\n");
+    assert_eq!(at(&e), "x.sph:4:8", "{e}");
 }
 
 /// A store may hold what an older version, or another writer, let in.

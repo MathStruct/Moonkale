@@ -5,14 +5,15 @@
 
 use std::collections::HashMap;
 
+use crate::places::Places;
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
-    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
+    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Part, Term,
 };
 
 use crate::ast::*;
-use crate::diagnostic::Diagnostic;
+use crate::diagnostic::{Diagnostic, Span};
 use crate::resolve::{BOOL_CASES, Env, Found, builtin_named, candidates, is_bool, resolve_global};
 
 /// One parsed definition. `Term::Draft(i)` refers to the i-th item.
@@ -71,6 +72,10 @@ pub struct Elab<'a> {
     pub warnings: Vec<Diagnostic>,
     /// Set when `items` are those of a whole source tree ([`crate::tree`]).
     tree: Option<TreeNames<'a>>,
+    /// Where the current item's nodes are written.
+    places: Places,
+    /// The node of the last expression elaborated.
+    place: u32,
 }
 
 /// How paths resolve in a source tree: to its items by full name, and to
@@ -88,7 +93,7 @@ pub(crate) fn elaborate_in_tree(
     by_name: &HashMap<String, u32>,
     ns: &str,
     k: usize,
-) -> R<(Item, Vec<Diagnostic>, Vec<String>)> {
+) -> R<(Item, Places, Vec<Diagnostic>, Vec<String>)> {
     let mut e = Elab {
         env: &crate::resolve::EmptyEnv,
         ns,
@@ -99,12 +104,14 @@ pub(crate) fn elaborate_in_tree(
             by_name,
             uses: Default::default(),
         }),
+        places: Places::default(),
+        place: 0,
     };
     let item = e.item(&items[k])?;
     let mut uses = e.tree.map(|t| t.uses.into_inner()).unwrap_or_default();
     uses.sort();
     uses.dedup();
-    Ok((item, e.warnings, uses))
+    Ok((item, e.places, e.warnings, uses))
 }
 
 /// Names in scope, innermost last, indexed by name, so a variable's de
@@ -164,6 +171,8 @@ pub fn elaborate(env: &dyn Env, ns: &str, items: &[SItem]) -> R<(Vec<Item>, Vec<
         scope: Scope::default(),
         warnings: Vec::new(),
         tree: None,
+        places: Places::default(),
+        place: 0,
     };
     let out = items.iter().map(|it| e.item(it)).collect::<R<Vec<_>>>()?;
     Ok((out, e.warnings))
@@ -183,6 +192,8 @@ pub(crate) fn resolve_path(
         scope: Scope::default(),
         warnings: Vec::new(),
         tree: None,
+        places: Places::default(),
+        place: 0,
     }
     .path(path)
 }
@@ -194,16 +205,20 @@ fn any() -> Term {
 impl Elab<'_> {
     fn item(&mut self, it: &SItem) -> R<Item> {
         self.scope.clear();
+        self.places = Places::new(it.span);
         let name = it.name.clone();
         let def = match &it.body {
             SBody::Sugar { params, ret, body } => {
                 let mut binders = Vec::new();
                 let mut domains = Vec::new();
+                let mut domain_places = Vec::new();
                 for p in params {
-                    domains.push(match &p.ty {
-                        Some(t) => self.expr(t)?,
-                        None => any(),
-                    });
+                    let (domain, place) = match &p.ty {
+                        Some(t) => (self.expr(t)?, self.place),
+                        None => (any(), self.places.node(it.span, Vec::new())),
+                    };
+                    domains.push(domain);
+                    domain_places.push(place);
                     binders.push(Binder {
                         name: p.name.clone(),
                         usage: p.usage,
@@ -212,8 +227,17 @@ impl Elab<'_> {
                     self.scope.push(p.name.clone());
                 }
                 let ret = self.expr(ret)?;
+                let mut type_place = self.place;
                 let body = self.expr(body)?;
+                let mut body_place = self.place;
                 self.scope.clear();
+                // The Π and λ chains around them are written nowhere.
+                for domain in domain_places.into_iter().rev() {
+                    type_place = self.places.node(it.span, vec![domain, type_place]);
+                    body_place = self.places.node(it.span, vec![body_place]);
+                }
+                self.places.part(Part::Type, type_place);
+                self.places.part(Part::Body, body_place);
                 let mut ty = ret;
                 for (b, d) in binders.iter().zip(domains).rev() {
                     ty = Term::Pi {
@@ -233,21 +257,22 @@ impl Elab<'_> {
                 Definition::method(ty, value)
             }
             SBody::Typed { ty, body } => {
-                let ty = self.expr(ty)?;
-                Definition::method(ty, self.expr(body)?)
+                let ty = self.part(Part::Type, ty)?;
+                Definition::method(ty, self.part(Part::Body, body)?)
             }
             SBody::Constant { ty, value } => {
-                let ty = self.expr(ty)?;
-                Definition::constant(ty, self.expr(value)?)
+                let ty = self.part(Part::Type, ty)?;
+                Definition::constant(ty, self.part(Part::Body, value)?)
             }
             SBody::Data { ty, constructors } => {
-                let ty = self.expr(ty)?;
+                let ty = self.part(Part::Type, ty)?;
                 let cs = constructors
                     .iter()
-                    .map(|(n, t)| {
+                    .enumerate()
+                    .map(|(i, (n, t))| {
                         Ok(Constructor {
                             name: n.clone(),
-                            ty: self.expr(t)?,
+                            ty: self.part(Part::Constructor(i as u32), t)?,
                         })
                     })
                     .collect::<R<Vec<_>>>()?;
@@ -259,10 +284,11 @@ impl Elab<'_> {
                 body: Body::Fields(
                     fields
                         .iter()
-                        .map(|(n, t)| {
+                        .enumerate()
+                        .map(|(i, (n, t))| {
                             Ok(Field {
                                 name: n.clone(),
-                                ty: self.expr(t)?,
+                                ty: self.part(Part::Field(i as u32), t)?,
                             })
                         })
                         .collect::<R<_>>()?,
@@ -271,7 +297,7 @@ impl Elab<'_> {
             SBody::Struct { fields } => {
                 let mut seen = std::collections::HashSet::new();
                 let mut out = Vec::new();
-                for (n, t) in fields {
+                for (i, (n, t)) in fields.iter().enumerate() {
                     if !seen.insert(n) {
                         return Err(Diagnostic::error(
                             t.span,
@@ -280,7 +306,7 @@ impl Elab<'_> {
                     }
                     out.push(Field {
                         name: n.clone(),
-                        ty: self.expr(t)?,
+                        ty: self.part(Part::Field(i as u32), t)?,
                     });
                 }
                 let layout = Definition {
@@ -293,13 +319,13 @@ impl Elab<'_> {
             SBody::Relation { ty } => {
                 let signature = Definition {
                     kind: Kind::Relation,
-                    ty: Some(self.expr(ty)?),
+                    ty: Some(self.part(Part::Type, ty)?),
                     body: Body::None,
                 };
                 return Ok(Item::Relation { name, signature });
             }
-            SBody::Postulate { ty } => Definition::postulate(self.expr(ty)?),
-            SBody::Test { body } => Definition::test(self.expr(body)?),
+            SBody::Postulate { ty } => Definition::postulate(self.part(Part::Type, ty)?),
+            SBody::Test { body } => Definition::test(self.part(Part::Body, body)?),
             SBody::Rule {
                 vars,
                 weight,
@@ -323,10 +349,11 @@ impl Elab<'_> {
                 for v in vars {
                     self.scope.push(v.name.clone());
                 }
-                let head = self.expr(head)?;
+                let head = self.part(Part::Head, head)?;
                 let premises = premises
                     .iter()
-                    .map(|p| self.expr(p))
+                    .enumerate()
+                    .map(|(i, p)| self.part(Part::Premise(i as u32), p))
                     .collect::<R<Vec<_>>>()?;
                 let vars = vars.iter().map(Self::binder).collect();
                 Definition {
@@ -342,6 +369,13 @@ impl Elab<'_> {
             }
         };
         Ok(Item::Definition { name, def })
+    }
+
+    /// [`Elab::expr`] for the term of a part.
+    fn part(&mut self, part: Part, e: &SExpr) -> R<Term> {
+        let t = self.expr(e)?;
+        self.places.part(part, self.place);
+        Ok(t)
     }
 
     fn local(&self, name: &str) -> Option<u32> {
@@ -448,19 +482,37 @@ impl Elab<'_> {
     pub fn expr(&mut self, e: &SExpr) -> R<Term> {
         let mut steps: Vec<Step> = vec![Step::Eval(e)];
         let mut vals: Vec<Term> = Vec::new();
+        // The node of each value, in step with `vals`.
+        let mut at: Vec<u32> = Vec::new();
         while let Some(step) = steps.pop() {
             match step {
-                Step::Eval(e) => self.plan(e, &mut steps, &mut vals)?,
+                Step::Eval(e) => {
+                    self.plan(e, &mut steps, &mut vals)?;
+                    if vals.len() > at.len() {
+                        at.push(self.places.node(e.span, Vec::new()));
+                    }
+                }
                 Step::Push(n) => self.scope.push(n),
                 Step::Pop => self.scope.pop(),
                 Step::Truncate(n) => self.scope.truncate(n),
                 Step::MatchCases(e) => self.plan_cases(e, &mut steps, &vals)?,
-                Step::Build(b) => {
+                Step::Build(b, span) => {
                     let t = self.build(b, &mut vals);
+                    let mut children = at.split_off(vals.len().min(at.len()));
+                    // A child the text does not write comes first: the
+                    // function of `a + b`, the domain of a bare arrow.
+                    for _ in children.len()..t.children().len() {
+                        children.insert(0, self.places.node(span, Vec::new()));
+                    }
+                    at.push(self.places.node(span, children));
                     vals.push(t);
                 }
             }
         }
+        self.place = match at.pop() {
+            Some(place) => place,
+            None => self.places.node(e.span, Vec::new()),
+        };
         Ok(vals.pop().unwrap_or_default())
     }
 
@@ -526,26 +578,38 @@ impl Elab<'_> {
             SKind::Prop => return leaf(vals, Term::Prop),
             SKind::Prim(n) => return leaf(vals, Term::Prim(n.clone())),
             SKind::Member(k) => return leaf(vals, Term::Member(*k)),
-            SKind::Hole(t) => seq.extend([Step::Eval(t), Step::Build(Build::Hole)]),
-            SKind::Unsafe(a, t) => seq.extend([Step::Eval(t), Step::Build(Build::Unsafe(*a))]),
-            SKind::ConIndex(t, j) => seq.extend([Step::Eval(t), Step::Build(Build::Con(*j))]),
+            SKind::Hole(t) => seq.extend([Step::Eval(t), Step::Build(Build::Hole, e.span)]),
+            SKind::Unsafe(a, t) => {
+                seq.extend([Step::Eval(t), Step::Build(Build::Unsafe(*a), e.span)])
+            }
+            SKind::ConIndex(t, j) => {
+                seq.extend([Step::Eval(t), Step::Build(Build::Con(*j), e.span)])
+            }
             SKind::Call(h, args) => {
                 seq.push(Step::Eval(h));
                 seq.extend(args.iter().map(Step::Eval));
-                seq.push(Step::Build(Build::App(args.len())));
+                seq.push(Step::Build(Build::App(args.len()), e.span));
             }
-            SKind::BinOp(op, l, r) => {
-                seq.extend([Step::Eval(l), Step::Eval(r), Step::Build(Build::BinOp(op))])
-            }
+            SKind::BinOp(op, l, r) => seq.extend([
+                Step::Eval(l),
+                Step::Eval(r),
+                Step::Build(Build::BinOp(op), e.span),
+            ]),
             SKind::Lam(b, body) => {
                 seq.extend(b.ty.iter().map(|t| Step::Eval(t)));
                 seq.extend([Step::Push(b.name.clone()), Step::Eval(body), Step::Pop]);
-                seq.push(Step::Build(Build::Lam(Self::binder(b), b.ty.is_some())));
+                seq.push(Step::Build(
+                    Build::Lam(Self::binder(b), b.ty.is_some()),
+                    e.span,
+                ));
             }
             SKind::Pi(b, cod) => {
                 seq.extend(b.ty.iter().map(|t| Step::Eval(t)));
                 seq.extend([Step::Push(b.name.clone()), Step::Eval(cod), Step::Pop]);
-                seq.push(Step::Build(Build::Pi(Self::binder(b), b.ty.is_some())));
+                seq.push(Step::Build(
+                    Build::Pi(Self::binder(b), b.ty.is_some()),
+                    e.span,
+                ));
             }
             SKind::Let(b, value, body) => {
                 seq.extend(b.ty.iter().map(|t| Step::Eval(t)));
@@ -555,7 +619,10 @@ impl Elab<'_> {
                     Step::Eval(body),
                     Step::Pop,
                 ]);
-                seq.push(Step::Build(Build::Let(Self::binder(b), b.ty.is_some())));
+                seq.push(Step::Build(
+                    Build::Let(Self::binder(b), b.ty.is_some()),
+                    e.span,
+                ));
             }
             SKind::Match {
                 scrutinee,
@@ -632,11 +699,14 @@ impl Elab<'_> {
             let binders = c.binders.iter().map(Self::binder).collect();
             meta.push((constructor, binders));
         }
-        seq.push(Step::Build(Build::Match {
-            has_data: data.is_some(),
-            has_motive: motive.is_some(),
-            cases: meta,
-        }));
+        seq.push(Step::Build(
+            Build::Match {
+                has_data: data.is_some(),
+                has_motive: motive.is_some(),
+                cases: meta,
+            },
+            e.span,
+        ));
         steps.extend(seq.into_iter().rev());
         Ok(())
     }
@@ -737,7 +807,8 @@ enum Step<'e> {
     Truncate(usize),
     /// Resolve a match's constructors and schedule its case bodies.
     MatchCases(&'e SExpr),
-    Build(Build<'e>),
+    /// Build a node, written at the range.
+    Build(Build<'e>, Span),
 }
 
 /// How to build a node from the subterms on top of the value stack.

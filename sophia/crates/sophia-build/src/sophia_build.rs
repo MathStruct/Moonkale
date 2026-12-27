@@ -259,10 +259,12 @@ impl Tree {
         let defs = plan.definitions();
         let mut checker = Checker::new(&defs);
         for (it, k) in items.iter().zip(records) {
-            let faults = checker.check(&plan.build.records[k].id);
+            let faults = checker.check_at(&plan.build.records[k].id);
             errors.extend(faults.iter().map(|f| {
-                let message = format!("`{}`: {}", it.path, f.message(&|d| plan.name_of(d)));
-                locate(it.file, &Diagnostic::error(it.name_span, message))
+                let message = f.fault.message(&|d| plan.name_of(d));
+                let message = format!("`{}`: {message}", it.path);
+                let span = it.places.find(&f.at).unwrap_or(it.name_span);
+                locate(it.file, &Diagnostic::error(span, message))
             }));
         }
         if !errors.is_empty() {
