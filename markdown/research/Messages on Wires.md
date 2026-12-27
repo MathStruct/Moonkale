@@ -1,10 +1,10 @@
 ---
 title: "Messages on wires — a design for drawing a run's messages"
-description: "Proposal for the second part of WP-38 (LT-12, LT-13, LT-19): how a running model names a message, what the flow editor draws on a wire, and how much a run may send. Not built."
+description: "Proposal for the second part of WP-38 (LT-12, LT-13, LT-19): how a running model names a message, what the flow editor draws on a wire, and how much a run may send."
 tags: [research, runs, lenticulum, design]
 status: accepted
 ---
-**Status:** accepted 2026-12-27 (the orchestrator), with both open points as proposed; not built yet. It builds on [[ADR-0035 What a running model sends]], which already has `edges` in a step, keyed `from>to`, and keeps them in memory but not in records. Requirements: [[Lenticulum Frontend Requirements]] LT-10, LT-12, LT-13, LT-19.
+**Status:** accepted 2026-12-27 (the orchestrator), with both open points as proposed, and built the same day with a limit of 100 labels at once, the rest counted (`editors/flow/src/messages.rs`, `flow-messages.mjs`). It builds on [[ADR-0035 What a running model sends]], which already has `edges` in a step, keyed `from>to`, and keeps them in memory but not in records. Requirements: [[Lenticulum Frontend Requirements]] LT-10, LT-12, LT-13, LT-19.
 
 ## What is sent
 
@@ -29,7 +29,8 @@ A message is a distribution's parameters, as for a belief. A number that is no n
 
 - A label at the middle of a wire, one line per direction: an arrow towards the receiver and the value, written as a belief is (`1.800 ± 0.995`).
 - **Not on every wire at once.** By default the labels of the selected wires and of the wires of a selected block. A switch in the run bar shows all of them, off at first: on a graph of some hundred wires they hide the graph.
-- A wire with a message that is no number is marked in the theme's error colour whether or not its label shows.
+- A wire with a message that is no number is marked in the theme's error colour whether or not its label shows: the label's border and text, or a dot at the wire's middle where there is no label.
+- With the switch on, at most 100 labels are drawn, the selected wires first; the bar says how many are left out. A label lists at most four messages.
 - The scrub cursor applies, and *Compare with* puts the other run's message under the first one, as for beliefs.
 - The run plot offers a message's numbers as values (`x>f.mean`) next to the blocks'.
 
