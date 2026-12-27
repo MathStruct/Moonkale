@@ -574,6 +574,7 @@ impl<B: Backend + Sync> Interface<B> {
             items,
             &nominal_of,
             &def_index,
+            &sigs,
             &records,
             &provisional,
         )?;

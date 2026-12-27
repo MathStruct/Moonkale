@@ -168,3 +168,105 @@ fn recursion_and_another_namespace() {
     i.write_text(&key, version, &text).unwrap();
     assert_eq!(methods(&i), before, "{text}");
 }
+
+/// A function written directly under a method's parameters would be one more
+/// parameter (Generic Functions and Structs §3); behind a `let` it is a
+/// result.
+#[test]
+fn a_method_that_returns_a_function() {
+    let (_d, i) = open();
+    let n = "method adder(n::Int64)::(Int64 --> Int64)\n    y -> n + y\nend\n";
+    let text = format!("generic adder\n\n{n}");
+    let e = i.create_text(&Key::ns("geo"), "adder", &text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("`y` as one more parameter"),
+        "{e:?}"
+    );
+    let bound = "method adder(n::Int64)::(Int64 --> Int64)\n    let f = y -> n + y\n        f\n    end\nend\n";
+    let text = format!("generic adder\n\n{bound}");
+    let e = i.create_text(&Key::ns("geo"), "adder", &text);
+    assert!(e.is_ok(), "{e:?}");
+    let key = Key::name("geo.adder");
+    let (saved, version) = i.fetch_text(&key).unwrap();
+    assert!(!saved.contains("#!"), "{saved}");
+    let before = methods(&i);
+    i.write_text(&key, version, &saved).unwrap();
+    assert_eq!(methods(&i), before, "{saved}");
+}
+
+/// Two methods that some call fits equally well are refused, until one that
+/// is more specific than both settles it (§5.4).
+#[test]
+fn an_ambiguous_save_is_refused() {
+    let (_d, i) = open();
+    let text = "generic pair\n\nmethod pair(a::Any, b::Int64)::Int64\n    b\nend\n";
+    i.create_text(&Key::ns("geo"), "pair", text).unwrap();
+    let other = "method pair(a::Int64, b::Any)::Int64\n    a\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "pair", other).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+    let meet = "method pair(a::Int64, b::Int64)::Int64\n    a\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "pair", &format!("{other}\n{meet}"));
+    assert!(e.is_ok(), "{e:?}");
+    // Taking the settling method away again is refused too.
+    let key = Key::name("geo.pair");
+    let (saved, version) = i.fetch_text(&key).unwrap();
+    let without: Vec<&str> = saved
+        .split("\n\n")
+        .filter(|part| !part.contains("a::Int64, b::Int64"))
+        .collect();
+    let e = i.write_text(&key, version, &without.join("\n\n"));
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+}
+
+/// A method that no call could choose is refused on a save and in a
+/// proposal, as `sophia build` refuses it (SP-016).
+#[test]
+fn a_signature_a_run_cannot_see_is_refused() {
+    let (_d, i) = open();
+    let text = "generic apply\n\nmethod apply(f::(Int64 --> Int64))::Int64\n    f(1)\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "apply", text).unwrap_err();
+    assert!(format!("{e:?}").contains("a function type"), "{e:?}");
+    let proposal = i.propose_text("geo", text, 0);
+    assert!(
+        format!("{proposal:?}").contains("a function type"),
+        "{proposal:?}"
+    );
+}
+
+/// The check knows the types the same text declares.
+#[test]
+fn a_save_is_checked_with_its_own_structs() {
+    let (_d, i) = open();
+    let text = "struct Point\n    x::Float64\nend\n\ngeneric near\n\n\
+                method near(a::Point, b::Any)::Int64\n    1\nend\n\n\
+                method near(a::Any, b::Point)::Int64\n    2\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "Point", text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+}
+
+/// Whether a type keeps its argument is read from the types the same save
+/// declares (SP-016).
+#[test]
+fn kept_type_arguments_of_new_types_count() {
+    let (_d, i) = open();
+    let method = "generic size\n\nmethod size(xs::List(Int64))::Int64\n    0\nend\n";
+    let list = |a: &str| format!("data List :: Type --> Type\n    nil :: {a} --> List(A)\nend\n\n");
+    let text = format!("{}{method}", list("{A::Type}"));
+    let e = i.create_text(&Key::ns("geo"), "List", &text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("(`geo.List` keeps it when"),
+        "{e:?}"
+    );
+    let text = format!("{}{method}", list("(A::Type)"));
+    let e = i.create_text(&Key::ns("geo"), "List", &text);
+    assert!(e.is_ok(), "{e:?}");
+}

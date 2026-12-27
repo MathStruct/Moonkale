@@ -1055,3 +1055,24 @@ test later = length(\"a\") == 1
     assert_eq!(run(few).0, "");
     assert_eq!(run(all).0, "later");
 }
+
+#[test]
+fn a_call_that_no_method_takes_is_listed() {
+    let text = "namespace geo
+generic area
+method area(n::Int64)::Int64
+    n
+end
+function total(n::Int64)::Int64
+    area(n, n)
+end
+function fine(n::Int64)::Int64
+    area(n)
+end
+";
+    let plan = tree(&[("a.sph", text)]).plan().unwrap();
+    assert_eq!(
+        plan.unmatched,
+        ["`geo.total` calls `geo.area` with 2 arguments, which no method of it takes"]
+    );
+}
