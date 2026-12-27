@@ -37,11 +37,11 @@ impl Past {
         ends.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
     }
 
-    /// Whether it has a number of this block.
-    pub fn has_block(&self, id: &str) -> bool {
+    /// Whether it has a number of a block that `is_block` knows.
+    pub fn has_block(&self, is_block: impl Fn(&str) -> bool) -> bool {
         self.series
             .keys()
-            .any(|name| name.rsplit_once('.').is_some_and(|(block, _)| block == id))
+            .any(|name| name.rsplit_once('.').is_some_and(|(id, _)| is_block(id)))
     }
 
     /// The values at step `n`. A record names a block's number `block.field`,
@@ -98,7 +98,7 @@ mod tests {
             .into(),
         };
         assert_eq!(past.steps(), Some((1, 5)));
-        assert!(past.has_block("x") && !past.has_block("mean"));
+        assert!(past.has_block(|id| id == "x") && !past.has_block(|id| id == "mean"));
         let at = |n| past.values_at(n, |id| id == "x");
         assert!(at(1).nodes.is_empty());
         assert_eq!(at(1).scalars["loss.train"].0, 9.0);

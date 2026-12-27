@@ -5,26 +5,34 @@
 //! records and ids without touching a store, and [`Plan::write`] puts them
 //! into one.
 
+mod check;
 pub mod config;
+mod test_results;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{
-    Backend, CommentSet, Comments, ReadTx, SourceBuild, SourceRelation, SourceReport, Store,
-    StoreError, Target,
+    Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
+    SourceReport, Store, StoreError, Target,
 };
+use sophialang_core::methods::{Ty, method_type};
 use sophialang_core::{
-    Body, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
-    samples::builtin,
+    Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
+    normalise_batch, samples::builtin,
 };
-use sophialang_eval::{Outcome, Records, run_test};
+use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
-use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
+use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
+use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
+pub use check::{IllFormed, check_store};
 pub use config::Config;
+pub use test_results::{TEST_RESULT, TestResult, TestRun, test_store};
+
+use test_results::{Methods, Ran};
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -166,19 +174,37 @@ impl Tree {
         let mut remarks = Vec::new();
         // Comments, by full name.
         let mut comments: HashMap<String, Comments> = HashMap::new();
+        // And of each namespace: a block a file, each distinct block once and
+        // in the order of its lines, so which file holds it changes nothing.
+        let mut namespaces: BTreeMap<String, [BTreeSet<Vec<String>>; 2]> = BTreeMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
                 Ok(f) => {
                     // A source file is the writer's: no line of it is Sophia's.
                     remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
                     let found = extract_file(text, Limits::default()).unwrap_or_default();
+                    for (blocks, lines) in namespaces
+                        .entry(f.namespace.clone())
+                        .or_default()
+                        .iter_mut()
+                        .zip([found.head, found.trailing])
+                    {
+                        if !lines.is_empty() {
+                            blocks.insert(lines);
+                        }
+                    }
                     for item in found.items {
                         let lines = item
                             .comments
                             .into_iter()
                             .map(|c| (c.anchor.to_string(), c.lines))
                             .collect();
-                        comments.insert(format!("{}.{}", f.namespace, item.item), lines);
+                        let mut key = format!("{}.{}", f.namespace, item.item);
+                        // A method's label is its file's alone.
+                        if item.item.contains('#') {
+                            key = format!("{k}:{key}");
+                        }
+                        comments.insert(key, lines);
                     }
                     parsed.push(f);
                 }
@@ -204,7 +230,9 @@ impl Tree {
         })?;
         for it in &items {
             let at = |message: String| locate(it.file, &Diagnostic::error(it.name_span, message));
-            if let Err(e) = sophia_store::validate_path(&it.path) {
+            if it.item.method_of().is_none()
+                && let Err(e) = sophia_store::validate_path(&it.path)
+            {
                 errors.push(at(e.to_string()));
             }
             let mut unknown = BTreeSet::new();
@@ -218,15 +246,122 @@ impl Tree {
             errors.extend(unknown.into_iter().map(|p| {
                 at(format!(
                     "`{}` uses the primitive `{p}`, which `identity.prims` does not declare",
-                    it.path
+                    shown(it)
                 ))
+            }));
+        }
+        // One method of a generic function for each list of parameter types
+        // (Generic Functions and Structs §5).
+        let mut methods: Vec<(&Term, Vec<&Term>, &TreeItem)> = Vec::new();
+        for it in &items {
+            let Some(generic) = it.item.method_of() else {
+                continue;
+            };
+            let types = signature(it.item.definition());
+            match methods
+                .iter()
+                .find(|(g, t, _)| *g == generic && *t == types)
+            {
+                Some((.., first)) => {
+                    let there = locate(
+                        first.file,
+                        &Diagnostic::error(first.name_span, String::new()),
+                    );
+                    let message = format!(
+                        "`{}` has a method with these parameter types already, at {}:{}:{}",
+                        shown(it),
+                        there.file,
+                        there.line,
+                        there.column
+                    );
+                    errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+                }
+                None => methods.push((generic, types, it)),
+            }
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
+        let (mut plan, records) = hash(&items, comments)?;
+        plan.build
+            .comments
+            .extend(namespaces.into_iter().map(|(namespace, blocks)| {
+                let [head, tail] = blocks.map(|b| {
+                    // An empty line between two files' blocks.
+                    b.into_iter().collect::<Vec<_>>().join(&String::new())
+                });
+                CommentSet::of_namespace(&namespace, NamespaceComments { head, tail })
+            }));
+        // `@index` was elaborated against a type that is one of these files':
+        // now that it has an id, it must be the pinned one (B-042).
+        let index = items
+            .iter()
+            .zip(&records)
+            .find(|(it, _)| it.path == INDEX_TYPE);
+        if let Some((_, Some(k))) = index
+            && !is_index_type(&plan.build.records[*k].id)
+        {
+            errors.extend(items.iter().filter(|it| it.indexed).map(|it| {
+                let message = format!(
+                    "`{}`: `@index` needs the `{INDEX_TYPE}` it was made for, and these files define another",
+                    shown(it)
+                );
+                locate(it.file, &Diagnostic::error(it.name_span, message))
+            }));
+            if !errors.is_empty() {
+                return Err(BuildError::Sources(errors));
+            }
+        }
+        // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
+        // they cannot change an id.
+        let defs = plan.definitions();
+        let mut checker = Checker::new(&defs);
+        // A generic function has no definition to check.
+        let checked = || {
+            items
+                .iter()
+                .zip(&records)
+                .filter_map(|(it, k)| Some((it, (*k)?)))
+        };
+        errors.extend(dispatch_faults(&items, &records, &plan, &defs, &locate));
+        for (it, k) in checked() {
+            let faults = checker.check_at(&plan.build.records[k].id);
+            errors.extend(faults.iter().map(|f| {
+                let message = f.fault.message(&|d| plan.name_of(d));
+                let message = format!("`{}`: {message}", shown(it));
+                let at = f.at.as_ref().and_then(|p| it.places.find(p));
+                let span = at.unwrap_or(it.name_span);
+                locate(it.file, &Diagnostic::error(span, message))
             }));
         }
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
         }
-        let mut plan = hash(items, comments)?;
+        let mut undecided = Vec::new();
+        if config.checks.types.is_some() {
+            let prims = config.prim_types();
+            let checker = sophialang_check::Checker {
+                defs: &defs,
+                prims: &prims,
+                names: &|d| plan.name_of(d),
+                steps: sophialang_check::STEPS,
+            };
+            for (it, k) in checked() {
+                let verdict = checker.check(&plan.build.records[k].id);
+                let at = |p: &sophialang_check::Problem| {
+                    let message = format!("`{}`: {}", shown(it), p.message);
+                    let span = it.places.find(&p.place).unwrap_or(it.name_span);
+                    locate(it.file, &Diagnostic::error(span, message))
+                };
+                errors.extend(verdict.wrong.iter().map(at));
+                undecided.extend(verdict.undecided.iter().map(at));
+            }
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
         plan.remarks = remarks;
+        plan.undecided = undecided;
         Ok(plan)
     }
 }
@@ -261,22 +396,105 @@ pub struct Plan {
     pub incomplete: Vec<String>,
     /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
     pub remarks: Vec<SourceError>,
+    /// What the type checker of `sophialang.toml` does not decide.
+    pub undecided: Vec<SourceError>,
     /// Per full name, the paths its definition was resolved with.
     uses: BTreeMap<String, Vec<Use>>,
 }
 
-/// Hashes the tree's items. A relation is nominal: its id comes from its full
-/// name, and its signature and rules are its members (S-ADR-0009).
-fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result<Plan> {
-    let relation = NominalKind::Relation.as_str();
+/// An item's name in a message: a method's is its generic function's.
+fn shown(it: &TreeItem) -> String {
+    it.path.split('#').next().unwrap_or(&it.path).to_string()
+}
+
+/// What the methods of a tree may not ask of a call: that it looks at what a
+/// run cannot see (SP-016), or that it chooses between two methods where
+/// neither is more specific (Generic Functions and Structs §5).
+fn dispatch_faults(
+    items: &[TreeItem],
+    records: &[Option<usize>],
+    plan: &Plan,
+    defs: &Records,
+    locate: &dyn Fn(usize, &Diagnostic) -> SourceError,
+) -> Vec<SourceError> {
+    let mut errors = Vec::new();
+    let mut tables: BTreeMap<usize, Vec<(&TreeItem, Vec<Ty>)>> = BTreeMap::new();
+    for (it, k) in items.iter().zip(records) {
+        let (Some(Term::Draft(g)), Some(k)) = (it.item.method_of(), k) else {
+            continue;
+        };
+        let found = defs.load(&plan.build.records[*k].id);
+        let Some(ty) = found.map(|(def, group)| method_type(defs, &def, &group)) else {
+            continue;
+        };
+        let mut fault = |message: String| {
+            let message = format!("`{}`: {message}", shown(it));
+            errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+        };
+        if let Some(why) = ty.unseen {
+            fault(format!(
+                "a call could not choose this method: its parameters name {why}"
+            ));
+            continue;
+        }
+        let Ty::Tuple(params) = ty.ty else { continue };
+        tables.entry(*g as usize).or_default().push((it, params));
+    }
+    for table in tables.values() {
+        for (i, (it, a)) in table.iter().enumerate() {
+            for (first, b) in &table[..i] {
+                let Some(both) = meet(a, b) else { continue };
+                let decided = both != *a && both != *b && table.iter().any(|(_, t)| *t == both);
+                if a != b && (decided || both == *a || both == *b) {
+                    continue;
+                }
+                let there = locate(
+                    first.file,
+                    &Diagnostic::error(first.name_span, String::new()),
+                );
+                let message = format!(
+                    "`{}`: some calls fit this method and the one at {}:{}:{}, and neither is more specific",
+                    shown(it),
+                    there.file,
+                    there.line,
+                    there.column
+                );
+                errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+            }
+        }
+    }
+    errors
+}
+
+/// The arguments that two lists of parameters both take. Every type is
+/// `Any` or concrete (B-115).
+fn meet(a: &[Ty], b: &[Ty]) -> Option<Vec<Ty>> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let one = |(a, b): (&Ty, &Ty)| match (a, b) {
+        (Ty::Any, t) | (t, Ty::Any) => Some(t.clone()),
+        (a, b) => (a == b).then(|| a.clone()),
+    };
+    a.iter().zip(b).map(one).collect()
+}
+
+/// Hashes the tree's items. A relation and a struct are nominal: the id comes
+/// from the full name, and the members are a relation's signature and rules
+/// (S-ADR-0009) or a struct's layout.
+/// Also gives the record of each item, by its place in the build.
+fn hash(
+    items: &[TreeItem],
+    mut comments: HashMap<String, Comments>,
+) -> Result<(Plan, Vec<Option<usize>>)> {
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
     let mut position = 0;
     let to: Vec<Term> = items
         .iter()
-        .map(|it| match it.item {
-            Item::Relation { .. } => Term::Nominal(named_nominal(relation, &it.path)),
-            Item::Definition { .. } => {
+        .map(|it| match it.item.nominal_kind() {
+            Some(k) => Term::Nominal(named_nominal(k.as_str(), &it.path)),
+            None => {
                 position += 1;
                 Term::Draft(position - 1)
             }
@@ -290,23 +508,55 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
     };
     let (relations, definitions): (Vec<&TreeItem>, Vec<&TreeItem>) = items
         .iter()
-        .partition(|it| matches!(it.item, Item::Relation { .. }));
+        .partition(|it| it.item.nominal_kind().is_some());
+    // A generic function has no member of its own: its methods are.
+    let generic = |it: &&&TreeItem| it.item.nominal_kind() == Some(NominalKind::Generic);
+    let signed: Vec<&TreeItem> = relations
+        .iter()
+        .filter(|it| !generic(it))
+        .copied()
+        .collect();
     let batch: Vec<Definition> = definitions
         .iter()
-        .chain(&relations)
+        .chain(&signed)
         .map(|it| settled(it))
         .collect();
     let records = normalise_batch(&batch, &mut Default::default())
         .map_err(|e| BuildError::NotHashed(e.to_string()))?;
+    // Each entity's kind and id, in the order of `relations`.
+    let ids: Vec<(&str, NominalId)> = relations
+        .iter()
+        .filter_map(|it| {
+            let kind = it.item.nominal_kind()?.as_str();
+            Some((kind, named_nominal(kind, &it.path)))
+        })
+        .collect();
     let mut members: HashMap<NominalId, Vec<usize>> = HashMap::new();
-    for (k, _) in relations.iter().enumerate() {
-        let id = named_nominal(relation, &relations[k].path);
-        members.entry(id).or_default().push(definitions.len() + k);
+    let mut rules_join: HashSet<NominalId> = HashSet::new();
+    let mut signature_at = definitions.len()..;
+    for (kind, id) in &ids {
+        if *kind == NominalKind::Generic.as_str() {
+            members.entry(*id).or_default();
+        } else {
+            members.entry(*id).or_default().extend(signature_at.next());
+        }
+        if *kind == NominalKind::Relation.as_str() {
+            rules_join.insert(*id);
+        }
+    }
+    for (k, it) in definitions.iter().enumerate() {
+        if let Some(Term::Draft(i)) = it.item.method_of()
+            && let Term::Nominal(id) = &to[*i as usize]
+            && let Some(m) = members.get_mut(id)
+        {
+            m.push(k);
+        }
     }
     for (k, def) in batch.iter().take(definitions.len()).enumerate() {
         if let Body::Rule { head, .. } = &def.body
             && let Term::App(h, _) = head
             && let Term::Nominal(id) = h.as_ref()
+            && rules_join.contains(id)
             && let Some(m) = members.get_mut(id)
         {
             m.push(k);
@@ -315,43 +565,63 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
     let mut names: Vec<(String, usize)> = definitions
         .iter()
         .enumerate()
+        .filter(|(_, it)| it.item.method_of().is_none())
         .map(|(k, it)| (it.path.clone(), k))
         .collect();
     names.sort();
     let mut entities: Vec<SourceRelation> = relations
         .iter()
-        .map(|it| {
-            let id = named_nominal(relation, &it.path);
-            SourceRelation {
-                path: it.path.clone(),
-                lang: LANG.into(),
-                kind: relation.into(),
-                id,
-                members: members.remove(&id).unwrap_or_default(),
-            }
+        .zip(ids)
+        .map(|(it, (kind, id))| SourceRelation {
+            path: it.path.clone(),
+            lang: LANG.into(),
+            kind: kind.into(),
+            id,
+            members: members.remove(&id).unwrap_or_default(),
         })
         .collect();
     entities.sort_by(|a, b| a.path.cmp(&b.path));
-    let sets = definitions
+    let (mut content, mut signature_at) = (0.., definitions.len()..);
+    let places: Vec<Option<usize>> = items
         .iter()
-        .chain(&relations)
-        .zip(&records)
-        .filter_map(|(it, r)| {
+        .map(|it| match it.item.nominal_kind() {
+            None => content.next(),
+            Some(NominalKind::Generic) => None,
+            Some(_) => signature_at.next(),
+        })
+        .collect();
+    let sets = items
+        .iter()
+        .zip(&places)
+        .filter_map(|(it, k)| {
+            let (name, key) = match it.item.method_of() {
+                Some(Term::Draft(i)) => (
+                    items[*i as usize].path.clone(),
+                    format!("{}:{}", it.file, it.path),
+                ),
+                _ => (it.path.clone(), it.path.clone()),
+            };
+            let target = match k {
+                Some(k) => records[*k].id,
+                None => named_nominal(NominalKind::Generic.as_str(), &it.path),
+            };
             Some(CommentSet {
-                name: it.path.clone(),
-                target: r.id,
-                comments: comments.remove(&it.path)?,
+                name,
+                target,
+                comments: comments.remove(&key)?,
             })
         })
         .collect();
     let mut incomplete: Vec<String> = items
         .iter()
         .filter(|it| it.item.definition().is_incomplete())
-        .map(|it| it.path.clone())
+        .map(shown)
         .collect();
     incomplete.sort();
     let uses = items
         .iter()
+        // A method has no name to report a captured path under.
+        .filter(|it| it.item.method_of().is_none())
         .map(|it| {
             let uses = it.uses.iter().map(|u| (it.namespace.clone(), u.clone()));
             (it.path.clone(), uses.collect())
@@ -369,7 +639,7 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
             (builtin(b), LANG.into(), kind.into(), b.to_string())
         })
         .collect();
-    Ok(Plan {
+    let plan = Plan {
         build: SourceBuild {
             records,
             names,
@@ -379,8 +649,10 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
         },
         incomplete,
         remarks: Vec::new(),
+        undecided: Vec::new(),
         uses,
-    })
+    };
+    Ok((plan, places))
 }
 
 /// A definition that means something else because a path in it does.
@@ -393,15 +665,6 @@ pub struct Captured {
     /// What it meant in the last build, and what it means now.
     pub was: String,
     pub now: String,
-}
-
-/// What a `test` definition of a plan gave.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestResult {
-    /// The test's full name.
-    pub name: String,
-    /// `None` when it passed, else why it did not.
-    pub problem: Option<String>,
 }
 
 /// What a build did.
@@ -420,33 +683,51 @@ impl Plan {
         content.chain(nominal).collect()
     }
 
+    /// A name of a definition, or the start of its id.
+    fn name_of(&self, id: &Digest) -> String {
+        let b = &self.build;
+        let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
+        let nominal = || b.relations.iter().find(|r| r.id == *id);
+        found
+            .map(|(p, _)| p.clone())
+            .or_else(|| nominal().map(|r| r.path.clone()))
+            .or_else(|| b.built_ins.iter().find(|n| n.0 == *id).map(|n| n.3.clone()))
+            .unwrap_or_else(|| id.short(12))
+    }
+
+    /// The definitions, for the checks and the interpreter.
+    fn definitions(&self) -> Records {
+        let b = &self.build;
+        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
+        let declarations = b.relations.iter().filter_map(|r| {
+            let mut members = r.members.iter().map(|k| &b.records[*k]);
+            let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
+            Some((r.id, one.id))
+        });
+        let names = b.relations.iter().map(|r| (r.id, r.path.clone()));
+        Records::new(&b.records)
+            .with_declarations(declarations.collect())
+            .with_names(names.collect())
+    }
+
     /// Runs every `test` definition, in the order of their names.
     pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
         let b = &self.build;
-        let records = Records::new(&b.records);
-        let name_of = |id: &Digest| {
-            let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
-            found.map_or_else(|| id.short(12), |(p, _)| p.clone())
-        };
+        let records = self.definitions();
+        let id = |k: &usize| b.records[*k].id;
+        let members = b.relations.iter();
+        let world: BTreeMap<_, Vec<_>> = members
+            .map(|r| (r.id, r.members.iter().map(id).collect()))
+            .collect();
         b.names
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let id = b.records[*k].id;
-                let problem = match run_test(&records, &id, limits) {
-                    Ok(Outcome::Passed { .. }) => None,
-                    Ok(Outcome::Failed {
-                        sides: Some((l, r)),
-                    }) => Some(format!("it is false, for {l} and {r}")),
-                    Ok(Outcome::Failed { sides: None }) => Some("it is false".into()),
-                    Err(f) => Some(match f.at.filter(|at| *at != id) {
-                        Some(at) => format!("{} (in {})", f.error, name_of(&at)),
-                        None => f.error.to_string(),
-                    }),
-                };
+                let ran = Ran::of(&records, &Methods(&world), &id(k), limits);
                 TestResult {
                     name: name.clone(),
-                    problem,
+                    problem: ran.verdict.problem(&|d| self.name_of(d)),
+                    kept: false,
                 }
             })
             .collect()
@@ -530,7 +811,8 @@ impl Plan {
 }
 
 /// Everything a named definition refers to: outside its recursive group, in
-/// it, and nominal entities. For a relation, what its signature refers to.
+/// it, and nominal entities. For a relation, what its signature refers to; for a
+/// struct, its field types.
 fn references(
     tx: &dyn ReadTx,
     target: &Target,
@@ -542,7 +824,8 @@ fn references(
     let mut out = BTreeSet::new();
     for id in ids {
         let Some(r) = tx.record(&id)? else { continue };
-        if matches!(target, Target::Nominal(_)) && r.kind != "relation" {
+        if matches!(target, Target::Nominal(_)) && !matches!(r.kind.as_str(), "relation" | "layout")
+        {
             continue;
         }
         if r.component_size > 1 {

@@ -1,60 +1,22 @@
-//! Runs closed sophialang terms: functions, `data`, `match`, recursion,
-//! constants and the built-in operators, without dispatch, effects or types
-//! (B-127). See `sophialang_eval.md`.
+//! Runs closed sophialang terms: functions, `data`, structs, `match`,
+//! recursion, constants, the built-in operators and generic functions, without
+//! effects or types (B-127, B-131). See `sophialang_eval.md`.
 
 mod code;
+mod dispatch;
 mod machine;
 mod ops;
 
-use std::collections::HashMap;
+use sophia_hash::Digest;
 
-use sophia_hash::{Digest, Record};
-use sophialang_core::{Definition, definition_of};
+pub use dispatch::{Dispatched, NoMethods, Trace, World};
+pub use machine::{Limits, Outcome, Run, Value, eval, eval_in, run_test, test_in};
+pub use sophialang_core::{Definitions, Records};
 
-pub use machine::{Limits, Outcome, Run, Value, eval, run_test};
-
-/// Where definitions come from.
-pub trait Definitions {
-    /// The definition, and the ids of its recursive group's members in their
-    /// canonical order (only itself when it is not recursive with others).
-    fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)>;
-}
-
-/// Definitions held in memory.
-#[derive(Debug, Default)]
-pub struct Records {
-    by_id: HashMap<Digest, Record>,
-    groups: HashMap<Digest, Vec<(u32, Digest)>>,
-}
-
-impl Records {
-    pub fn new<'a>(records: impl IntoIterator<Item = &'a Record>) -> Records {
-        let mut out = Records::default();
-        for r in records {
-            if out.by_id.insert(r.id, r.clone()).is_none() {
-                let g = out.groups.entry(r.component).or_default();
-                g.push((r.index, r.id));
-            }
-        }
-        for g in out.groups.values_mut() {
-            g.sort();
-        }
-        out
-    }
-}
-
-impl Definitions for Records {
-    fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
-        let r = self.by_id.get(id)?;
-        let group = self.groups.get(&r.component)?;
-        let whole = group.len() == r.component_size as usize
-            && group.iter().enumerate().all(|(i, m)| m.0 as usize == i);
-        if !whole {
-            return None;
-        }
-        Some((definition_of(r).ok()?, group.iter().map(|m| m.1).collect()))
-    }
-}
+/// The interpreter's version, part of the key of a stored test result. Raise
+/// it with every change after which a program may give another result, or
+/// take another number of steps.
+pub const VERSION: &str = "2";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -93,12 +55,48 @@ pub enum EvalError {
     },
     #[error("`{op}` does not take {operands}")]
     Operands { op: &'static str, operands: String },
+    #[error("`{0}` is not defined in this world, or has no methods")]
+    NoGeneric(String),
+    /// The world is older than the last collection of a store built from
+    /// files (SR-146).
+    #[error("a method of `{generic}` in this world is no longer in the store ({})", .method.short(12))]
+    Gone { generic: String, method: Digest },
+    /// `call` is the generic function and the arguments, as text.
+    #[error("no method for {call}")]
+    NoMethod { call: String },
+    #[error("{methods} methods for {call}, and none is more specific than the others")]
+    Ambiguous { call: String, methods: usize },
+    /// Which method a call takes would rest on what a run cannot see.
+    #[error("{call} may need the method {}, whose signature names {why}", .method.short(12))]
+    Unseen {
+        call: String,
+        method: Digest,
+        why: &'static str,
+    },
     #[error("an erased value is used")]
     Erased,
     #[error("a test gives {0} instead of a `Bool`")]
     NotABool(String),
     #[error("the term is malformed: {0}")]
     Malformed(&'static str),
+}
+
+impl EvalError {
+    /// Whether the definition's id settles it. Not when a definition is
+    /// missing, when the interpreter lacks something, or when another world
+    /// may give something else: a [`Trace`] says what a run read of it.
+    pub fn is_settled(&self) -> bool {
+        !matches!(
+            self,
+            EvalError::Missing(_)
+                | EvalError::NotYet(_)
+                | EvalError::NoGeneric(_)
+                | EvalError::Gone { .. }
+                | EvalError::NoMethod { .. }
+                | EvalError::Ambiguous { .. }
+                | EvalError::Unseen { .. }
+        )
+    }
 }
 
 /// [`EvalError`], and the definition whose code was running.

@@ -19,7 +19,7 @@
 | `sophia-query` | Sophia's own query language: IR, Julia-flavoured syntax, canonical ids, native executor, magic sets, SQL translation ([[SPEC-007 Sophia Query Language]]) | M3a |
 | `sophia-ingest` | frontends for real code: Metamath, and Julia, Rust and Python through Moonkale's normaliser | M2 onwards |
 | `sophia-mcp` | the tool server for agents ([[LLMs and Mixed-Language Code]]) | M3b |
-| `sophialang-eval`, `-check` | interpreter (first slice built, [[sophialang_eval]]), simple checker, dispatch resolution, test runner with caching | M4 |
+| `sophialang-eval`, `-check` | interpreter (first slice built, [[sophialang_eval]]), simple checker (first slice built, [[sophialang_check]]), dispatch resolution, test runner with caching | M4 |
 | `sophia-build` | a store from `.sph` files ([[sophia_build]]) | before M4 |
 | `sophialang-compile` (name open) | lowering to LLVM, minimal binaries | M5 |
 
@@ -47,7 +47,7 @@ Foundational invariants (identity, worlds, editable projections) count as settle
 |---|---|---|
 | 1 | **Symmetric recursion:** two symmetric mutually recursive definitions normalise, store, reload and verify without loss, on both backends, stable under renaming and permutation | **passes** (`crates/sophia-store/tests/symmetric.rs`, after the quotient fix) |
 | 2 | **Two-view editing:** two clients cannot silently overwrite each other or an unintended alias | **passes**: on Sophia's side (`group_members_cannot_be_overwritten_silently`), and through Moonkale's `Source` with two clients in two profiles (Moonkale `two_clients_in_two_profiles_cannot_overwrite_each_other`, `46a06b65` on its dev branch) |
-| 3 | **Reproducible dispatch:** a method table changes, and an earlier world snapshot still reproduces the original | **passes at the store level** (`worlds_are_reproducible`). End-to-end dispatch needs the interpreter (M4) |
+| 3 | **Reproducible dispatch:** a method table changes, and an earlier world snapshot still reproduces the original | **passes**: at the store level (`worlds_are_reproducible`), and end to end since 2026-12-27 (B-131): `a_store_that_is_the_truth_runs_an_earlier_world`, and for a store built from files `an_earlier_world_reproduces_its_results` ([[test_results]]) |
 
 ## Progress
 

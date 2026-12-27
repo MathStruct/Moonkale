@@ -43,7 +43,7 @@ fn the_numbers_of_false_and_true_are_fixed() {
             def,
             id: Some(record.id),
             index: 0,
-            relation: false,
+            nominal: false,
         };
         let c = print_checked(&EmptyEnv, "", &profile, &[item]);
         assert_eq!(c.mismatch, None, "{}", c.text);

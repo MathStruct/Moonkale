@@ -1,0 +1,15 @@
+#implementation
+
+> Multiple dispatch: which methods of a table a call can reach, whether a new method can change that, and what a run can see of a method's types. Source: `methods.rs`.
+>
+> Sources: [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Dispatch Invalidation]] (E-3, the rule's measurement); SR-59. code: [[dispatch]] (the store's facts), [[sophialang_eval]] (runs by it), `sophia-ingest`'s [[invalidation]]
+
+- **`Ty`, `Lattice`** (from the store, 2026-12-27, B-131): a signature type and the small nominal hierarchy. `overlap` errs towards yes, `subtype` says yes only when sure. A type read from stored tokens may nest 64 deep.
+- **`reaches`, `may_change`:** the two halves of the rule, pure functions. "Strictly more specific" means `subtype` one way and not the other, so equivalent signatures written differently never shadow each other.
+- **`parameters`:** a method takes as many arguments as its body names, that is its leading lambdas, each with its type from the signature. So `method f(x::Int64)::(Int64 --> Int64)` takes one and gives a function. A body `y -> …` directly under the parameters is the same term as a second parameter, and counts as one. The front end's `signature` is this too.
+- **`method_type`** reads a stored method's declared type. A run sees `Any`, a built-in type, a `data`, a struct, a shorthand for one of these, and a `data` of type parameters `{A::Type}` that are each named once: `List(A)` is every list.
+- **What it cannot see** becomes `Ty::Unknown`, with the reason: `List(Int64)`, a type parameter named twice (`f({A::Type}, x::A, y::A)`), a function type, a type that is computed. `Unknown` overlaps everything and covers nothing, so such a method is reached whenever its other parameters fit, and a caller must then stop. Dispatch on a type argument that the type keeps is slice c of B-131.
+
+Every named type is concrete (`insert_concrete`) until there are abstract types (B-115).
+
+Tests: `rule_tests`; `sophialang-eval/tests/dispatch.rs` (random tables against a count by hand); the store's and `sophia-ingest`'s.

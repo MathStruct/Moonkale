@@ -15,12 +15,13 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `component.rs` | [[component]] | SCCs and the canonical order of recursive groups |
 | | `merkle.rs` | [[merkle]] | component, member and nominal digests; `Record` |
 | | `digest.rs` | [[digest]] | the 256-bit digest type |
-| `sophialang-core` | `sophialang_core.rs` | [[sophialang_core]] | sophialang's core calculus and normaliser |
+| `sophialang-core` | `sophialang_core.rs` | [[sophialang_core]] | sophialang's core calculus and normaliser, and the mandatory checks ([[well_formed]]) |
 | | `debug.rs` | [[debug]] | `Debug` in derive's layout without recursion (SP-015) |
 | | `term.rs` | [[term]] | core terms |
 | | `definition.rs` | [[definition]] | definition kinds and bodies |
 | | `encode.rs` | [[encode]] | canonical encoding, decoding, display data |
 | | `normalise.rs` | [[normalise]] | batches of drafts → records |
+| | `src/prims.rs`, `tests/prims.rs`, `tests/julia-semantics/prim_oracle.jl`, `tests/julia-semantics/prim_oracle.tsv` | [[prims]], [[prim_oracle]] | B-113: what each `Prim` operation means, compared with real Julia |
 | | `samples.rs` | [[samples]] | the 16-definition sample program |
 | | `named.rs` | [[named]] | nominal ids from full names, for stores built from files |
 | | `tests/identity.rs` | [[sophialang_core]] | identity properties of the normaliser |
@@ -33,6 +34,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `logic.rs` | [[logic]] | the store's rules |
 | | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `comment_sets.rs` | [[comment_sets]] | the comments of a definition, as annotations (B-041) |
+| | `dispatch.rs` | [[dispatch]] | multiple dispatch: resolutions as facts of a world, by the rule of [[methods]], and which a change of a method table makes stale (B-039) |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
@@ -42,16 +44,21 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `places.rs` | [[places]] | the source range of every node of an item's terms, for faults (B-130b) |
 | | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
 | | `comments.rs` | [[comments]] | comments anchored to places in a definition, and put back into a printed text (B-041) |
 | | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
+| | `tests/index.rs` | [[resolve]] | `@index`: counted per profile, round trips, its diagnostics (B-042) |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
-| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs` | [[sophialang_eval]] | the interpreter: closed core terms and `test`s, bounded, any depth |
+| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs`, `dispatch.rs` | [[sophialang_eval]] | the interpreter: closed core terms, generic functions in a given world, and `test`s, bounded, any depth |
+| `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
+| | `generic_text.rs` | [[generic_text]] | what a text's methods change in their generic functions (B-123) |
+| | `tests/generic.rs` | [[generic_text]] | `generic` and `method` through the interface |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
 | | `text_comments.rs` | [[text_comments]] | comments between a text and the store |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
@@ -83,6 +90,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `examples/fact_cache.rs` | [[fact_cache]] | B-035: fact cache hit rates over git histories and fresh checkouts; cache store size and lookup time |
 | | `examples/lean_elab_costs.rs` | [[lean_elab_costs]] | B-035 part 2: Lean elaboration cost per command and declaration on a Mathlib sample, through [[elab_costs]] |
 | | `examples/gemm_structure.rs`, `examples/gemm_structure.tsv` (role labels) | [[gemm_structure]] | E-2: name-free loop predicates on Rust and Julia gemm code, on the source and in the store, against role labels ([[Cross-Language Gemm Structure]]) |
+| | `examples/julia_lowering.rs`, `examples/julia_lowering.tsv` | [[julia_lowering]] | B-118: what keeps each method of a Julia package from being lowered to sophialang core ([[The Ladder to Lenticulum]]) |
 | | `examples/julia_conformance.rs`, `tests/julia-semantics/methods.jl` | [[julia_conformance]], [[methods]] | Sophia's generic-function grouping against Julia's own method table ([[Julia Conformance]]) |
 | | `src/conformance.rs`, `examples/julia_dispatch.rs`, `tests/dispatch.rs`, `tests/julia-semantics/calls.jl`, `tests/julia-semantics/dispatch/` | [[conformance]], [[julia_dispatch]], [[calls]] | part 3 of the conformance suite: what Sophia says a name in a body refers to, against Julia's lowered code ([[Julia Conformance]]) |
 | | `tests/world.rs`, `tests/julia-semantics/world/` (`world_ledger` in `src/conformance.rs`) | [[conformance]], [[calls]] | part 4: what a method or an import added after loading does to Sophia's facts |
@@ -115,7 +123,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `experiments/lean-recheck` | `recheck.sh` | [[recheck]] | E-10: re-checks every Mathlib module with Lean's kernel (`leanchecker`), per module |
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
-| `sophia-build` | `sophia_build.rs`, `config.rs` | [[sophia_build]], [[config]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
+| `sophia-build` | `sophia_build.rs`, `config.rs`, `check.rs`, `test_results.rs` | [[sophia_build]], [[config]], [[test_results]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
 | | `tests/lang.rs` | [[sophia_build]] | builds `sophia/lang/`, sophialang's own source |
 
 The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].

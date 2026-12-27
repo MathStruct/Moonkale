@@ -1,15 +1,16 @@
 //! Edits through text (SPEC-004 §3, S-ADR-0006): parse, normalise, store,
 //! move names. A parse error stores nothing. See `edit.md`.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophia_store::logic::fresh_nonce;
 use sophia_store::{Backend, Batch, CommentSet, Comments, LogOp, StoreError, Target, Visibility};
-use sophialang_core::{Body, Definition, Term};
+use sophialang_core::{Body, Definition, NominalKind, Term};
 use sophialang_syntax::comments::unkept;
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
+use crate::generic_text::{self as methods, MethodError};
 use crate::{Interface, Key, StoreEnv, last_segment, parent_ns, path_from_moonkale, profiles};
 
 #[derive(Debug, thiserror::Error)]
@@ -111,14 +112,22 @@ pub(crate) fn planned<T>(mut save: impl FnMut() -> R<T>) -> R<T> {
     save()
 }
 
-/// A new relation's id (`Store::new_nominal`'s).
-pub(crate) fn new_relation() -> Digest {
-    sophia_hash::merkle::nominal_id(sophialang_core::LANG, "relation", &fresh_nonce())
+/// A new nominal entity's id (`Store::new_nominal`'s).
+pub(crate) fn new_entity(kind: &str) -> Digest {
+    sophia_hash::merkle::nominal_id(sophialang_core::LANG, kind, &fresh_nonce())
+}
+
+/// The last segment of the path a method item names its generic function by.
+pub(crate) fn method_name(item: &Item) -> Option<&str> {
+    item.method_of()?;
+    let path = item.name().split('#').next()?;
+    path.rsplit('.').next()
 }
 
 /// Parsed items normalised as one batch, so that recursive groups re-hash
 /// together. Definitions come first (`records[..n_defs]`, item
-/// `def_index[k]`), then the relations' signatures (`sigs`, by item).
+/// `def_index[k]`), then the nominal entities' members (`sigs`, by item): a
+/// relation's signature, a struct's layout.
 pub(crate) struct Normalised {
     pub def_index: Vec<usize>,
     pub defs: Vec<Definition>,
@@ -127,7 +136,7 @@ pub(crate) struct Normalised {
     pub records: Vec<sophia_hash::Record>,
 }
 
-/// Normalises `items`, with a relation item `i` standing for the nominal
+/// Normalises `items`, with a relation or struct item `i` standing for the nominal
 /// entity `nominal_of[i]`. Shared by `apply` and `propose_text`, so that a
 /// proposal computes the ids an edit would store.
 pub(crate) fn normalise_items(
@@ -153,8 +162,10 @@ pub(crate) fn normalise_items(
         .iter()
         .map(|&i| items[i].definition().clone().map_terms(&mut { renumber }))
         .collect();
+    // A generic function has no member of its own: its methods are.
     let sigs: Vec<(usize, Definition)> = nominal_of
         .keys()
+        .filter(|&&i| items[i].nominal_kind() != Some(NominalKind::Generic))
         .map(|&i| {
             (
                 i,
@@ -174,16 +185,76 @@ pub(crate) fn normalise_items(
     })
 }
 
+/// The comment sets of a text's items: of each definition and member, of a
+/// generic function's declaration (on its entity), and of each method (under
+/// its generic function's name).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn comment_sets<B: Backend + Sync>(
+    interface: &Interface<B>,
+    ns: &str,
+    items: &[Item],
+    nominal_of: &BTreeMap<usize, Digest>,
+    def_index: &[usize],
+    sigs: &[(usize, Definition)],
+    records: &[sophia_hash::Record],
+    comments: &HashMap<String, Comments>,
+) -> Result<Vec<CommentSet>, MethodError> {
+    let of = |i: usize| comments.get(items[i].name()).cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for (k, &i) in def_index.iter().enumerate() {
+        let name = match items[i].method_of() {
+            Some(g) => methods::generic_of(interface, ns, items, nominal_of, g)?.1,
+            None => abs(ns, items[i].name()),
+        };
+        out.push(CommentSet {
+            name,
+            target: records[k].id,
+            comments: of(i),
+        });
+    }
+    for (s, (i, _)) in sigs.iter().enumerate() {
+        out.push(CommentSet {
+            name: abs(ns, items[*i].name()),
+            target: records[def_index.len() + s].id,
+            comments: of(*i),
+        });
+    }
+    for (&i, id) in nominal_of {
+        if items[i].nominal_kind() == Some(NominalKind::Generic) {
+            out.push(CommentSet {
+                name: abs(ns, items[i].name()),
+                target: *id,
+                comments: of(i),
+            });
+        }
+    }
+    Ok(out)
+}
+
 impl<B: Backend + Sync> Interface<B> {
     fn parse(&self, ns: &str, text: &str) -> R<(Vec<Item>, Vec<Diagnostic>)> {
-        let env = StoreEnv { store: &self.store };
+        let store = StoreEnv { store: &self.store };
+        let env = self.as_read(&store, ns)?;
         sophialang_syntax::parse_text(&env, ns, text, Limits::default())
             .map_err(EditError::Diagnostics)
     }
 
+    /// `env` as this reader's text of namespace `ns` is read: `@index`
+    /// counts from the base of the profile it was printed in.
+    pub(crate) fn as_read<'e>(
+        &self,
+        env: &'e dyn sophialang_syntax::Env,
+        ns: &str,
+    ) -> crate::Result<sophialang_syntax::Based<'e>> {
+        let base = self
+            .profile_for(ns, sophialang_core::normalise::LANG)?
+            .index_base;
+        Ok(sophialang_syntax::Based { env, base })
+    }
+
     /// Refuses a text that would change what kind of thing a name is: a
-    /// relation is a nominal entity of kind `relation`, and everything else
-    /// is content.
+    /// relation and a struct are nominal entities of their kind, and
+    /// everything else is content.
     pub(crate) fn check_kind(&self, path: &str, item: &Item, target: Target) -> R<()> {
         let is = match target {
             Target::Content(_) => "a definition".to_string(),
@@ -192,9 +263,9 @@ impl<B: Backend + Sync> Interface<B> {
                 format!("a {}", kind.unwrap_or_else(|| "nominal entity".into()))
             }
         };
-        let fits = match item {
-            Item::Relation { .. } => is == "a relation",
-            _ => matches!(target, Target::Content(_)),
+        let fits = match item.nominal_kind() {
+            Some(k) => is == format!("a {}", k.as_str()),
+            None => matches!(target, Target::Content(_)),
         };
         if !fits {
             return Err(EditError::Refused(format!(
@@ -240,6 +311,10 @@ impl<B: Backend + Sync> Interface<B> {
         }
         // Validate every name before writing anything.
         for it in &items {
+            // A method's label is no name.
+            if it.method_of().is_some() {
+                continue;
+            }
             let p = abs(ns, it.name());
             sophia_store::validate_path(&p)?;
             // A rule joins its head's relation: refused when that is a
@@ -248,6 +323,15 @@ impl<B: Backend + Sync> Interface<B> {
                 for n in self.store.read(|tx| tx.names_of(&rel))? {
                     self.refuse_if_laid_out(&n.path)?;
                 }
+            }
+            // A method has no name: its generic function is what is edited.
+            if let Some(generic) = it.method_of() {
+                if let Term::Nominal(id) = generic {
+                    for n in self.store.read(|tx| tx.names_of(id))? {
+                        self.refuse_if_laid_out(&n.path)?;
+                    }
+                }
+                continue;
             }
             let is_edited = edited.is_some_and(|(e, _)| e == p);
             if let Some(existing) = self.store.resolve(&p)? {
@@ -264,20 +348,20 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
 
-        // Relations: existing nominal entities, or new ones.
+        // Relations and structs: existing nominal entities, or new ones.
         let mut batch = Batch::default();
         let mut nominal_of: BTreeMap<usize, Digest> = BTreeMap::new();
         for (i, it) in items.iter().enumerate() {
-            if let Item::Relation { name, .. } = it {
-                let p = abs(ns, name);
+            if let Some(kind) = it.nominal_kind() {
+                let p = abs(ns, it.name());
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
                     _ => {
-                        let id = new_relation();
+                        let id = new_entity(kind.as_str());
                         batch.nominals.push((
                             id,
                             sophialang_core::LANG.into(),
-                            "relation".into(),
+                            kind.as_str().into(),
                             p,
                         ));
                         id
@@ -298,6 +382,9 @@ impl<B: Backend + Sync> Interface<B> {
         let mut warnings = warnings;
         let mut replaced: Vec<(Digest, Digest)> = Vec::new();
         for (k, &i) in def_index.iter().enumerate() {
+            if items[i].method_of().is_some() {
+                continue;
+            }
             let p = abs(ns, items[i].name());
             match self.store.resolve(&p)? {
                 None => batch.adds.push((p, records[k].id, Visibility::Public)),
@@ -314,12 +401,14 @@ impl<B: Backend + Sync> Interface<B> {
                 }
             }
         }
-        // Relation signatures and rules join their relations (S-ADR-0009).
+        // Signatures, layouts and rules join their entities (S-ADR-0009). A
+        // new signature or layout replaces the old one.
         for (s, (i, _)) in sigs.iter().enumerate() {
             let rel = nominal_of[i];
             let sig = records[n_defs + s].id;
             for m in self.store.methods(&rel)? {
-                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
+                let kind = &records[n_defs + s].kind;
+                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == *kind) {
                     batch.leave.push((rel, m));
                 }
             }
@@ -342,7 +431,7 @@ impl<B: Backend + Sync> Interface<B> {
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
             if let Some(rel) = head_relation(def)
-                && (nominal_of.values().any(|n| *n == rel) || self.store.nominal(&rel)?.is_some())
+                && self.takes_rules(&rel, &items, &nominal_of)?
             {
                 for (old, new) in &replaced {
                     if *new == records[k].id {
@@ -352,9 +441,29 @@ impl<B: Backend + Sync> Interface<B> {
                 batch.join.push((rel, records[k].id));
             }
         }
+        let memberships = methods::memberships(
+            self,
+            ns,
+            &items,
+            &nominal_of,
+            &def_index,
+            &records,
+            &BTreeSet::new(),
+        )
+        .map_err(|e| match e {
+            MethodError::Store(e) => EditError::Store(e),
+            MethodError::Text(m) => EditError::Refused(m),
+        })?;
+        batch
+            .join
+            .extend(memberships.join.iter().map(|(g, m, _)| (*g, *m)));
+        batch
+            .leave
+            .extend(memberships.leave.iter().map(|(g, m, _)| (*g, *m)));
         let targets: Vec<(String, Digest)> = def_index
             .iter()
             .enumerate()
+            .filter(|(_, i)| items[**i].method_of().is_none())
             .map(|(k, &i)| (abs(ns, items[i].name()), records[k].id))
             .chain(
                 nominal_of
@@ -363,22 +472,20 @@ impl<B: Backend + Sync> Interface<B> {
             )
             .collect();
         // What the text says about each definition's comments.
-        let kept = def_index
-            .iter()
-            .enumerate()
-            .map(|(k, &i)| (i, records[k].id))
-            .chain(
-                sigs.iter()
-                    .enumerate()
-                    .map(|(s, (i, _))| (*i, records[n_defs + s].id)),
-            );
-        batch.comments = kept
-            .map(|(i, target)| CommentSet {
-                name: abs(ns, items[i].name()),
-                target,
-                comments: comments.get(items[i].name()).cloned().unwrap_or_default(),
-            })
-            .collect();
+        batch.comments = comment_sets(
+            self,
+            ns,
+            &items,
+            &nominal_of,
+            &def_index,
+            &sigs,
+            &records,
+            comments,
+        )
+        .map_err(|e| match e {
+            MethodError::Store(e) => EditError::Store(e),
+            MethodError::Text(m) => EditError::Refused(m),
+        })?;
         let ours: HashSet<Digest> = records.iter().map(|r| r.id).collect();
         batch.records = records;
 
@@ -408,6 +515,26 @@ impl<B: Backend + Sync> Interface<B> {
             warnings,
             stale_dependants: stale,
         })
+    }
+
+    /// Whether a rule with `head` joins it: every nominal entity but a
+    /// struct, whose head is a constructor call.
+    pub(crate) fn takes_rules(
+        &self,
+        head: &Digest,
+        items: &[Item],
+        nominal_of: &BTreeMap<usize, Digest>,
+    ) -> Result<bool, StoreError> {
+        if let Some((&i, _)) = nominal_of.iter().find(|(_, id)| *id == head) {
+            return Ok(!matches!(
+                items[i].nominal_kind(),
+                Some(NominalKind::Struct | NominalKind::Generic)
+            ));
+        }
+        Ok(self
+            .store
+            .nominal(head)?
+            .is_some_and(|n| n.kind != "struct" && n.kind != "generic"))
     }
 
     /// The relation a stored rule's head names; `None` for anything else.
@@ -515,7 +642,12 @@ impl<B: Backend + Sync> Interface<B> {
                 let mut warnings = warnings;
                 warnings.extend(unkept(text, &self.fetch_text(key)?.0));
                 let short = last_segment(&path);
-                if !items.iter().any(|i| i.name() == short) {
+                // A text of methods alone defines the generic function it
+                // adds to.
+                if !items
+                    .iter()
+                    .any(|i| i.name() == short || method_name(i) == Some(short))
+                {
                     return Err(EditError::Diagnostics(vec![Diagnostic::error(
                         Default::default(),
                         format!(
@@ -653,8 +785,20 @@ impl<B: Backend + Sync> Interface<B> {
         })?;
         let made = if w.targets.iter().any(|(p, _)| *p == full) {
             full
+        } else if let Some((p, _)) = w.targets.first() {
+            p.clone()
+        } else if items
+            .iter()
+            .any(|i| method_name(i) == Some(last_segment(&full)))
+            && self.store.resolve(&full)?.is_some()
+        {
+            // Methods alone, added to a generic function by its name.
+            full
         } else {
-            w.targets[0].0.clone()
+            return Err(EditError::Diagnostics(vec![Diagnostic::error(
+                Default::default(),
+                "the text adds methods only; save them under their generic function's name",
+            )]));
         };
         w.version = self.text_token(&made)?;
         Ok((Key::name(&made), w))

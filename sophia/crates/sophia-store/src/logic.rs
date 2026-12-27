@@ -1,7 +1,7 @@
 //! The store's logic, written once over any [`Backend`] (SPEC-001 §5 to §8).
 //! See `logic.md`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -861,12 +861,19 @@ impl<B: Backend> Store<B> {
 
     /// A fact is stale when a relation it depended on has a newer version.
     /// Facts about immutable content are otherwise never wrong (SPEC-001 §8).
+    /// A dispatch resolution is judged by what changed in the method table
+    /// since the world it was resolved in, not by the version (SR-85).
     pub fn is_stale(&self, f: &Fact) -> Result<bool> {
+        if f.kind == crate::dispatch::DISPATCH {
+            return self.is_dispatch_stale(f);
+        }
         self.backend.read(|tx| {
             for i in &f.inputs {
                 if let Input::Relation { nominal, version } = i {
                     match tx.nominal(nominal)? {
                         Some(n) if n.version == *version => {}
+                        // It was not there, and still is not.
+                        None if *version == 0 => {}
                         _ => return Ok(true),
                     }
                 }
@@ -930,12 +937,16 @@ impl<B: Backend> Store<B> {
                     let mut members: Vec<Digest> =
                         tx.relation(&id)?.into_iter().map(|e| e.member).collect();
                     members.sort();
-                    entries.push((id, members));
+                    // Without members it is as if it were not there: one that
+                    // was removed leaves such a row, a new store has none.
+                    if !members.is_empty() {
+                        entries.push((id, members));
+                    }
                 }
             }
             entries.sort();
             let mut w = sophia_hash::canonical::Writer::new();
-            w.str("sophia", "world-v0");
+            w.str("sophia", "world-v1");
             for (id, members) in &entries {
                 let o = w.open("nominal");
                 w.field("id", id.as_bytes());
@@ -955,36 +966,64 @@ impl<B: Backend> Store<B> {
 
     /// The members a nominal entity had in a world snapshot.
     pub fn world_members(&self, world: &Digest, nominal: &NominalId) -> Result<Vec<Digest>> {
+        let mut found = Vec::new();
+        self.scan_world(world, |id, members| {
+            let here = id == *nominal;
+            if here {
+                found = members;
+            }
+            !here
+        })?;
+        Ok(found)
+    }
+
+    /// Every nominal entity that has members in a world snapshot, with them.
+    pub fn world(&self, world: &Digest) -> Result<BTreeMap<NominalId, Vec<Digest>>> {
+        let mut all = BTreeMap::new();
+        self.scan_world(world, |id, members| {
+            all.insert(id, members);
+            true
+        })?;
+        Ok(all)
+    }
+
+    /// The one world snapshot whose id starts so.
+    pub fn find_world(&self, prefix: &str) -> Result<Digest> {
+        let found = self
+            .backend
+            .read(|tx| tx.meta_prefix(&format!("world/{prefix}")))?;
+        let id = match &found[..] {
+            [(k, _)] => k["world/".len()..].parse().ok(),
+            _ => None,
+        };
+        id.ok_or_else(|| StoreError::NotFound(format!("one world {prefix}")))
+    }
+
+    /// Goes through a world until `f` says to stop.
+    fn scan_world(
+        &self,
+        world: &Digest,
+        mut f: impl FnMut(NominalId, Vec<Digest>) -> bool,
+    ) -> Result<()> {
         let bytes = self
             .meta(&format!("world/{}", world.to_hex()))?
             .ok_or_else(|| StoreError::NotFound(format!("world {}", world.to_hex())))?;
+        let codec = |e: sophia_hash::canonical::ReadError| StoreError::Codec(e.to_string());
+        let digest = |b: &[u8]| Digest::from_slice(b).ok_or(StoreError::Codec("world".into()));
         let mut r = sophia_hash::canonical::Reader::new(&bytes);
-        r.expect_str("sophia")
-            .map_err(|e| StoreError::Codec(e.to_string()))?;
+        r.expect_str("sophia").map_err(codec)?;
         while !r.is_empty() {
-            let mut n = r
-                .enter("nominal")
-                .map_err(|e| StoreError::Codec(e.to_string()))?;
-            let id = Digest::from_slice(
-                n.expect("id")
-                    .map_err(|e| StoreError::Codec(e.to_string()))?,
-            )
-            .ok_or_else(|| StoreError::Codec("world".into()))?;
-            if id == *nominal {
-                let mut out = Vec::new();
-                while !n.is_empty() {
-                    out.push(
-                        Digest::from_slice(
-                            n.expect("m")
-                                .map_err(|e| StoreError::Codec(e.to_string()))?,
-                        )
-                        .ok_or_else(|| StoreError::Codec("world".into()))?,
-                    );
-                }
-                return Ok(out);
+            let mut n = r.enter("nominal").map_err(codec)?;
+            let id = digest(n.expect("id").map_err(codec)?)?;
+            let mut members = Vec::new();
+            while !n.is_empty() {
+                members.push(digest(n.expect("m").map_err(codec)?)?);
+            }
+            if !f(id, members) {
+                break;
             }
         }
-        Ok(Vec::new())
+        Ok(())
     }
 
     /// Writes settings rows (key, Some(value)) or removes them (key, None)

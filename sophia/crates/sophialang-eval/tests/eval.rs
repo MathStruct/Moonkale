@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use proptest::prelude::*;
 use sophia_hash::{Digest, Record};
-use sophialang_core::{Definition, normalise_batch};
+use sophialang_core::{Checker, Definition, normalise_batch};
 use sophialang_eval::{EvalError, Failure, Limits, Outcome, Records, eval, run_test};
 use sophialang_syntax::{EmptyEnv, parse_text};
 
@@ -253,6 +253,17 @@ test no_bool = 3
     assert_eq!(p.test("good"), p.test("good"), "the same steps every time");
 }
 
+/// Stored results depend on the interpreter's version (B-128). If this fails
+/// on purpose, raise `VERSION`.
+#[test]
+fn the_version_stands_for_the_steps() {
+    let p = program(&format!(
+        "{NAT}\nconst it::Bool = even(add(count(5), count(4)))\n"
+    ));
+    let r = eval(&p.records, &p.ids["it"], Limits::default()).unwrap();
+    assert_eq!((sophialang_eval::VERSION, r.steps), ("2", 476));
+}
+
 /// Deep recursion, deep values and deep terms, on a small thread stack.
 #[test]
 fn any_depth_on_a_small_stack() {
@@ -399,6 +410,12 @@ proptest! {
     #[test]
     fn random_programs_give_what_rust_gives(e in arb()) {
         let expected = e.value(&mut Vec::new()).to_string();
-        prop_assert_eq!(value("Int64", &e.text(0)), expected);
+        let p = program(&format!("{NAT}\nconst it::Int64 = {}\n", e.text(0)));
+        prop_assert_eq!(p.value("it"), expected);
+        // What runs is well-formed.
+        let mut checker = Checker::new(&p.records);
+        for id in p.ids.values() {
+            prop_assert_eq!(checker.check(id), []);
+        }
     }
 }

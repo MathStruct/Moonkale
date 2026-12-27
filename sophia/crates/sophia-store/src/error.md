@@ -16,6 +16,8 @@
 
 **`InvalidKind { kind }`, `NominalName { path }`, `MixedComponent { component }`** (2026-12-26, issues #26 and #33): see [[logic]].
 
+**`OverBudget { steps_k }`** (B-133): a read-only query used up its step budget ([[query]]).
+
 **`Deadline { after }`** (B-099): a read-only query ran past `QueryLimits::deadline` ([[query]]).
 
 **`LogMoved { expected, found }`** (2026-12-26): `apply_batch` when something was logged since the batch was planned ([[batch]]).

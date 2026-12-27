@@ -24,7 +24,7 @@ Moonkale sees a Sophia store as **one `truth: Store` source** of family `Graph`.
 | definition | `from_content(digest)` | `Definition`; `def_kind`, `lang` (`sophialang`, later others), `frontend` (the normaliser), `frontend_version`, `content_id`, `status` |
 | generic function, nominal type | `from_content(nominal id)` | `sophialang:GenericFunction`, `type` or `interface`; `nominal = true` |
 | lineage | `derive(source, "lineage:" + first digest)` | `sophia:Lineage` |
-| annotation | `from_content(annotation digest)` | Moonkale's existing `NodeKind::Annotation`, with `sophia_kind` (`doc`, `equivalence`, …) and `status` as properties, so the annotation layer and badges work unchanged |
+| annotation | `from_content(annotation digest)` | a node of kind `Custom("Annotation")`, with `sophia_kind` (`doc`, `equivalence`, …) and `status` as properties; also `checker`, `checker_version` or `asserted_by`, `subjects`, `superseded` and `earlier_version_of` ([[sophia_interface]]) |
 | term (on demand) | `from_content(term digest)` | `sophia:Term`; `tag` |
 
 | Edge | From → to |
@@ -37,7 +37,7 @@ Moonkale sees a Sophia store as **one `truth: Store` source** of family `Graph`.
 | `MethodOf` (shared) | method → generic function (current method table) |
 | `TypeOf` (shared) | definition → its type's node (a `Definition` or a nominal type). One edge per typing system. The typing fact's `system`, `status`, `by`, `by_version`, `inputs` and `derived_at` are edge properties. A type that is not itself a stored definition (an inferred compound type) is drawn as a `sophia:Type` node |
 | `sophia:InLineage` | definition → lineage |
-| `Annotates` | annotation → subject (Moonkale's existing `EdgeKind::Annotates`) |
+| `Annotates` | annotation → subject (`EdgeKind::Custom("Annotates")`) |
 | `sophia:Subterm` | definition or term → child term, with a `position` property. It is **not** `Contains`: shared subterms make a DAG, and `Contains` would put terms in the explorer tree, which the views treat as a tree |
 
 - `Query::Node`, `Children` and `Neighbours` are answered from these.

@@ -118,15 +118,27 @@ pub struct ItemComments {
 pub struct Extracted {
     /// One entry per definition that has comments.
     pub items: Vec<ItemComments>,
+    /// Lines that are the namespace's and no definition's: above `namespace`
+    /// in a file, above [`HEAD_END`] in an editor's text.
+    pub head: Vec<String>,
     /// Lines after the last definition: no definition's.
     pub trailing: Vec<String>,
 }
+
+/// The line Sophia writes into a text under the namespace's own comments, so
+/// that they are not read back as the first definition's.
+pub const HEAD_END: &str = "#! The comments above are the namespace's, not a definition's.";
 
 /// Every place of `item` a comment can sit above, with the span of what is
 /// there; outer places before inner ones.
 pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
     let mut out = vec![(Anchor::definition(), item.span)];
-    match &item.body {
+    let body = match &item.body {
+        // A method's text is a function's.
+        SBody::Method { body, .. } => body,
+        b => b,
+    };
+    match body {
         SBody::Sugar { params, body, .. } => {
             // The core body is one lambda per parameter around `body`.
             term_anchors(body, vec![0; params.len()], &mut out);
@@ -143,7 +155,7 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 ));
             }
         }
-        SBody::Layout { fields } => {
+        SBody::Layout { fields } | SBody::Struct { fields } => {
             for (i, (_, ty)) in fields.iter().enumerate() {
                 out.push((Anchor::new(Part::Field(i as u32), Vec::new()), ty.span));
             }
@@ -153,7 +165,8 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 out.push((Anchor::new(Part::Premise(i as u32), Vec::new()), p.span));
             }
         }
-        SBody::Relation { .. } | SBody::Postulate { .. } => {}
+        SBody::Relation { .. } | SBody::Postulate { .. } | SBody::Generic => {}
+        SBody::Method { .. } => {}
     }
     out
 }
@@ -264,11 +277,19 @@ impl Lines {
 /// starts on its line; otherwise to the innermost place around it. Lines
 /// that start with `#!` are Sophia's remarks and are not taken.
 pub fn extract(text: &str, limits: Limits) -> Result<Extracted, Diagnostic> {
-    anchored(text, &parse(text, limits)?, 0)
+    let items = parse(text, limits)?;
+    let (_, comments) = lex_with_comments(text)?;
+    let first = items.first().map_or(text.len(), |i| i.span.start);
+    let head_end = comments
+        .iter()
+        .take_while(|c| c.start < first)
+        .find(|c| text[c.start..c.end].trim_end() == HEAD_END)
+        .map_or(0, |c| c.end);
+    anchored(text, &items, head_end)
 }
 
 /// [`extract`] for a source file (SPEC-012). What is above its `namespace`
-/// line is the file's and is not taken.
+/// line, or on it, is the head.
 pub fn extract_file(text: &str, limits: Limits) -> Result<Extracted, Diagnostic> {
     let (_, items) = parse_file(text, limits)?;
     let (tokens, _) = lex_with_comments(text)?;
@@ -296,11 +317,15 @@ fn anchored(text: &str, items: &[SItem], after: usize) -> Result<Extracted, Diag
     let mut current: Option<(usize, Places)> = None;
     // Where each anchor of the current item is in its list of comments.
     let mut seen: HashMap<Anchor, usize> = HashMap::new();
-    for c in comments.into_iter().filter(|c| c.start >= after) {
+    for c in comments {
         let raw = &text[c.start..c.end];
         let marker = if raw.starts_with("//") { 2 } else { 1 };
         let line = raw[marker..].trim_end();
         if raw.starts_with("#!") {
+            continue;
+        }
+        if c.start < after {
+            out.head.push(line.to_string());
             continue;
         }
         let own_line = text[lines.0[lines.of(c.start)]..c.start].trim().is_empty();
@@ -464,6 +489,15 @@ fn comment_line(out: &mut String, indent: &str, line: &str) {
         out.push_str(&part);
         out.push('\n');
     }
+}
+
+/// Comment `lines` as text, a line each.
+pub fn block(lines: &[String]) -> String {
+    let mut out = String::new();
+    for l in lines {
+        comment_line(&mut out, "", l);
+    }
+    out
 }
 
 /// `text`, a printed text, with `comments` above their places. A place the

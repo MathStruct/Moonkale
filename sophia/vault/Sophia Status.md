@@ -11,7 +11,7 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 ## Built
 
 - ✅ **Identity and the normaliser**: `sophia-hash` and `sophialang-core`; the normaliser is `sophialang-core@1` ([[Specifications]], [[SPEC-003 Sophialang Core v0]]). No migration: Daniel decided no store needs keeping ([[SPEC-006 Worlds, Artifacts and Evidence]] §6).
-- ✅ **sophialang as text**: `sophialang-syntax` reads and prints definitions in a Julia and a Rust profile and checks its own output ([[SPEC-005 Rendering Profiles]]). Missing: text for a `struct` and for generic functions' methods (B-123), and comments inside a definition (B-041).
+- ✅ **sophialang as text**: `sophialang-syntax` reads and prints definitions in a Julia and a Rust profile and checks its own output ([[SPEC-005 Rendering Profiles]]). A `struct` has a text and is nominal (B-123). Missing: text for generic functions' methods (B-123).
 - ✅ **Store**: `sophia-store`, SQLite and redb by default, DuckDB and LMDB behind features (`Cargo.toml`); comparison in [[Database Comparison]].
 - ✅ **Interface to Moonkale**: `sophia-interface` ([[SPEC-004 Moonkale Interface]]), with text edits and `propose_text` (`src/propose.rs`).
 - ✅ **Folder store for Moonkale**: `replace_files`, `give_truth`, `collect_folder` and `text_source` in `sophia-store/src/folder.rs`; the store-truth rules of [[SPEC-010 Store-Truth Folders and Generated Files]] and [[SPEC-009 Moonkale Folder Store]].

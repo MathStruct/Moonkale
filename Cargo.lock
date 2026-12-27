@@ -11327,6 +11327,7 @@ dependencies = [
  "sophia-hash",
  "sophia-interface",
  "sophia-store",
+ "sophialang-check",
  "sophialang-core",
  "sophialang-eval",
  "sophialang-syntax",
@@ -11436,9 +11437,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sophialang-check"
+version = "0.1.12"
+dependencies = [
+ "proptest",
+ "sophia-hash",
+ "sophialang-core",
+ "sophialang-eval",
+ "sophialang-syntax",
+]
+
+[[package]]
 name = "sophialang-core"
 version = "0.1.12"
 dependencies = [
+ "libm",
  "proptest",
  "sophia-hash",
  "thiserror 2.0.20",

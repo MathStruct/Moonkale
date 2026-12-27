@@ -373,27 +373,42 @@ async fn julia_dependency_change_rewrites_unchanged_caller_and_retracts_generic_
 
 #[tokio::test]
 async fn duplicate_claim_rolls_back_and_is_reported_without_an_unbounded_retry() {
+    // Two sibling crates with one package name claim the same names: a real
+    // collision. (`lib.rs` beside `main.rs` in one crate is not one: main is
+    // its own target, under `bin::<package>`.)
     let dir = fixture();
     let (folder, index) = open(&dir).await;
+    fs::create_dir_all(dir.path().join("crate_a/src")).unwrap();
     fs::write(
-        dir.path().join("src/lib.rs"),
+        dir.path().join("crate_a/Cargo.toml"),
+        "[package]\nname = \"dup\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("crate_a/src/lib.rs"),
         "pub const COLLISION: i32 = 1;\n",
     )
     .unwrap();
     index
-        .refresh(NodeId::derive(&folder.id(), "src/lib.rs"))
+        .refresh(NodeId::derive(&folder.id(), "crate_a/src/lib.rs"))
         .await
         .unwrap();
     let s = store(&dir);
     let before = manifests(&s);
     let seq = s.last_seq().unwrap();
+    fs::create_dir_all(dir.path().join("crate_b/src")).unwrap();
     fs::write(
-        dir.path().join("src/main.rs"),
+        dir.path().join("crate_b/Cargo.toml"),
+        "[package]\nname = \"dup\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("crate_b/src/lib.rs"),
         "pub const COLLISION: i32 = 2;\n",
     )
     .unwrap();
     index
-        .refresh(NodeId::derive(&folder.id(), "src/main.rs"))
+        .refresh(NodeId::derive(&folder.id(), "crate_b/src/lib.rs"))
         .await
         .unwrap();
     assert!(index.folder_store_report().is_err());

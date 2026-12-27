@@ -29,16 +29,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-21 | The folder cache names `#[path]` modules and custom Cargo targets as Rust does | `services/index`, `services/content-id` | S | haiku 1 |
-| 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
-| 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-123: `struct` first | A text form for a `struct`, then for the methods of a generic function. The design is accepted except for two choices of syntax, which are Daniel's ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-build`, `sophia-interface` | M | helper 2 |
-| 5 | WP-38, the Moonkale half | A run's values inside a subsystem; then a design for messages on wires | `services/live`, `editors/flow` | M | helper 4 |
+| 1 | WP-36 | Math in Markdown: any delimiter, LaTeX or Typst for each formula, and one normaliser ([[Math Delimiters and Renderers]]). A plan first | a shared math parser, `editors/markdown`, `packages/js/milkdown`, `fuzz/` | M | haiku 1 |
+| 2 | B-131, slices b and c | Dispatch in the interpreter: slice a runs generic functions in a world it is given. Next the recorded facts, kept test results and an older world, then methods on type arguments that a type keeps ([[SP-016 Dispatch on type arguments that are erased]], Daniel's option 3) | `sophialang-eval`, `sophialang-core`, `sophia-build` | L | sophia |
+| 3 | B-113 | The meaning of every primitive, compared with real Julia; first `log`, `sqrt` and what `logdet` of a `SmallCholesky` needs ([[The Ladder to Lenticulum]]) | `sophialang-core` | M | helper 3 |
+| 4 | B-123 step c | The listing of a generic function by number of parameters, and what the editor's saving says of ambiguous methods ([[Generic Functions and Structs]] §5). The text of `generic` and `method` is built | `sophialang-syntax`, `sophia-interface` | S | helper 2 |
+| 5 | WP-20 | A Datalog dialect over graph sources, with Sophia's engine if that can be shared. A plan first. The decision is ADR-0038 | a new crate, `sophia-query` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 4: B-039 (dispatch), then B-131 (generic calls in the interpreter, milestone M4);
-- after 2: B-130 (a simple type checker), B-042 (an `Index` type), WP-19 (annotations as layers).
+- after B-123 and B-131 slice b: generic functions from text to a result (milestone M4).
+- after B-113 and B-131 slice b: `log` in the interpreter, the first rung of [[The Ladder to Lenticulum]].
 
 ## Sections
 
@@ -68,7 +68,6 @@ graph LR
   WP19 --> WP30[WP-30 rendering<br/>settings]
   WP18[WP-18 Unison source] --> WP30
   WP19 -.-> WP50[WP-50 comments]
-  WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   classDef deferred fill:#f3d36b,color:#222;

@@ -1,22 +1,33 @@
 #implementation
 
-> `sophialang-eval`: runs closed sophialang terms and `test` definitions. Source: `sophialang_eval.rs` (what callers see), `code.rs` (definitions as nodes), `machine.rs` (the machine), `ops.rs` (the operators).
+> `sophialang-eval`: runs closed sophialang terms and `test` definitions. Source: `sophialang_eval.rs` (what callers see), `code.rs` (definitions as nodes), `machine.rs` (the machine), `ops.rs` (the operators), `dispatch.rs` (the methods of generic functions).
 >
-> Sources: [[SPEC-003 Sophialang Core v0]] §7 (call by value over the erased term); [[Backlog Sophialang]] B-127, the first slice of M4's interpreter. code: `sophialang-core`.
+> Sources: [[SPEC-003 Sophialang Core v0]] §7 (call by value over the erased term); [[Backlog Sophialang]] B-127 and B-131. code: `sophialang-core`.
 
-**What runs:** functions, `data` and its constructors, `match` (on a `data` or a `Bool`), `let`, recursion alone and in groups, constants, and the operators below. **What does not yet,** and says so: `getindex`, `length`, `map`, every `@prim`, calls of a nominal generic function (dispatch), relations and rules. There are no effects in the core, so this slice decides nothing of B-114.
+**What runs:** functions, `data` and its constructors, structs, `match` (on a `data`, a struct or a `Bool`), `let`, recursion alone and in groups, constants, generic functions, and the operators below. **What does not yet,** and says so: `getindex`, `length`, `map`, every `@prim`, relations and rules. There are no effects in the core, so this slice decides nothing of B-114.
 
 - **Strict, left to right.** `f(a, b)` runs `f`, then `a`, applies, then `b`, applies. In a language without effects the difference to "all arguments first" shows only when something does not end.
-- **Erased means not run.** An argument with usage 0 is never computed. The declared type decides which these are: for a constructor its type, for a function its signature. (The text form stores a parameter's usage in the signature only, not on the function term. A later well-formedness check has to compare them.) Using an erased value is an error.
+- **Erased means not run.** An argument with usage 0 is never computed. The declared type decides which these are: for a constructor its type, for a function its signature. (The text form stores a parameter's usage in the signature only, not on the function term. The well-formedness checks ([[well_formed]]) compare them.) Using an erased value is an error.
 - **`@unsafe(aspect, t)`** runs `t` as written.
 - **Each constant is computed once per run.** One that needs its own value is an error.
 - **No types are checked.** A `match` compares the value's data type with the one written, and operators refuse operands of different types, so a wrong program stops with a reason.
+
+## Generic functions (B-131, slice a)
+
+`eval_in` and `test_in` take a `World`, which gives the methods of a generic function; `eval` and `run_test` have none. The interpreter reads nothing else that can change, and says what it read (`Trace`): each different call once, with its caller, the types of its arguments and the methods reached; the generic functions the world does not have; the structs whose layout it used.
+
+- **A call is one application:** in `area(a, b)` all arguments run first, from left to right, then the method is chosen by all of them. `area(a)(b)` is a call with one argument, and then another call.
+- **The type of a value** is its `data`, its struct or its built-in type, whatever that is applied to. Types count as `Type`, functions as functions. A struct's name alone is a type, and can be called.
+- **The method** is the one that [[methods]] says is reached. None, or several with none more specific, stops the call. So does a method whose signature names what a run cannot see, even when another one would take the arguments ([[SP-016 Dispatch on type arguments that are erased]]). None of these results is settled: another world may differ. Messages use the names that `Definitions::name` gives.
+- **Erased arguments:** `{A::Type}` is an argument like the others, written in the call. It is not computed, and it can be passed on. An erased argument that is not known to be a type cannot be given to a generic function.
+- **The table's size does not count as steps.** A method that is never reached changes neither the result nor the number of steps, so it cannot invalidate a kept result.
+- **Operators** use their own meaning first, and a method for other operands. `==` and `!=` on a `data` compare its structure; a method for them stops the call with "cannot be run yet", since it would have to hold inside other values too.
 
 ## Bounds
 
 `Limits`: steps, depth (results waited for; a tail call adds none), and values made. The machine has its own stack, definitions are compiled with a work list, and values live in tables dropped as a whole, so neither deep recursion nor a deep value nor a deep term can overflow the thread's stack. Nothing is freed during a run: this is an interpreter for tests, not the runtime.
 
-Every run starts from nothing, so the number of steps does not depend on what ran before. Cached results (the next slice) need that.
+Every run starts from nothing, so the number of steps does not depend on what ran before. Kept results ([[test_results]]) need that, and `VERSION` stands for the interpreter in their key.
 
 ## The operators
 

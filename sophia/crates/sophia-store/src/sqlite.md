@@ -15,7 +15,7 @@ The connection uses WAL mode with `synchronous = NORMAL`. Writes take an `IMMEDI
 ## The read-only guard
 
 `query_readonly(sql, limits)` enforces read-only access; it does not rely on the caller:
-- an **authorizer** allows only `SELECT`, reads of the views (and of tables only when read *through* a view), and functions other than `load_extension`, `readfile`, `writefile` and `edit`;
+- an **authorizer** allows only `SELECT`, reads of the views (and of tables only when read *through* a view, or for no column as below), and functions other than `load_extension`, `readfile`, `writefile` and `edit`;
 - `stmt.readonly()` is checked;
 - a **progress handler** aborts after `max_steps_k` thousand VM steps;
 - rows past `max_rows` set `truncated`.
@@ -27,6 +27,8 @@ The test tries `DELETE`, a direct table read, `INSERT`, `PRAGMA`, `ATTACH`, `CRE
 - **`WITHOUT ROWID` was wrong for definitions.** Rows are a few KB, and SQLite's documentation says `WITHOUT ROWID` suits rows smaller than about 1/20 of a page. With it, lookup by id took 10–18 µs. With a rowid table and a unique index on `id`, it takes 2–4.5 µs (4×), and closure walks are 5× faster ([[Benchmark Results]]). The small tables keep `WITHOUT ROWID`.
 - **Three queries per record** (the row, then its references, then its nominal references) also cost time. The reference lists are now stored on the row as blobs, and `t_ref` is kept only for reverse lookups (dependants).
 - `rusqlite` does not read `u64` columns, so they are read as `i64` and cast. Sequence numbers stay far below 2⁶³. `log_since` clamps its argument to `i64::MAX` (2026-12-26): a larger one was read as negative and returned the whole log. DuckDB does the same.
+
+**A view read for no column** (B-133): for `count(*)`, `EXISTS` or `SELECT 1` over a view, SQLite flattens the view and reports a read of the table under it with an empty column name and no view name. Such a read passes only for a `t_*` table whose name is nowhere in the query text (case ignored): a direct read has to name its table, and SQLite identifiers have no escapes. So `SELECT count(*) FROM t_name`, `sqlite_master` and pragmas stay refused (`sqlite_counts_over_views_without_opening_tables`). The one false refusal: a count over a view whose text mentions the table's name, in a string or a comment.
 
 **`query_compiled`** (2026-10-20): runs SQL that `sophia-query` generated from a checked query. The guard is the same as for `query_readonly` (only `SELECT`, no writes, a step budget), except that it may read the base tables `t_*`, so their indexes apply. The views would hide them behind `lower(hex(…))`. It is never given text from users or agents. SQLite also overrides the access paths `kind_of`, `refs_of`, `all_kinds` and `all_refs` with direct index reads.
 

@@ -8,15 +8,15 @@
 
 1. Parse the text in the name's namespace. An error stores nothing.
 2. The text must define the edited name. It may also redefine other names of the same recursive group, and add new names. Redefining any other existing name is refused.
-3. Check the version, then create nominal entities for new relations.
+3. Check the version, then create nominal entities for new relations and structs.
 4. Normalise all items as one batch, so that recursive groups re-hash together.
 5. Add new names and update existing ones. A save that changes nothing is a no-op.
-6. Attach relation signatures (replacing the old one) and rules (by their head's relation; an edited rule replaces its old version) to their relations.
+6. Attach relation signatures and struct layouts (each replacing the old one) and rules (by their head's relation, never a struct or a generic function; an edited rule replaces its old version) to their relations, and methods to their generic functions ([[generic_text]]).
 7. Report warnings and the definitions still using replaced content.
 
 **One transaction (B-098, 2026-12-26).** `apply` reads the log position, plans every write, and hands them to `Store::apply_batch` ([[batch]]), which writes all of them or, if anything was logged since, none. `write_text` and `create_text` then plan again (`planned`, 8 tries), and `write_text` checks the token again, so an edit of a covered name made at any point before the write is a `Conflict` with nothing of the save written. A test-only hook (`BEFORE_WRITES`) runs another client's edit just before the write: `a_group_edit_after_the_checks_conflicts_and_writes_nothing`, which failed before.
 
-A name keeps its kind (2026-12-26, issue #37): a `relation` item needs a new name or a nominal entity of kind `relation`, and every other item needs content. `create_text` no longer overwrites an existing relation. A rule whose head changes, or that is no longer a rule, leaves its old relation, and `propose_text` reports that. `create_text` returns the token of the name it made, not 0. Tests: `a_name_keeps_its_kind`, `a_rule_leaves_its_old_relation`, `a_created_definition_has_its_token`.
+A name keeps its kind (2026-12-26, issue #37): a `relation` item needs a new name or a nominal entity of kind `relation`, a `struct` item (B-123) likewise with kind `struct`, a `generic` item with kind `generic` (a method item has no name, only its generic function), and every other item needs content. `create_text` no longer overwrites an existing relation. A rule whose head changes, or that is no longer a rule, leaves its old relation, and `propose_text` reports that. `create_text` returns the token of the name it made, not 0. Tests: `a_name_keeps_its_kind`, `a_rule_leaves_its_old_relation`, `a_created_definition_has_its_token`.
 
 Steps 3 and 4 (renumbering the parsed items and normalising them as one batch) are `normalise_items`, shared with `propose_text` ([[propose]]) so that a proposal computes the ids an edit stores.
 
