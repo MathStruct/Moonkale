@@ -149,3 +149,7 @@ Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, 
 ## As built: step a (2026-12-27)
 
 `struct` works in text, through `write_text`, `accept_text`, `export` and `sophia build`, with ids as in §4. Of §5, two names and two fields of one name are refused; the field count of a call or a `match` case is left to the well-formedness checker (B-129). `sophia test` cannot run a struct yet (B-038).
+
+## As built: step b (2026-12-27)
+
+`generic` and `method` work in text, through `write_text`, `create_text`, `accept_text`, `export` and `sophia build`, round-tripping in the `julia` and `rust` profiles, with ids as in §4 and no existing id changed ([[methods]]). Of §5, items 1, 2 and 3 are refused. A method of a built-in (`+`, `length`) is refused altogether for now (§5.6 allows one with a type of the tree); ambiguity (§5.4), arity (§5, last paragraph) and the signatures a run cannot tell apart (B-131a) are open. Calls are stored, not run (B-131).

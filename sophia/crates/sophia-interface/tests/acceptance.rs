@@ -355,7 +355,7 @@ fn edges_from_both_ends<B: Backend + Sync>(i: Interface<B>) {
 fn a_name_keeps_its_kind<B: Backend + Sync>(i: Interface<B>) {
     let generic = i
         .store()
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     assert!(
         i.store().resolve("sample.g").unwrap().is_some(),
@@ -455,14 +455,14 @@ fn a_created_definition_has_its_token<B: Backend + Sync>(i: Interface<B>) {
 /// entity that has no text and a recursive group that leaves the namespace.
 fn an_export_always_proposes_back<B: Backend + Sync>(i: Interface<B>) {
     i.store()
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     let unchanged = |what: &str| {
         let e = i.export("sample").unwrap();
         let p = i.propose_text("sample", &e.text, e.token).unwrap();
         assert!(p.changes_nothing(), "{what}: {p:?}\n{}", e.text);
     };
-    unchanged("a generic function's name");
+    unchanged("the name of an entity without text");
     i.store().rename("sample.odd", "other.odd", None).unwrap();
     unchanged("half of a group in another namespace");
     i.store().remove("other.odd", None).unwrap();
@@ -477,7 +477,7 @@ fn an_export_lists_what_it_leaves_out<B: Backend + Sync>(i: Interface<B>) {
 
     let store = i.store();
     let nominal = store
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     assert!(store.nominal(&nominal).unwrap().is_some());
     // The store takes this name, but a text reads it as `plus`.
@@ -697,7 +697,7 @@ fn an_accept_warns_about_a_dangling_name<B: Backend + Sync>(i: Interface<B>) {
 fn an_accept_keeps_what_the_export_leaves_out<B: Backend + Sync>(i: Interface<B>) {
     let store = i.store();
     store
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     store.rename("sample.add", "sample.`plus`", None).unwrap();
     store.rename("sample.odd", "other.odd", None).unwrap();
@@ -862,7 +862,7 @@ fn an_edit_without_text_keeps_the_comments<B: Backend + Sync>(i: Interface<B>) {
 fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
     let store = i.store();
     store
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     store.rename("sample.add", "sample.`plus`", None).unwrap();
     store.rename("sample.odd", "other.odd", None).unwrap();

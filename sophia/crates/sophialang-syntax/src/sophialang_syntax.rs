@@ -16,12 +16,14 @@ pub mod resolve;
 pub mod tree;
 
 pub use diagnostic::{Diagnostic, Severity, Span};
-pub use elab::Item;
+pub use elab::{Item, signature};
 pub use lexer::Limits;
 pub use places::Places;
-pub use print::{ToPrint, print};
+pub use print::{ToPrint, print, print_method};
 pub use profile::Profile;
-pub use read_back::{Checked, ReadBackError, print_checked, read_back};
+pub use read_back::{
+    Checked, GenericText, ReadBackError, print_checked, print_generic_checked, read_back,
+};
 pub use resolve::{Based, EmptyEnv, Env, Found, INDEX_ID, INDEX_TYPE, is_index_type};
 pub use tree::{FileDiagnostic, SourceFile, TreeItem, elaborate_files, parse_file};
 
