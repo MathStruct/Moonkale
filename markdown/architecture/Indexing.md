@@ -98,9 +98,28 @@ has two reaches, and each reach's children follow from it.
   path). An import that reaches the shared name finds two definitions and does
   not link. A repository `#[cfg]` pair is covered by a test in
   `packages/services/index/tests/module_links.rs`.
-- **Bounds and safety** are unchanged from WP-21: 4,096 files and depth 64 per
-  root, paths stay inside the crate's folder, no crossing into another package,
-  and a manifest target that points outside its crate is dropped.
+- **Test, example and bench targets are roots.** `tests/x.rs`,
+  `tests/x/main.rs`, and the same under `examples/` and `benches/` each root
+  their own tree, named as the conventional path gives them (`tests::x`).
+  `tests/x/mod.rs` is not a root. A shared file such as `tests/common/mod.rs`
+  is reached from every target that declares it: its reaches are one per
+  target, so `crate::` in it means the target it was reached from.
+- **`self::` and `super::` are relative to the file's module in each root.**
+  The import `use self::util::f;` in `common/mod.rs` links to `common::util::f`
+  under each target that reaches the file. Imports inside an inline `mod` are
+  refused (the file's import environment is not guessed), because there `self`
+  and `super` mean that inline module.
+- **Bounds and safety** are unchanged from WP-21, and count (file, root) pairs
+  as one visit each: at most 4,096 visits per crate, depth 64 per root, paths
+  stay inside the crate's folder, no crossing into another package, and a
+  manifest target that points outside its crate is dropped. A crate with more
+  targets than the visit bound stops adding roots at the bound: the later
+  roots are then not walked, and their files keep their conventional names.
+  That is silent in the index, and is a known limit.
+- **A `lib.rs` or `main.rs` outside the package's own layout** (a fixture, or a
+  vendored copy inside another package) is a root of its own directory, as the
+  conventional walk treats it. Only a conventional root of a package is walked
+  as that package's.
 - **Incremental.** The layout is rebuilt on each sync from the stored override
   record. Import links are recomputed for every active importer (unchanged
   importers included), so a `mod` change moves the links of files that import
@@ -108,18 +127,39 @@ has two reaches, and each reach's children follow from it.
   override change set (WP-21). The test `a_changed_mod_line_moves_the_link_of_the_importer`
   checks that a `mod`-line change followed by an incremental sync equals a
   fresh rebuild (`check` reports no difference).
-- **Open.** The in-memory graph (`graph.rs`, used without a folder cache) still
-  uses the conventional walk, because it has no file texts: `conventional_roots`
-  keeps the old behaviour and does not follow `#[path]` or custom targets.
+- **The in-memory graph.** `IndexGraph::resolve_imports` (`graph.rs`) runs on
+  every in-memory rebuild and refresh batch (`source.rs`), whether or not the
+  folder cache exists. The code graph reads the cache by default
+  (`code_graph.source = auto`); it reads these in-memory links when the setting
+  is `in-memory` or the cache is unavailable. The in-memory side has no file
+  texts, so it keeps the conventional walk (`conventional_roots`). It misses
+  what the cache now follows: `#[path]` modules, custom `[lib]` and `[[bin]]`
+  targets, `main.rs` beside `lib.rs`, `self::`/`super::` imports and
+  test/example/bench targets. This is the open part of WP-85; the in-memory
+  links were not compared with the cache's.
 
-**Cost on this repository** (a copy of the tracked files at the start of WP-85,
-900 Rust, Julia and Python files, run once as a temporary test on the Linux
-container in a native **debug** build; not a release measurement):
-full sync 51 s; a `mod`-line change followed by an incremental sync 6.8 s; the
-full-versus-incremental comparison (`check`) reports no difference. The
-import pass reads every active file, so the incremental time is dominated by
-re-linking importers rather than by parsing. No baseline from before WP-85 was
-measured on this machine.
+**Measurement on this repository** (a copy of the tracked files, 900 Rust,
+Julia and Python files, native **debug** build on the Linux container, run once
+as temporary tests; not a release measurement).
+
+- *Time.* Full sync 51 s; a `mod`-line change followed by an incremental sync
+  6.8 s; the full-versus-incremental comparison (`check`) reports no
+  difference. These were taken before the test/example/bench roots and the
+  `self::`/`super::` rules were added, so they are not re-measured for them.
+  The import pass re-links every active importer, so the incremental time is
+  dominated by re-linking rather than parsing.
+- *Links.* Resolved import pairs (importing file, definition) in the folder
+  cache: **19** with the module tree, **17** with the conventional roots (the
+  old guessing walk, run on the same code). No pair the conventional roots find
+  is lost. Two are gained, both right: `sophia/crates/sophialang-eval/src/ops.rs`
+  (`use crate::machine::Value`) and `sophia/crates/sophialang-syntax/src/places.rs`
+  (`use crate::diagnostic::Span`), whose crate roots are named by
+  `[lib] path` in their manifests and declare the module.
+- *Before.* The `dev` tree cannot sync this repository at all: the vendored
+  `dioxus-code-editor` declares `edit_capture::platform` under two `#[cfg]`
+  variants, and the store rejects the second name (`name … is claimed by`).
+  So there is no `dev` link count to compare with; the conventional-roots run
+  above stands in for the old behaviour.
 
 One watcher debounce window crosses `Source::refresh_batch` and the server
 proxy intact, then becomes one `replace_files` transaction, including both

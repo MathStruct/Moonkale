@@ -225,3 +225,63 @@ async fn a_changed_mod_line_moves_the_link_of_the_importer() {
     assert_eq!(moved.len(), 1, "{moved:?}");
     assert_ne!(moved[0].1, before, "{moved:?}");
 }
+
+#[tokio::test]
+async fn a_shared_test_module_links_its_own_relative_imports() {
+    // `tests/common/mod.rs` is one file reached from two test targets. Each
+    // target's `crate::` is its own root; the shared file's `self::` is its
+    // module in each root. Two definitions are linked: `helper`, called from
+    // both targets, and `util::f`, called from the shared file.
+    let dir = tempfile::tempdir().unwrap();
+    let got = linked(
+        &dir,
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"shared\"\nversion = \"0.1.0\"\n",
+            ),
+            ("src/lib.rs", "pub fn nothing() {}\n"),
+            (
+                "tests/a.rs",
+                "mod common;\nuse crate::common::helper;\n#[test]\nfn a() { helper(); }\n",
+            ),
+            (
+                "tests/b.rs",
+                "mod common;\nuse crate::common::helper;\n#[test]\nfn b() { helper(); }\n",
+            ),
+            (
+                "tests/common/mod.rs",
+                "pub mod util;\nuse self::util::f;\npub fn helper() -> i32 { f(1) }\n",
+            ),
+            (
+                "tests/common/util.rs",
+                "pub fn f(x: i32) -> i32 { x * 5 }\n",
+            ),
+        ],
+    )
+    .await;
+    assert_eq!(got.len(), 2, "{got:?}");
+}
+
+#[tokio::test]
+async fn super_super_climbs_to_the_crate_root() {
+    let dir = tempfile::tempdir().unwrap();
+    let got = linked(
+        &dir,
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"climb\"\nversion = \"0.1.0\"\n",
+            ),
+            ("src/lib.rs", "mod outer;\nmod sib;\n"),
+            ("src/outer.rs", "mod leaf;\n"),
+            (
+                "src/outer/leaf.rs",
+                "use super::super::sib::g;\npub fn call() { g(); }\n",
+            ),
+            ("src/sib.rs", "pub fn g() -> i32 { 7 }\n"),
+        ],
+    )
+    .await;
+    assert_eq!(got.len(), 1, "{got:?}");
+}

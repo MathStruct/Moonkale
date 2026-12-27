@@ -87,8 +87,13 @@ pub(super) fn resolve(
                 .and_then(package_name)
                 .is_some();
             if found {
+                // A file is packaged only when it is a root of its package by
+                // Cargo's layout. A `lib.rs` elsewhere (a fixture, a vendored
+                // copy inside another package) is a root of its own directory.
+                if conventional_root(crate_relative(&dir, path)) {
+                    packaged.insert(*path);
+                }
                 crate_dirs.insert(dir);
-                packaged.insert(*path);
                 break;
             }
             if dir.is_empty() {
@@ -496,20 +501,21 @@ fn manifest_roots(dir: &str, manifest: &toml::Value) -> Vec<(String, Vec<String>
 
 /// Conventional roots that a manifest does not name: `src/main.rs`, and the
 /// binaries of `src/bin/` (`<name>.rs` and `<name>/main.rs`).
+/// Whether a crate-relative path is a crate root by Cargo's conventions: the
+/// library and binaries of `src/`, and each integration test, example and
+/// bench target (`tests/x.rs`, `tests/x/main.rs`). A `tests/x/mod.rs` is not one.
 fn conventional_root(rel: &str) -> bool {
     if rel == "src/main.rs" || rel == "src/lib.rs" {
         return true;
     }
-    match rel
-        .strip_prefix("src/bin/")
-        .map(|r| r.split('/').collect::<Vec<_>>())
-    {
-        Some(parts) => match parts.as_slice() {
+    let parts: Vec<&str> = rel.split('/').collect();
+    match parts.as_slice() {
+        ["src", "bin", rest @ ..] | ["tests" | "examples" | "benches", rest @ ..] => match rest {
             [file] => file.ends_with(".rs"),
             [_, "main.rs"] => true,
             _ => false,
         },
-        None => false,
+        _ => false,
     }
 }
 

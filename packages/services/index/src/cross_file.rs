@@ -133,6 +133,34 @@ fn unsupported(base: &HashMap<NodeId, Derived>) -> HashMap<NodeId, Vec<String>> 
         .collect()
 }
 
+/// The root-relative path an import names, seen from a file whose module in
+/// one root is `module` (`a::b`, empty for the root). `self::` is that module,
+/// each `super::` its parent; a path with neither is already root-relative.
+/// None when `super::` climbs above the root.
+fn relative_path(module: &str, path: &str) -> Option<String> {
+    if !path.starts_with("self::") && !path.starts_with("super::") {
+        return Some(path.to_string());
+    }
+    let mut base: Vec<&str> = if module.is_empty() {
+        Vec::new()
+    } else {
+        module.split("::").collect()
+    };
+    let mut rest = path;
+    loop {
+        if let Some(r) = rest.strip_prefix("self::") {
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("super::") {
+            base.pop()?;
+            rest = r;
+        } else {
+            break;
+        }
+    }
+    base.push(rest);
+    Some(base.join("::"))
+}
+
 /// The definition a Rust import names, in every crate root that reaches the
 /// file. A link is made only when each root finds the same single definition:
 /// a file reached from `lib.rs` and `main.rs` links only when both agree.
@@ -143,8 +171,10 @@ fn rust_target(
     path: &str,
 ) -> Option<NodeId> {
     let mut target = None;
-    for (root, _) in reaches {
-        let found = match exports.get(&("rust".into(), root.clone(), path.into())) {
+    for (root, module) in reaches {
+        // `self::` and `super::` are relative to the file's module in this root.
+        let path = relative_path(module, path)?;
+        let found = match exports.get(&("rust".into(), root.clone(), path)) {
             Some(c) if c.len() == 1 && c[0].0 != *origin => c[0].1,
             _ => return None,
         };
