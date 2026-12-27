@@ -357,11 +357,11 @@ impl SophiaServer {
             }
         }
         let keys: Vec<Key> = distinct.values().map(|d| Key::Content(*d)).collect();
-        let described = i.iface.nodes(&keys);
+        let described = i.iface.describe(&keys);
         let mut ids = BTreeMap::new();
         for (k, hex) in distinct.keys().enumerate() {
             let what = match described.as_ref().map(|all| &all[k]) {
-                Ok(Ok(Some(n))) => json!({ "kind": n.kind, "label": n.label }),
+                Ok(Ok(Some((kind, label)))) => json!({ "kind": kind, "label": label }),
                 _ => Json::Null,
             };
             ids.insert(hex.clone(), what);
