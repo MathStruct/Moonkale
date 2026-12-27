@@ -39,27 +39,32 @@ impl Found {
     }
 }
 
-/// The bare environments that are display math. The rule: the environments
-/// KaTeX supports. `dcases` and `CD` are not among them, so they stay text.
-const ENVIRONMENTS: [&str; 20] = [
+/// The bare environments that are display math: every environment KaTeX
+/// declares with `type: "array"` (`packages/ext-api/assets/katex-renderer.js`).
+/// A starred name (`align*`) is read as its base name, so the `*` forms are
+/// not listed here.
+const ENVIRONMENTS: [&str; 23] = [
     "align",
-    "alignat",
     "aligned",
     "alignedat",
+    "alignat",
     "array",
     "Bmatrix",
     "bmatrix",
+    "CD",
     "cases",
-    "eqnarray",
+    "darray",
+    "dcases",
+    "drcases",
     "equation",
-    "flalign",
     "gather",
     "gathered",
     "matrix",
-    "multline",
     "pmatrix",
+    "rcases",
     "smallmatrix",
     "split",
+    "subarray",
     "vmatrix",
     "Vmatrix",
 ];

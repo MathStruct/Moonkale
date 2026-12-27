@@ -117,7 +117,8 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
 
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS
-        | Options::ENABLE_STRIKETHROUGH;
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS;
     for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
         if let Some(open) = block.as_mut() {
             match &event {
@@ -194,6 +195,7 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
     close(&mut region, &mut regions);
 
     let mut work = 0;
+    let mut rest = RestOfLine::default();
     for region in regions {
         let mut buf = bytes[region.clone()].to_vec();
         for (i, byte) in buf.iter_mut().enumerate() {
@@ -211,14 +213,22 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
             .collect();
         let (found, steps) = scan::scan(&buf, &bytes[region.clone()], inside);
         work += steps;
-        formulas.extend(found.into_iter().map(|f| f.shifted(region.start)));
+        for found in found {
+            let mut formula = found.shifted(region.start);
+            if formula.delimiter == Delimiter::DoubleDollar {
+                // Display when it starts the block's content (the first text
+                // the parser gave in it, past any list marker or quote) and
+                // nothing but white space follows it on its last line.
+                formula.display =
+                    starts_content(source, &pieces, region.start, formula.range.start)
+                        && rest.blank(source, formula.range.end, &mut work);
+            }
+            formulas.push(formula);
+        }
     }
 
     for formula in &mut formulas {
         formula.strips = prefixes(bytes, formula.body.clone(), &pieces);
-        if formula.delimiter == Delimiter::DoubleDollar {
-            formula.display = alone(source, &formula.range);
-        }
     }
     formulas.sort_by_key(|f| f.range.start);
     (formulas, work)
@@ -282,22 +292,57 @@ fn prefixes(source: &[u8], body: Range<usize>, pieces: &[Range<usize>]) -> Vec<R
     out
 }
 
+/// Whether `at` is where the block's content begins: the first piece of text
+/// the parser gave at or after the region's start starts at or before `at`,
+/// with only white space between (a task marker leaves a space).
+fn starts_content(source: &str, pieces: &[Range<usize>], region_start: usize, at: usize) -> bool {
+    let k = pieces.partition_point(|r| r.start < region_start);
+    pieces.get(k).is_some_and(|r| {
+        r.start <= at && r.end >= at && source[r.start..at].chars().all(char::is_whitespace)
+    })
+}
+
 fn in_piece(pieces: &[Range<usize>], at: usize) -> bool {
     let k = pieces.partition_point(|r| r.start <= at);
     k > 0 && pieces[k - 1].end > at
 }
 
-/// Whether a `$$…$$` stands alone on its line: only white space and quote
-/// markers before it, only white space after it.
-fn alone(source: &str, range: &Range<usize>) -> bool {
-    let line_start = source[..range.start].rfind('\n').map_or(0, |n| n + 1);
-    let line_end = source[range.end..]
-        .find('\n')
-        .map_or(source.len(), |n| range.end + n);
-    source[line_start..range.start]
-        .chars()
-        .all(|c| c.is_whitespace() || c == '>')
-        && source[range.end..line_end].chars().all(char::is_whitespace)
+/// Whether only white space follows a position on its line. The answer is
+/// kept: the first stop after a position is the stop for every later position
+/// up to it, so each line's end is read once however many formulas it holds.
+#[derive(Default)]
+struct RestOfLine {
+    from: usize,
+    stop: Option<usize>,
+    fresh: bool,
+}
+
+impl RestOfLine {
+    fn blank(&mut self, source: &str, at: usize, work: &mut usize) -> bool {
+        let known = self.fresh
+            && at >= self.from
+            && match self.stop {
+                None => true,
+                Some(stop) => at <= stop,
+            };
+        let stop = if known {
+            self.stop
+        } else {
+            let stop = source[at..]
+                .char_indices()
+                .find(|&(_, c)| c == '\n' || !c.is_whitespace())
+                .map(|(k, _)| at + k);
+            *work += stop.unwrap_or(source.len()) - at + 1;
+            self.from = at;
+            self.stop = stop;
+            self.fresh = true;
+            stop
+        };
+        match stop {
+            None => true,
+            Some(stop) => source.as_bytes()[stop] == b'\n',
+        }
+    }
 }
 
 fn is_inline(tag: &Tag) -> bool {

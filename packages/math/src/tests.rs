@@ -65,13 +65,27 @@ fn link_destinations_and_reference_definitions_are_not_prose() {
 
 #[test]
 fn tables_hold_their_cells_math() {
-    // Pulldown keeps `$b|c$` in one cell, so the formula is `b|c`. (GFM would
-    // split a code span's pipe; for math the cell is kept, as the parser gives it.)
+    // Two columns in the delimiter row, three cells in the header: no table,
+    // so the line is a paragraph and `$b|c$` is a formula with a pipe in it.
     assert_eq!(
-        found("| $a$ | $b|c$ |\n|---|---|\n"),
+        found("| $a$ | $b|c$ |\n|--|--|\n"),
         [
             (Delimiter::Dollar, false, "a"),
             (Delimiter::Dollar, false, "b|c")
+        ]
+    );
+    // Three columns: the pipe splits the cell (as in GFM), so only `a` is math.
+    assert_eq!(
+        found("| $a$ | $b|c$ |\n|--|--|--|\n"),
+        [(Delimiter::Dollar, false, "a")]
+    );
+    // An escaped pipe keeps the cell. The body holds `\|` as written; a later
+    // slice that renders it must unescape it.
+    assert_eq!(
+        found("| $a$ | $b\\|c$ |\n|--|--|--|\n"),
+        [
+            (Delimiter::Dollar, false, "a"),
+            (Delimiter::Dollar, false, "b\\|c")
         ]
     );
 }
@@ -101,6 +115,18 @@ fn a_double_dollar_is_display_only_when_it_stands_alone() {
     // Alone on its line, it is display, quoted or not.
     assert_eq!(found("$$x$$"), [(Delimiter::DoubleDollar, true, "x")]);
     assert_eq!(found("> $$x$$"), [(Delimiter::DoubleDollar, true, "x")]);
+    // A list item, a numbered item, a task item and a quoted item start the
+    // block's content too.
+    for start in ["- ", "1. ", "- [ ] ", "- > "] {
+        let source = format!("{start}$$x$$");
+        assert_eq!(
+            found(&source),
+            [(Delimiter::DoubleDollar, true, "x")],
+            "{source:?}"
+        );
+    }
+    // Not the first line of its block: display only at the block's start.
+    assert_eq!(found("a\n$$x$$"), [(Delimiter::DoubleDollar, false, "x")]);
 }
 
 #[test]
@@ -136,7 +162,9 @@ fn the_bare_environments_of_the_spec_are_display_math() {
         let source = format!("\\begin{{{name}}}\na\n\\end{{{name}}}");
         assert_eq!(find(&source).len(), 1, "{name}");
     }
-    assert!(find("\\begin{dcases}\na\n\\end{dcases}").is_empty());
+    // dcases and CD are KaTeX environments too.
+    assert_eq!(find("\\begin{dcases}\na\n\\end{dcases}").len(), 1);
+    assert_eq!(find("\\begin{CD}\na\n\\end{CD}").len(), 1);
 }
 
 #[test]
@@ -178,7 +206,7 @@ fn a_nested_quote_drops_every_marker() {
 fn a_list_item_drops_its_indentation() {
     assert_eq!(
         texts("- $$\n  a\n  $$"),
-        [(Delimiter::DoubleDollar, false, "\na\n".to_string())]
+        [(Delimiter::DoubleDollar, true, "\na\n".to_string())]
     );
 }
 
@@ -215,6 +243,8 @@ fn work_grows_linearly_for_every_unit_that_used_to_be_quadratic() {
         "`a` $b ",
         "$`a` ",
         "`a`\n\n",
+        "$$a",
+        "a $$\\$",
     ];
     for unit in units {
         let small = find_counted(&unit.repeat(2_000)).1;
