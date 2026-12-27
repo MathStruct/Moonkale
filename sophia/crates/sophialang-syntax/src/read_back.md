@@ -22,3 +22,5 @@ A printer fault used to show a text that stands for another definition, and savi
 **For callers:** a commented core form must not count as "the definition was removed". In a generated file it defines no name, and accepting a file removes the names it no longer defines (SR-155, SPEC-010 §8). `sophia-interface` has to report such a name separately, as it does aliases. **Not wired in yet:** `Interface::export` and `fetch_text` still call `print` (the rest of B-110, after B-105).
 
 **Cost:** measured by [[sophia-bench-print]].
+
+**Generic functions** (B-123): `print_generic_checked` prints `generic NAME` and the methods, sorted by their text, and reads them back the same way, comparing the set of method ids.
