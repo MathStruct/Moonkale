@@ -9,6 +9,7 @@ use sophia_store::{
     Backend, Batch, CommentSet, Comments, FileProposal, FileReport, Proposal, StoreError, Target,
     Visibility,
 };
+use sophialang_syntax::comments::HEAD_END;
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
 use crate::edit::{Normalised, abs, head_relation, new_entity, normalise_items, planned};
@@ -229,13 +230,21 @@ impl<B: Backend + Sync> Interface<B> {
             text_changed: text != file.text,
             ..FileProposal::default()
         };
+        // The head's closing line may be written by hand: it is honoured.
+        let written = format!("{}\n{HEAD_END}\n", file.text);
         out.diagnostics
-            .extend(sophialang_syntax::comments::unkept(text, &file.text));
+            .extend(sophialang_syntax::comments::unkept(text, &written));
         let comments = crate::text_comments::of_text(text);
         match self.diff_items(
             namespace, &items, &comments, &old, &aliases, &entity, &mut fp, &mut batch,
         ) {
             Ok(report) => {
+                // The text is the whole namespace, so it says what the
+                // namespace's own comments are.
+                batch.comments.push(CommentSet::of_namespace(
+                    namespace,
+                    crate::text_comments::of_namespace(text),
+                ));
                 out.renames = batch.renames.clone();
                 for set in &batch.comments {
                     if self.store.comments(&set.name, &set.target)? != set.comments {
