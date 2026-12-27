@@ -464,6 +464,9 @@ pub fn run_sql(
         sophia_store::StoreError::Deadline { after } => {
             Error::Limit(format!("over the deadline of {after:?}"))
         }
+        sophia_store::StoreError::OverBudget { steps_k } => {
+            Error::Limit(format!("more than {steps_k}k steps of the database"))
+        }
         e => e.into(),
     })?;
     let mut rows = Vec::with_capacity(t.rows.len());

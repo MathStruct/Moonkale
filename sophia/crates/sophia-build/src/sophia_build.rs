@@ -25,7 +25,7 @@ use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
-use sophialang_syntax::{INDEX_TYPE, is_index_type};
+use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
@@ -198,7 +198,12 @@ impl Tree {
                             .into_iter()
                             .map(|c| (c.anchor.to_string(), c.lines))
                             .collect();
-                        comments.insert(format!("{}.{}", f.namespace, item.item), lines);
+                        let mut key = format!("{}.{}", f.namespace, item.item);
+                        // A method's label is its file's alone.
+                        if item.item.contains('#') {
+                            key = format!("{k}:{key}");
+                        }
+                        comments.insert(key, lines);
                     }
                     parsed.push(f);
                 }
@@ -224,7 +229,9 @@ impl Tree {
         })?;
         for it in &items {
             let at = |message: String| locate(it.file, &Diagnostic::error(it.name_span, message));
-            if let Err(e) = sophia_store::validate_path(&it.path) {
+            if it.item.method_of().is_none()
+                && let Err(e) = sophia_store::validate_path(&it.path)
+            {
                 errors.push(at(e.to_string()));
             }
             let mut unknown = BTreeSet::new();
@@ -238,9 +245,38 @@ impl Tree {
             errors.extend(unknown.into_iter().map(|p| {
                 at(format!(
                     "`{}` uses the primitive `{p}`, which `identity.prims` does not declare",
-                    it.path
+                    shown(it)
                 ))
             }));
+        }
+        // One method of a generic function for each list of parameter types
+        // (Generic Functions and Structs §5).
+        let mut methods: Vec<(&Term, Vec<&Term>, &TreeItem)> = Vec::new();
+        for it in &items {
+            let Some(generic) = it.item.method_of() else {
+                continue;
+            };
+            let types = signature(it.item.definition());
+            match methods
+                .iter()
+                .find(|(g, t, _)| *g == generic && *t == types)
+            {
+                Some((.., first)) => {
+                    let there = locate(
+                        first.file,
+                        &Diagnostic::error(first.name_span, String::new()),
+                    );
+                    let message = format!(
+                        "`{}` has a method with these parameter types already, at {}:{}:{}",
+                        shown(it),
+                        there.file,
+                        there.line,
+                        there.column
+                    );
+                    errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+                }
+                None => methods.push((generic, types, it)),
+            }
         }
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
@@ -261,13 +297,13 @@ impl Tree {
             .iter()
             .zip(&records)
             .find(|(it, _)| it.path == INDEX_TYPE);
-        if let Some((_, k)) = index
+        if let Some((_, Some(k))) = index
             && !is_index_type(&plan.build.records[*k].id)
         {
             errors.extend(items.iter().filter(|it| it.indexed).map(|it| {
                 let message = format!(
                     "`{}`: `@index` needs the `{INDEX_TYPE}` it was made for, and these files define another",
-                    it.path
+                    shown(it)
                 );
                 locate(it.file, &Diagnostic::error(it.name_span, message))
             }));
@@ -279,11 +315,18 @@ impl Tree {
         // they cannot change an id.
         let defs = plan.definitions();
         let mut checker = Checker::new(&defs);
-        for (it, k) in items.iter().zip(&records) {
-            let faults = checker.check_at(&plan.build.records[*k].id);
+        // A generic function has no definition to check.
+        let checked = || {
+            items
+                .iter()
+                .zip(&records)
+                .filter_map(|(it, k)| Some((it, (*k)?)))
+        };
+        for (it, k) in checked() {
+            let faults = checker.check_at(&plan.build.records[k].id);
             errors.extend(faults.iter().map(|f| {
                 let message = f.fault.message(&|d| plan.name_of(d));
-                let message = format!("`{}`: {message}", it.path);
+                let message = format!("`{}`: {message}", shown(it));
                 let at = f.at.as_ref().and_then(|p| it.places.find(p));
                 let span = at.unwrap_or(it.name_span);
                 locate(it.file, &Diagnostic::error(span, message))
@@ -301,10 +344,10 @@ impl Tree {
                 names: &|d| plan.name_of(d),
                 steps: sophialang_check::STEPS,
             };
-            for (it, k) in items.iter().zip(&records) {
-                let verdict = checker.check(&plan.build.records[*k].id);
+            for (it, k) in checked() {
+                let verdict = checker.check(&plan.build.records[k].id);
                 let at = |p: &sophialang_check::Problem| {
-                    let message = format!("`{}`: {}", it.path, p.message);
+                    let message = format!("`{}`: {}", shown(it), p.message);
                     let span = it.places.find(&p.place).unwrap_or(it.name_span);
                     locate(it.file, &Diagnostic::error(span, message))
                 };
@@ -357,11 +400,19 @@ pub struct Plan {
     uses: BTreeMap<String, Vec<Use>>,
 }
 
+/// An item's name in a message: a method's is its generic function's.
+fn shown(it: &TreeItem) -> String {
+    it.path.split('#').next().unwrap_or(&it.path).to_string()
+}
+
 /// Hashes the tree's items. A relation and a struct are nominal: the id comes
 /// from the full name, and the members are a relation's signature and rules
 /// (S-ADR-0009) or a struct's layout.
 /// Also gives the record of each item, by its place in the build.
-fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(Plan, Vec<usize>)> {
+fn hash(
+    items: &[TreeItem],
+    mut comments: HashMap<String, Comments>,
+) -> Result<(Plan, Vec<Option<usize>>)> {
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
     let mut position = 0;
@@ -384,9 +435,16 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
     let (relations, definitions): (Vec<&TreeItem>, Vec<&TreeItem>) = items
         .iter()
         .partition(|it| it.item.nominal_kind().is_some());
+    // A generic function has no member of its own: its methods are.
+    let generic = |it: &&&TreeItem| it.item.nominal_kind() == Some(NominalKind::Generic);
+    let signed: Vec<&TreeItem> = relations
+        .iter()
+        .filter(|it| !generic(it))
+        .copied()
+        .collect();
     let batch: Vec<Definition> = definitions
         .iter()
-        .chain(&relations)
+        .chain(&signed)
         .map(|it| settled(it))
         .collect();
     let records = normalise_batch(&batch, &mut Default::default())
@@ -401,10 +459,23 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
         .collect();
     let mut members: HashMap<NominalId, Vec<usize>> = HashMap::new();
     let mut rules_join: HashSet<NominalId> = HashSet::new();
-    for (k, (kind, id)) in ids.iter().enumerate() {
-        members.entry(*id).or_default().push(definitions.len() + k);
+    let mut signature_at = definitions.len()..;
+    for (kind, id) in &ids {
+        if *kind == NominalKind::Generic.as_str() {
+            members.entry(*id).or_default();
+        } else {
+            members.entry(*id).or_default().extend(signature_at.next());
+        }
         if *kind == NominalKind::Relation.as_str() {
             rules_join.insert(*id);
+        }
+    }
+    for (k, it) in definitions.iter().enumerate() {
+        if let Some(Term::Draft(i)) = it.item.method_of()
+            && let Term::Nominal(id) = &to[*i as usize]
+            && let Some(m) = members.get_mut(id)
+        {
+            m.push(k);
         }
     }
     for (k, def) in batch.iter().take(definitions.len()).enumerate() {
@@ -420,6 +491,7 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
     let mut names: Vec<(String, usize)> = definitions
         .iter()
         .enumerate()
+        .filter(|(_, it)| it.item.method_of().is_none())
         .map(|(k, it)| (it.path.clone(), k))
         .collect();
     names.sort();
@@ -435,26 +507,47 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
         })
         .collect();
     entities.sort_by(|a, b| a.path.cmp(&b.path));
-    let sets = definitions
+    let (mut content, mut signature_at) = (0.., definitions.len()..);
+    let places: Vec<Option<usize>> = items
         .iter()
-        .chain(&relations)
-        .zip(&records)
-        .filter_map(|(it, r)| {
+        .map(|it| match it.item.nominal_kind() {
+            None => content.next(),
+            Some(NominalKind::Generic) => None,
+            Some(_) => signature_at.next(),
+        })
+        .collect();
+    let sets = items
+        .iter()
+        .zip(&places)
+        .filter_map(|(it, k)| {
+            let (name, key) = match it.item.method_of() {
+                Some(Term::Draft(i)) => (
+                    items[*i as usize].path.clone(),
+                    format!("{}:{}", it.file, it.path),
+                ),
+                _ => (it.path.clone(), it.path.clone()),
+            };
+            let target = match k {
+                Some(k) => records[*k].id,
+                None => named_nominal(NominalKind::Generic.as_str(), &it.path),
+            };
             Some(CommentSet {
-                name: it.path.clone(),
-                target: r.id,
-                comments: comments.remove(&it.path)?,
+                name,
+                target,
+                comments: comments.remove(&key)?,
             })
         })
         .collect();
     let mut incomplete: Vec<String> = items
         .iter()
         .filter(|it| it.item.definition().is_incomplete())
-        .map(|it| it.path.clone())
+        .map(shown)
         .collect();
     incomplete.sort();
     let uses = items
         .iter()
+        // A method has no name to report a captured path under.
+        .filter(|it| it.item.method_of().is_none())
         .map(|it| {
             let uses = it.uses.iter().map(|u| (it.namespace.clone(), u.clone()));
             (it.path.clone(), uses.collect())
@@ -470,14 +563,6 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
                 "generic"
             };
             (builtin(b), LANG.into(), kind.into(), b.to_string())
-        })
-        .collect();
-    let (mut content, mut signature) = (0.., definitions.len()..);
-    let places = items
-        .iter()
-        .filter_map(|it| match it.item.nominal_kind() {
-            None => content.next(),
-            Some(_) => signature.next(),
         })
         .collect();
     let plan = Plan {

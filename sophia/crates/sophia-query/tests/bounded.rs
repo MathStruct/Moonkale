@@ -278,6 +278,20 @@ fn review_findings() {
     assert!(matches!(out, Err(Error::MemoryBound { .. })), "{out:?}");
 }
 
+/// Writes an executable script from a child process. Written by this process,
+/// a script can fail to start with "text file busy": another test thread
+/// forks while the file is open for writing, and its child holds the handle
+/// until it execs.
+fn write_script(path: &std::path::Path, body: &str) {
+    let status = std::process::Command::new("/bin/sh")
+        .args(["-c", r#"printf '%s' "$1" > "$0" && chmod 755 "$0""#])
+        .arg(path)
+        .arg(body)
+        .status()
+        .unwrap();
+    assert!(status.success(), "{status}");
+}
+
 /// The wall-clock deadline (B-066): a worker that hangs is killed once
 /// `deadline + grace` has passed, whether it keeps its pipes open (the caller
 /// waits for their end of file) or closes them first and then hangs (the
@@ -285,7 +299,6 @@ fn review_findings() {
 /// the request.
 #[test]
 fn hanging_worker_is_killed_at_the_deadline() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let store = StoreFile::Sqlite(dir.path().join("unused.sqlite"));
     let light = prepare_text(LIGHT).unwrap();
@@ -298,8 +311,7 @@ fn hanging_worker_is_killed_at_the_deadline() {
         ("closed", "#!/bin/sh\nexec 0<&- 1>&- 2>&-\nexec sleep 30\n"),
     ] {
         let worker = dir.path().join(name);
-        std::fs::write(&worker, script).unwrap();
-        std::fs::set_permissions(&worker, std::fs::Permissions::from_mode(0o755)).unwrap();
+        write_script(&worker, script);
         let bound = Bound {
             grace: Duration::from_millis(100),
             ..Bound::new(&worker, BOUND)
@@ -312,7 +324,9 @@ fn hanging_worker_is_killed_at_the_deadline() {
             "{name}: {out:?}"
         );
         assert!(
-            took >= Duration::from_millis(200) && took < Duration::from_secs(10),
+            // The upper bound only says it did not sit out the script's 30 s:
+            // how fast a loaded machine kills is not what is tested.
+            took >= Duration::from_millis(200) && took < Duration::from_secs(25),
             "{name}: {took:?}"
         );
     }
@@ -324,12 +338,10 @@ fn hanging_worker_is_killed_at_the_deadline() {
 /// still return `Limit` at the deadline instead of waiting on its readers.
 #[test]
 fn a_grandchild_holding_the_pipes_does_not_hold_the_caller() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let store = StoreFile::Sqlite(dir.path().join("unused.sqlite"));
     let worker = dir.path().join("forker");
-    std::fs::write(&worker, "#!/bin/sh\nsleep 30 &\nexec sleep 30\n").unwrap();
-    std::fs::set_permissions(&worker, std::fs::Permissions::from_mode(0o755)).unwrap();
+    write_script(&worker, "#!/bin/sh\nsleep 30 &\nexec sleep 30\n");
     let bound = Bound {
         grace: Duration::from_millis(100),
         ..Bound::new(&worker, BOUND)

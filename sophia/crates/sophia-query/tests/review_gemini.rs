@@ -318,3 +318,25 @@ fn sql_honours_the_deadline() {
         );
     }
 }
+
+/// B-133: over the step budget, SQL says `Limit` as the native executor does.
+#[test]
+fn sql_over_the_step_budget_is_a_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = store(dir.path());
+    let p = prepare_text(
+        "query q()\n select a, b, c, d, e where def(a, _) && def(b, _) && def(c, _) \
+         && def(d, _) && def(e, _)\nend",
+    )
+    .unwrap();
+    let limits = Limits {
+        max_steps_k: 1,
+        ..Limits::default()
+    };
+    let native = s
+        .read(|tx| Ok(p.run(tx, &[], limits, Strategy::Plain)))
+        .unwrap();
+    assert!(matches!(native, Err(Error::Limit(_))), "{native:?}");
+    let got = sophia_query::run_sql(s.backend(), &p, &[], limits, Strategy::Plain);
+    assert!(matches!(got, Err(Error::Limit(_))), "{got:?}");
+}

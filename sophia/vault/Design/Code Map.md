@@ -56,6 +56,8 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
+| | `generic_text.rs` | [[generic_text]] | what a text's methods change in their generic functions (B-123) |
+| | `tests/generic.rs` | [[generic_text]] | `generic` and `method` through the interface |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
 | | `text_comments.rs` | [[text_comments]] | comments between a text and the store |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
@@ -87,6 +89,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `examples/fact_cache.rs` | [[fact_cache]] | B-035: fact cache hit rates over git histories and fresh checkouts; cache store size and lookup time |
 | | `examples/lean_elab_costs.rs` | [[lean_elab_costs]] | B-035 part 2: Lean elaboration cost per command and declaration on a Mathlib sample, through [[elab_costs]] |
 | | `examples/gemm_structure.rs`, `examples/gemm_structure.tsv` (role labels) | [[gemm_structure]] | E-2: name-free loop predicates on Rust and Julia gemm code, on the source and in the store, against role labels ([[Cross-Language Gemm Structure]]) |
+| | `examples/julia_lowering.rs`, `examples/julia_lowering.tsv` | [[julia_lowering]] | B-118: what keeps each method of a Julia package from being lowered to sophialang core ([[The Ladder to Lenticulum]]) |
 | | `examples/julia_conformance.rs`, `tests/julia-semantics/methods.jl` | [[julia_conformance]], [[methods]] | Sophia's generic-function grouping against Julia's own method table ([[Julia Conformance]]) |
 | | `src/conformance.rs`, `examples/julia_dispatch.rs`, `tests/dispatch.rs`, `tests/julia-semantics/calls.jl`, `tests/julia-semantics/dispatch/` | [[conformance]], [[julia_dispatch]], [[calls]] | part 3 of the conformance suite: what Sophia says a name in a body refers to, against Julia's lowered code ([[Julia Conformance]]) |
 | | `tests/world.rs`, `tests/julia-semantics/world/` (`world_ledger` in `src/conformance.rs`) | [[conformance]], [[calls]] | part 4: what a method or an import added after loading does to Sophia's facts |
