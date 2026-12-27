@@ -504,7 +504,9 @@ const retheme = () => {
 };
 // `"color":"var(--mk-x)"` in the graph's JSON, as the theme has it now. A
 // label cannot match: its quotes are escaped.
+// The graph of the view is kept only while it has such a colour, else null.
 let lastGraph = null;
+const stashedGraphs = {};
 const themed = (graph) => graph.replace(/"color":"var\((--mk-[a-z-]+)\)"/g, (_, name) => `"color":"${getComputedStyle(host).getPropertyValue(name).trim()}"`);
 retheme();
 const themeObserver = new MutationObserver(retheme);
@@ -535,7 +537,7 @@ for (;;) {
         const serial = ++loadSerial;
         const received = Date.now();
         const start = performance.now();
-        lastGraph = msg.graph;
+        lastGraph = msg.graph.includes('"color":"var(--mk-') ? msg.graph : null;
         const g = themed(msg.graph);
         const stringify_ms = performance.now() - start;
         const handoff_ms = msg.sent_ms ? received - msg.sent_ms : 0;
@@ -555,6 +557,7 @@ for (;;) {
     else if (msg.kind === "setEgraph") {
         try {
             view.set_egraph(msg.graph);
+            lastGraph = null;
             dioxus.send({kind:"egraphLoaded", classes:JSON.parse(view.eclass_state())});
             dioxus.send({kind:"graphCounts", nodes:view.node_count(), edges:view.edge_count()});
         } catch (_) { dioxus.send({kind:"egraphError", message:msg.error}); }
@@ -571,8 +574,8 @@ for (;;) {
         // Kept, so that a change of theme does not bring a hidden layer back.
         if (lastGraph) lastGraph = lastGraph.split(`{"id":"${msg.id}","visible":${!msg.visible}}`).join(`{"id":"${msg.id}","visible":${msg.visible}}`);
     }
-    else if (msg.kind === "stash") view.stash(msg.name);
-    else if (msg.kind === "unstash") view.unstash(msg.name);
+    else if (msg.kind === "stash") { view.stash(msg.name); stashedGraphs[msg.name] = lastGraph; }
+    else if (msg.kind === "unstash") { if (view.unstash(msg.name)) { lastGraph = stashedGraphs[msg.name] || null; delete stashedGraphs[msg.name]; if (lastGraph) view.set_graph(themed(lastGraph)); } }
     else if (msg.kind === "fit") view.fit();
     else if (msg.kind === "relayout") view.relayout();
     else if (msg.kind === "setMode") view.set_mode(msg.mode);
