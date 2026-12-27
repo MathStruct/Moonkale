@@ -133,6 +133,68 @@ struct OutScene<'a> {
     groups: Vec<OutGroup>,
 }
 
+/// Where each wire of the open scope begins and ends, as the engine draws it:
+/// at its ports, which stand just outside their blocks (`inside` names the
+/// subsystem blocks entered).
+pub(crate) fn wire_ends(
+    flow: &Flow,
+    libs: &[FlowLibrary],
+    inside: &[String],
+) -> BTreeMap<String, [[f32; 2]; 2]> {
+    /// The engine's `frame::PORT_STANDOFF`.
+    const STANDOFF: f32 = 2.5;
+    let mut open = None;
+    let mut blocks = &flow.blocks[..];
+    for id in inside {
+        let sub = blocks.iter().find(|b| b.id == *id);
+        let Some(sub) = sub.and_then(|b| flow.subflow(b.subflow.as_deref()?)) else {
+            return BTreeMap::new();
+        };
+        blocks = &sub.blocks;
+        open = Some(sub);
+    }
+    let scene = match open {
+        Some(sub) => subflow_scene(flow, sub, libs, &[]),
+        None => to_scene(flow, libs, &[]),
+    };
+    let anchor = |node: usize, port: &str| {
+        let Some(n) = scene.nodes.get(node) else {
+            return [0.0, 0.0];
+        };
+        let Some(p) = scene
+            .ports
+            .iter()
+            .find(|p| p.node == node && p.name == port)
+        else {
+            return n.pos;
+        };
+        let sideways = matches!(p.side, "left" | "right");
+        let (out, along) = match (n.shape, sideways) {
+            ("circle", _) => (n.width, n.width),
+            (_, true) => (n.width, n.height),
+            (_, false) => (n.height, n.width),
+        };
+        let away = if matches!(p.side, "left" | "top") {
+            -1.0
+        } else {
+            1.0
+        } * (out + STANDOFF);
+        let across = (p.offset - 0.5) * along * 2.0;
+        if sideways {
+            [n.pos[0] + away, n.pos[1] + across]
+        } else {
+            [n.pos[0] + across, n.pos[1] + away]
+        }
+    };
+    let ends = scene.edges.iter().map(|e| {
+        (
+            e.id.to_string(),
+            [anchor(e.a, e.a_port), anchor(e.b, e.b_port)],
+        )
+    });
+    ends.collect()
+}
+
 /// A scope's plates as groups, outermost first so inner hulls draw on
 /// top: a block is a member of its plate and of every plate around it.
 fn plate_groups(plates: &[Plate], blocks: &[Block]) -> Vec<OutGroup> {
@@ -1767,7 +1829,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                 }
                 if broken().is_none() {
                     crate::start::StartBar { ws, flow: node, view: run_view }
-                    crate::run::RunBar { ws, flow, version: runs, view: run_view, node }
+                    crate::run::RunBar { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected() }
                 }
                 if let Some(e) = error() { div { class: "mk-editor-error", "{e}" } }
                 if let Some(why) = broken() {
@@ -1860,7 +1922,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                             // top) and takes the focus for the panel's keys.
                             canvas { id: "{id}-ov", class: "mk-flow-ov", tabindex: "0" }
                             CanvasLayer { camera: camera(),
-                            crate::run::RunValues { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>() }
+                            crate::run::RunValues { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected() }
                             if let (Some(b), Some(k)) = (sel_block.as_ref(), sel_kind.as_ref()) {
                                 CanvasItem { camera: camera(), bounds: parameter_card_bounds(b, k.params.len() + if b.plate.is_some() { 3 } else { 1 }),
                                 div {

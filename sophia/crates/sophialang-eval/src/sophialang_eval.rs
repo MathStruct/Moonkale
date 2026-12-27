@@ -11,6 +11,11 @@ use sophia_hash::Digest;
 pub use machine::{Limits, Outcome, Run, Value, eval, run_test};
 pub use sophialang_core::{Definitions, Records};
 
+/// The interpreter's version, part of the key of a stored test result. Raise
+/// it with every change after which a program may give another result, or
+/// take another number of steps.
+pub const VERSION: &str = "1";
+
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum EvalError {
@@ -54,6 +59,14 @@ pub enum EvalError {
     NotABool(String),
     #[error("the term is malformed: {0}")]
     Malformed(&'static str),
+}
+
+impl EvalError {
+    /// Whether the definition's id settles it. Not when a definition is
+    /// missing, or when the interpreter lacks something.
+    pub fn is_settled(&self) -> bool {
+        !matches!(self, EvalError::Missing(_) | EvalError::NotYet(_))
+    }
 }
 
 /// [`EvalError`], and the definition whose code was running.

@@ -16,7 +16,7 @@
 
 `Limits`: steps, depth (results waited for; a tail call adds none), and values made. The machine has its own stack, definitions are compiled with a work list, and values live in tables dropped as a whole, so neither deep recursion nor a deep value nor a deep term can overflow the thread's stack. Nothing is freed during a run: this is an interpreter for tests, not the runtime.
 
-Every run starts from nothing, so the number of steps does not depend on what ran before. Cached results (the next slice) need that.
+Every run starts from nothing, so the number of steps does not depend on what ran before. Kept results ([[test_results]]) need that, and `VERSION` stands for the interpreter in their key.
 
 ## The operators
 

@@ -4,11 +4,12 @@
 //! found in the terminals, and the recorded ones the Runs panel puts there.
 //! Nothing here changes the document.
 
+use crate::messages::{arrow, drawn, Asked, Drawn, Messages, Wiring};
 use crate::start::Launches;
 use crate::L;
 use dioxus::prelude::*;
 use moonkale_core::NodeId;
-use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role};
+use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role, Wire};
 use moonkale_ext_api::{t, Workspace};
 use moonkale_live::{head, Live, LiveRuns, Number, Past, RunKey, Slot, State, Values};
 use moonkale_state::runs::{differences, Difference, Output, Run, RunStatus};
@@ -76,6 +77,8 @@ pub(crate) struct RunView {
     /// The terminal this panel started a program in (WP-10): the first run
     /// found there is the flow's, whatever it sends.
     own: Option<u64>,
+    /// Every wire with a message has its label, not only the selected ones.
+    messages: bool,
 }
 
 /// Where a run's values are.
@@ -223,9 +226,116 @@ fn scope_blocks<'a>(flow: &'a Flow, path: &[impl AsRef<str>]) -> Option<&'a [Blo
     })
 }
 
-/// Does the run have a value for a block of this flow?
+/// Does the run have a value for a block of this flow, or a message between
+/// two of them?
 fn fits(flow: &Flow, live: &Live) -> bool {
-    live.now().nodes.keys().any(|id| is_block(flow, id))
+    let now = live.now();
+    now.nodes.keys().any(|id| is_block(flow, id))
+        || now.edges.keys().any(|key| {
+            moonkale_live::ends(key)
+                .is_some_and(|(a, b)| is_block(flow, a.block) && is_block(flow, b.block))
+        })
+}
+
+/// The messages of the shown run and of the compared one, at the step shown.
+fn messages(
+    runs: &LiveRuns,
+    flow: &Flow,
+    chosen: &Chosen,
+    at: Option<u64>,
+) -> (Messages, Option<Messages>) {
+    let Some(run) = &chosen.main else {
+        return Default::default();
+    };
+    let step = run
+        .steps(runs)
+        .map(|(first, last)| at.map_or(last, |n| n.clamp(first, last)));
+    let of = |run: &Source, at| run.values(runs, flow, at, |values| values.edges.clone());
+    let other = chosen.against.as_ref().and_then(|other| of(other, step));
+    (of(run, at).unwrap_or_default(), other)
+}
+
+/// The wires of the scope that is open: `inside` names the blocks entered.
+fn scope_wires<'a>(flow: &'a Flow, inside: &[String]) -> &'a [Wire] {
+    let Some((block, outer)) = inside.split_last() else {
+        return &flow.wires;
+    };
+    scope_blocks(flow, outer)
+        .and_then(|blocks| blocks.iter().find(|b| b.id == *block))
+        .and_then(|b| flow.subflow(b.subflow.as_deref()?))
+        .map_or(&[], |sub| &sub.wires)
+}
+
+/// What of the messages the open scope shows.
+fn on_wires<'a>(
+    wiring: &'a Wiring,
+    flow: &'a Flow,
+    (main, other): &'a (Messages, Option<Messages>),
+    inside: &'a [String],
+    selected: &'a (Vec<String>, Vec<String>),
+    all: bool,
+) -> Drawn<'a> {
+    let asked = Asked {
+        open: inside,
+        wires: scope_wires(flow, inside),
+        blocks: &selected.0,
+        selected: &selected.1,
+        all,
+    };
+    drawn(wiring, main, other.as_ref(), &asked)
+}
+
+/// What stands at one wire.
+#[derive(Clone, Debug, PartialEq)]
+struct WireMark {
+    wire: String,
+    x: f64,
+    y: f64,
+    /// A message here is no number.
+    bad: bool,
+    /// Each message's arrow and values, the compared run's and the difference.
+    lines: Vec<(String, Option<String>, Option<String>)>,
+    more: usize,
+}
+
+/// The labels and marks of the open scope's wires, at their middles.
+fn wire_marks(drawn: &Drawn<'_>, ends: &BTreeMap<String, [[f32; 2]; 2]>) -> Vec<WireMark> {
+    let labelled = drawn.labels.iter().map(|label| (label.wire, Some(label)));
+    let only_bad = drawn
+        .bad
+        .iter()
+        .filter(|wire| drawn.labels.iter().all(|l| l.wire != **wire))
+        .map(|wire| (*wire, None));
+    labelled
+        .chain(only_bad)
+        .filter_map(|(wire, label)| {
+            let [from, to] = *ends.get(wire)?;
+            let lines = label.map_or_else(Vec::new, |label| {
+                let lines = label.lines.iter().map(|line| {
+                    let way = if line.forward {
+                        arrow(from, to)
+                    } else {
+                        arrow(to, from)
+                    };
+                    let main = line.main.map_or_else(|| "–".into(), describe);
+                    (
+                        format!("{way} {main}"),
+                        line.other.map(describe),
+                        line.main.zip(line.other).and_then(|(a, b)| delta(a, b)),
+                    )
+                });
+                lines.collect()
+            });
+            Some(WireMark {
+                wire: wire.into(),
+                x: f64::from(from[0] + to[0]) / 2.0,
+                y: f64::from(from[1] + to[1]) / 2.0,
+                bad: drawn.bad.contains(&wire),
+                lines,
+                more: label.map_or(0, |l| l.more),
+            })
+        })
+        .collect()
 }
 
 /// The runs of this flow, the live ones newest first, then the recorded ones;
@@ -332,7 +442,7 @@ fn values_at<R>(live: &Live, at: Option<u64>, read: impl FnOnce(&Values) -> R) -
 
 /// A block's values in one line: a belief as its mean and its standard
 /// deviation, else the first two numbers by their names.
-fn describe(fields: &BTreeMap<String, Number>) -> String {
+pub(crate) fn describe(fields: &BTreeMap<String, Number>) -> String {
     if let (Some(mean), Some(var)) = (fields.get("mean"), fields.get("var")) {
         return format!("{} ± {}", mean.short(), Number(var.0.sqrt()).short());
     }
@@ -395,6 +505,9 @@ pub(crate) fn RunBar(
     view: Signal<RunView>,
     /// The flow's document: the files a run wrote are next to it.
     node: NodeId,
+    /// The subsystem blocks entered, and the selected blocks and wires.
+    inside: Vec<String>,
+    selected: (Vec<String>, Vec<String>),
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
@@ -410,6 +523,27 @@ pub(crate) fn RunBar(
     if all.is_empty() && !waiting {
         return rsx! {};
     }
+    let chosen = Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    };
+    let said = messages(&runs, &flow, &chosen, at);
+    let has_messages = !said.0.is_empty() || said.1.as_ref().is_some_and(|o| !o.is_empty());
+    let (left_out, ambiguous) = if has_messages {
+        let wiring = Wiring::new(&flow);
+        let drawn = on_wires(&wiring, &flow, &said, &inside, &selected, view().messages);
+        (drawn.left_out, drawn.ambiguous)
+    } else {
+        (0, 0)
+    };
+    let Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    } = chosen;
     let outputs = main
         .as_ref()
         .map(|run| run.outputs(&runs))
@@ -509,6 +643,26 @@ pub(crate) fn RunBar(
                     }
                 }
                 for text in scalars { span { key: "{text}", class: "mk-flow-run-scalar", "{text}" } }
+                if has_messages {
+                    label { class: "mk-flow-run-against", title: t!(ws, L, "flow-run-messages-title"),
+                        input { r#type: "checkbox", class: "mk-flow-run-messages", checked: view().messages,
+                            onchange: moonkale_ext_api::crash::event({
+                                let runs = runs.clone();
+                                move |e: FormEvent| {
+                                    let on = e.checked();
+                                    keep(view, &runs, |v| v.messages = on);
+                                }
+                            }),
+                        }
+                        {t!(ws, L, "flow-run-messages")}
+                    }
+                }
+                if left_out > 0 {
+                    span { class: "mk-flow-run-scalar mk-flow-run-left-out", role: "status", {t!(ws, L, "flow-run-messages-left-out", n = left_out.to_string())} }
+                }
+                if ambiguous > 0 {
+                    span { class: "mk-flow-run-scalar mk-flow-run-ambiguous", role: "status", title: t!(ws, L, "flow-run-messages-ambiguous-title"), {t!(ws, L, "flow-run-messages-ambiguous", n = ambiguous.to_string())} }
+                }
                 for d in differ.iter().take(DIFFERENCES) {
                     {
                         let name = what(ws, d);
@@ -642,14 +796,46 @@ pub(crate) fn RunValues(
     node: NodeId,
     /// The subsystem blocks entered, outermost first.
     inside: Vec<String>,
+    /// The selected blocks and wires.
+    selected: (Vec<String>, Vec<String>),
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
     let flow = flow.read();
     let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
+    let at = chosen.main.as_ref().and_then(|run| runs.cursor(run.key()));
+    let said = messages(&runs, &flow, &chosen, at);
+    let marks = if said.0.is_empty() && said.1.is_none() {
+        Vec::new()
+    } else {
+        let wiring = Wiring::new(&flow);
+        let drawn = on_wires(&wiring, &flow, &said, &inside, &selected, view().messages);
+        if drawn.labels.is_empty() && drawn.bad.is_empty() {
+            Vec::new()
+        } else {
+            wire_marks(&drawn, &crate::panel::wire_ends(&flow, &libs, &inside))
+        }
+    };
     rsx! {
-        for label in labels(&runs, &flow, &libs, &chosen, chosen.main.as_ref().and_then(|run| runs.cursor(run.key())), &inside) {
+        for mark in marks {
+            div { key: "w{mark.wire}", class: "mk-flow-run-wire", "data-wire": "{mark.wire}", "data-bad": "{mark.bad}", style: "left:{mark.x}px;top:{mark.y}px;",
+                title: if mark.bad { t!(ws, L, "flow-run-message-bad") },
+                for (i, (text, other, delta)) in mark.lines.iter().enumerate() {
+                    div { key: "{i}", class: "mk-flow-run-message",
+                        "{text}"
+                        if let Some(other) = other {
+                            div { class: "mk-flow-run-was",
+                                {t!(ws, L, "flow-run-vs", value = other.clone())}
+                                if let Some(delta) = delta { span { class: "mk-flow-run-delta", "{delta}" } }
+                            }
+                        }
+                    }
+                }
+                if mark.more > 0 { div { class: "mk-flow-run-was", "+{mark.more}" } }
+            }
+        }
+        for label in labels(&runs, &flow, &libs, &chosen, at, &inside) {
             div { key: "{label.id}", class: "mk-flow-run-value", "data-block": "{label.id}", style: "left:{label.x}px;top:{label.y}px;",
                 "{label.text}"
                 if let Some(other) = &label.other {
