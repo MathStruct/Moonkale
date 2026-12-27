@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use sophia_hash::Digest;
 
 use crate::Error;
+use crate::Schema;
 use crate::ir::*;
 
 /// Bounds on what the parser accepts (SR-50: parsers are bounded).
@@ -247,18 +248,24 @@ impl Parser {
         }
     }
 
-    fn pred(&mut self, name: &str, arity: usize, defining: bool, at: usize) -> Result<Pred, Error> {
-        if let Some(b) = Base::parse(name) {
+    fn pred<B: Schema>(
+        &mut self,
+        name: &str,
+        arity: usize,
+        defining: bool,
+        at: usize,
+    ) -> Result<Pred<B>, Error> {
+        if let Some(b) = B::parse(name) {
             if defining {
                 return Err(Error::parse(
                     at,
                     format!("`{name}` is a base relation and cannot be defined by rules"),
                 ));
             }
-            if arity != b.arity() {
+            if arity != b.sorts().len() {
                 return Err(Error::parse(
                     at,
-                    format!("`{name}` takes {} arguments, not {arity}", b.arity()),
+                    format!("`{name}` takes {} arguments, not {arity}", b.sorts().len()),
                 ));
             }
             return Ok(Pred::Base(b));
@@ -342,7 +349,7 @@ impl Parser {
         Ok(out)
     }
 
-    fn atom(&mut self, scope: &mut Scope) -> Result<Atom, Error> {
+    fn atom<B: Schema>(&mut self, scope: &mut Scope) -> Result<Atom<B>, Error> {
         let at = self.at();
         let name = self.ident("a predicate")?;
         let args = self.args(scope)?;
@@ -350,7 +357,7 @@ impl Parser {
         Ok(Atom { pred, args })
     }
 
-    fn literal(&mut self, scope: &mut Scope) -> Result<Literal, Error> {
+    fn literal<B: Schema>(&mut self, scope: &mut Scope) -> Result<Literal<B>, Error> {
         if self.peek() == Some(&Tok::Bang) {
             self.pos += 1;
             return Ok(Literal::Neg(self.atom(scope)?));
@@ -377,7 +384,7 @@ impl Parser {
         }
     }
 
-    fn body(&mut self, scope: &mut Scope) -> Result<Vec<Literal>, Error> {
+    fn body<B: Schema>(&mut self, scope: &mut Scope) -> Result<Vec<Literal<B>>, Error> {
         let mut out = vec![self.literal(scope)?];
         while self.peek() == Some(&Tok::AndAnd) {
             self.pos += 1;
@@ -389,7 +396,7 @@ impl Parser {
         Ok(out)
     }
 
-    fn select(&mut self) -> Result<(Select, Vec<String>), Error> {
+    fn select<B: Schema>(&mut self) -> Result<(Select<B>, Vec<String>), Error> {
         self.pos += 1; // `select`
         let mut scope = Scope::default();
         let mut pending: Vec<(bool, String, usize)> = Vec::new();
@@ -454,7 +461,7 @@ impl Parser {
 ///
 /// A bare `select … where …` is an anonymous query without parameters or
 /// rules.
-pub fn parse(text: &str) -> Result<(Query, Names), Error> {
+pub fn parse<B: Schema>(text: &str) -> Result<(Query<B>, Names), Error> {
     let toks = lex(text)?;
     let mut p = Parser {
         toks,
@@ -532,7 +539,7 @@ pub fn parse(text: &str) -> Result<(Query, Names), Error> {
             {
                 return Err(Error::parse(at, "`_` cannot appear in a rule head"));
             }
-            let Pred::Local(h) = p.pred(&head, args.len(), true, at)? else {
+            let Pred::Local(h) = p.pred::<B>(&head, args.len(), true, at)? else {
                 unreachable!()
             };
             p.expect(Tok::Assign, "`=` and the rule body")?;
@@ -610,13 +617,13 @@ fn quote(s: &str) -> String {
     out
 }
 
-struct Printer<'a> {
-    q: &'a Query,
+struct Printer<'a, B> {
+    q: &'a Query<B>,
     n: &'a Names,
     profile: Profile,
 }
 
-impl Printer<'_> {
+impl<B: Schema> Printer<'_, B> {
     fn var(&self, names: &[String], v: u32) -> String {
         let raw = names
             .get(v as usize)
@@ -664,7 +671,7 @@ impl Printer<'_> {
         }
     }
 
-    fn pred(&self, p: Pred) -> String {
+    fn pred(&self, p: Pred<B>) -> String {
         match p {
             Pred::Base(b) => b.name().into(),
             Pred::Local(i) => self
@@ -676,12 +683,12 @@ impl Printer<'_> {
         }
     }
 
-    fn atom(&self, names: &[String], a: &Atom) -> String {
+    fn atom(&self, names: &[String], a: &Atom<B>) -> String {
         let args: Vec<String> = a.args.iter().map(|t| self.term(names, t)).collect();
         format!("{}({})", self.pred(a.pred), args.join(", "))
     }
 
-    fn literal(&self, names: &[String], l: &Literal) -> String {
+    fn literal(&self, names: &[String], l: &Literal<B>) -> String {
         let not = if self.profile == Profile::Julia {
             "!"
         } else {
@@ -700,7 +707,7 @@ impl Printer<'_> {
         }
     }
 
-    fn body(&self, names: &[String], body: &[Literal]) -> String {
+    fn body(&self, names: &[String], body: &[Literal<B>]) -> String {
         let sep = if self.profile == Profile::Julia {
             " && "
         } else {
@@ -804,7 +811,7 @@ impl Printer<'_> {
 /// Prints a query in a profile. With [`Profile::Julia`], parsing the text
 /// gives back the same query (the round-trip guarantee of SPEC-005, applied
 /// to queries).
-pub fn print(q: &Query, names: &Names, profile: Profile) -> String {
+pub fn print<B: Schema>(q: &Query<B>, names: &Names, profile: Profile) -> String {
     Printer {
         q,
         n: names,

@@ -10,17 +10,18 @@
 
 use std::collections::HashMap;
 
+use crate::Schema;
 use crate::check::stratify;
 use crate::ir::*;
 use crate::plan;
 
-struct Rewriter<'a> {
-    q: &'a Query,
+struct Rewriter<'a, B> {
+    q: &'a Query<B>,
     preds: Vec<u32>,
     adorned: HashMap<(u32, Vec<bool>), u32>,
     magic: HashMap<(u32, Vec<bool>), u32>,
     work: Vec<(u32, Vec<bool>)>,
-    rules: Vec<Rule>,
+    rules: Vec<Rule<B>>,
     /// For display and debugging: the name of each new predicate.
     names: Vec<String>,
     old_names: &'a [String],
@@ -33,7 +34,7 @@ fn mask_str(m: &[bool]) -> String {
     m.iter().map(|&b| if b { 'b' } else { 'f' }).collect()
 }
 
-impl Rewriter<'_> {
+impl<B: Schema> Rewriter<'_, B> {
     fn pname(&self, p: u32) -> String {
         self.old_names
             .get(p as usize)
@@ -70,13 +71,13 @@ impl Rewriter<'_> {
     fn body(
         &mut self,
         head: &[Term],
-        body: &[Literal],
+        body: &[Literal<B>],
         vars: u32,
-        magic_head: Option<Atom>,
+        magic_head: Option<Atom<B>>,
         mut bound: Vec<bool>,
-    ) -> Option<Vec<Literal>> {
+    ) -> Option<Vec<Literal<B>>> {
         let order = plan::order(head, body, &mut bound.clone(), None).ok()?;
-        let mut out: Vec<Literal> = magic_head.into_iter().map(Literal::Pos).collect();
+        let mut out: Vec<Literal<B>> = magic_head.into_iter().map(Literal::Pos).collect();
         for i in order {
             let new = match &body[i] {
                 Literal::Pos(Atom {
@@ -100,7 +101,7 @@ impl Rewriter<'_> {
                         // Negations are dropped from magic rules: the magic set
                         // only gets larger, which is sound, and stratification
                         // is preserved.
-                        let mbody: Vec<Literal> = out
+                        let mbody: Vec<Literal<B>> = out
                             .iter()
                             .filter(|l| !matches!(l, Literal::Neg(_)))
                             .cloned()
@@ -137,7 +138,7 @@ impl Rewriter<'_> {
                             .filter(|(_, b)| **b)
                             .map(|(t, _)| t.clone())
                             .collect();
-                        let mbody: Vec<Literal> = out
+                        let mbody: Vec<Literal<B>> = out
                             .iter()
                             .filter(|l| !matches!(l, Literal::Neg(_)))
                             .cloned()
@@ -166,11 +167,15 @@ impl Rewriter<'_> {
 /// The rewritten query, with names for its predicates; `None` when the
 /// rewrite does not apply (no local predicate is called with a bound
 /// argument) or would not be stratified.
-pub fn rewrite(q: &Query, names: &Names) -> Option<(Query, Vec<String>)> {
+pub fn rewrite<B: Schema>(q: &Query<B>, names: &Names) -> Option<(Query<B>, Vec<String>)> {
     rewrite_with(q, names, true).or_else(|| rewrite_with(q, names, false))
 }
 
-fn rewrite_with(q: &Query, names: &Names, magic_neg: bool) -> Option<(Query, Vec<String>)> {
+fn rewrite_with<B: Schema>(
+    q: &Query<B>,
+    names: &Names,
+    magic_neg: bool,
+) -> Option<(Query<B>, Vec<String>)> {
     let mut w = Rewriter {
         magic_neg,
         q,

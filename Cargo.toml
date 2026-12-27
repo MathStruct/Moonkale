@@ -69,6 +69,7 @@ members = [
     "sophia/crates/sophialang-syntax",
     "sophia/crates/sophia-store",
     "sophia/crates/sophia-interface",
+    "sophia/crates/sophia-datalog",
     "sophia/crates/sophia-query",
     "sophia/crates/sophia-ingest",
     "sophia/crates/sophia-bench",
@@ -153,6 +154,7 @@ sophialang-eval = { path = "sophia/crates/sophialang-eval" }
 sophialang-syntax = { path = "sophia/crates/sophialang-syntax" }
 sophia-store = { path = "sophia/crates/sophia-store", default-features = false }
 sophia-interface = { path = "sophia/crates/sophia-interface", default-features = false }
+sophia-datalog = { path = "sophia/crates/sophia-datalog" }
 sophia-query = { path = "sophia/crates/sophia-query", default-features = false }
 sophia-ingest = { path = "sophia/crates/sophia-ingest" }
 sophia-bench = { path = "sophia/crates/sophia-bench" }

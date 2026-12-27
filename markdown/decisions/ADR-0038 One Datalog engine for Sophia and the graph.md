@@ -15,7 +15,7 @@ A second engine would be a second language to learn and to keep right.
 ## Decision
 
 1. **One engine, in a new crate `sophia-datalog`** (`sophia/crates/`): the IR, syntax, checks, planner, magic-set rewrite and native executor. It depends on `sophia-hash` only.
-2. **The facts are a parameter.** A `Schema` names the base relations: for each its name, the sorts of its columns and the columns it can be probed by. A trait `Relations` gives the tuples: a scan of a relation, a probe by one column, and a read by prefix where the schema offers it. The executor is generic over it, not `dyn`, and keeps the memo, the limits and the anti-join sets itself.
+2. **The facts are a parameter.** A schema is a type that implements the trait `Schema`: the base relations, each with its name, the sorts of its columns and the columns it can be probed by; a query is typed over it. A trait `Relations` gives the tuples: a scan of a relation, a probe by one column, and a read by prefix where the schema offers it. The executor is generic over it, not `dyn`, and keeps the memo, the limits and the anti-join sets itself.
 3. **A schema has a versioned name**, which a saved query carries. Sophia's stays `store-base-v0` with its relation names, so no query id changes. Moonkale's is `graph@1`:
 
    | relation | columns |

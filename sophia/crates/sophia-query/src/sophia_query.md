@@ -4,6 +4,7 @@
 >
 > Sources: [[SPEC-007 Sophia Query Language]]; [[S-ADR-0011 Sophia has its own query algebra]]; [[S-ADR-0012 The query IR is a separate IR on shared primitives]]. code: `sophia_query.rs`
 
+- The IR, syntax, checks, planner, magic-set rewrite and executor are `sophia-datalog`'s (ADR-0038), re-exported under the same paths (`sophia_query::eval`, `::check`, …); `ir` and `syntax` put the store's base relations in ([[base]]), and [[facts]] reads them from a `ReadTx`. This crate keeps identity, SQL, records, the result cache and the bounded worker.
 - `prepare_text` and `prepare`: parse, check the query as given ([[check]]: malformed IR is an error before the canonicaliser indexes it, and rules the select does not reach are checked too, G-BUG-20), make canonical ([[canon]]), check again, and compute the magic-set rewrite ([[magic]]). The result is a `Prepared` query with its content id.
 - `Prepared::run`: the native executor ([[eval]]) inside one read transaction, on any backend. `Strategy::Auto` runs the magic-set program when there is one; `Strategy::Plain` runs the query as written.
 - `Prepared::to_sql` and `run_sql`: the SQL translation ([[sql]]) and its execution on SQLite (`Sqlite::query_compiled`). It passes `Limits::deadline` on (B-099) and gives `Error::Limit`, as the native executor does. A zero deadline refuses at once through SQL; the native executor looks only every 4096 steps, so a smaller query finishes there (`sql_honours_the_deadline`, `tests/review_gemini.rs`).
