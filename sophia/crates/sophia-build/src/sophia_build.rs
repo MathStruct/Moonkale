@@ -17,7 +17,9 @@ use sophia_store::{
     Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
     SourceReport, Store, StoreError, Target,
 };
-use sophialang_core::methods::{Lattice, Ty, method_type};
+use sophialang_core::methods::{
+    Fault, MethodType, method_type, parameters, table_faults, unseen_message,
+};
 use sophialang_core::{
     Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
     normalise_batch, samples::builtin,
@@ -394,6 +396,9 @@ pub struct Plan {
     pub build: SourceBuild,
     /// Names of definitions with holes, sorted.
     pub incomplete: Vec<String>,
+    /// Calls of a generic function with a number of arguments none of its
+    /// methods takes, sorted. Listed like holes, not refused.
+    pub unmatched: Vec<String>,
     /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
     pub remarks: Vec<SourceError>,
     /// What the type checker of `sophialang.toml` does not decide.
@@ -418,7 +423,7 @@ fn dispatch_faults(
     locate: &dyn Fn(usize, &Diagnostic) -> SourceError,
 ) -> Vec<SourceError> {
     let mut errors = Vec::new();
-    let mut tables: BTreeMap<usize, Vec<(&TreeItem, Vec<Ty>)>> = BTreeMap::new();
+    let mut tables: BTreeMap<usize, Vec<(&TreeItem, MethodType)>> = BTreeMap::new();
     for (it, k) in items.iter().zip(records) {
         let (Some(Term::Draft(g)), Some(k)) = (it.item.method_of(), k) else {
             continue;
@@ -427,59 +432,76 @@ fn dispatch_faults(
         let Some(ty) = found.map(|(def, group)| method_type(defs, &def, &group)) else {
             continue;
         };
-        let mut fault = |message: String| {
+        tables.entry(*g as usize).or_default().push((it, ty));
+    }
+    for table in tables.into_values() {
+        let (items, types): (Vec<_>, Vec<_>) = table.into_iter().unzip();
+        for fault in table_faults(&types) {
+            let (i, message) = match fault {
+                Fault::Unseen(i, u) => {
+                    let name = u.erased_by.and_then(|t| {
+                        let names = plan.build.names.iter();
+                        let mut of_t = names.filter(|n| plan.build.records[n.1].id == t);
+                        of_t.next().map(|n| n.0.as_str())
+                    });
+                    let why = unseen_message(&u, name);
+                    (i, format!("a call could not choose this method: {why}"))
+                }
+                Fault::Ambiguous(i, first) => {
+                    let first: &TreeItem = items[first];
+                    let there = locate(
+                        first.file,
+                        &Diagnostic::error(first.name_span, String::new()),
+                    );
+                    let message = format!(
+                        "some calls fit this method and the one at {}:{}:{}, and neither is more specific",
+                        there.file, there.line, there.column
+                    );
+                    (i, message)
+                }
+            };
+            let it = items[i];
             let message = format!("`{}`: {message}", shown(it));
             errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
-        };
-        if let Some(u) = ty.unseen {
-            let keep = u.erased_by.and_then(|t| {
-                let name = plan.build.names.iter().find(|n| plan.build.records[n.1].id == t)?;
-                Some(format!(
-                    " (`{}` keeps it when each of its constructors takes it as `(A::Type)` instead of `{{A::Type}}`)",
-                    name.0
-                ))
-            });
-            fault(format!(
-                "a call could not choose this method: its parameters name {}{}",
-                u.why,
-                keep.unwrap_or_default()
-            ));
-            continue;
-        }
-        let Ty::Tuple(params) = ty.ty else { continue };
-        tables.entry(*g as usize).or_default().push((it, params));
-    }
-    // Every type is concrete (B-115).
-    let mut lattice = Lattice::default();
-    for (_, params) in tables.values().flatten() {
-        lattice.insert_concrete(&Ty::Tuple(params.clone()));
-    }
-    for table in tables.values() {
-        for (i, (it, a)) in table.iter().enumerate() {
-            for (first, b) in &table[..i] {
-                let Some(both) = lattice.meet(a, b) else {
-                    continue;
-                };
-                let decided = both != *a && both != *b && table.iter().any(|(_, t)| *t == both);
-                if a != b && (decided || both == *a || both == *b) {
-                    continue;
-                }
-                let there = locate(
-                    first.file,
-                    &Diagnostic::error(first.name_span, String::new()),
-                );
-                let message = format!(
-                    "`{}`: some calls fit this method and the one at {}:{}:{}, and neither is more specific",
-                    shown(it),
-                    there.file,
-                    there.line,
-                    there.column
-                );
-                errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
-            }
         }
     }
     errors
+}
+
+/// The calls in `items` whose number of arguments no method of the called
+/// generic function takes (Generic Functions and Structs §5).
+fn unmatched_calls(items: &[TreeItem]) -> Vec<String> {
+    let mut arities: HashMap<u32, BTreeSet<usize>> = HashMap::new();
+    for it in items {
+        if let Some(Term::Draft(g)) = it.item.method_of() {
+            let taken = parameters(it.item.definition()).len();
+            arities.entry(*g).or_default().insert(taken);
+        }
+    }
+    let is_generic = |g: u32| {
+        let item = items.get(g as usize);
+        item.is_some_and(|i| i.item.nominal_kind() == Some(NominalKind::Generic))
+    };
+    let mut out = BTreeSet::new();
+    for it in items {
+        it.item.definition().clone().map_terms(&mut |t| {
+            if let Term::App(head, args) = &t
+                && let Term::Draft(g) = **head
+                && is_generic(g)
+                && !arities.get(&g).is_some_and(|a| a.contains(&args.len()))
+            {
+                let s = if args.len() == 1 { "" } else { "s" };
+                out.insert(format!(
+                    "`{}` calls `{}` with {} argument{s}, which no method of it takes",
+                    shown(it),
+                    items[g as usize].path,
+                    args.len()
+                ));
+            }
+            t
+        });
+    }
+    out.into_iter().collect()
 }
 
 /// Hashes the tree's items. A relation and a struct are nominal: the id comes
@@ -621,6 +643,7 @@ fn hash(
         .map(shown)
         .collect();
     incomplete.sort();
+    let unmatched = unmatched_calls(items);
     let uses = items
         .iter()
         // A method has no name to report a captured path under.
@@ -651,6 +674,7 @@ fn hash(
             built_ins,
         },
         incomplete,
+        unmatched,
         remarks: Vec::new(),
         undecided: Vec::new(),
         uses,

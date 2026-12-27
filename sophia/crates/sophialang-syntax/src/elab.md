@@ -29,3 +29,4 @@ A `struct` becomes `Item::Struct` (B-123): a nominal entity whose one member is 
 **Places** (B-130b): beside each value it builds, the elaborator keeps a node with its source range ([[places]]). `elaborate_in_tree` returns them; no term holds one.
 
 **`generic` and `method`** (B-123). `generic f` is an item with no definition. `method path(…)` is a function's text; its path must name a `generic` of the same text or tree, or, in an editor's text, a nominal entity of the store (which [[generic_text]] checks is a generic function; a built-in is refused). A method has no name: the parser calls it `path#k` in its text, which keys its comments, and `signature` gives the parameter types that tell the methods of one generic function apart.
+A method whose body is a function right under its parameters is refused: that term has one parameter more ([[Generic Functions and Structs]] §3), and only the text still shows the difference.

@@ -758,6 +758,63 @@ impl Lattice {
     }
 }
 
+/// What a table of methods may not ask of a call, by the methods' places.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// It would look at what a run cannot see (SP-016).
+    Unseen(usize, Unseen),
+    /// Some calls fit the method and an earlier one, and neither is more
+    /// specific.
+    Ambiguous(usize, usize),
+}
+
+/// The faults of one generic function's methods, for `sophia build` and for a
+/// save (Generic Functions and Structs §5).
+pub fn table_faults(table: &[MethodType]) -> Vec<Fault> {
+    let params = |m: &MethodType| match (&m.unseen, &m.ty) {
+        (None, Ty::Tuple(p)) => Some(p.clone()),
+        _ => None,
+    };
+    // Every type is concrete (B-115).
+    let mut lattice = Lattice::default();
+    for p in table.iter().filter_map(params) {
+        lattice.insert_concrete(&Ty::Tuple(p));
+    }
+    let mut faults = Vec::new();
+    let mut seen: Vec<(usize, Vec<Ty>)> = Vec::new();
+    for (i, m) in table.iter().enumerate() {
+        if let Some(u) = &m.unseen {
+            faults.push(Fault::Unseen(i, *u));
+            continue;
+        }
+        let Some(a) = params(m) else { continue };
+        for (first, b) in &seen {
+            let Some(both) = lattice.meet(&a, b) else {
+                continue;
+            };
+            let below = both == a || both == *b;
+            let decided = !below && table.iter().filter_map(params).any(|t| t == both);
+            if a != *b && (decided || below) {
+                continue;
+            }
+            faults.push(Fault::Ambiguous(i, *first));
+        }
+        seen.push((i, a));
+    }
+    faults
+}
+
+/// What `u` says of a method, for a message. `erased_by` is the name of the
+/// type whose constructors would have to keep the argument, if there is one.
+pub fn unseen_message(u: &Unseen, erased_by: Option<&str>) -> String {
+    let keep = erased_by.map(|name| {
+        format!(
+            " (`{name}` keeps it when each of its constructors takes it as `(A::Type)` instead of `{{A::Type}}`)"
+        )
+    });
+    format!("its parameters name {}{}", u.why, keep.unwrap_or_default())
+}
+
 /// The parameters of a method, with their types: as many as its body names.
 ///
 /// The signature alone does not say it. `method f(x::Int64)::(Int64 --> Int64)`
