@@ -21,6 +21,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `definition.rs` | [[definition]] | definition kinds and bodies |
 | | `encode.rs` | [[encode]] | canonical encoding, decoding, display data |
 | | `normalise.rs` | [[normalise]] | batches of drafts → records |
+| | `src/prims.rs`, `tests/prims.rs`, `tests/julia-semantics/prim_oracle.jl`, `tests/julia-semantics/prim_oracle.tsv` | [[prims]], [[prim_oracle]] | B-113: what each `Prim` operation means, compared with real Julia |
 | | `samples.rs` | [[samples]] | the 16-definition sample program |
 | | `named.rs` | [[named]] | nominal ids from full names, for stores built from files |
 | | `tests/identity.rs` | [[sophialang_core]] | identity properties of the normaliser |
