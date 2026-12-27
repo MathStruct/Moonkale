@@ -349,10 +349,10 @@ impl Machine<'_, '_> {
         t.walk(&mut |t| match t {
             Term::Ref(d) => refs.push(*d),
             Term::Member(k) => refs.extend(group.get(*k as usize)),
-            Term::Nominal(id) if !self.t.rigid.contains(id) => {
-                if self.c.defs.declaration(id).is_some() {
-                    self.t.rigid.insert(*id);
-                }
+            Term::Nominal(id)
+                if !self.t.rigid.contains(id) && self.c.defs.declaration(id).is_some() =>
+            {
+                self.t.rigid.insert(*id);
             }
             _ => {}
         });
