@@ -104,7 +104,7 @@ fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), R
                 found: got.name().into(),
             });
         }
-        let kind = want.nominal.then(|| match want.def.kind {
+        let kind = want.nominal.then_some(match want.def.kind {
             Kind::Layout => NominalKind::Struct,
             _ => NominalKind::Relation,
         });

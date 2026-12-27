@@ -3,7 +3,7 @@
 use sophialang_core::{NominalKind, Term, normalise_batch};
 use sophialang_syntax::comments::{Anchor, Part, anchors, extract, insert, unkept};
 use sophialang_syntax::parser::parse;
-use sophialang_syntax::{EmptyEnv, Item, Limits, Profile, ToPrint, parse_text, print};
+use sophialang_syntax::{EmptyEnv, Limits, Profile, ToPrint, parse_text, print};
 
 const TEXT: &str = "\
 # above the data
