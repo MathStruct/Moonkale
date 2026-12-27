@@ -851,3 +851,5 @@ draw at most 40 bins, remain below 128 MiB Wasm memory and issue no source query
 appends rows and inserts rows from outside: the data-folder table and its plot grow
 without a click, a zoomed plot keeps its zoom, the pushed-down SQLite grid reloads in
 place and its source-aggregated histogram follows without turning partial.
+
+`graph-annotations` (WP-19) needs a server built with `SERVE_FEATURES=…,sophia`; run-all seeds its store with the `annotations_fixture` example. Like `sophia-folder` it is not in the default list.

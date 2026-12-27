@@ -106,3 +106,21 @@ graph-tier-detailed = Detailed
 graph-tier-reload = Reload
 graph-coarse-collapse = Collapse region
 graph-coarse-error = Could not expand this region
+
+# Annotations (WP-19)
+graph-layer-proofs = Proofs
+graph-layer-checks = Checks
+graph-layer-tests = Tests
+graph-layer-other = Other claims
+graph-annotations = Annotations
+graph-annotations-cut = Not all annotations are shown
+graph-annotation-checked = checked
+graph-annotation-tested = tested
+graph-annotation-asserted = asserted, not checked
+graph-annotation-failed = failed
+graph-annotation-unknown = status unknown
+graph-annotation-checker = Checker: { $who }
+graph-annotation-claimed-by = Claimed by { $who }
+graph-annotation-about = About: { $what }
+graph-annotation-earlier = About an earlier version of { $name }
+graph-annotation-earlier-unnamed = About an earlier version
