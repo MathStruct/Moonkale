@@ -252,6 +252,9 @@ fn declarations(node: Syntax, src: &str, inline: &mut Vec<String>, out: &mut Vec
             };
             let name = raw_name(text(name, src));
             match node.child_by_field_name("body") {
+                // Past MAX_DEPTH nested inline modules, nothing is read: the
+                // recursion stays bounded whatever the file contains.
+                Some(_) if inline.len() >= MAX_DEPTH => {}
                 Some(body) => {
                     inline.push(name);
                     declarations(body, src, inline, out);
@@ -707,5 +710,31 @@ mod tests {
         ]);
         assert_eq!(decode(&encode(&overrides)), overrides);
         assert!(decode(b"").is_empty());
+    }
+
+    #[test]
+    fn deep_inline_nesting_stops_at_the_depth_bound() {
+        // Far deeper than MAX_DEPTH, with a `mod` at the top and one at the
+        // bottom. Only the top one is read; the walk must not recurse through
+        // the nesting, so a small stack is enough.
+        let depth = 1_000;
+        let mut text = String::from("mod shallow;\n");
+        for i in 0..depth {
+            text.push_str(&format!("mod m{i} {{\n"));
+        }
+        text.push_str("mod leaf;\n");
+        for _ in 0..depth {
+            text.push_str("}\n");
+        }
+        let names = std::thread::Builder::new()
+            .stack_size(256 * 1024)
+            .spawn(move || {
+                declarations_of(&text)
+                    .map(|found| found.iter().map(|d| d.name.clone()).collect::<Vec<_>>())
+            })
+            .expect("spawn")
+            .join()
+            .expect("no stack overflow");
+        assert_eq!(names, Some(vec!["shallow".to_string()]));
     }
 }
