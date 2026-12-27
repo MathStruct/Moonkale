@@ -782,7 +782,6 @@ const n::Int64 = length(\"ab\")
     );
 }
 
-/// A store may hold what an older version, or another writer, let in.
 /// `generic` and `method` from files (B-123): the methods are the members
 /// of the generic function, from whichever file, and have no names.
 #[test]
@@ -847,6 +846,7 @@ end
     assert!(refusal(&tree(&[("x.sph", both)])).contains("`geo.f` is defined twice"));
 }
 
+/// `@index` is for the one type it was made for (B-042).
 #[test]
 fn an_index_needs_the_pinned_type() {
     let std = include_str!("../../../lang/std/index.sph");
@@ -878,6 +878,7 @@ fn an_index_needs_the_pinned_type() {
     );
 }
 
+/// A store may hold what an older version, or another writer, let in.
 #[test]
 fn an_ill_formed_definition_in_a_store_is_reported_and_read() {
     let int = || sophialang_core::Term::Nominal(sophialang_core::samples::builtin("Int64"));
