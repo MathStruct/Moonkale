@@ -33,6 +33,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `logic.rs` | [[logic]] | the store's rules |
 | | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `comment_sets.rs` | [[comment_sets]] | the comments of a definition, as annotations (B-041) |
+| | `dispatch.rs` | [[dispatch]] | multiple dispatch: resolutions as facts of a world, and which a change of a method table makes stale (B-039) |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |

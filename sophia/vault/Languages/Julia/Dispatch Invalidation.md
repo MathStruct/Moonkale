@@ -76,3 +76,17 @@ Julia 1.13.1, `invalidation/linalg/setup.jl` (a workload of about 30 operations:
 - Ambiguities a new method creates are not detected. Method ids put two constructors of one line together (no fact reached such a pair).
 - Facts are not stored in Sophia yet: recording them as `tested` evidence citing a world, with what inference relied on beside what a call can reach, is the step this experiment justifies (proposal B-087).
 - One workload and nine changes on one package; the lattice ignores type parameters except for equality of concrete types, which has been enough here and may not be on code with heavier parametric dispatch.
+
+## In the store (B-039, 2026-12-27)
+
+The specificity rule is the store's since B-039 ([[dispatch]]). `tests/dispatch_store.rs` loads each fixture run into a store (stand-in records for methods and callers, the signatures and types Julia printed), lets the store resolve the 218 calls that Julia listed methods for on both sides, adds the change's method, and asks `is_stale`:
+
+| over the 12 changes | |
+|---|---|
+| calls whose reachable methods changed (sum) | 35 |
+| stale in the store | 35, no false one, none missed |
+| calls resolved to exactly Julia's methods | 206 of 218 |
+| methods Julia reaches and the store does not | 0 |
+| methods the store reaches and Julia does not | 19 (in those 12 calls) |
+
+The 19 are parametric signatures (`Type{<:AbstractArray}`, `OrdinalRange` with parameters): the lattice never says that a type variable covers a call, so it cannot rule the wider method out. That errs towards stale. These are Julia's recordings on the fixture, not a package ingested by Sophia; LinearAlgebra's runs were not at hand. Command: `cargo test -p sophia-ingest --test dispatch_store`.

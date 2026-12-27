@@ -6,6 +6,7 @@
 
 ## What it does
 
+- **`Ty`, `Lattice`, the specificity rule** live in the store since B-039 ([[dispatch]]); this module re-exports and uses them.
 - **`Ty`, `Ty::parse`:** a Julia type in the script's prefix encoding (named types with their full spelling, unions, `Type{X}`, `Vararg`, type variables by upper bound, tuples).
 - **`Lattice`:** the nominal hierarchy the run needed (abstract or not, supertypes by name).
   - `overlap(a, b)` may answer *yes* where Julia's `typeintersect` is empty, never *no* where it is not: parameters are ignored, except that two concrete types overlap only when equal; a type variable counts as its upper bound; `Type{X}` overlaps only the kinds.
@@ -18,5 +19,5 @@
 ## What it does not do
 
 - It implements no part of Julia's subtyping beyond the nominal tree; anything else is answered conservatively (overlap: yes, subtype: no). Diagonal rules, `Union` distribution inside parameters and variance are not modelled.
-- It stores nothing: the facts live in the run's TSV. Recording dispatch facts in the store (as `tested` evidence citing a world) is the step after this experiment, not built.
+- It stores nothing: the facts live in the run's TSV. The store records dispatch facts of its own since B-039 ([[dispatch]]); `tests/dispatch_store.rs` runs these runs through it.
 - It does not detect ambiguities a new method creates.
