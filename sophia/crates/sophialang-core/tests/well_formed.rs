@@ -211,7 +211,7 @@ fn constructors_and_cases() {
     let pair = |ty| Term::app(con(d(0), 0), [ty, one(), one()]);
     assert_eq!(constant(pair(int())), []);
     let none = Fault::NoConstructor { index: 1, of: 1 };
-    assert_eq!(constant(con(d(0), 1)), [none.clone()]);
+    assert_eq!(constant(con(d(0), 1)), std::slice::from_ref(&none));
     assert_eq!(constant(con(d(1), 0)), [Fault::NotData]);
     assert_eq!(constant(con(int(), 0)), [Fault::NotData]);
     assert_eq!(constant(con(bool_t(), 1)), [Fault::BoolConstructor]);
