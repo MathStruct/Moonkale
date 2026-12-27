@@ -13,6 +13,8 @@ The counts go to standard error, one row per method to standard output: file, li
 
 **What it reads.** Files are found by following literal `include`s ([[module]]). A method is a `function` with a body or a short definition `f(x) = …`, also under a macro. `struct`s, abstract types, constants and macro definitions are not methods.
 
+**Type arguments.** The last table on standard error counts what the parameters ask of type arguments; its result is in [[SP-016 Dispatch on type arguments that are erased]].
+
 **What it cannot see.** It reads syntax only, so it is a lower bound on the work:
 
 - no types: `x * y` counts as the evaluator's `*` even when both are matrices;

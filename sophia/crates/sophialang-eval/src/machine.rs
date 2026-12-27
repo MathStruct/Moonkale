@@ -8,11 +8,13 @@ use std::sync::LazyLock;
 
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
+use sophialang_core::well_formed::TYPES;
 use sophialang_core::{Lit, Term};
 
 use crate::code::{Code, Constructor, Erasure, Global, Matched, Node, NodeId};
-use crate::dispatch::{Choice, Class, NoMethods, Refused, Tables, Trace, World};
+use crate::dispatch::{Choice, NoMethods, Refused, Tables, Trace, World};
 use crate::ops::Op;
+use crate::types::{FUNCTION, Made, TYPE, TypeId, Types, UNKNOWN};
 use crate::{Definitions, EvalError, Failure};
 
 /// Bounds of one run.
@@ -56,8 +58,9 @@ pub enum Value {
     /// A generic function.
     #[doc(hidden)]
     Generic(u32),
-    /// A type: nothing of it is left at run time.
-    Type,
+    /// A type.
+    #[doc(hidden)]
+    Type(u32),
     /// An argument that is not computed (usage 0).
     Erased,
     /// One of which is known that it is a type.
@@ -213,6 +216,9 @@ struct Machine<'d> {
     data: Vec<(u32, u32, u32)>,
     fields: Vec<Value>,
     generics: Vec<Digest>,
+    types: Types,
+    /// What each constructor makes.
+    makes: Vec<Made>,
     stack: Vec<Frame>,
     tables: Tables<'d>,
     /// The node that ran last, for a failure's place.
@@ -245,6 +251,8 @@ impl<'d> Machine<'d> {
             data: Vec::new(),
             fields: Vec::new(),
             generics: Vec::new(),
+            types: Types::default(),
+            makes: Vec::new(),
             stack: Vec::new(),
             tables: Tables::new(defs, world),
             at: 0,
@@ -309,7 +317,7 @@ impl<'d> Machine<'d> {
     /// Checks that a table may grow by `n`, and gives the next index.
     fn grow(&self, len: usize, n: usize) -> R<u32> {
         let made = self.envs.len() + self.closures.len() + self.partials.len() + self.fields.len();
-        if made + self.data.len() + n > self.limits.values {
+        if made + self.data.len() + self.types.size + n > self.limits.values {
             return Err(EvalError::Memory(self.limits.values));
         }
         // `NIL` stays free, whatever the limit is.
@@ -382,7 +390,12 @@ impl<'d> Machine<'d> {
                 Lit::Char(x) => Value::Char(*x),
                 Lit::String(_) => Value::String(node),
             },
-            Node::Type => Value::Type,
+            Node::BuiltIn(d) => {
+                let d = *d;
+                Value::Type(self.types.named(d))
+            }
+            Node::Type => Value::Type(TYPE),
+            Node::OtherType => Value::Type(UNKNOWN),
             Node::Hole => return Err(EvalError::Hole),
             Node::Unresolved(p) => return Err(EvalError::Unresolved(p.clone())),
             Node::NotYet(what) => return Err(EvalError::NotYet(what.clone())),
@@ -513,7 +526,7 @@ impl<'d> Machine<'d> {
                 self.defs.load(&layout)
             });
             let (def, group) = found.ok_or(EvalError::Missing(d))?;
-            let g = self.code.global(d, &def, &group);
+            let g = self.code.global(self.defs, d, &def, &group);
             self.globals.insert(d, g);
         }
         Ok(&self.globals[&d])
@@ -532,7 +545,7 @@ impl<'d> Machine<'d> {
                 self.push(Frame::Constant(d))?;
                 Ok(State::Eval(node, NIL))
             }
-            Global::Data(_) => Ok(State::Return(Value::Type)),
+            Global::Data(_) => Ok(State::Return(Value::Type(self.types.named(d)))),
             Global::NoValue(kind) => Err(EvalError::NoValue(kind)),
         }
     }
@@ -581,6 +594,8 @@ impl<'d> Machine<'d> {
                     c.name = name.rsplit('.').next().unwrap_or(&name).to_string();
                 }
                 let id = self.constructors.len() as u32;
+                let made = self.types.made(&c.makes);
+                self.makes.push(made);
                 self.constructors.push((ty, index, c));
                 self.constructor_ids.insert((ty, index), id);
                 id
@@ -603,9 +618,9 @@ impl<'d> Machine<'d> {
         // The number of methods does not count: one that is never reached
         // must not change what a run gives.
         self.tick(args.len())?;
-        let classes = args.iter().map(|v| self.class(*v)).collect::<R<_>>()?;
+        let types = args.iter().map(|v| self.type_of(*v)).collect::<R<_>>()?;
         let caller = self.code.owner(self.at);
-        let choice = match self.tables.choose(caller, generic, classes) {
+        let choice = match self.tables.choose(caller, generic, types, &self.types) {
             Ok(c) => c,
             Err(Refused::NoGeneric) => return Err(EvalError::NoGeneric(self.name(generic))),
             Err(Refused::Missing(method)) => {
@@ -632,7 +647,11 @@ impl<'d> Machine<'d> {
         let call = format!("`{}`({})", self.name(generic), shown.join(", "));
         match choice {
             Choice::Ambiguous(methods) => EvalError::Ambiguous { call, methods },
-            Choice::Unseen(method, why) => EvalError::Unseen { call, method, why },
+            Choice::Unseen(method, u) => EvalError::Unseen {
+                call,
+                method,
+                why: u.why,
+            },
             Choice::One(_) | Choice::NoMethod => EvalError::NoMethod { call },
         }
     }
@@ -644,26 +663,51 @@ impl<'d> Machine<'d> {
             .unwrap_or_else(|| generic.short(12))
     }
 
-    fn class(&self, v: Value) -> R<Class> {
+    /// The type of a value, as far as the value says it.
+    fn type_of(&mut self, v: Value) -> R<TypeId> {
         static BUILT_IN: LazyLock<[Digest; 6]> =
             LazyLock::new(|| ["Int64", "UInt64", "Float64", "Bool", "Char", "String"].map(builtin));
-        let built_in = |i: usize| Class::Value(BUILT_IN[i]);
-        Ok(match v {
-            Value::Int64(_) => built_in(0),
-            Value::UInt64(_) => built_in(1),
-            Value::Float64(_) => built_in(2),
-            Value::Bool(_) => built_in(3),
-            Value::Char(_) => built_in(4),
-            Value::String(_) => built_in(5),
+        let built_in = match v {
+            Value::Int64(_) => 0,
+            Value::UInt64(_) => 1,
+            Value::Float64(_) => 2,
+            Value::Bool(_) => 3,
+            Value::Char(_) => 4,
+            Value::String(_) => 5,
             Value::Data(d) => {
-                let c = self.data[d as usize].0;
-                Class::Value(self.constructors[c as usize].0)
+                let (c, first, count) = self.data[d as usize];
+                if let Made::Is(t) = self.makes[c as usize] {
+                    return Ok(t);
+                }
+                let given: Vec<TypeId> = (first..first + count)
+                    .map(|i| self.as_type(self.fields[i as usize]).unwrap_or(UNKNOWN))
+                    .collect();
+                let field = |i: usize| given.get(i).copied().unwrap_or(UNKNOWN);
+                let t = self.types.make(&self.makes[c as usize], &field);
+                self.grow(0, 0)?;
+                return Ok(t);
             }
-            Value::Partial(p) if self.is_struct_name(p) => Class::Type,
-            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => Class::Function,
-            Value::Type | Value::ErasedType => Class::Type,
+            Value::Partial(p) if self.is_struct_name(p) => return Ok(TYPE),
+            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
+            Value::Type(_) | Value::ErasedType => return Ok(TYPE),
             Value::Erased => return Err(EvalError::Erased),
-        })
+        };
+        Ok(self.types.named(BUILT_IN[built_in]))
+    }
+
+    /// The type that a value is.
+    fn as_type(&mut self, v: Value) -> Option<TypeId> {
+        match v {
+            Value::Type(t) => Some(t),
+            Value::ErasedType => Some(UNKNOWN),
+            Value::Partial(p) if self.is_struct_name(p) => {
+                let Head::Con(c) = self.partials[p as usize].head else {
+                    return None;
+                };
+                Some(self.types.named(self.constructors[c as usize].0))
+            }
+            _ => None,
+        }
     }
 
     /// Whether it is a struct's name alone: a type, that can be called.
@@ -725,8 +769,7 @@ impl<'d> Machine<'d> {
                     Head::Op(_) => Erasure::Kept,
                 }
             }
-            // `List(A)`, in a place that computes: still a type.
-            Value::Type => Erasure::Type,
+            Value::Type(_) => Erasure::Kept,
             Value::Erased | Value::ErasedType => return Err(EvalError::Erased),
             v => return Err(EvalError::NotAFunction(self.show(v))),
         })
@@ -757,7 +800,14 @@ impl<'d> Machine<'d> {
                     (made, _) => Ok(State::Return(made?)),
                 }
             }
-            Value::Type => Ok(State::Return(Value::Type)),
+            // `List(A)`, in a place that computes.
+            Value::Type(t) => {
+                let arg = self.as_type(arg).unwrap_or(UNKNOWN);
+                self.tick(self.types.arguments(t))?;
+                let t = self.types.apply(t, arg);
+                self.grow(0, 0)?;
+                Ok(State::Return(Value::Type(t)))
+            }
             Value::Erased | Value::ErasedType => Err(EvalError::Erased),
             v => Err(EvalError::NotAFunction(self.show(v))),
         }
@@ -770,9 +820,12 @@ impl<'d> Machine<'d> {
         let (Value::Data(_), Value::Data(_)) = (a, b) else {
             return Ok(());
         };
-        let classes = vec![self.class(a)?, self.class(b)?];
+        let types = vec![self.type_of(a)?, self.type_of(b)?];
         let caller = self.code.owner(self.at);
-        match self.tables.choose(caller, builtin(op.name()), classes) {
+        match self
+            .tables
+            .choose(caller, builtin(op.name()), types, &self.types)
+        {
             Ok(Choice::NoMethod) | Err(Refused::NoGeneric) => Ok(()),
             Ok(_) => Err(EvalError::NotYet(format!("a method of `{}`", op.name()))),
             Err(Refused::Missing(method)) => {
@@ -891,7 +944,16 @@ impl<'d> Machine<'d> {
                 match self.order(a, b) {
                     Some(Some(Ordering::Equal)) => continue,
                     Some(_) => return Ok(false),
-                    None => return Err(self.operands(op, a, b)),
+                    None => match (self.as_type(a), self.as_type(b)) {
+                        // Those that a value keeps.
+                        (Some(x), Some(y)) if self.types.is_known(x) && self.types.is_known(y) => {
+                            if x == y {
+                                continue;
+                            }
+                            return Ok(false);
+                        }
+                        _ => return Err(self.operands(op, a, b)),
+                    },
                 }
             };
             let (cx, fx, n) = self.data[x as usize];
@@ -913,6 +975,17 @@ impl<'d> Machine<'d> {
             }
         }
         Ok(true)
+    }
+
+    /// The last part of a type's name.
+    fn type_name(&self, id: Digest) -> String {
+        if let Some(n) = TYPES.iter().find(|n| builtin(n) == id) {
+            return n.to_string();
+        }
+        match self.defs.name(&id) {
+            Some(n) => n.rsplit('.').next().unwrap_or(&n).to_string(),
+            None => id.short(12),
+        }
     }
 
     fn string(&self, node: u32) -> &str {
@@ -937,6 +1010,7 @@ impl<'d> Machine<'d> {
         enum Piece {
             Value(Value),
             Text(&'static str),
+            Type(TypeId),
         }
         let mut out = String::new();
         let mut work = vec![Piece::Value(v)];
@@ -951,6 +1025,21 @@ impl<'d> Machine<'d> {
                     out.push_str(t);
                     continue;
                 }
+                Piece::Type(t) => {
+                    let Some((name, args)) = self.types.name(t) else {
+                        out.push_str(if t == TYPE { "Type" } else { "_" });
+                        continue;
+                    };
+                    out.push_str(&self.type_name(name));
+                    if !args.is_empty() {
+                        work.push(Piece::Text(")"));
+                    }
+                    for (i, a) in args.iter().enumerate().rev() {
+                        work.push(Piece::Type(*a));
+                        work.push(Piece::Text(if i == 0 { "(" } else { ", " }));
+                    }
+                    continue;
+                }
                 Piece::Value(v) => v,
             };
             match v {
@@ -963,11 +1052,16 @@ impl<'d> Machine<'d> {
                     let start: String = self.string(s).chars().take(SHOWN).collect();
                     out.push_str(&format!("{start:?}"));
                 }
-                Value::Partial(p) if self.is_struct_name(p) => out.push_str("<type>"),
+                Value::Partial(p) if self.is_struct_name(p) => {
+                    let Head::Con(c) = self.partials[p as usize].head else {
+                        continue;
+                    };
+                    out.push_str(&self.type_name(self.constructors[c as usize].0));
+                }
                 Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => {
                     out.push_str("<function>");
                 }
-                Value::Type => out.push_str("<type>"),
+                Value::Type(t) => work.push(Piece::Type(t)),
                 Value::Erased | Value::ErasedType => out.push('_'),
                 Value::Data(d) => {
                     let (c, first, _) = self.data[d as usize];

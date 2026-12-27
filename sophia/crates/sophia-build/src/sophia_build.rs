@@ -17,7 +17,7 @@ use sophia_store::{
     Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
     SourceReport, Store, StoreError, Target,
 };
-use sophialang_core::methods::{Ty, method_type};
+use sophialang_core::methods::{Lattice, Ty, method_type};
 use sophialang_core::{
     Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
     normalise_batch, samples::builtin,
@@ -431,19 +431,35 @@ fn dispatch_faults(
             let message = format!("`{}`: {message}", shown(it));
             errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
         };
-        if let Some(why) = ty.unseen {
+        if let Some(u) = ty.unseen {
+            let keep = u.erased_by.and_then(|t| {
+                let name = plan.build.names.iter().find(|n| plan.build.records[n.1].id == t)?;
+                Some(format!(
+                    " (`{}` keeps it when each of its constructors takes it as `(A::Type)` instead of `{{A::Type}}`)",
+                    name.0
+                ))
+            });
             fault(format!(
-                "a call could not choose this method: its parameters name {why}"
+                "a call could not choose this method: its parameters name {}{}",
+                u.why,
+                keep.unwrap_or_default()
             ));
             continue;
         }
         let Ty::Tuple(params) = ty.ty else { continue };
         tables.entry(*g as usize).or_default().push((it, params));
     }
+    // Every type is concrete (B-115).
+    let mut lattice = Lattice::default();
+    for (_, params) in tables.values().flatten() {
+        lattice.insert_concrete(&Ty::Tuple(params.clone()));
+    }
     for table in tables.values() {
         for (i, (it, a)) in table.iter().enumerate() {
             for (first, b) in &table[..i] {
-                let Some(both) = meet(a, b) else { continue };
+                let Some(both) = lattice.meet(a, b) else {
+                    continue;
+                };
                 let decided = both != *a && both != *b && table.iter().any(|(_, t)| *t == both);
                 if a != b && (decided || both == *a || both == *b) {
                     continue;
@@ -464,19 +480,6 @@ fn dispatch_faults(
         }
     }
     errors
-}
-
-/// The arguments that two lists of parameters both take. Every type is
-/// `Any` or concrete (B-115).
-fn meet(a: &[Ty], b: &[Ty]) -> Option<Vec<Ty>> {
-    if a.len() != b.len() {
-        return None;
-    }
-    let one = |(a, b): (&Ty, &Ty)| match (a, b) {
-        (Ty::Any, t) | (t, Ty::Any) => Some(t.clone()),
-        (a, b) => (a == b).then(|| a.clone()),
-    };
-    a.iter().zip(b).map(one).collect()
 }
 
 /// Hashes the tree's items. A relation and a struct are nominal: the id comes
@@ -704,10 +707,11 @@ impl Plan {
             let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
             Some((r.id, one.id))
         });
+        let named = b.names.iter().map(|(n, k)| (b.records[*k].id, n.clone()));
         let names = b.relations.iter().map(|r| (r.id, r.path.clone()));
         Records::new(&b.records)
             .with_declarations(declarations.collect())
-            .with_names(names.collect())
+            .with_names(named.chain(names).collect())
     }
 
     /// Runs every `test` definition, in the order of their names.

@@ -15,9 +15,9 @@ The checks run on definitions that already have an id, so they cannot change one
 | usages | a function's parameter that is not unrestricted says what its signature says; the same for a pattern's fields and the constructor's type |
 | arity | a definition or constructor gets at most the arguments its type takes |
 
-**Where a value is computed.** Types, annotations, motives and a hole's type do not compute. Neither does an argument of a type (`List(A)`), or one whose parameter the callee's type erases. The callee's type is read from a definition, a constructor, the function itself, or the declared type of a variable. Where nothing is known of the callee, the argument counts as computed. Rules are matched, not run, so nothing in them is erased.
+**Where a value is computed.** Types, annotations, motives and a hole's type do not compute. Neither does an argument whose parameter the callee's type erases. The arguments of a type compute where the type itself does: `Array.empty(List(A))` keeps `List(A)`, so `A` cannot be erased there (B-131, slice c). The callee's type is read from a definition, a constructor, the function itself, or the declared type of a variable. Where nothing is known of the callee, the argument counts as computed. Rules are matched, not run, so nothing in them is erased.
 
-**A call of a generic function:** which parameters its methods erase is not known here. A type parameter of the caller may be given to it (`size(A, xs)`, B-131); any other erased variable may not, and none to an operator.
+**A call of a generic function:** which parameters its methods erase is not known here. A type parameter of the caller, or a type made with it, may be given to it (`size(A, xs)`, B-131); any other erased variable may not, and none to an operator.
 
 **Usages.** The text form writes a parameter's usage in the signature only, and stores "unrestricted" on the function. So "unrestricted" there means "see the signature", and a variable is erased when either of the two says so.
 
