@@ -30,15 +30,15 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | B-082 | The rows of a stored query's answer are described in one read of the store, instead of one per id | `sophia-interface` | S | haiku 1 |
-| 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
+| 2 | B-128, then B-130 | Test results are kept as facts, so only what an edit reaches runs again. Then a simple type checker; it starts with a plan of its slices | `sophialang-eval`, `sophia-build`, `sophialang-core` | M, L | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-039 | Dispatch: which method a call reaches, as derived facts of a world, and what a new or changed method invalidates. B-123's `struct` is built; its `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophia-query`, `sophia-store` | M | helper 2 |
-| 5 | WP-38, the Moonkale half | A run's values inside a subsystem; then a design for messages on wires | `services/live`, `editors/flow` | M | helper 4 |
+| 4 | B-132 | Comments that belong to a file and not to a definition are kept in the store. B-123's `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | S | helper 2 |
+| 5 | WP-38, the Moonkale half | The messages of a run on the wires of its flow, as designed in [[Messages on Wires]] | `services/live`, `editors/flow` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 4 and the rest of B-123: B-131 (generic calls in the interpreter, milestone M4);
-- after 2: B-130 (a simple type checker), B-042 (an `Index` type), WP-19 (annotations as layers).
+- after the rest of B-123: B-131 (generic calls in the interpreter, milestone M4; dispatch as facts is built, B-039);
+- ready when a session is free: B-042 (an `Index` type), WP-19 (annotations as layers).
 
 ## Sections
 
