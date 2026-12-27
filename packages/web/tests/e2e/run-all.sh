@@ -40,6 +40,10 @@ for s in ${@:-$ALL}; do
   if [ "$s" = sophia-folder ]; then
     cargo run --quiet --locked --manifest-path "$MOONKALE_REPO/Cargo.toml" -p moonkale-sources-sophia --example save_warning_fixture -- "$M1_ROOT/warnings.sophia" || { fail=1; continue; }
   fi
+  if [ "$s" = graph-annotations ]; then
+    rm -f "$M1_ROOT/annotations.sophia"
+    cargo run --quiet --locked --manifest-path "$MOONKALE_REPO/Cargo.toml" -p moonkale-sources-sophia --example annotations_fixture -- "$M1_ROOT/annotations.sophia" || { fail=1; continue; }
+  fi
   if [ "$s" = table-grid ] || [ "$s" = plot ]; then
     cargo run --quiet --locked --manifest-path "$MOONKALE_REPO/Cargo.toml" -p moonkale-sources-sql --features duckdb --example seed_scale -- "$M1_ROOT/million.duckdb" || { fail=1; continue; }
   fi

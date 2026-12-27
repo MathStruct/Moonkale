@@ -13,8 +13,9 @@
 //! force-directed, styling contributions, 3D and GPU layout are later phases
 //! (vault `editors/Graph View.md`).
 
+pub mod annotations;
 pub mod extension;
-pub mod panel;
+mod panel;
 #[cfg(feature = "structural-edits")]
 mod structural;
 mod tier;
