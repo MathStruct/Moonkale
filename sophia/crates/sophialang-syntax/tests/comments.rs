@@ -1,7 +1,7 @@
 //! B-041: comments keep their place through printing, in both profiles.
 
 use sophialang_core::{Term, normalise_batch};
-use sophialang_syntax::comments::{Anchor, Part, anchors, extract, insert};
+use sophialang_syntax::comments::{Anchor, Part, anchors, extract, insert, unkept};
 use sophialang_syntax::parser::parse;
 use sophialang_syntax::{EmptyEnv, Item, Limits, Profile, ToPrint, parse_text, print};
 
@@ -149,6 +149,13 @@ fn remarks_of_sophia_are_not_taken() {
     let text = "#! `g` is left out\n#! its core form\n# mine\nconst a::N = 1\n// after\n";
     let found = extract(text, Limits::default()).unwrap();
     assert_eq!(found.items[0].comments[0].lines, [" mine"]);
+    // A remark someone else wrote is reported.
+    let written = "#! `g` is left out\n#! its core form\n";
+    assert!(unkept(text, written).is_empty());
+    assert_eq!(unkept(&format!("{text}#! new\n"), written).len(), 1);
+    // Rust's `//!` is an ordinary comment.
+    let rust = extract("//! kept\nconst a::N = 1\n", Limits::default()).unwrap();
+    assert_eq!(rust.items[0].comments[0].lines, ["! kept"]);
     assert_eq!(found.trailing, [" after"]);
 }
 

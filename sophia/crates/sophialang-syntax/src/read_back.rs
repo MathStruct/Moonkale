@@ -149,7 +149,8 @@ fn ids(defs: &[Definition]) -> Result<Vec<Digest>, ReadBackError> {
     Ok(records.into_iter().map(|r| r.id).collect())
 }
 
-/// The core terms, every line a comment, so that the text defines nothing.
+/// The core terms, every line a remark (`#!`), so that the text defines
+/// nothing and saving it attaches nothing to what follows.
 fn core_form(items: &[ToPrint], why: &ReadBackError) -> String {
     let mut body = format!(
         "Read-only: the printed text would not read back as the same definition ({why}).\nIts core form:\n"
@@ -157,5 +158,5 @@ fn core_form(items: &[ToPrint], why: &ReadBackError) -> String {
     for i in items {
         body.push_str(&format!("{} = {:#?}\n", i.name, i.def));
     }
-    body.lines().map(|l| format!("# {l}\n")).collect()
+    body.lines().map(|l| format!("#! {l}\n")).collect()
 }

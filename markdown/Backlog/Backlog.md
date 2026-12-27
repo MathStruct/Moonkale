@@ -30,16 +30,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
-| 2 | B-038, split; first B-127 | An evaluator of closed core terms that runs the `test` definitions of `sophia/lang/` | a new crate | M | sophia |
+| 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-041 | Comments inside a definition are kept as annotations; the design in [[SP-001 Comments inside a definition body]] is approved | `sophialang-syntax`, `sophia-interface` | M | helper 2 |
+| 4 | B-123, the design first | A text form for a `struct` and for the methods of a generic function, which `std` needs before it can use dispatch | `sophia/vault/`, then `sophialang-syntax`, `sophia-build` | M | helper 2 |
 | 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
 
 **Next, when what they wait for is merged:**
 
 - after 1: WP-09c and WP-09d;
-- after 4: B-123 (text for structs and methods);
-- after 2: B-042 (an `Index` type), then B-039 and the rest of B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
+- after 4: B-039 (dispatch), then B-131 (generic calls in the interpreter, milestone M4);
+- after 2: B-130 (a simple type checker), B-042 (an `Index` type), WP-19 (annotations as layers).
 
 ## Sections
 

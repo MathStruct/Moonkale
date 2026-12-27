@@ -711,6 +711,127 @@ fn an_accept_keeps_what_the_export_leaves_out<B: Backend + Sync>(i: Interface<B>
     assert_eq!(store.last_seq().unwrap(), seq);
 }
 
+/// How many `comments` annotations the store holds.
+fn comment_sets<B: Backend + Sync>(i: &Interface<B>) -> usize {
+    i.store()
+        .read(|tx| {
+            let mut n = 0;
+            for id in tx.annotation_ids()? {
+                n += usize::from(tx.annotation(&id)?.is_some_and(|a| a.kind == "comments"));
+            }
+            Ok(n)
+        })
+        .unwrap()
+}
+
+/// B-041: a comment in a body is kept by a save, shown again, part of the
+/// token, and follows a rename.
+fn a_body_comment_round_trips<B: Backend + Sync>(i: Interface<B>) {
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let commented = text.replace("    x + x", "    # twice, not two\n    x + x");
+    assert_ne!(commented, text);
+    let before = i.store().resolve("sample.double").unwrap().unwrap().target;
+    let w = i.write_text(&key, token, &commented).unwrap();
+    let after = i.store().resolve("sample.double").unwrap().unwrap().target;
+    assert_eq!(after, before, "a comment changes no content id");
+    assert_eq!(i.fetch_text(&key).unwrap(), (commented.clone(), w.version));
+    assert_ne!(w.version, token);
+    let stale = i.write_text(&key, token, &commented);
+    assert!(
+        matches!(stale, Err(EditError::Conflict { .. })),
+        "{stale:?}"
+    );
+
+    // The same text again writes nothing.
+    let seq = i.store().last_seq().unwrap();
+    i.write_text(&key, w.version, &commented).unwrap();
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+
+    // The export holds it, and proposes back as no change.
+    let e = i.export("sample").unwrap();
+    assert!(e.text.contains("# twice, not two"), "{}", e.text);
+    let (_, a, b) = e.spans.iter().find(|s| s.0 == "sample.double").unwrap();
+    assert!(e.text[*a as usize..*b as usize].contains("twice"));
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+    let changed = e.text.replace("not two", "not thrice");
+    let p = i.propose_text("sample", &changed, e.token).unwrap();
+    assert_eq!(p.comments, ["sample.double"]);
+    let w = i.accept_text("sample", &changed, e.token).unwrap();
+    assert_eq!(i.export("sample").unwrap().token, w.version);
+    assert!(i.fetch_text(&key).unwrap().0.contains("not thrice"));
+
+    // A rename keeps it, and so does an edit made without text.
+    i.store()
+        .rename("sample.double", "sample.twice", None)
+        .unwrap();
+    let (text, token) = i.fetch_text(&Key::name("sample.twice")).unwrap();
+    assert!(text.contains("not thrice"), "{text}");
+
+    // A save without the comment removes it.
+    let bare: String = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let key = Key::name("sample.twice");
+    i.write_text(&key, token, &bare).unwrap();
+    assert!(!i.fetch_text(&key).unwrap().0.contains('#'));
+}
+
+/// An edit that brings no text keeps the old version's lines, above the
+/// definition.
+fn an_edit_without_text_keeps_the_comments<B: Backend + Sync>(i: Interface<B>) {
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let commented = text.replace("    x + x", "    # inside\n    x + x");
+    i.write_text(&key, token, &commented).unwrap();
+    let n = i.store().resolve("sample.double").unwrap().unwrap();
+    let other = i.store().resolve("sample.norm").unwrap().unwrap();
+    let record = i.store().record(&other.target.digest()).unwrap().unwrap();
+    i.store()
+        .update("sample.double", &[record], 0, n.seq)
+        .unwrap();
+    // `norm` has no comments of its own, so the old lines move on.
+    let (text, _) = i.fetch_text(&key).unwrap();
+    assert!(text.starts_with("# inside\n"), "{text}");
+}
+
+/// What Sophia itself writes into a text is never the user's comment.
+fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
+    let store = i.store();
+    store
+        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .unwrap();
+    store.rename("sample.add", "sample.`plus`", None).unwrap();
+    store.rename("sample.odd", "other.odd", None).unwrap();
+    let e = i.export("sample").unwrap();
+    assert!(e.text.contains("#! "), "{}", e.text);
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+    let seq = store.last_seq().unwrap();
+    i.accept_text("sample", &e.text, e.token).unwrap();
+    assert_eq!(store.last_seq().unwrap(), seq);
+    assert_eq!(comment_sets(&i), 0);
+
+    // A `#!` line a person wrote is reported, not dropped without a word.
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let mine = text.replace("    x + x", "    #! mine\n    x + x");
+    let e = i.export("sample").unwrap();
+    let whole = e.text.replace("    x + x", "    #! mine\n    x + x");
+    let p = i.propose_text("sample", &whole, e.token).unwrap();
+    let remarks = p.diagnostics.iter().filter(|d| d.message.contains("`#!`"));
+    assert_eq!(remarks.count(), 1, "{:?}", p.diagnostics);
+    let w = i.write_text(&key, token, &mine).unwrap();
+    assert!(
+        w.warnings.iter().any(|d| d.message.contains("`#!`")),
+        "{w:?}"
+    );
+    assert_eq!(comment_sets(&i), 0);
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -937,7 +1058,7 @@ fn foreign_records_print<B: Backend + Sync>(i: Interface<B>) {
         .record_facts(&[span(0, b_at - 2), span(b_at, text.len() as u32 - 1)])
         .unwrap();
     let (a, _) = i.fetch_text(&Key::name("jl.A")).unwrap();
-    assert!(a.starts_with("# julia struct_definition"), "{a}");
+    assert!(a.starts_with("#! julia struct_definition"), "{a}");
     assert!(a.contains("struct A\n    x::Int\nend"), "{a}");
     let (b, _) = i.fetch_text(&Key::name("jl.B")).unwrap();
     assert!(
@@ -1586,7 +1707,10 @@ both!(
     an_accept_applies_the_proposal,
     an_accept_warns_about_a_dangling_name,
     an_export_lists_what_it_leaves_out,
-    an_accept_keeps_what_the_export_leaves_out
+    an_accept_keeps_what_the_export_leaves_out,
+    a_body_comment_round_trips,
+    an_edit_without_text_keeps_the_comments,
+    remarks_of_sophia_are_never_stored
 );
 
 trait OtherReader {

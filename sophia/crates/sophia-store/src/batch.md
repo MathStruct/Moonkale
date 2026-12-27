@@ -11,3 +11,5 @@ The cost of this choice: an unrelated write also makes a caller plan again. A st
 Each step is the same code as the single call (`update`, `rename`, `remove`, `add`, `new_nominal`, `add_method`, `remove_method`), through the `_in` helpers of [[logic]].
 
 All writes go through one `WriteTx`, so B-010's test (a backend that fails its n-th write leaves the store unchanged) can wrap the transaction. It is not written yet.
+
+**Comments** (B-041): `Batch::comments` sets are recorded last, after the names have moved ([[comment_sets]]).

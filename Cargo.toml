@@ -64,6 +64,7 @@ members = [
     # Sophia (content-addressed store, query language & sophialang)
     "sophia/crates/sophia-hash",
     "sophia/crates/sophialang-core",
+    "sophia/crates/sophialang-eval",
     "sophia/crates/sophialang-syntax",
     "sophia/crates/sophia-store",
     "sophia/crates/sophia-interface",
@@ -146,6 +147,7 @@ moonkale-typst = { path = "packages/services/typst" }
 sophia-hash = { path = "sophia/crates/sophia-hash" }
 sophialang-core = { path = "sophia/crates/sophialang-core" }
 sophia-build = { path = "sophia/crates/sophia-build" }
+sophialang-eval = { path = "sophia/crates/sophialang-eval" }
 sophialang-syntax = { path = "sophia/crates/sophialang-syntax" }
 sophia-store = { path = "sophia/crates/sophia-store", default-features = false }
 sophia-interface = { path = "sophia/crates/sophia-interface", default-features = false }
