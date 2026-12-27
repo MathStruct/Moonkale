@@ -4,7 +4,7 @@
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Definition, Kind, Lit, Term, Usage};
+use sophialang_core::{Body, Definition, Lit, Term, Usage};
 
 use crate::ops::Op;
 
