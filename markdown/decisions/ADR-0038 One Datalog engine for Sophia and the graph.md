@@ -1,10 +1,10 @@
 ---
 title: "ADR-0038 — One Datalog engine for Sophia's store and Moonkale's graph"
 tags: [adr, datalog, sophia, layering]
-status: proposed
+status: accepted
 date: 2026-12-27
 ---
-**Status:** proposed (the orchestrator accepts it with WP-20's first slice). Related: [[ADR-0029 Sophia stores the code graph]], Sophia SPEC-007, [[Use Cases]] (LT-24 to LT-29), WP-20, WP-45.
+**Status:** accepted (2026-12-27, the orchestrator, with the first slice of WP-20). Related: [[ADR-0029 Sophia stores the code graph]], Sophia SPEC-007, [[Use Cases]] (LT-24 to LT-29), WP-20, WP-45.
 
 ## Context
 

@@ -41,7 +41,7 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 
 ## One task per session
 
-One task, one pull request, then a fresh session. For read-only requests leave the vault untouched.
+One task, one pull request, then a fresh session. The orchestrator starts a session for a task and archives it when its pull request is merged and nothing is left unpushed (Daniel, 2026-12-27). What the next session needs to know belongs in the vault, not in a chat. For read-only requests leave the vault untouched.
 
 ## Before you open a pull request: the gates
 
