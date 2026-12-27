@@ -51,7 +51,7 @@ world = BLAKE3( field("sophia","world-v1") ‖ for each nominal N with members, 
 ```
 
 - **Implemented** (2026-10-20): `Store::snapshot_world()` returns the id and stores the snapshot. `Store::world_members(world, N)` reads it back.
-- **`world-v1`** (2026-12-27, B-131) leaves out an entity without members. A removed one leaves an empty row in a store built from files, so `world-v0` gave two stores of the same files different worlds.
+- **`world-v1`** (2026-12-27, B-131) leaves out an entity without members. A removed one leaves an empty row in a store built from files, so `world-v0` gave two stores of the same files different worlds. No content id depends on a world's id. A `world-v0` snapshot stays in its store, reads as before and can still be run by its id; the same tables get a new id at the next snapshot.
 - The id depends only on the member sets, so two stores with the same tables get the same world, and returning to an earlier table gives the earlier world back. A conformance test checks this on both backends.
 - **Used** (2026-12-27): `sophia test` runs in one snapshot, or in an earlier one with `--world ID` ([[test_results]]).
 - **How long a world can run:** as long as the store holds its members. A store that is the truth drops nothing. One built from files drops old versions (SR-146); the older files, built again, give the same world.
