@@ -1,20 +1,22 @@
-//! Runs closed sophialang terms: functions, `data`, `match`, recursion,
-//! constants and the built-in operators, without dispatch, effects or types
-//! (B-127). See `sophialang_eval.md`.
+//! Runs closed sophialang terms: functions, `data`, structs, `match`,
+//! recursion, constants, the built-in operators and generic functions, without
+//! effects or types (B-127, B-131). See `sophialang_eval.md`.
 
 mod code;
+mod dispatch;
 mod machine;
 mod ops;
 
 use sophia_hash::Digest;
 
-pub use machine::{Limits, Outcome, Run, Value, eval, run_test};
+pub use dispatch::{Dispatched, NoMethods, Trace, World};
+pub use machine::{Limits, Outcome, Run, Value, eval, eval_in, run_test, test_in};
 pub use sophialang_core::{Definitions, Records};
 
 /// The interpreter's version, part of the key of a stored test result. Raise
 /// it with every change after which a program may give another result, or
 /// take another number of steps.
-pub const VERSION: &str = "1";
+pub const VERSION: &str = "2";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -53,6 +55,20 @@ pub enum EvalError {
     },
     #[error("`{op}` does not take {operands}")]
     Operands { op: &'static str, operands: String },
+    #[error("{} is no generic function in this world", .0.short(12))]
+    NoGeneric(Digest),
+    /// `call` is the generic function and the arguments, as text.
+    #[error("no method for {call}")]
+    NoMethod { call: String },
+    #[error("{methods} methods for {call}, and none is more specific than the others")]
+    Ambiguous { call: String, methods: usize },
+    /// Which method a call takes would rest on what a run cannot see.
+    #[error("{call} may need the method {}, whose signature names {why}", .method.short(12))]
+    Unseen {
+        call: String,
+        method: Digest,
+        why: &'static str,
+    },
     #[error("an erased value is used")]
     Erased,
     #[error("a test gives {0} instead of a `Bool`")]
@@ -63,9 +79,18 @@ pub enum EvalError {
 
 impl EvalError {
     /// Whether the definition's id settles it. Not when a definition is
-    /// missing, or when the interpreter lacks something.
+    /// missing, when the interpreter lacks something, or when another world
+    /// may give something else: a [`Trace`] says what a run read of it.
     pub fn is_settled(&self) -> bool {
-        !matches!(self, EvalError::Missing(_) | EvalError::NotYet(_))
+        !matches!(
+            self,
+            EvalError::Missing(_)
+                | EvalError::NotYet(_)
+                | EvalError::NoGeneric(_)
+                | EvalError::NoMethod { .. }
+                | EvalError::Ambiguous { .. }
+                | EvalError::Unseen { .. }
+        )
     }
 }
 

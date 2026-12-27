@@ -761,6 +761,10 @@ function a_of(p::P)::Int64
     end
 end
 const q::Int64 = @prim(add_int)(1, a_of(p))
+struct Unit
+end
+const u::Unit = Unit()
+const ty::Type = Unit
 relation near :: P --> P --> Prop
 rule far(X, Y, Z) = near(X, Z) :- near(X, Y), near(Y, Z)
 const n::Int64 = length(\"ab\")
@@ -773,7 +777,7 @@ const n::Int64 = length(\"ab\")
     let open: Vec<String> = typed.undecided.iter().map(|e| e.to_string()).collect();
     assert_eq!(
         open,
-        ["x.sph:14:18: `x.n`: `length` needs dispatch (B-131)"]
+        ["x.sph:18:18: `x.n`: `length` needs dispatch (B-131)"]
     );
 }
 
@@ -864,6 +868,40 @@ fn a_struct_is_nominal_and_its_layout_its_member() {
         "namespace geo\nstruct P\n    a::Int64\n    a::Bool\nend\n".into(),
     );
     assert!(refusal(&t).contains("two fields named `a`"));
+}
+
+/// A struct keeps its id when its fields change, so a test that uses one runs
+/// every time (until B-131, slice b).
+#[test]
+fn a_test_with_a_struct_runs_every_time() {
+    let text = "namespace t
+struct Point
+    x::Int64
+    y::Int64
+end
+function first(p::Point)::Int64
+    match p :: Point
+        Point(a, _) => a
+    end
+end
+test one = first(Point(1, 2)) == 1
+test two = 1 + 1 == 2
+";
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    let run = |text: &str| {
+        let plan = tree(&[("t.sph", text)]).plan().unwrap();
+        plan.write(&store).unwrap();
+        let r = sophia_build::test_store(&store, Default::default()).unwrap();
+        r.into_iter()
+            .map(|t| (t.kept, t.problem))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(run(text), [(false, None), (false, None)]);
+    assert_eq!(run(text), [(false, None), (true, None)]);
+    // Another layout under the same id, and the same test.
+    let other = text.replace("    y::Int64\n", "    z::Bool\n");
+    let other = other.replace("Point(1, 2)", "Point(1, true)");
+    assert_eq!(run(&other), [(false, None), (true, None)]);
 }
 
 /// SR-54: a test runs again only when something it reaches has changed.

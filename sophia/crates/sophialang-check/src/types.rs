@@ -1,12 +1,12 @@
 //! Types as values: a term with an environment, looked at only as far as
 //! needed. Comparing and showing them. See `sophialang_check.md`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::TYPES;
-use sophialang_core::{Kind, Lit, Usage};
+use sophialang_core::{Body, Definition, Definitions, Kind, Lit, Term, Usage};
 
 use crate::code::{Code, Node, NodeId};
 
@@ -86,6 +86,11 @@ pub(crate) struct Types<'n> {
     /// The nominal entities that are what they are: types and relations. A
     /// generic function is none, it computes.
     pub rigid: HashSet<Digest>,
+    /// The bodies computed with, compiled. `None` where there is none.
+    bodies: HashMap<Digest, Option<NodeId>>,
+    /// The definitions whose body was read.
+    pub unfolded: BTreeSet<Digest>,
+    pub defs: &'n dyn Definitions,
     pub names: &'n dyn Fn(&Digest) -> String,
     /// Constructor names of a `data`.
     pub constructors: HashMap<Digest, Vec<String>>,
@@ -94,13 +99,20 @@ pub(crate) struct Types<'n> {
 }
 
 impl<'n> Types<'n> {
-    pub fn new(names: &'n dyn Fn(&Digest) -> String, limit: u64) -> Self {
+    pub fn new(
+        defs: &'n dyn Definitions,
+        names: &'n dyn Fn(&Digest) -> String,
+        limit: u64,
+    ) -> Self {
         Types {
             code: Code::default(),
             envs: Vec::new(),
             locals: Vec::new(),
             kinds: HashMap::new(),
             rigid: TYPES.iter().map(|n| builtin(n)).collect(),
+            bodies: HashMap::new(),
+            unfolded: BTreeSet::new(),
+            defs,
             names,
             constructors: HashMap::new(),
             steps: 0,
@@ -162,58 +174,208 @@ impl<'n> Types<'n> {
         })
     }
 
+    /// Learns the kinds of what a term mentions, and nothing more of it.
+    pub fn see_mentioned(&mut self, t: &Term, group: &[Digest]) {
+        let mut refs = Vec::new();
+        t.walk(&mut |t| match t {
+            Term::Ref(d) => refs.push(*d),
+            Term::Member(k) => refs.extend(group.get(*k as usize)),
+            Term::Nominal(id)
+                if !self.rigid.contains(id) && self.defs.declaration(id).is_some() =>
+            {
+                self.rigid.insert(*id);
+            }
+            _ => {}
+        });
+        for d in refs {
+            if !self.kinds.contains_key(&d)
+                && let Some((def, _)) = self.defs.load(&d)
+            {
+                self.see(d, &def);
+            }
+        }
+    }
+
+    pub fn see(&mut self, d: Digest, def: &Definition) {
+        self.kinds.insert(d, def.kind);
+        if let Body::Constructors(cs) = &def.body {
+            let names = cs.iter().map(|c| c.name.clone()).collect();
+            self.constructors.insert(d, names);
+        }
+    }
+
+    /// The body of a constant or a function.
+    fn body(&mut self, d: Digest) -> Option<NodeId> {
+        if let Some(b) = self.bodies.get(&d) {
+            return *b;
+        }
+        let computes = matches!(
+            self.kinds.get(&d),
+            Some(Kind::Constant | Kind::Method) | None
+        );
+        let loaded = computes.then(|| self.defs.load(&d)).flatten();
+        let body = loaded.and_then(|(def, group)| {
+            let Body::Term(t) = &def.body else {
+                return None;
+            };
+            self.see_mentioned(t, &group);
+            let before = self.code.nodes.len();
+            let node = self.code.compile(t, &group);
+            self.tick(self.code.nodes.len() - before);
+            Some(node)
+        });
+        if body.is_some() {
+            self.unfolded.insert(d);
+        }
+        self.bodies.insert(d, body);
+        body
+    }
+
+    /// Computes until the outermost form shows, through the bodies of
+    /// constants and functions. A call that gets stuck in a `match` stays the
+    /// call.
     pub fn whnf(&mut self, t: Clo) -> Whnf {
+        self.compute(t, true)
+    }
+
+    fn compute(&mut self, t: Clo, unfold: bool) -> Whnf {
         let Clo { mut node, mut env } = t;
         // Arguments still to come, last first.
         let mut args: Vec<Clo> = Vec::new();
+        // The `match`es whose value is being computed, with their arguments.
+        let mut waiting: Vec<(Clo, Vec<Clo>)> = Vec::new();
+        // The last call unfolded outside every `match`.
+        let mut call: Option<Whnf> = None;
         let head = loop {
             if !self.tick(1) {
+                waiting.clear();
                 break Head::Unknown;
             }
             let at = Clo { node, env };
-            match &self.code.nodes[node as usize] {
+            let head = match &self.code.nodes[node as usize] {
                 Node::Var(i) => match self.var(env, *i) {
-                    Some((Value::Is(c), _)) => Clo { node, env } = c,
-                    Some((Value::Local(l), _)) => break Head::Local(l),
-                    None => break Head::Unknown,
+                    Some((Value::Is(c), _)) => {
+                        Clo { node, env } = c;
+                        continue;
+                    }
+                    Some((Value::Local(l), _)) => Head::Local(l),
+                    None => Head::Unknown,
                 },
                 Node::App { head, args: more } => {
                     self.steps += more.len() as u64;
                     args.extend(more.iter().rev().map(|a| Clo { node: *a, env }));
                     node = *head;
+                    continue;
                 }
                 Node::Let { value, body, .. } => {
                     let (value, body) = (*value, *body);
                     env = self.bind(env, Value::Is(Clo { node: value, env }), None);
                     node = body;
+                    continue;
                 }
                 Node::Lam { body, .. } => {
                     let body = *body;
-                    let Some(arg) = args.pop() else {
-                        break Head::Lam(at);
-                    };
-                    env = self.bind(env, Value::Is(arg), None);
-                    node = body;
+                    match args.pop() {
+                        Some(arg) => {
+                            env = self.bind(env, Value::Is(arg), None);
+                            node = body;
+                            continue;
+                        }
+                        None => Head::Lam(at),
+                    }
                 }
-                Node::Unsafe(t) => node = *t,
-                Node::Ref(d) => break Head::Ref(*d),
-                Node::Nominal(d) => break Head::Nominal(*d),
+                Node::Unsafe(t) => {
+                    node = *t;
+                    continue;
+                }
+                Node::Match { scrutinee, .. } => {
+                    node = *scrutinee;
+                    waiting.push((at, std::mem::take(&mut args)));
+                    continue;
+                }
+                Node::Ref(d) => {
+                    let d = *d;
+                    match unfold.then(|| self.body(d)).flatten() {
+                        Some(body) => {
+                            if waiting.is_empty() {
+                                self.steps += args.len() as u64;
+                                call = Some(Whnf {
+                                    head: Head::Ref(d),
+                                    args: args.iter().rev().copied().collect(),
+                                });
+                            }
+                            Clo { node, env } = Clo {
+                                node: body,
+                                env: NIL,
+                            };
+                            continue;
+                        }
+                        None => Head::Ref(d),
+                    }
+                }
+                Node::Nominal(d) => Head::Nominal(*d),
                 Node::Con { ty, index } => match self.head(*ty) {
-                    Some(d) => break Head::Con(d, *index),
-                    None => break Head::Stuck(at),
+                    Some(d) => Head::Con(d, *index),
+                    None => Head::Stuck(at),
                 },
-                Node::Pi { .. } => break Head::Pi(at),
-                Node::Type(n) => break Head::Type(*n),
-                Node::Prop => break Head::Prop,
-                Node::Lit(_) => break Head::Lit(node),
-                Node::Unknown => break Head::Unknown,
-                Node::Match { .. } | Node::Prim(_) | Node::Hole(_) | Node::Unresolved(_) => {
-                    break Head::Stuck(at);
+                Node::Pi { .. } => Head::Pi(at),
+                Node::Type(n) => Head::Type(*n),
+                Node::Prop => Head::Prop,
+                Node::Lit(_) => Head::Lit(node),
+                Node::Unknown => Head::Unknown,
+                Node::Prim(_) | Node::Hole(_) | Node::Unresolved(_) => Head::Stuck(at),
+            };
+            // The value of the innermost `match`, or the result.
+            let Some((on, after)) = waiting.pop() else {
+                break head;
+            };
+            match self.case(on, head, &args) {
+                Some(body) => {
+                    Clo { node, env } = body;
+                    args = after;
+                }
+                None => {
+                    let (on, after) = waiting.drain(..).next().unwrap_or((on, after));
+                    args = after;
+                    break Head::Stuck(on);
                 }
             }
         };
+        if matches!(head, Head::Stuck(_))
+            && let Some(call) = call
+        {
+            return call;
+        }
         args.reverse();
         Whnf { head, args }
+    }
+
+    /// The case that a value selects, with its fields bound. `args` are the
+    /// value's arguments, last first.
+    fn case(&mut self, on: Clo, value: Head, args: &[Clo]) -> Option<Clo> {
+        let constructor = match value {
+            Head::Con(_, index) => index,
+            Head::Nominal(d) if self.rigid.contains(&d) && !args.is_empty() => 0,
+            Head::Lit(n) => match self.node(n) {
+                Node::Lit(Lit::Bool(b)) => *b as u32,
+                _ => return None,
+            },
+            _ => return None,
+        };
+        self.steps += args.len() as u64;
+        let Node::Match { cases, .. } = self.node(on.node) else {
+            return None;
+        };
+        let case = cases.iter().find(|c| c.constructor == constructor)?;
+        let (names, body) = (case.names.len(), case.body);
+        if names != args.len() {
+            return None;
+        }
+        let mut env = on.env;
+        for a in args.iter().rev() {
+            env = self.bind(env, Value::Is(*a), None);
+        }
+        Some(Clo { node: body, env })
     }
 
     /// The `data` or the nominal type a written type names.
@@ -241,15 +403,36 @@ impl<'n> Types<'n> {
         }
     }
 
+    /// Whether two terms are the same call, without computing it. The bound
+    /// on the depth only means that they are computed then.
+    fn same_call(&mut self, a: Clo, b: Clo, depth: usize) -> bool {
+        let (x, y) = (self.compute(a, false), self.compute(b, false));
+        depth < 16
+            && matches!(x.head, Head::Ref(_))
+            && x.head == y.head
+            && x.args.len() == y.args.len()
+            && x.args
+                .into_iter()
+                .zip(y.args)
+                .all(|(a, b)| self.same_at(a, b, false, depth + 1) == Same::Yes)
+    }
+
     /// Whether two types, or terms in them, are the same. With `fits`, a
     /// smaller universe is good for a larger one.
     pub fn same(&mut self, a: Clo, b: Clo, fits: bool) -> Same {
+        self.same_at(a, b, fits, 0)
+    }
+
+    fn same_at(&mut self, a: Clo, b: Clo, fits: bool, depth: usize) -> Same {
         let any = Head::Nominal(builtin("Any"));
         let mut unsure = false;
         // Whether a difference counts: under a head that may compute, not.
         let mut work = vec![(a, b, fits, true)];
         while let Some((a, b, fits, counts)) = work.pop() {
             if a == b {
+                continue;
+            }
+            if self.same_call(a, b, depth) {
                 continue;
             }
             let (x, y) = (self.whnf(a), self.whnf(b));

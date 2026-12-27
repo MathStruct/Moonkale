@@ -4,11 +4,14 @@
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use sophia_hash::Digest;
+use sophialang_core::samples::builtin;
 use sophialang_core::{Lit, Term};
 
-use crate::code::{Code, Constructor, Global, Matched, Node, NodeId};
+use crate::code::{Code, Constructor, Erasure, Global, Matched, Node, NodeId};
+use crate::dispatch::{Choice, Class, NoMethods, Refused, Tables, Trace, World};
 use crate::ops::Op;
 use crate::{Definitions, EvalError, Failure};
 
@@ -50,10 +53,16 @@ pub enum Value {
     Closure(u32),
     #[doc(hidden)]
     Partial(u32),
+    /// A generic function.
+    #[doc(hidden)]
+    Generic(u32),
     /// A type: nothing of it is left at run time.
     Type,
     /// An argument that is not computed (usage 0).
     Erased,
+    /// One of which is known that it is a type.
+    #[doc(hidden)]
+    ErasedType,
 }
 
 /// A finished run.
@@ -76,30 +85,46 @@ pub enum Outcome {
     },
 }
 
-/// Evaluates the definition `id`: a constant's value, or a function.
+/// Evaluates the definition `id`: a constant's value, or a function. Without
+/// generic functions; [`eval_in`] has them.
 pub fn eval(defs: &dyn Definitions, id: &Digest, limits: Limits) -> Result<Run, Failure> {
-    let mut m = Machine::new(defs, limits);
-    let v = m.start(id)?;
-    Ok(Run {
+    eval_in(defs, &NoMethods, id, limits).0
+}
+
+/// Evaluates the definition `id` with the methods of `world`, and says what
+/// it read apart from content.
+pub fn eval_in(
+    defs: &dyn Definitions,
+    world: &dyn World,
+    id: &Digest,
+    limits: Limits,
+) -> (Result<Run, Failure>, Trace) {
+    let mut m = Machine::new(defs, world, limits);
+    let run = m.start(id).map(|v| Run {
         text: m.show(v),
         steps: m.steps,
-    })
+    });
+    (run, m.tables.trace)
 }
 
 /// Runs a `test` definition. Each test starts from nothing, so its steps do
-/// not depend on what ran before.
+/// not depend on what ran before. Without generic functions; [`test_in`] has
+/// them.
 pub fn run_test(defs: &dyn Definitions, id: &Digest, limits: Limits) -> Result<Outcome, Failure> {
-    let mut m = Machine::new(defs, limits);
-    match m.start(id)? {
-        Value::Bool(true) => Ok(Outcome::Passed { steps: m.steps }),
-        Value::Bool(false) => Ok(Outcome::Failed {
-            sides: m.compared.map(|(a, b)| (m.show(a), m.show(b))),
-        }),
-        v => Err(Failure {
-            error: EvalError::NotABool(m.show(v)),
-            at: Some(*id),
-        }),
-    }
+    test_in(defs, &NoMethods, id, limits).0
+}
+
+/// Runs a `test` definition with the methods of `world`, and says what it
+/// read apart from content.
+pub fn test_in(
+    defs: &dyn Definitions,
+    world: &dyn World,
+    id: &Digest,
+    limits: Limits,
+) -> (Result<Outcome, Failure>, Trace) {
+    let mut m = Machine::new(defs, world, limits);
+    let outcome = m.start(id).and_then(|v| m.outcome(id, v));
+    (outcome, m.tables.trace)
 }
 
 /// An environment: an index into `Machine::envs`, or `NIL`.
@@ -119,6 +144,22 @@ enum Frame {
     /// An argument for this function.
     Apply {
         f: Value,
+        app: NodeId,
+    },
+    /// The arguments of a call of a generic function: from `first` to
+    /// before `next` they are in `args`, last first.
+    Call {
+        /// An index into `Machine::generics`.
+        generic: u32,
+        app: NodeId,
+        first: usize,
+        next: usize,
+        env: Env,
+        args: Env,
+    },
+    /// The arguments that a method still has to take, first first.
+    Supply {
+        args: Env,
     },
     Let {
         body: NodeId,
@@ -146,6 +187,15 @@ struct Partial {
     args: Env,
 }
 
+/// What stands for an argument that is dropped.
+fn dropped(e: Erasure) -> Option<Value> {
+    match e {
+        Erasure::Kept => None,
+        Erasure::Type => Some(Value::ErasedType),
+        Erasure::Other => Some(Value::Erased),
+    }
+}
+
 struct Machine<'d> {
     defs: &'d dyn Definitions,
     limits: Limits,
@@ -162,7 +212,9 @@ struct Machine<'d> {
     /// (constructor, first field, number of fields)
     data: Vec<(u32, u32, u32)>,
     fields: Vec<Value>,
+    generics: Vec<Digest>,
     stack: Vec<Frame>,
+    tables: Tables<'d>,
     /// The node that ran last, for a failure's place.
     at: NodeId,
     /// The operands of a comparison whose result is the whole result.
@@ -177,7 +229,7 @@ enum State {
 }
 
 impl<'d> Machine<'d> {
-    fn new(defs: &'d dyn Definitions, limits: Limits) -> Self {
+    fn new(defs: &'d dyn Definitions, world: &'d dyn World, limits: Limits) -> Self {
         Machine {
             defs,
             limits,
@@ -192,9 +244,24 @@ impl<'d> Machine<'d> {
             partials: Vec::new(),
             data: Vec::new(),
             fields: Vec::new(),
+            generics: Vec::new(),
             stack: Vec::new(),
+            tables: Tables::new(defs, world),
             at: 0,
             compared: None,
+        }
+    }
+
+    fn outcome(&self, id: &Digest, v: Value) -> Result<Outcome, Failure> {
+        match v {
+            Value::Bool(true) => Ok(Outcome::Passed { steps: self.steps }),
+            Value::Bool(false) => Ok(Outcome::Failed {
+                sides: self.compared.map(|(a, b)| (self.show(a), self.show(b))),
+            }),
+            v => Err(Failure {
+                error: EvalError::NotABool(self.show(v)),
+                at: Some(*id),
+            }),
         }
     }
 
@@ -272,6 +339,10 @@ impl<'d> Machine<'d> {
                 let head = Head::Op(*op);
                 self.partial(head, 0, NIL)?
             }
+            Node::Nominal(d) => {
+                let d = *d;
+                self.nominal(d)?
+            }
             Node::Lam { .. } => {
                 let i = self.grow(self.closures.len(), 1)?;
                 self.closures.push((node, env));
@@ -292,8 +363,8 @@ impl<'d> Machine<'d> {
                 body,
             } => {
                 let (erased, value, body) = (*erased, *value, *body);
-                if erased {
-                    return Ok(State::Eval(body, self.bind(env, Value::Erased)?));
+                if let Some(v) = dropped(erased) {
+                    return Ok(State::Eval(body, self.bind(env, v)?));
                 }
                 self.push(Frame::Let { body, env })?;
                 return Ok(State::Eval(value, env));
@@ -326,8 +397,28 @@ impl<'d> Machine<'d> {
                     return Err(EvalError::Malformed("no application"));
                 };
                 let Some(&arg) = args.get(next) else {
-                    return Ok(State::Return(v)); // `f()`
+                    // `f()`
+                    self.at = app;
+                    return match v {
+                        Value::Generic(g) => self.call(self.generics[g as usize], Vec::new()),
+                        Value::Partial(p) => {
+                            let Partial { head, count, args } = self.partials[p as usize];
+                            Ok(State::Return(self.partial(head, count, args)?))
+                        }
+                        v => Ok(State::Return(v)),
+                    };
                 };
+                if let Value::Generic(generic) = v {
+                    self.push(Frame::Call {
+                        generic,
+                        app,
+                        first: next,
+                        next,
+                        env,
+                        args: NIL,
+                    })?;
+                    return Ok(State::Eval(arg, env));
+                }
                 let last = next + 1 == args.len();
                 self.at = app;
                 let erased = self.takes_erased(v)?;
@@ -340,13 +431,57 @@ impl<'d> Machine<'d> {
                         env,
                     })?;
                 }
-                if erased {
-                    return self.apply(v, Value::Erased);
+                if let Some(e) = dropped(erased) {
+                    return self.apply(v, e);
                 }
-                self.push(Frame::Apply { f: v })?;
+                self.push(Frame::Apply { f: v, app })?;
                 Ok(State::Eval(arg, env))
             }
-            Frame::Apply { f } => self.apply(f, v),
+            Frame::Apply { f, app } => {
+                self.at = app;
+                self.apply(f, v)
+            }
+            Frame::Call {
+                generic,
+                app,
+                first,
+                next,
+                env,
+                args,
+            } => {
+                let args = self.bind(args, v)?;
+                let next = next + 1;
+                let Node::App { args: nodes, .. } = &self.code.nodes[app as usize] else {
+                    return Err(EvalError::Malformed("no application"));
+                };
+                if let Some(&arg) = nodes.get(next) {
+                    self.push(Frame::Call {
+                        generic,
+                        app,
+                        first,
+                        next,
+                        env,
+                        args,
+                    })?;
+                    return Ok(State::Eval(arg, env));
+                }
+                self.at = app;
+                let mut given = self.list(args);
+                given.reverse();
+                self.call(self.generics[generic as usize], given)
+            }
+            Frame::Supply { args } => {
+                if let Value::Generic(g) = v {
+                    let given = self.list(args);
+                    return self.call(self.generics[g as usize], given);
+                }
+                let (arg, rest) = self.envs[args as usize];
+                let erased = self.takes_erased(v)?;
+                if rest != NIL {
+                    self.push(Frame::Supply { args: rest })?;
+                }
+                self.apply(v, dropped(erased).unwrap_or(arg))
+            }
             Frame::Let { body, env } => Ok(State::Eval(body, self.bind(env, v)?)),
             Frame::Match { node, env } => {
                 self.at = node;
@@ -372,7 +507,12 @@ impl<'d> Machine<'d> {
 
     fn load(&mut self, d: Digest) -> R<&Global> {
         if !self.globals.contains_key(&d) {
-            let (def, group) = self.defs.load(&d).ok_or(EvalError::Missing(d))?;
+            let found = self.defs.load(&d).or_else(|| {
+                let layout = self.defs.declaration(&d)?;
+                self.tables.trace.structs.insert(d);
+                self.defs.load(&layout)
+            });
+            let (def, group) = found.ok_or(EvalError::Missing(d))?;
             let g = self.code.global(d, &def, &group);
             self.globals.insert(d, g);
         }
@@ -392,13 +532,39 @@ impl<'d> Machine<'d> {
                 self.push(Frame::Constant(d))?;
                 Ok(State::Eval(node, NIL))
             }
-            Global::Data(_) | Global::Type => Ok(State::Return(Value::Type)),
+            Global::Data(_) => Ok(State::Return(Value::Type)),
             Global::NoValue(kind) => Err(EvalError::NoValue(kind)),
         }
     }
 
+    /// A struct's name, which is its type and its constructor, or a generic
+    /// function.
+    fn nominal(&mut self, d: Digest) -> R<Value> {
+        if !self.globals.contains_key(&d) && self.defs.declaration(&d).is_none() {
+            let known = self.generics.iter().position(|g| *g == d);
+            let i = known.unwrap_or_else(|| {
+                self.generics.push(d);
+                self.generics.len() - 1
+            });
+            return Ok(Value::Generic(i as u32));
+        }
+        if let Global::NoValue(kind) = self.load(d)? {
+            return Err(EvalError::NoValue(kind));
+        }
+        let head = Head::Con(self.constructor(d, 0)?);
+        let i = self.grow(self.partials.len(), 1)?;
+        let (count, args) = (0, NIL);
+        self.partials.push(Partial { head, count, args });
+        Ok(Value::Partial(i))
+    }
+
     fn con(&mut self, ty: Digest, index: u32) -> R<Value> {
-        let id = match self.constructor_ids.get(&(ty, index)) {
+        let id = self.constructor(ty, index)?;
+        self.partial(Head::Con(id), 0, NIL)
+    }
+
+    fn constructor(&mut self, ty: Digest, index: u32) -> R<u32> {
+        Ok(match self.constructor_ids.get(&(ty, index)) {
             Some(id) => *id,
             None => {
                 let Global::Data(cs) = self.load(ty)? else {
@@ -413,8 +579,85 @@ impl<'d> Machine<'d> {
                 self.constructor_ids.insert((ty, index), id);
                 id
             }
+        })
+    }
+
+    /// The values of an environment, from the last one bound.
+    fn list(&self, mut at: Env) -> Vec<Value> {
+        let mut out = Vec::new();
+        while let Some((v, next)) = self.envs.get(at as usize) {
+            out.push(*v);
+            at = *next;
+        }
+        out
+    }
+
+    /// Runs the method of `generic` that takes `args`.
+    fn call(&mut self, generic: Digest, args: Vec<Value>) -> R<State> {
+        // The number of methods does not count: one that is never reached
+        // must not change what a run gives.
+        self.tick(args.len())?;
+        let classes = args.iter().map(|v| self.class(*v)).collect::<R<_>>()?;
+        let caller = self.code.owner(self.at);
+        let choice = match self.tables.choose(caller, generic, classes) {
+            Ok(c) => c,
+            Err(Refused::NoGeneric) => return Err(EvalError::NoGeneric(generic)),
+            Err(Refused::Missing(m)) => return Err(EvalError::Missing(m)),
         };
-        self.partial(Head::Con(id), 0, NIL)
+        let method = match choice {
+            Choice::One(m) => m,
+            _ => return Err(self.no_method(generic, &args, choice)),
+        };
+        let mut supply = NIL;
+        for v in args.into_iter().rev() {
+            supply = self.bind(supply, v)?;
+        }
+        if supply != NIL {
+            self.push(Frame::Supply { args: supply })?;
+        }
+        self.global(method)
+    }
+
+    fn no_method(&self, generic: Digest, args: &[Value], choice: Choice) -> EvalError {
+        let shown: Vec<String> = args.iter().map(|v| self.show(*v)).collect();
+        let op = Op::ALL.iter().find(|op| builtin(op.name()) == generic);
+        let name = op.map_or_else(|| generic.short(12), |op| format!("`{}`", op.name()));
+        let call = format!("{name}({})", shown.join(", "));
+        match choice {
+            Choice::Ambiguous(methods) => EvalError::Ambiguous { call, methods },
+            Choice::Unseen(method, why) => EvalError::Unseen { call, method, why },
+            Choice::One(_) | Choice::NoMethod => EvalError::NoMethod { call },
+        }
+    }
+
+    fn class(&self, v: Value) -> R<Class> {
+        static BUILT_IN: LazyLock<[Digest; 6]> =
+            LazyLock::new(|| ["Int64", "UInt64", "Float64", "Bool", "Char", "String"].map(builtin));
+        let built_in = |i: usize| Class::Value(BUILT_IN[i]);
+        Ok(match v {
+            Value::Int64(_) => built_in(0),
+            Value::UInt64(_) => built_in(1),
+            Value::Float64(_) => built_in(2),
+            Value::Bool(_) => built_in(3),
+            Value::Char(_) => built_in(4),
+            Value::String(_) => built_in(5),
+            Value::Data(d) => {
+                let c = self.data[d as usize].0;
+                Class::Value(self.constructors[c as usize].0)
+            }
+            Value::Partial(p) if self.is_struct_name(p) => Class::Type,
+            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => Class::Function,
+            Value::Type | Value::ErasedType => Class::Type,
+            Value::Erased => return Err(EvalError::Erased),
+        })
+    }
+
+    /// Whether it is a struct's name alone: a type, that can be called.
+    fn is_struct_name(&self, p: u32) -> bool {
+        let p = &self.partials[p as usize];
+        let Head::Con(c) = p.head else { return false };
+        let ty = &self.constructors[c as usize].0;
+        p.count == 0 && self.tables.trace.structs.contains(ty)
     }
 
     /// The application of `head` to `count` arguments: a value when these
@@ -448,25 +691,29 @@ impl<'d> Machine<'d> {
     }
 
     /// Whether the next argument of `f` is erased.
-    fn takes_erased(&self, f: Value) -> R<bool> {
+    fn takes_erased(&self, f: Value) -> R<Erasure> {
         Ok(match f {
             Value::Closure(c) => {
                 let (lam, _) = self.closures[c as usize];
-                matches!(
-                    self.code.nodes[lam as usize],
-                    Node::Lam { erased: true, .. }
-                )
+                match self.code.nodes[lam as usize] {
+                    Node::Lam { erased, .. } => erased,
+                    _ => Erasure::Kept,
+                }
             }
             Value::Partial(p) => {
                 let p = &self.partials[p as usize];
                 match p.head {
-                    Head::Con(c) => self.constructors[c as usize].2.erased[p.count],
-                    Head::Op(_) => false,
+                    // A struct without fields, given one, has none left.
+                    Head::Con(c) => match self.constructors[c as usize].2.erased.get(p.count) {
+                        Some(e) => *e,
+                        None => return Err(EvalError::NotAFunction(self.show(f))),
+                    },
+                    Head::Op(_) => Erasure::Kept,
                 }
             }
             // `List(A)`, in a place that computes: still a type.
-            Value::Type => true,
-            Value::Erased => return Err(EvalError::Erased),
+            Value::Type => Erasure::Type,
+            Value::Erased | Value::ErasedType => return Err(EvalError::Erased),
             v => return Err(EvalError::NotAFunction(self.show(v))),
         })
     }
@@ -482,12 +729,48 @@ impl<'d> Machine<'d> {
             }
             Value::Partial(p) => {
                 let Partial { head, count, args } = self.partials[p as usize];
+                let before = args;
+                if let Head::Op(op @ (Op::Eq | Op::Ne)) = head
+                    && count == 1
+                {
+                    self.no_own_equality(op, self.envs[args as usize].0, arg)?;
+                }
                 let args = self.bind(args, arg)?;
-                Ok(State::Return(self.partial(head, count + 1, args)?))
+                match (self.partial(head, count + 1, args), head) {
+                    (Err(e @ EvalError::Operands { .. }), Head::Op(op)) => {
+                        self.operator_method(op, self.envs[before as usize].0, arg, e)
+                    }
+                    (made, _) => Ok(State::Return(made?)),
+                }
             }
             Value::Type => Ok(State::Return(Value::Type)),
-            Value::Erased => Err(EvalError::Erased),
+            Value::Erased | Value::ErasedType => Err(EvalError::Erased),
             v => Err(EvalError::NotAFunction(self.show(v))),
+        }
+    }
+
+    /// `==` on a `data` compares its structure, at any depth. A method of
+    /// `==` would have to hold inside other values too, which is not built:
+    /// better to stop than to pass over it.
+    fn no_own_equality(&mut self, op: Op, a: Value, b: Value) -> R<()> {
+        let (Value::Data(_), Value::Data(_)) = (a, b) else {
+            return Ok(());
+        };
+        let classes = vec![self.class(a)?, self.class(b)?];
+        let caller = self.code.owner(self.at);
+        match self.tables.choose(caller, builtin(op.name()), classes) {
+            Ok(Choice::NoMethod) | Err(Refused::NoGeneric) => Ok(()),
+            Ok(_) => Err(EvalError::NotYet(format!("a method of `{}`", op.name()))),
+            Err(Refused::Missing(m)) => Err(EvalError::Missing(m)),
+        }
+    }
+
+    /// A method of an operator for operands that are not its own, or `error`.
+    fn operator_method(&mut self, op: Op, a: Value, b: Value, error: EvalError) -> R<State> {
+        let args = vec![a, b];
+        match self.call(builtin(op.name()), args) {
+            Err(EvalError::NoGeneric(_) | EvalError::NoMethod { .. }) => Err(error),
+            other => other,
         }
     }
 
@@ -510,7 +793,7 @@ impl<'d> Machine<'d> {
                 }
                 (*index, first, count)
             }
-            Value::Erased => return Err(EvalError::Erased),
+            Value::Erased | Value::ErasedType => return Err(EvalError::Erased),
             v => return Err(EvalError::NotMatchable(self.show(v))),
         };
         let Some(case) = cases.iter().find(|c| c.constructor == index).copied() else {
@@ -554,7 +837,10 @@ impl<'d> Machine<'d> {
     }
 
     fn operands(&self, op: Op, a: Value, b: Value) -> EvalError {
-        if a == Value::Erased || b == Value::Erased {
+        if [a, b]
+            .iter()
+            .any(|v| matches!(v, Value::Erased | Value::ErasedType))
+        {
             return EvalError::Erased;
         }
         EvalError::Operands {
@@ -601,7 +887,10 @@ impl<'d> Machine<'d> {
             }
             self.tick(n as usize)?;
             let erased = &self.constructors[cx as usize].2.erased;
-            for i in (0..n as usize).rev().filter(|i| !erased[*i]) {
+            for i in (0..n as usize)
+                .rev()
+                .filter(|i| erased[*i] == Erasure::Kept)
+            {
                 let field = |first: u32| self.fields[first as usize + i];
                 work.push((field(fx), field(fy)));
             }
@@ -657,15 +946,18 @@ impl<'d> Machine<'d> {
                     let start: String = self.string(s).chars().take(SHOWN).collect();
                     out.push_str(&format!("{start:?}"));
                 }
-                Value::Closure(_) | Value::Partial(_) => out.push_str("<function>"),
+                Value::Partial(p) if self.is_struct_name(p) => out.push_str("<type>"),
+                Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => {
+                    out.push_str("<function>");
+                }
                 Value::Type => out.push_str("<type>"),
-                Value::Erased => out.push('_'),
+                Value::Erased | Value::ErasedType => out.push('_'),
                 Value::Data(d) => {
                     let (c, first, _) = self.data[d as usize];
                     let c = &self.constructors[c as usize].2;
                     out.push_str(&c.name);
                     let shown: Vec<Value> = (0..c.erased.len())
-                        .filter(|i| !c.erased[*i])
+                        .filter(|i| c.erased[*i] == Erasure::Kept)
                         .take(SHOWN)
                         .map(|i| self.fields[first as usize + i])
                         .collect();
