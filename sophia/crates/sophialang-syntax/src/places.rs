@@ -96,7 +96,11 @@ function f(n::N, k)::Int64
 end
 const c::(x::Int64) -> Int64 = x -> x
 ";
-        let files = vec![parse_file(text, Limits::default()).unwrap()];
+        // `@index` is the one node whose term is more than it writes.
+        let index = include_str!("../../../lang/std/index.sph");
+        let files = [text, index]
+            .map(|t| parse_file(t, Limits::default()).unwrap())
+            .to_vec();
         for item in elaborate_files(files).unwrap() {
             let places = &item.places;
             let terms = item.item.definition().terms();

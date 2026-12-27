@@ -14,7 +14,10 @@ use sophialang_core::{
 
 use crate::ast::*;
 use crate::diagnostic::{Diagnostic, Span};
-use crate::resolve::{BOOL_CASES, Env, Found, builtin_named, candidates, is_bool, resolve_global};
+use crate::resolve::{
+    BOOL_CASES, Env, Found, INDEX_TYPE, builtin_named, candidates, is_bool, is_index_type,
+    resolve_global,
+};
 
 /// One parsed definition. `Term::Draft(i)` refers to the i-th item.
 #[derive(Debug, Clone, PartialEq)]
@@ -76,6 +79,8 @@ pub struct Elab<'a> {
     places: Places,
     /// The node of the last expression elaborated.
     place: u32,
+    /// Whether the current item writes `@index`.
+    indexed: bool,
 }
 
 /// How paths resolve in a source tree: to its items by full name, and to
@@ -93,7 +98,7 @@ pub(crate) fn elaborate_in_tree(
     by_name: &HashMap<String, u32>,
     ns: &str,
     k: usize,
-) -> R<(Item, Places, Vec<Diagnostic>, Vec<String>)> {
+) -> R<(Item, Places, Vec<Diagnostic>, Vec<String>, bool)> {
     let mut e = Elab {
         env: &crate::resolve::EmptyEnv,
         ns,
@@ -106,12 +111,13 @@ pub(crate) fn elaborate_in_tree(
         }),
         places: Places::default(),
         place: 0,
+        indexed: false,
     };
     let item = e.item(&items[k])?;
     let mut uses = e.tree.map(|t| t.uses.into_inner()).unwrap_or_default();
     uses.sort();
     uses.dedup();
-    Ok((item, e.places, e.warnings, uses))
+    Ok((item, e.places, e.warnings, uses, e.indexed))
 }
 
 /// Names in scope, innermost last, indexed by name, so a variable's de
@@ -173,6 +179,7 @@ pub fn elaborate(env: &dyn Env, ns: &str, items: &[SItem]) -> R<(Vec<Item>, Vec<
         tree: None,
         places: Places::default(),
         place: 0,
+        indexed: false,
     };
     let out = items.iter().map(|it| e.item(it)).collect::<R<Vec<_>>>()?;
     Ok((out, e.warnings))
@@ -194,6 +201,7 @@ pub(crate) fn resolve_path(
         tree: None,
         places: Places::default(),
         place: 0,
+        indexed: false,
     }
     .path(path)
 }
@@ -465,6 +473,57 @@ impl Elab<'_> {
         None
     }
 
+    /// `@index(k)`: the offset of position `k`, as a value of
+    /// [`INDEX_TYPE`], which must be the type that the constant names. In a
+    /// tree the type is still a draft; the build compares it once it is
+    /// hashed.
+    fn position(&mut self, k: u64, span: Span) -> R<Term> {
+        let base = u64::from(self.env.index_base());
+        let fail = |message: String| Err(Diagnostic::error(span, message));
+        let offset = match i64::try_from(k).ok().zip(k.checked_sub(base)) {
+            Some((_, offset)) => offset as i64,
+            None => {
+                return fail(format!(
+                    "`@index({k})` is no position: they count from {base} to {}",
+                    i64::MAX
+                ));
+            }
+        };
+        let ty = if let Some(tree) = &self.tree {
+            tree.uses.borrow_mut().push(INDEX_TYPE.into());
+            match tree.by_name.get(INDEX_TYPE) {
+                Some(i) => Term::Draft(*i),
+                None => {
+                    return fail(format!(
+                        "`@index` needs `{INDEX_TYPE}`, which these files do not define"
+                    ));
+                }
+            }
+        } else {
+            match self.env.lookup(INDEX_TYPE) {
+                Some(Found::Content(d)) if is_index_type(&d) => Term::Ref(d),
+                Some(_) => {
+                    return fail(format!(
+                        "`@index` needs the `{INDEX_TYPE}` it was made for, and the store's is another"
+                    ));
+                }
+                None => {
+                    return fail(format!(
+                        "`@index` needs `{INDEX_TYPE}`, which the store does not have"
+                    ));
+                }
+            }
+        };
+        self.indexed = true;
+        Ok(Term::App(
+            Box::new(Term::Con {
+                ty: Box::new(ty),
+                index: 0,
+            }),
+            vec![Term::Lit(Lit::Int64(offset))],
+        ))
+    }
+
     fn binder(b: &SBinder) -> Binder {
         Binder {
             name: b.name.clone(),
@@ -496,6 +555,14 @@ impl Elab<'_> {
                         let mut node = self.places.node(e.span, Vec::new());
                         for _ in 0..depth {
                             node = self.places.node(e.span, vec![node]);
+                        }
+                        // `@index(k)`: the constructor around its type, and
+                        // the offset.
+                        if let Some(Term::App(..)) = vals.last() {
+                            let ty = self.places.node(e.span, Vec::new());
+                            let con = self.places.node(e.span, vec![ty]);
+                            let offset = self.places.node(e.span, Vec::new());
+                            node = self.places.node(e.span, vec![con, offset]);
                         }
                         at.push(node);
                     }
@@ -586,6 +653,10 @@ impl Elab<'_> {
             SKind::Prop => return leaf(vals, Term::Prop),
             SKind::Prim(n) => return leaf(vals, Term::Prim(n.clone())),
             SKind::Member(k) => return leaf(vals, Term::Member(*k)),
+            SKind::Index(k) => {
+                let term = self.position(*k, e.span)?;
+                return leaf(vals, term);
+            }
             SKind::Hole(t) => seq.extend([Step::Eval(t), Step::Build(Build::Hole, e.span)]),
             SKind::Unsafe(a, t) => {
                 seq.extend([Step::Eval(t), Step::Build(Build::Unsafe(*a), e.span)])

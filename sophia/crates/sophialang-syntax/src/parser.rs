@@ -642,6 +642,15 @@ impl Parser {
                         let end = self.close_paren(")")?;
                         val(SKind::Unresolved(path), sp.to(end))
                     }
+                    "index" => {
+                        self.open_paren("(")?;
+                        let Tok::Int(k) = *self.tok() else {
+                            return self.err("expected a position, such as `@index(1)`");
+                        };
+                        self.bump();
+                        let end = self.close_paren(")")?;
+                        val(SKind::Index(k), sp.to(end))
+                    }
                     "prim" => {
                         self.open_paren("(")?;
                         let (n, _) = self.label()?;

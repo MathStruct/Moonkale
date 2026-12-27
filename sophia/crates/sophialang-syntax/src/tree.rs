@@ -30,6 +30,8 @@ pub struct TreeItem {
     pub places: Places,
     /// The non-local paths it was resolved with, as written, sorted.
     pub uses: Vec<String>,
+    /// Whether it writes `@index`, which needs the pinned type.
+    pub indexed: bool,
 }
 
 /// A diagnostic of the `file`-th file.
@@ -90,7 +92,7 @@ pub fn elaborate_files(files: Vec<SourceFile>) -> Result<Vec<TreeItem>, Vec<File
             other: None,
         };
         match elaborate_in_tree(&items, &by_name, ns, k) {
-            Ok((item, places, warnings, uses)) => {
+            Ok((item, places, warnings, uses, indexed)) => {
                 // The only warnings are names that do not resolve.
                 errors.extend(warnings.into_iter().map(|w| {
                     error(Diagnostic::error(
@@ -106,6 +108,7 @@ pub fn elaborate_files(files: Vec<SourceFile>) -> Result<Vec<TreeItem>, Vec<File
                     item,
                     places,
                     uses,
+                    indexed,
                 });
             }
             Err(d) => errors.push(error(d)),

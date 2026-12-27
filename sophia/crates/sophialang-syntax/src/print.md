@@ -9,7 +9,7 @@
 - **Members of the printed recursive group** are printed by their names, and so are drafts after a parse.
 - **Infix** for the built-in operators, with minimal parentheses.
 - **`let` and `match`** print as indented blocks in the profile's block style (2026-10-21): `let x = v` … `end` with `blocks = end`; `let x = v {` … `}` and `match s {` … `}` with braces; `let x = v:` and `match s:` with indentation (display only). Before, they always ended in `end`, so a Rust-profile text mixed both styles (found by Moonkale's desktop check). Negative literals are parenthesised, so a block body never starts with `-`.
-- **Profile settings honoured:** `kw.function`, `blocks` (`end`, braces, indent), `type.annotation`, `operators`.
+- **Profile settings honoured:** `kw.function`, `blocks` (`end`, braces, indent), `type.annotation`, `operators`, `index.base` (for `@index` only).
 
 **Everything hashed is printed (2026-12-26, B-097, B-101).** Defects of the Gemini review (G-BUG-02 to 06), and three more of the same kind found on the way:
 - **Usage and implicitness** print on every binder, pattern variables and rule variables included (those two were dropped): `@erased x`, `@linear x`, `{x}` (implicit and erased, as before), `{@linear x}`, `{@many x}` (implicit and unrestricted, which used to read back as erased). A function with such parameters keeps its `function f(…)` form.
@@ -18,7 +18,9 @@
 - **Unresolved names** are never captured: no binder of the item takes a name that is unresolved somewhere in it (`x_1 -> x`). What a path cannot express is `@unresolved("a", "b")`. A name that resolves by now prints as it is, so saving resolves it ([[SPEC-005 Rendering Profiles]] §5).
 - `Uses` keys a binder by the kind of node and its address: a case and the term in it can share an address.
 
-**Not yet:** `type.show`, `implicit.show`, `generic.call`, `index.base` (no arrays yet), and comments inside bodies (SP-001).
+**Positions** (B-042): the constructor of the pinned `std.index.Index` around a literal offset prints as `@index(k)`, `k` counted by the profile's `index.base` ([[SPEC-005 Rendering Profiles]] §4). The display setting applies to code written with `Index` only.
+
+**Not yet:** `type.show`, `implicit.show`, `generic.call`, and comments inside bodies (SP-001).
 
 **Any depth (2026-10-24, SP-015).** `term_level` and `occurs` go through `deep::grow`. Three costs that grew faster than depth, found at 4 000 levels and fixed: (Superseded the same day: every pass now uses explicit stacks and `deep::grow` is gone; see below.)
 - whether a binder is used was an `occurs` walk per binder (quadratic); now `binder_uses` computes it for a whole item in one pass;

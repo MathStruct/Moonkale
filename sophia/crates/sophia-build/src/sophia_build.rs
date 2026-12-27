@@ -25,6 +25,7 @@ use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
+use sophialang_syntax::{INDEX_TYPE, is_index_type};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
@@ -254,6 +255,26 @@ impl Tree {
                 });
                 CommentSet::of_namespace(&namespace, NamespaceComments { head, tail })
             }));
+        // `@index` was elaborated against a type that is one of these files':
+        // now that it has an id, it must be the pinned one (B-042).
+        let index = items
+            .iter()
+            .zip(&records)
+            .find(|(it, _)| it.path == INDEX_TYPE);
+        if let Some((_, k)) = index
+            && !is_index_type(&plan.build.records[*k].id)
+        {
+            errors.extend(items.iter().filter(|it| it.indexed).map(|it| {
+                let message = format!(
+                    "`{}`: `@index` needs the `{INDEX_TYPE}` it was made for, and these files define another",
+                    it.path
+                );
+                locate(it.file, &Diagnostic::error(it.name_span, message))
+            }));
+            if !errors.is_empty() {
+                return Err(BuildError::Sources(errors));
+            }
+        }
         // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
         // they cannot change an id.
         let defs = plan.definitions();
