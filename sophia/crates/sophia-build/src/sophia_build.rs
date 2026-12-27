@@ -7,26 +7,30 @@
 
 mod check;
 pub mod config;
+mod test_results;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{
-    Backend, CommentSet, Comments, ReadTx, SourceBuild, SourceRelation, SourceReport, Store,
-    StoreError, Target,
+    Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
+    SourceReport, Store, StoreError, Target,
 };
 use sophialang_core::{
     Body, Checker, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
     samples::builtin,
 };
-use sophialang_eval::{Outcome, Records, run_test};
+use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
+pub use test_results::{TEST_RESULT, TestResult, test_store};
+
+use test_results::Verdict;
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -168,12 +172,25 @@ impl Tree {
         let mut remarks = Vec::new();
         // Comments, by full name.
         let mut comments: HashMap<String, Comments> = HashMap::new();
+        // And of each namespace: a block a file, each distinct block once and
+        // in the order of its lines, so which file holds it changes nothing.
+        let mut namespaces: BTreeMap<String, [BTreeSet<Vec<String>>; 2]> = BTreeMap::new();
         for (k, text) in texts.iter().enumerate() {
             match parse_file(text, Limits::default()) {
                 Ok(f) => {
                     // A source file is the writer's: no line of it is Sophia's.
                     remarks.extend(unkept(text, "").iter().map(|d| locate(k, d)));
                     let found = extract_file(text, Limits::default()).unwrap_or_default();
+                    for (blocks, lines) in namespaces
+                        .entry(f.namespace.clone())
+                        .or_default()
+                        .iter_mut()
+                        .zip([found.head, found.trailing])
+                    {
+                        if !lines.is_empty() {
+                            blocks.insert(lines);
+                        }
+                    }
                     for item in found.items {
                         let lines = item
                             .comments
@@ -228,6 +245,15 @@ impl Tree {
             return Err(BuildError::Sources(errors));
         }
         let (mut plan, records) = hash(&items, comments)?;
+        plan.build
+            .comments
+            .extend(namespaces.into_iter().map(|(namespace, blocks)| {
+                let [head, tail] = blocks.map(|b| {
+                    // An empty line between two files' blocks.
+                    b.into_iter().collect::<Vec<_>>().join(&String::new())
+                });
+                CommentSet::of_namespace(&namespace, NamespaceComments { head, tail })
+            }));
         // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
         // they cannot change an id.
         let defs = plan.definitions();
@@ -431,15 +457,6 @@ pub struct Captured {
     pub now: String,
 }
 
-/// What a `test` definition of a plan gave.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestResult {
-    /// The test's full name.
-    pub name: String,
-    /// `None` when it passed, else why it did not.
-    pub problem: Option<String>,
-}
-
 /// What a build did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
@@ -486,21 +503,11 @@ impl Plan {
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let id = b.records[*k].id;
-                let problem = match run_test(&records, &id, limits) {
-                    Ok(Outcome::Passed { .. }) => None,
-                    Ok(Outcome::Failed {
-                        sides: Some((l, r)),
-                    }) => Some(format!("it is false, for {l} and {r}")),
-                    Ok(Outcome::Failed { sides: None }) => Some("it is false".into()),
-                    Err(f) => Some(match f.at.filter(|at| *at != id) {
-                        Some(at) => format!("{} (in {})", f.error, self.name_of(&at)),
-                        None => f.error.to_string(),
-                    }),
-                };
+                let (verdict, _) = Verdict::of(&records, &b.records[*k].id, limits);
                 TestResult {
                     name: name.clone(),
-                    problem,
+                    problem: verdict.problem(&|d| self.name_of(d)),
+                    kept: false,
                 }
             })
             .collect()

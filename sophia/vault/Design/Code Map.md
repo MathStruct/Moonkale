@@ -116,7 +116,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `experiments/lean-recheck` | `recheck.sh` | [[recheck]] | E-10: re-checks every Mathlib module with Lean's kernel (`leanchecker`), per module |
 | `experiments/lean-elab-costs` | `elab_costs.lean` | [[elab_costs]] | B-035 part 2: times each source command of one Lean file through Lean's frontend, synchronously |
 | `sophia-cli` | `main.rs` | [[main]] | the `sophia` command |
-| `sophia-build` | `sophia_build.rs`, `config.rs`, `check.rs` | [[sophia_build]], [[config]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
+| `sophia-build` | `sophia_build.rs`, `config.rs`, `check.rs`, `test_results.rs` | [[sophia_build]], [[config]], [[test_results]] | `sophia build` (SPEC-012): a folder of `.sph` files and `sophialang.toml` as a store |
 | | `tests/lang.rs` | [[sophia_build]] | builds `sophia/lang/`, sophialang's own source |
 
 The comment-only crates of the first vault (`sophia-core`, `sophia-equiv`, `sophia-emit`, `sophia-frontend-metamath`) are kept as ideas in `attic/`: [[sophia_core]], [[elaborate]], [[effects]], [[sophia_equiv]], [[egraph]], [[witness]], [[sophia_emit]], [[attic_metamath]].
