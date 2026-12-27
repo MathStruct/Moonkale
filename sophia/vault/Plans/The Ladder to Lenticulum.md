@@ -8,13 +8,13 @@ Measured 2026-12-27 on [Lenticulum.jl](https://github.com/MathStruct/Lenticulum.
 
 ## Blockers
 
-A method can have several. "Today" is the interpreter of B-127 (`sophialang_eval`): functions, `data`, `match`, `let`, recursion, constants and ten operators.
+A method can have several. "Today" is the interpreter (`sophialang_eval`, B-127 and B-131 slice a): functions, `data`, structs, `match`, `let`, recursion, constants, generic functions with dispatch, and ten operators.
 
 | methods | blocker | today |
 |---|---|---|
-| 280 | is one of several methods of its function | no dispatch (B-131) |
+| 280 | is one of several methods of its function | runs in sophialang (B-131 slice a); whether its rules match Julia's for these signatures is B-115 |
 | 207 | calls a primitive or a library function | no `@prim` runs |
-| 155 | calls a function with several methods | no dispatch (B-131) |
+| 155 | calls a function with several methods | as above |
 | 138 | arrays (indexing, literals, ranges, `size`, `length`) | no array value, no `getindex` |
 | 106 | `LinearAlgebra` | needs arrays and either kernels or foreign calls |
 | 100 | field access | lowerable: `match` on the constructor |
@@ -69,4 +69,4 @@ So the smallest step is **one `Float64` primitive, `log`**, with the diagonal as
 1. `sqrt`, comparisons already there: `_well_conditioned_cholesky` (reads the diagonals of two matrices, returns early).
 2. A first mutating kernel, `_small_potrf_u!`: the Cholesky factorisation itself. It needs B-114's answer on effects, or a lowering that returns a new matrix.
 3. `_small_potrs_vec`: the triangular solves.
-4. Dispatch (B-131) before anything above these kernels: most of the package is methods of shared names.
+4. Above these kernels most of the package is methods of shared names, so the signatures have to be checked against Julia's dispatch (B-115).
