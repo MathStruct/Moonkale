@@ -2,6 +2,24 @@
 
 > Recorded benchmark runs, newest first. Each entry gives the date, the commit, the machine (CPU, RAM, OS, storage), the command, and the table produced by `sophia-bench-report`. A note follows each entry with what the numbers mean for the hypotheses of the [[Benchmark Plan]]: confirmed, refuted, or unclear.
 
+## 2026-12-27: B-082, `ids` described in one read transaction
+
+- Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.10 GHz, 16 GB RAM, Linux 6.18.44 (not the desktop of B-065, so compare only the two columns below). Load average 1.0–2.5 during the runs.
+- Commit: `dev` at `56ed30f`, before; the same plus `Interface::nodes` and its call in `run_prepared`, after. Both built with `cargo build --release -p sophia-mcp --all-features` and `cargo build --release -p sophia-bench --bin sophia-bench-mcp`.
+- Command ([[sophia-bench-mcp]]): `sophia-bench-mcp --size 100000 --runs 5 --backends sqlite,redb,lmdb --server <bin>/sophia-mcp --worker <bin>/sophia-mcp-worker`, run for each build in turn. Raw output: `meta/scratchpad/b082/` (not in the repository).
+
+Transitive dependencies, 1 000 rows (the workload of B-082), median (p90) ms per call:
+
+| backend | worker (`run_bounded`) before → after | `run_stored` before → after | MCP `run` before → after |
+|---|---|---|---|
+| SQLite 10⁵ | 20.11 (34.40) → 20.25 (35.41) | 46.42 (63.72) → 36.43 (49.28) | 49.44 (72.56) → 43.00 (56.36) |
+| redb 10⁵ | 35.64 (64.11) → 38.11 (64.31) | 48.06 (74.99) → 54.12 (86.76) | 54.50 (80.30) → 58.86 (87.02) |
+| LMDB 10⁵ | 24.52 (40.24) → 27.10 (58.12) | 39.14 (57.01) → 35.67 (51.45) | 45.99 (65.81) → 37.46 (57.25) |
+
+- **The batch read does not reach the target.** B-082 asked for `run_stored` within about 1 ms of the worker on this workload. On SQLite the gap went from about 26 ms to about 16 ms; on LMDB it is about 9 ms after; on redb it is larger after (54 against 38), which is within this machine's noise but not a gain.
+- **Most of the per-id cost stays.** Before, one `Interface::node` per distinct id took about 13 µs each (SQLite 10⁵, 1 000 ids, from B-065). One read transaction removes the transaction opens; what remains is the work inside `node_in`, which builds the full `NodeView` (props, labels) for each id, while `ids` only needs `kind` and `label`. That is read from the code, not profiled. A kind-and-label lookup in the same transaction is the likely next step; it is not measured here.
+- The other workloads (direct dependants, names by prefix, the whole-relation queries) are unchanged within noise, and their rows are the same.
+
 ## 2026-12-26: B-110, the printer reads its text back
 
 - Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.30 GHz, 15 GB RAM; load average 2.6 before (falling, a test run had just ended), 1.7 after. Commit: `be692b7f` with the table's own changes to `sophia-bench-print`.

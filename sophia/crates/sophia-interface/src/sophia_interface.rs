@@ -344,6 +344,18 @@ impl<B: Backend + Sync> Interface<B> {
         self.store.read(|tx| self.node_in(tx, key))
     }
 
+    /// `node` for many keys, all read in one transaction, so they see one
+    /// state of the store. Each key keeps its own result: a failed read of one
+    /// key does not fail the others. The outer error is the transaction's.
+    pub fn nodes(&self, keys: &[Key]) -> Result<Vec<Result<Option<NodeView>>>> {
+        self.store.read(|tx| {
+            Ok(keys
+                .iter()
+                .map(|key| self.node_in(tx, key))
+                .collect::<Vec<_>>())
+        })
+    }
+
     fn node_in(&self, tx: &dyn ReadTx, key: &Key) -> Result<Option<NodeView>> {
         match key {
             Key::Content(d) => {

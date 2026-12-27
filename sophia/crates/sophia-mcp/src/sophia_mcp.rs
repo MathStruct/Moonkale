@@ -348,8 +348,24 @@ impl SophiaServer {
         }
         let rows = run_bounded(&i.bound, &i.store, p, params, limits, Strategy::Auto)
             .map_err(|e| format!("query failed: {e}"))?;
-        // Id cells print as hex; `ids` says what each one is.
+        // Id cells print as hex; `ids` says what each one is. The distinct
+        // ids are described in one read, so they see one state of the store.
+        let mut distinct: BTreeMap<String, Digest> = BTreeMap::new();
+        for v in rows.rows.iter().flatten() {
+            if let Val::Id(d) = v {
+                distinct.entry(d.to_hex()).or_insert(*d);
+            }
+        }
+        let keys: Vec<Key> = distinct.values().map(|d| Key::Content(*d)).collect();
+        let described = i.iface.nodes(&keys);
         let mut ids = BTreeMap::new();
+        for (k, hex) in distinct.keys().enumerate() {
+            let what = match described.as_ref().map(|all| &all[k]) {
+                Ok(Ok(Some(n))) => json!({ "kind": n.kind, "label": n.label }),
+                _ => Json::Null,
+            };
+            ids.insert(hex.clone(), what);
+        }
         let out: Vec<Json> = rows
             .rows
             .iter()
@@ -357,17 +373,7 @@ impl SophiaServer {
                 Json::Array(
                     r.iter()
                         .map(|v| match v {
-                            Val::Id(d) => {
-                                let hex = d.to_hex();
-                                if !ids.contains_key(&hex) {
-                                    let what = match i.iface.node(&Key::Content(*d)) {
-                                        Ok(Some(n)) => json!({ "kind": n.kind, "label": n.label }),
-                                        _ => Json::Null,
-                                    };
-                                    ids.insert(hex.clone(), what);
-                                }
-                                Json::String(hex)
-                            }
+                            Val::Id(d) => Json::String(d.to_hex()),
                             Val::Text(s) => Json::String(s.clone()),
                             Val::Int(n) => json!(n),
                         })
