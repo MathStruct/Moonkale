@@ -243,13 +243,13 @@ impl StoreFolder {
             }
         }
         let mut report = FolderReport::default();
-        let modules = super::modules::overrides(&self.root, &files);
+        let modules = super::modules::layout(&self.root, &files);
         let records = producer::produce(
             &self.root,
             &files,
             &changed,
             julia_changed,
-            &modules,
+            &modules.names,
             &mut report,
         )?;
         if report.refused_definitions > 0 || !report.naming_diagnostics.is_empty() {

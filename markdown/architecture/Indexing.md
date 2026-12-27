@@ -70,11 +70,56 @@ depth 64). A custom `[[bin]]` is named like `src/bin/<name>.rs` with the
 target's name; a file reached from two targets belongs to the lib, then to the
 first binary in the manifest's order. A changed `Cargo.toml` or `mod` line
 renames the affected files on the next refresh, from a stored override record.
-Conventional crates keep their names. Open: reference and import resolution
-(`extract/`, `import_edges.rs`, `cross_file.rs`) still follow the file
-convention; store-truth folders keep the names of their first write; `#[cfg]`
-on `mod` is not evaluated; `main.rs` and `lib.rs` both map to the crate root.
-Shared naming and content-id limits remain authoritative.
+Conventional crates keep their names. Open: store-truth folders keep the names
+of their first write; reference resolution in `extract/` still follows the
+file convention (see WP-85 below for imports). Shared naming and content-id
+limits remain authoritative.
+
+## Rust imports through the module tree (WP-85, implemented 2026-12-27)
+
+Import links in the folder cache follow the same module tree as the names
+(`folder_store/modules.rs`), so there is one source of truth: `cross_file.rs`
+no longer guesses `dir/name.rs`. The tree keeps every way a crate root reaches
+a file (its reaches). A root walks on its own, so a file reached from two roots
+has two reaches, and each reach's children follow from it.
+
+- **Two roots, one crate.** `src/main.rs` beside `src/lib.rs` is a second
+  root. `crate::` in a file means the root it is reached from. Both roots
+  declaring `mod x` would claim one name at the crate root, so when a crate has
+  both, `main.rs`'s modules live under `bin::<package>`. A single-root crate
+  keeps its WP-21 names.
+- **Shared files link only when they agree.** An import in a file reached from
+  several roots links only when every root finds the same single definition.
+  Where the roots disagree, or the name is ambiguous, no link is made.
+- **`#[cfg]` on `mod` is not evaluated.** Every variant is taken, as the tree
+  is built from the source text alone. Two variants that declare one module
+  path give two files one name, so the name is kept only where no other file of
+  the crate holds it; the other file keeps its conventional name (unique by
+  path). An import that reaches the shared name finds two definitions and does
+  not link. A repository `#[cfg]` pair is covered by a test in
+  `packages/services/index/tests/module_links.rs`.
+- **Bounds and safety** are unchanged from WP-21: 4,096 files and depth 64 per
+  root, paths stay inside the crate's folder, no crossing into another package,
+  and a manifest target that points outside its crate is dropped.
+- **Incremental.** The layout is rebuilt on each sync from the stored override
+  record. Import links are recomputed for every active importer (unchanged
+  importers included), so a `mod` change moves the links of files that import
+  the affected names in the same batch. Names of moved files come from the
+  override change set (WP-21). The test `a_changed_mod_line_moves_the_link_of_the_importer`
+  checks that a `mod`-line change followed by an incremental sync equals a
+  fresh rebuild (`check` reports no difference).
+- **Open.** The in-memory graph (`graph.rs`, used without a folder cache) still
+  uses the conventional walk, because it has no file texts: `conventional_roots`
+  keeps the old behaviour and does not follow `#[path]` or custom targets.
+
+**Cost on this repository** (a copy of the tracked files at the start of WP-85,
+900 Rust, Julia and Python files, run once as a temporary test on the Linux
+container in a native **debug** build; not a release measurement):
+full sync 51 s; a `mod`-line change followed by an incremental sync 6.8 s; the
+full-versus-incremental comparison (`check`) reports no difference. The
+import pass reads every active file, so the incremental time is dominated by
+re-linking importers rather than by parsing. No baseline from before WP-85 was
+measured on this machine.
 
 One watcher debounce window crosses `Source::refresh_batch` and the server
 proxy intact, then becomes one `replace_files` transaction, including both

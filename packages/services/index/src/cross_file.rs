@@ -6,48 +6,21 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 type Exports = HashMap<(String, String, String), Vec<(NodeId, NodeId)>>;
 
-fn text<'a>(n: &'a Node, key: &str) -> Option<&'a str> {
-    match n.props.get(key) {
-        Some(Value::Text(s)) => Some(s),
-        _ => None,
-    }
-}
+/// Each Rust file's ways of being reached from a crate root: the root's
+/// folder-relative path, and the module path from that root (`a::b`, empty
+/// for the root itself). A file reached from two roots has two.
+pub(crate) type Roots = HashMap<NodeId, Vec<(String, String)>>;
 
-fn modules(key: &str) -> Option<Vec<&str>> {
-    let mut parts: Vec<_> = key.split('/').collect();
-    parts.pop();
-    parts
-        .into_iter()
-        .map(|s| s.strip_prefix("mod:").or_else(|| s.strip_prefix("module:")))
-        .collect()
-}
-
-/// Returns candidate projections; the publisher replaces only changed origins.
-/// Base facts retain unresolved uses, including their original ranges/provenance.
-/// The walk's file/byte limits bound this linear reconciliation over admitted facts.
-pub(crate) fn resolve(
+/// Each Rust file's roots by the conventional layout: `lib.rs` and `main.rs`
+/// beside it, and the `mod` declarations that lead to a file by its path
+/// (`name.rs`, `name/mod.rs`). Used where the folder's module tree is not known
+/// (an in-memory graph): it does not follow `#[path]` or custom targets.
+pub(crate) fn conventional_roots(
     files: &HashMap<NodeId, Node>,
     base: &HashMap<NodeId, Derived>,
-) -> HashMap<NodeId, Derived> {
-    if files.len() > crate::walk::Limits::default().max_files {
-        // Incremental additions can outgrow the initial walk. Retract cross-file
-        // edges rather than resolving against an arbitrary subset.
-        return base.clone();
-    }
-    let unsupported_modules: HashMap<_, Vec<_>> = base
-        .iter()
-        .map(|(id, d)| {
-            (
-                *id,
-                d.nodes
-                    .iter()
-                    .filter(|n| n.props.get("module_path_supported") == Some(&Value::Bool(false)))
-                    .map(|n| format!("{}/", n.native_key))
-                    .collect(),
-            )
-        })
-        .collect();
-    let mut rust: HashMap<NodeId, Vec<(String, String)>> = HashMap::new();
+) -> Roots {
+    let unsupported_modules = unsupported(base);
+    let mut rust: Roots = HashMap::new();
     let paths: HashMap<_, _> = files
         .values()
         .map(|f| (f.native_key.as_str(), f.id))
@@ -124,6 +97,80 @@ pub(crate) fn resolve(
             }
         }
     }
+    rust
+}
+
+fn text<'a>(n: &'a Node, key: &str) -> Option<&'a str> {
+    match n.props.get(key) {
+        Some(Value::Text(s)) => Some(s),
+        _ => None,
+    }
+}
+
+fn modules(key: &str) -> Option<Vec<&str>> {
+    let mut parts: Vec<_> = key.split('/').collect();
+    parts.pop();
+    parts
+        .into_iter()
+        .map(|s| s.strip_prefix("mod:").or_else(|| s.strip_prefix("module:")))
+        .collect()
+}
+
+/// The Rust modules whose names the walk cannot follow (`module_path_supported`
+/// is false): their definitions are not linked.
+fn unsupported(base: &HashMap<NodeId, Derived>) -> HashMap<NodeId, Vec<String>> {
+    base.iter()
+        .map(|(id, d)| {
+            (
+                *id,
+                d.nodes
+                    .iter()
+                    .filter(|n| n.props.get("module_path_supported") == Some(&Value::Bool(false)))
+                    .map(|n| format!("{}/", n.native_key))
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// The definition a Rust import names, in every crate root that reaches the
+/// file. A link is made only when each root finds the same single definition:
+/// a file reached from `lib.rs` and `main.rs` links only when both agree.
+fn rust_target(
+    exports: &Exports,
+    reaches: &[(String, String)],
+    origin: &NodeId,
+    path: &str,
+) -> Option<NodeId> {
+    let mut target = None;
+    for (root, _) in reaches {
+        let found = match exports.get(&("rust".into(), root.clone(), path.into())) {
+            Some(c) if c.len() == 1 && c[0].0 != *origin => c[0].1,
+            _ => return None,
+        };
+        match target {
+            None => target = Some(found),
+            Some(t) if t == found => {}
+            Some(_) => return None,
+        }
+    }
+    target
+}
+
+/// Returns candidate projections; the publisher replaces only changed origins.
+/// Base facts retain unresolved uses, including their original ranges/provenance.
+/// The walk's file/byte limits bound this linear reconciliation over admitted facts.
+pub(crate) fn resolve(
+    files: &HashMap<NodeId, Node>,
+    base: &HashMap<NodeId, Derived>,
+    rust: &Roots,
+) -> HashMap<NodeId, Derived> {
+    if files.len() > crate::walk::Limits::default().max_files {
+        // Incremental additions can outgrow the initial walk. Retract cross-file
+        // edges rather than resolving against an arbitrary subset.
+        return base.clone();
+    }
+    let unsupported_modules = unsupported(base);
     // Two files can spell the same Python namespace (`m.py`, `m/__init__.py`),
     // or declare the same Julia module. A unique leaf name cannot disambiguate
     // its owner in either case.
@@ -226,19 +273,16 @@ pub(crate) fn resolve(
             let (Some(path), Some(lang)) = (text(n, "import_target"), text(n, "lang")) else {
                 continue;
             };
-            let root = if lang == "rust" {
-                let Some(roots) = rust.get(origin).filter(|r| r.len() == 1) else {
-                    continue;
-                };
-                roots[0].0.as_str()
-            } else {
-                ""
-            };
-            let path = if lang == "rust" {
-                path.strip_prefix("crate::").unwrap_or(path)
-            } else {
-                path
-            };
+            if lang == "rust" {
+                let path = path.strip_prefix("crate::").unwrap_or(path);
+                if let Some(reaches) = rust.get(origin) {
+                    if let Some(target) = rust_target(&exports, reaches, origin, path) {
+                        targets.insert(n.id, target);
+                    }
+                }
+                continue;
+            }
+            let root = "";
             if lang != "rust" {
                 let mut namespace = path;
                 let mut ambiguous = false;

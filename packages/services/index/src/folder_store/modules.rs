@@ -26,9 +26,30 @@ const MAX_DEPTH: usize = 64;
 /// Joins the segments of a module path in the stored record.
 const SEGMENT_SEP: char = '\u{1f}';
 
-/// The overrides of a folder's Rust crates, read from its admitted Rust files
-/// and each crate's `Cargo.toml`. Empty for a folder with conventional crates only.
-pub(super) fn overrides(root: &Path, files: &[super::CodeFile]) -> Overrides {
+/// The module trees of a folder's Rust crates: the names (`names`), and every
+/// way each file is reached (`tree`).
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
+pub(super) struct Layout {
+    pub names: Overrides,
+    pub tree: Tree,
+}
+
+/// Folder-relative file path → every way a crate root reaches it. A file that
+/// `lib.rs` and `main.rs` both declare has two reaches; a name follows the
+/// first (WP-21).
+pub(crate) type Tree = BTreeMap<String, Vec<Reach>>;
+
+/// One way a crate root reaches a file: the root's folder-relative path, and
+/// the module path from that root (what `crate::` means in the file).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Reach {
+    pub root: String,
+    pub relative: Vec<String>,
+}
+
+/// The layout of a folder's Rust crates, read from its admitted Rust files and
+/// each crate's `Cargo.toml`. Empty for a folder with no Rust crate.
+pub(super) fn layout(root: &Path, files: &[super::CodeFile]) -> Layout {
     let texts: HashMap<&str, &str> = files
         .iter()
         .filter(|f| f.language() == "rust")
@@ -49,12 +70,13 @@ pub(super) fn resolve(
     texts: &HashMap<&str, &str>,
     manifest: &dyn Fn(&str) -> Option<toml::Value>,
     boundary: &dyn Fn(&str) -> bool,
-) -> Overrides {
+) -> Layout {
     let mut sorted: Vec<&str> = texts.keys().copied().collect();
     sorted.sort_unstable();
     // A file belongs to the nearest package above it, as `content-id` names it.
     let mut manifests: HashMap<String, Option<toml::Value>> = HashMap::new();
     let mut crate_dirs = BTreeSet::new();
+    let mut packaged = HashSet::new();
     for path in &sorted {
         let mut dir = parent(path).to_string();
         loop {
@@ -66,6 +88,7 @@ pub(super) fn resolve(
                 .is_some();
             if found {
                 crate_dirs.insert(dir);
+                packaged.insert(*path);
                 break;
             }
             if dir.is_empty() {
@@ -74,67 +97,166 @@ pub(super) fn resolve(
             dir = parent(&dir).to_string();
         }
     }
-    let mut out = Overrides::new();
+    let mut out = Layout::default();
     for dir in &crate_dirs {
         let Some(Some(manifest)) = manifests.get(dir) else {
             continue;
         };
         let mut roots = manifest_roots(dir, manifest);
+        let rel_roots: Vec<&str> = sorted
+            .iter()
+            .filter(|p| within(dir, p) && conventional_root(crate_relative(dir, p)))
+            .map(|p| crate_relative(dir, p))
+            .collect();
+        // `main.rs` beside `lib.rs` is a second root of the same crate. Both
+        // would declare `mod x` at the crate root and claim one name, so the
+        // binary's modules live under `bin::<package>` (WP-85).
+        let beside_lib = rel_roots.contains(&"src/lib.rs") && rel_roots.contains(&"src/main.rs");
         for path in &sorted {
-            if within(dir, path) && conventional_root(crate_relative(dir, path)) {
-                roots.push((
-                    path.to_string(),
-                    cid::conventional_module("rust", crate_relative(dir, path), true),
-                ));
+            let rel = crate_relative(dir, path);
+            if within(dir, path) && conventional_root(rel) {
+                let module = if beside_lib && rel == "src/main.rs" {
+                    vec![
+                        "bin".to_string(),
+                        package_name(manifest).unwrap_or_default().to_string(),
+                    ]
+                } else {
+                    cid::conventional_module("rust", rel, true)
+                };
+                roots.push((path.to_string(), module));
             }
         }
-        let mut claimed = HashSet::new();
-        let mut tree = BTreeMap::new();
-        for (path, module) in roots {
-            if claimed.len() >= MAX_TREE_FILES {
-                break;
-            }
-            if !texts.contains_key(path.as_str()) || claimed.contains(&path) {
-                continue;
-            }
-            claimed.insert(path.clone());
-            let root = Frame {
-                path,
-                module,
-                owner: true,
-                depth: 0,
-            };
-            walk(texts, boundary, dir, root, &mut claimed, &mut tree);
+        unit(texts, boundary, dir, roots, &mut out);
+    }
+    // Outside every package, a `lib.rs` or `main.rs` roots its own directory,
+    // as the conventional walk did before the module tree.
+    let mut bare: BTreeMap<&str, Vec<(String, Vec<String>)>> = BTreeMap::new();
+    for path in &sorted {
+        let file = path.rsplit('/').next().unwrap_or(path);
+        if packaged.contains(path) || !matches!(file, "lib.rs" | "main.rs") {
+            continue;
         }
-        for (path, module) in tree {
-            if module != cid::conventional_module("rust", crate_relative(dir, &path), true) {
-                out.insert(path, module);
-            }
-        }
+        bare.entry(parent(path)).or_default().push((
+            path.to_string(),
+            cid::conventional_module("rust", file, true),
+        ));
+    }
+    for (dir, roots) in bare {
+        unit(texts, boundary, dir, roots, &mut out);
     }
     out
 }
 
+/// One crate, or the roots of one directory outside every package: walks the
+/// roots and adds their names and reaches to `out`.
+fn unit(
+    texts: &HashMap<&str, &str>,
+    boundary: &dyn Fn(&str) -> bool,
+    dir: &str,
+    roots: Vec<(String, Vec<String>)>,
+    out: &mut Layout,
+) {
+    // Every root walks on its own: a file reached from two roots keeps both
+    // reaches, and each one's children are reached from it.
+    let mut visits = Vec::new();
+    let mut roots_seen = HashSet::new();
+    for (path, module) in roots {
+        if visits.len() >= MAX_TREE_FILES {
+            break;
+        }
+        if !within(dir, &path)
+            || !texts.contains_key(path.as_str())
+            || !roots_seen.insert(path.clone())
+        {
+            continue;
+        }
+        let frame = Frame {
+            path: path.clone(),
+            module,
+            relative: Vec::new(),
+            owner: true,
+            depth: 0,
+        };
+        walk(texts, boundary, dir, &path, frame, &mut visits);
+    }
+    // The name of a file is the module of its first reach (WP-21). Two files
+    // can reach one module path when `#[cfg]` variants each declare `mod x`
+    // with a `#[path]` (every variant is taken): one name cannot be given to
+    // both, so a name is kept only where no other file of the crate holds it.
+    // A file that loses it keeps its conventional name, unique by its path,
+    // and an import that reaches the shared name finds two targets and does
+    // not link.
+    let mut first: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for v in &visits {
+        first
+            .entry(v.file.clone())
+            .or_insert_with(|| v.module.clone());
+    }
+    let mut conventional: HashMap<Vec<String>, &str> = HashMap::new();
+    for path in texts.keys().filter(|p| within(dir, p)) {
+        conventional.insert(
+            cid::conventional_module("rust", crate_relative(dir, path), true),
+            path,
+        );
+    }
+    let mut taken: BTreeMap<Vec<String>, String> = BTreeMap::new();
+    for (path, module) in first {
+        let own = cid::conventional_module("rust", crate_relative(dir, &path), true);
+        if module == own {
+            continue;
+        }
+        let held_by_other = conventional
+            .get(&module)
+            .is_some_and(|other| *other != path.as_str());
+        if held_by_other || taken.contains_key(&module) {
+            continue;
+        }
+        taken.insert(module.clone(), path.clone());
+        out.names.insert(path, module);
+    }
+    for v in visits {
+        out.tree.entry(v.file).or_default().push(v.reach);
+    }
+}
+
 /// A file the walk visits: its path, its module path, whether it owns its
-/// directory (`mod.rs`, a crate root, a file loaded by `#[path]`) and its depth.
+/// directory (`mod.rs`, a crate root, a file loaded by `#[path]`), its depth,
+/// and the module path relative to the root that reached it.
 struct Frame {
     path: String,
     module: Vec<String>,
+    relative: Vec<String>,
     owner: bool,
     depth: usize,
 }
 
+/// One visit: a file, the reach it was made by, and its module path.
+struct Visit {
+    file: String,
+    reach: Reach,
+    module: Vec<String>,
+}
+
+/// Walks the modules one root reaches. Each file is visited once per root.
 fn walk(
     texts: &HashMap<&str, &str>,
     boundary: &dyn Fn(&str) -> bool,
     dir: &str,
-    root: Frame,
-    claimed: &mut HashSet<String>,
-    tree: &mut BTreeMap<String, Vec<String>>,
+    root: &str,
+    start: Frame,
+    visits: &mut Vec<Visit>,
 ) {
-    let mut queue = VecDeque::from([root]);
+    let mut seen = HashSet::from([start.path.clone()]);
+    let mut queue = VecDeque::from([start]);
     while let Some(frame) = queue.pop_front() {
-        tree.insert(frame.path.clone(), frame.module.clone());
+        visits.push(Visit {
+            file: frame.path.clone(),
+            reach: Reach {
+                root: root.to_string(),
+                relative: frame.relative.clone(),
+            },
+            module: frame.module.clone(),
+        });
         if frame.depth >= MAX_DEPTH {
             continue;
         }
@@ -155,7 +277,7 @@ fn walk(
             continue;
         };
         for decl in decls.iter() {
-            if claimed.len() >= MAX_TREE_FILES {
+            if visits.len() + queue.len() >= MAX_TREE_FILES {
                 break;
             }
             let inline_dir = join(&base, &decl.inline.join("/"));
@@ -179,7 +301,7 @@ fn walk(
             };
             if !within(dir, &target)
                 || !texts.contains_key(target.as_str())
-                || claimed.contains(&target)
+                || seen.contains(&target)
                 || crosses_package(dir, &target, boundary)
             {
                 continue;
@@ -187,11 +309,15 @@ fn walk(
             let mut module = frame.module.clone();
             module.extend(decl.inline.iter().cloned());
             module.push(decl.name.clone());
+            let mut relative = frame.relative.clone();
+            relative.extend(decl.inline.iter().cloned());
+            relative.push(decl.name.clone());
             let owner = owner || target.rsplit('/').next() == Some("mod.rs");
-            claimed.insert(target.clone());
+            seen.insert(target.clone());
             queue.push_back(Frame {
                 path: target,
                 module,
+                relative,
                 owner,
                 depth: frame.depth + 1,
             });
@@ -388,11 +514,15 @@ fn conventional_root(rel: &str) -> bool {
 }
 
 /// The path of `path` inside the crate at `dir`. `path` is within `dir`.
+/// The path of `path` inside the crate at `dir`. A path outside it is returned
+/// whole: a manifest target may point anywhere, and such a root is dropped.
 fn crate_relative<'a>(dir: &str, path: &'a str) -> &'a str {
     if dir.is_empty() {
         path
     } else {
-        &path[dir.len() + 1..]
+        path.strip_prefix(dir)
+            .and_then(|r| r.strip_prefix('/'))
+            .unwrap_or(path)
     }
 }
 
@@ -510,6 +640,7 @@ mod tests {
         resolve(&texts, &|dir| manifests.get(dir).cloned(), &|dir| {
             manifests.contains_key(dir)
         })
+        .names
     }
 
     fn module(parts: &[&str]) -> Vec<String> {

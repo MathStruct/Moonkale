@@ -1,8 +1,9 @@
 //! Import edges are file-owned annotations, separate from normalized identity.
 //! Targets use checked manifest locations, so they cannot retain dead records.
+use super::modules::Tree;
 use super::{error, manifest, CodeFile};
 use crate::extract::Derived;
-use moonkale_core::{EdgeKind, NodeId, SourceError, SourceId, Value};
+use moonkale_core::{EdgeKind, Node, NodeId, SourceError, SourceId, Value};
 use sophia_store::{sqlite::Sqlite, Fact, FileIngest, Store};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -14,6 +15,7 @@ pub(super) fn reconcile(
     produced: &mut BTreeMap<String, FileIngest>,
     changed: &mut BTreeSet<String>,
     cache: &mut SyntaxCache,
+    layout: &super::modules::Layout,
 ) -> Result<(), SourceError> {
     let index = SourceId::new("index:folder-imports");
     let present: BTreeSet<_> = files.iter().map(|f| f.node.id).collect();
@@ -58,7 +60,8 @@ pub(super) fn reconcile(
         .filter(|f| active.contains(&f.node.id))
         .map(|f| (f.node.id, f.node.clone()))
         .collect();
-    let resolved = crate::cross_file::resolve(&nodes, &base);
+    let roots = roots_from_tree(&nodes, &layout.tree);
+    let resolved = crate::cross_file::resolve(&nodes, &base, &roots);
     let mut locations = HashMap::new();
     let mut manifests = HashMap::new();
     for f in files.iter().filter(|f| active.contains(&f.node.id)) {
@@ -233,4 +236,31 @@ fn restore(
         })
         .collect();
     Ok(ingest)
+}
+
+/// The Rust roots of a folder, from the module tree its manifests and paths
+/// give (`modules`). Only roots and files among `files` count.
+pub(crate) fn roots_from_tree(
+    files: &HashMap<NodeId, Node>,
+    tree: &Tree,
+) -> crate::cross_file::Roots {
+    let ids: HashMap<&str, NodeId> = files
+        .values()
+        .map(|f| (f.native_key.as_str(), f.id))
+        .collect();
+    let mut out: crate::cross_file::Roots = HashMap::new();
+    for (file, reaches) in tree {
+        let Some(id) = ids.get(file.as_str()) else {
+            continue;
+        };
+        for r in reaches {
+            if !ids.contains_key(r.root.as_str()) {
+                continue;
+            }
+            out.entry(*id)
+                .or_default()
+                .push((r.root.clone(), r.relative.join("::")));
+        }
+    }
+    out
 }
