@@ -1,0 +1,15 @@
+# The Datalog engine behind `sophia-query` and Moonkale's graph queries
+# (ADR-0038): no store and no driver. See src/sophia_datalog.md.
+[package]
+name = "sophia-datalog"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/sophia_datalog.rs"
+
+[dependencies]
+sophia-hash.workspace = true
+thiserror.workspace = true

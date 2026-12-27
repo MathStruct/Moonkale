@@ -22,6 +22,11 @@ data List :: Type --> Type
     cons :: {A::Type} --> A --> List(A) --> List(A)
 end
 
+data Array :: Type --> Type
+    empty :: (A::Type) --> Array(A)
+    push :: (A::Type) --> A --> Array(A) --> Array(A)
+end
+
 struct Circle
     r::Float64
 end
@@ -106,6 +111,7 @@ fn program(text: &str) -> Program {
             world.get_mut(&id_of(g)).unwrap().push(r.id);
         }
         ids.insert(i.name().to_string(), r.id);
+        names.insert(r.id, i.name().to_string());
     }
     Program {
         records: Records::new(&records)
@@ -298,6 +304,74 @@ fn a_method_that_asks_too_much_is_never_chosen() {
     }
 }
 
+/// An argument that does not say what a method asks for stops the call: here
+/// `A` is erased before the array is made, which the build refuses.
+#[test]
+fn a_type_that_is_lost_on_the_way() {
+    let text = "
+function lost({A::Type})::Any
+    Array.empty(List(A))
+end
+function f__1(x::Array(List(Int64)))::Int64
+    1
+end
+function f__2(x::Any)::Int64
+    2
+end
+function g__1({A::Type}, x::Array(A))::Int64
+    1
+end
+function g__2({A::Type}, x::A, y::A)::Int64
+    1
+end
+function g__3({A::Type}, x::Any, y::Any)::Int64
+    2
+end
+";
+    assert_eq!(value(text, "f(Array.empty(List(Int64)))"), "1");
+    assert_eq!(value(text, "f(Array.empty(Int64))"), "2");
+    let e = it(text, "f(lost(Int64))").unwrap_err();
+    let said = e.to_string();
+    assert!(
+        said.ends_with("names a type that an argument does not say"),
+        "{said}"
+    );
+    assert!(said.starts_with("`f`(empty(List(_))) may need"), "{said}");
+    assert_eq!(value(text, "g(Int64, lost(Int64))"), "1");
+    assert_eq!(value(text, "g(Int64, 1, 2)"), "1");
+    assert_eq!(value(text, "g(Int64, 1, true)"), "2");
+    // Whether two lists are of one type, they do not say.
+    let e = it(text, "g(Int64, List.nil(Int64), List.nil(Bool))").unwrap_err();
+    assert!(matches!(e, EvalError::Unseen { .. }), "{e:?}");
+    assert_eq!(value(text, "g(Int64, List.nil(Int64), 1)"), "2");
+}
+
+/// A type twice the size of the last, sixty times: it takes no more room, and
+/// a call looks at a part of it only.
+#[test]
+fn a_type_may_be_large() {
+    let text = "
+data P :: Type --> Type --> Type
+    p :: (A::Type) --> (B::Type) --> P(A, B)
+end
+function grow(n::Int64, A::Type)::Any
+    match n == 0 :: Bool
+        true => P.p(A, A)
+        false => grow(n - 1, P(A, A))
+    end
+end
+function f__1({A::Type}, x::P(A, A))::Int64
+    1
+end
+function f__2(x::Int64)::Int64
+    2
+end
+";
+    assert_eq!(value(text, "f(Int64, grow(5, Int64))"), "1");
+    let e = it(text, "f(Int64, grow(60, Int64))").unwrap_err();
+    assert!(matches!(e, EvalError::Unseen { .. }), "{e:?}");
+}
+
 #[test]
 fn operators_take_methods_for_what_they_do_not_have() {
     let text = "
@@ -386,7 +460,7 @@ const far::Int64 = deep(50000)
 /// whether it is one type.
 type Param = (&'static str, &'static [usize], bool, bool);
 
-const ARGS: [&str; 7] = [
+const ARGS: [&str; 9] = [
     "7",
     "true",
     "Nat.zero",
@@ -394,16 +468,21 @@ const ARGS: [&str; 7] = [
     "List.cons(Bool, true, List.nil(Bool))",
     "Circle(1.0)",
     "2.0",
+    "Array.empty(Int64)",
+    "Array.empty(Array(Bool))",
 ];
 
-const PARAMS: [Param; 7] = [
-    ("Any", &[0, 1, 2, 3, 4, 5, 6], true, false),
+const PARAMS: [Param; 10] = [
+    ("Any", &[0, 1, 2, 3, 4, 5, 6, 7, 8], true, false),
     ("Int64", &[0], true, true),
     ("Bool", &[1], true, true),
     ("Nat", &[2], true, true),
     ("Circle", &[5], true, true),
     ("Number", &[6], true, true),
     ("List(Int64)", &[3], false, true),
+    ("Array(Int64)", &[7], true, true),
+    ("Array(Array(Bool))", &[8], true, true),
+    ("Array(List(Int64))", &[], true, true),
 ];
 
 proptest! {

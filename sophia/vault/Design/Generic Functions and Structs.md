@@ -144,7 +144,7 @@ a. `struct`: parser, elaborator, printers, build, the interface's text. b. `gene
 
 ## Left out
 
-Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
+Abstract types and `<:` ([[Abstract Types]]), type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
 
 ## As built: step a (2026-12-27)
 
@@ -153,3 +153,21 @@ Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, 
 ## As built: step b (2026-12-27)
 
 `generic` and `method` work in text, through `write_text`, `create_text`, `accept_text`, `export` and `sophia build`, round-tripping in the `julia` and `rust` profiles, with ids as in §4 and no existing id changed ([[generic_text]]). Of §5, items 1, 2 and 3 are refused. A method of a built-in (`+`, `length`) is refused altogether for now (§5.6 allows one with a type of the tree); arity (§5, last paragraph) is open. `sophia build` also refuses ambiguity (§5.4) and signatures that a run cannot see ([[SP-016 Dispatch on type arguments that are erased]]); an editor's text does not yet. `sophia test` runs calls ([[test_results]]).
+
+**Step c (2026-12-27).** A save or proposal that would leave two methods with a call that fits both and neither more specific, or a method no call could choose, is refused, by the rule `sophia build` uses (`table_faults` in `sophialang-core`). `sophia build` lists the calls with a number of arguments no method takes (`no method: …`). A method whose body is a function right under its written parameters is refused (`write it as a parameter, or bind the function with let first`), as the term would have one parameter more.
+
+## §5.6: what is known before building it (2026-12-27)
+
+A method of a built-in (`+`, `length`) whose parameter is a type of the tree. It joins the relation of `Nominal(builtin("+"))`, and it also gives `Index ± Int64`. The work, the checker's part included, is not begun; the sophia session had nothing of it built or planned.
+
+**There already**
+- *Interpreter:* an operator uses its own meaning first, then the methods of the built-in in the world (`operator_method` in `machine.rs`), tested with tables made by hand. Nothing to do there for operators.
+- *Checker:* an operator on a `data` or struct is undecided, not wrong (`operator` in `sophialang-check`). That is enough; typing such a call by the method's result belongs to typing generic calls in general.
+- *Kept results:* a run records an operator without a method as absent at version 0, so a later method makes the right results stale.
+
+**To do**
+- *Text:* `method` takes a dotted path of names, and `+` is no name to the parser; how an operator is written there is to be settled. The elaborator refuses a built-in ("is not a generic function"), and so does `generic_of` in the interface.
+- *Refusals:* a built-in's method needs at least one parameter whose outermost type, after shorthands, is a type of the tree (§5.6). Refuse methods of `==` and `!=` for now: on two values of a `data` a run stops with "cannot be run yet" where such a method would apply.
+- *`getindex`, `length`, `map`:* a call is `Node::NotYet` (`code.rs::nominal`). Without that special case they are ordinary generic functions, and a world without methods says so.
+- *Build:* the duplicate, ambiguity and arity checks group methods by the tree's `generic` items (`Term::Draft`); a built-in's table is `Term::Nominal`. Check what `replace_sources` does to a built-in's relation when its last method goes.
+- *Text of a store:* a method is listed after its generic function's declaration, and a built-in has none. Where an export and a namespace file put such a method is open, as is how a save removes one (a text that declares no `generic` only adds and replaces).

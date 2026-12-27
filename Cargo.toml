@@ -28,6 +28,7 @@ members = [
     "packages/sources/project-fs",
     "packages/services/index",
     "packages/services/content-id",
+    "packages/math",
     "packages/services/learning",
     "packages/services/live",
     # Services
@@ -69,6 +70,7 @@ members = [
     "sophia/crates/sophialang-syntax",
     "sophia/crates/sophia-store",
     "sophia/crates/sophia-interface",
+    "sophia/crates/sophia-datalog",
     "sophia/crates/sophia-query",
     "sophia/crates/sophia-ingest",
     "sophia/crates/sophia-bench",
@@ -114,6 +116,7 @@ moonkale-sources-kv = { path = "packages/sources/kv" }
 moonkale-project-fs = { path = "packages/sources/project-fs" }
 moonkale-index = { path = "packages/services/index" }
 moonkale-content-id = { path = "packages/services/content-id" }
+moonkale-math = { path = "packages/math" }
 moonkale-learning = { path = "packages/services/learning" }
 moonkale-live = { path = "packages/services/live" }
 moonkale-llm = { path = "packages/services/llm" }
@@ -153,6 +156,7 @@ sophialang-eval = { path = "sophia/crates/sophialang-eval" }
 sophialang-syntax = { path = "sophia/crates/sophialang-syntax" }
 sophia-store = { path = "sophia/crates/sophia-store", default-features = false }
 sophia-interface = { path = "sophia/crates/sophia-interface", default-features = false }
+sophia-datalog = { path = "sophia/crates/sophia-datalog" }
 sophia-query = { path = "sophia/crates/sophia-query", default-features = false }
 sophia-ingest = { path = "sophia/crates/sophia-ingest" }
 sophia-bench = { path = "sophia/crates/sophia-bench" }

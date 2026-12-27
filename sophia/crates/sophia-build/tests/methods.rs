@@ -241,6 +241,131 @@ fn refusals(more: &str) -> Vec<String> {
     }
 }
 
+const ERASED: &str = "a type argument that its type erases (`m.List` keeps it when each of its constructors takes it as `(A::Type)` instead of `{A::Type}`)";
+
+/// SP-016, option 3: `Array` keeps its type argument, so methods can ask for
+/// it, also for an empty one, and for the same one twice.
+#[test]
+fn methods_ask_for_a_kept_type_argument() {
+    let text = "namespace m
+data Array :: Type --> Type
+    empty :: (A::Type) --> Array(A)
+    push :: (A::Type) --> A --> Array(A) --> Array(A)
+end
+data List :: Type --> Type
+    nil :: {A::Type} --> List(A)
+end
+const Floats::Type = Array(Float64)
+generic kind
+method kind({A::Type}, xs::Array(A))::String
+    \"any\"
+end
+method kind({A::Type}, xs::Floats)::String
+    \"floats\"
+end
+method kind({A::Type}, xs::Array(Array(A)))::String
+    \"nested\"
+end
+method kind({A::Type}, xs::Array(List(Int64)))::String
+    \"lists\"
+end
+generic join
+method join({A::Type}, xs::Array(A), ys::Array(A))::Bool
+    true
+end
+method join({A::Type}, xs::Any, ys::Any)::Bool
+    false
+end
+function none(A::Type)::Array(A)
+    Array.empty(A)
+end
+test float = kind(Float64, none(Float64)) == \"floats\"
+test pushed = kind(Float64, Array.push(Float64, 1.0, none(Float64))) == \"floats\"
+test int = kind(Int64, none(Int64)) == \"any\"
+test deep = kind(Int64, none(Array(Int64))) == \"nested\"
+test inner = kind(Int64, none(List(Int64))) == \"lists\"
+test other = kind(Int64, none(List(Float64))) == \"any\"
+test same = join(Int64, none(Int64), none(Int64))
+test differ = join(Int64, none(Int64), none(Float64)) == false
+test equal = none(Int64) == none(Int64)
+function equals(a::Any, b::Any)::Bool
+    a == b
+end
+test unequal = equals(none(Int64), none(Float64)) == false
+test shown = equals(none(Array(Int64)), none(Floats))
+";
+    let r = tree(&[("m.sph", text)]).plan();
+    for t in r.unwrap().run_tests(Default::default()) {
+        let problem = t.problem.as_deref();
+        let shown = "it is false, for empty(Array(Int64)) and empty(Array(Float64))";
+        let expected = (t.name == "m.shown").then_some(shown);
+        assert_eq!(problem, expected, "{}", t.name);
+    }
+    // What a value keeps cannot be erased before it.
+    let erased = "function f({A::Type})::Array(List(A))
+    Array.empty(List(A))
+end
+";
+    let e = refusals(&format!("{text}{erased}"));
+    let used = "is erased (usage 0), and is used where a value is computed";
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert!(e[0].ends_with(&format!("`m.f`: `A` {used}")), "{e:?}");
+    // One method within another, and two that cross.
+    let more = |params: &str| {
+        let m = format!("method join({{A::Type}}, {params})::Bool\n    true\nend\n");
+        refusals(&format!("{text}{m}")).len()
+    };
+    assert_eq!(more("xs::Floats, ys::Floats"), 0);
+    assert_eq!(more("xs::Floats, ys::Any"), 1);
+    assert_eq!(more("xs::Array(Int64), ys::Array(Float64)"), 0);
+}
+
+/// `A` is the type inside the array, and the value is within it (SP-016).
+#[test]
+fn a_value_is_within_a_type_argument() {
+    let text = "namespace m
+data Array :: Type --> Type
+    empty :: (A::Type) --> Array(A)
+    push :: (A::Type) --> A --> Array(A) --> Array(A)
+end
+generic f
+method f({A::Type}, x::A, xs::Array(A))::String
+    \"fits\"
+end
+method f({A::Type}, x::Any, xs::Any)::String
+    \"any\"
+end
+function none(A::Type)::Array(A)
+    Array.empty(A)
+end
+test exact = f(Int64, 1, none(Int64)) == \"fits\"
+test wide = f(Any, 1, none(Any)) == \"fits\"
+test pushed = f(Any, 1, Array.push(Any, 2.5, none(Any))) == \"fits\"
+test other = f(Any, 1, none(Float64)) == \"any\"
+test inner = f(Any, none(Int64), none(Array(Any))) == \"any\"
+";
+    for t in tree(&[("m.sph", text)])
+        .plan()
+        .unwrap()
+        .run_tests(Default::default())
+    {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+    let more = |params: &[&str]| {
+        let methods = params
+            .iter()
+            .map(|p| format!("method f({{A::Type}}, {p})::String\n    \"more\"\nend\n"));
+        refusals(&format!("{text}{}", methods.collect::<String>())).len()
+    };
+    assert_eq!(more(&["x::Int64, xs::Array(Int64)"]), 0);
+    assert_eq!(more(&["x::Int64, xs::Array(Any)"]), 0);
+    assert_eq!(more(&["x::Int64, xs::Array(Float64)"]), 0);
+    // `1` and an `Array(Any)` fit both. That the array is of `Int64` or `Any`
+    // cannot be written, so a third method does not settle it either.
+    assert_eq!(more(&["x::Int64, xs::Any"]), 1);
+    assert_eq!(more(&["x::Int64, xs::Array(A)"]), 1);
+}
+
 #[test]
 fn methods_that_no_call_could_choose_are_refused() {
     let list = "namespace m
@@ -254,14 +379,8 @@ end
 ";
     assert_eq!(refusals(list), [""; 0]);
     for (params, why) in [
-        (
-            "xs::List(Int64)",
-            "a type argument, which a value does not keep",
-        ),
-        (
-            "{A::Type}, x::A, y::A",
-            "a type parameter that is named twice or not erased",
-        ),
+        ("xs::List(Int64)", ERASED),
+        ("{A::Type}, xs::List(A), ys::List(A)", ERASED),
         ("g::Int64 --> Int64", "a function type"),
     ] {
         assert_eq!(
