@@ -29,9 +29,9 @@ use sophialang_syntax::{INDEX_TYPE, is_index_type};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
-pub use test_results::{TEST_RESULT, TestResult, test_store};
+pub use test_results::{TEST_RESULT, TestResult, TestRun, test_store};
 
-use test_results::Verdict;
+use test_results::{Methods, Ran};
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -552,14 +552,19 @@ impl Plan {
     pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
         let b = &self.build;
         let records = self.definitions();
+        let id = |k: &usize| b.records[*k].id;
+        let members = b.relations.iter();
+        let world: BTreeMap<_, Vec<_>> = members
+            .map(|r| (r.id, r.members.iter().map(id).collect()))
+            .collect();
         b.names
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let (verdict, _) = Verdict::of(&records, &b.records[*k].id, limits);
+                let ran = Ran::of(&records, &Methods(&world), &id(k), limits);
                 TestResult {
                     name: name.clone(),
-                    problem: verdict.problem(&|d| self.name_of(d)),
+                    problem: ran.verdict.problem(&|d| self.name_of(d)),
                     kept: false,
                 }
             })
