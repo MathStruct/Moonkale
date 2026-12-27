@@ -150,7 +150,7 @@ struct Machine<'c, 'd> {
 }
 
 pub(crate) fn check(c: &Checker<'_>, id: &Digest) -> Verdict {
-    let mut t = Types::new(c.names, c.steps);
+    let mut t = Types::new(c.defs, c.names, c.steps);
     let unknown = t.closed(Node::Unknown);
     let mut m = Machine {
         c,
@@ -172,6 +172,7 @@ pub(crate) fn check(c: &Checker<'_>, id: &Digest) -> Verdict {
             place: Place::default(),
         });
     }
+    m.verdict.unfolded = std::mem::take(&mut m.t.unfolded).into_iter().collect();
     m.verdict
 }
 
@@ -228,22 +229,12 @@ impl Machine<'_, '_> {
             })
             .collect();
         for t in &terms {
-            self.see_mentioned(t, &group);
+            self.t.see_mentioned(t, &group);
         }
         if let Some(ty) = def.ty.as_ref().map(|_| roots[0]) {
             self.is_type(ty, 0);
-            let mut end = ty.node;
-            while let Node::Pi { codomain, .. } = self.t.node(end) {
-                end = *codomain;
-            }
-            let fits = match def.kind {
-                Kind::Data => matches!(self.t.node(end), Node::Type(_) | Node::Prop),
-                Kind::Relation => matches!(self.t.node(end), Node::Prop),
-                _ => true,
-            };
-            if !fits {
-                let kind = def.kind.as_str();
-                self.wrong(format!("the result of a `{kind}` is no universe"), end);
+            if matches!(def.kind, Kind::Data | Kind::Relation) {
+                self.gives_universe(ty, def.kind);
             }
         }
         match &def.body {
@@ -265,8 +256,18 @@ impl Machine<'_, '_> {
                     let at = roots[roots.len() - cs.len() + i];
                     self.is_type(at, roots.len() - cs.len() + i);
                     if self.result(at).0 != Some(*id) {
+                        // A shorthand for the type is not followed here: a
+                        // case reads its fields' types off this result.
                         let message = format!("the constructor `{}` gives another type", c.name);
-                        self.wrong(message, at.node);
+                        let found = self.result(at).0;
+                        match found {
+                            Some(d)
+                                if !self.t.rigid.contains(&d) && self.t.is_soft(Head::Ref(d)) =>
+                            {
+                                self.undecided(message, at.node)
+                            }
+                            _ => self.wrong(message, at.node),
+                        };
                     }
                 }
             }
@@ -284,6 +285,37 @@ impl Machine<'_, '_> {
                     self.run(State::Check(Clo { env, ..*r }, prop));
                 }
             }
+        }
+    }
+
+    /// The declared type of a `data` ends in a universe, a relation's in `Prop`.
+    fn gives_universe(&mut self, ty: Clo, kind: Kind) {
+        let mut end = ty;
+        let w = loop {
+            let w = self.t.whnf(end);
+            let Head::Pi(pi) = w.head else {
+                break w;
+            };
+            let Node::Pi { name, codomain, .. } = self.t.node(pi.node).clone() else {
+                break w;
+            };
+            let v = self.t.local(&name, None);
+            end = Clo {
+                node: codomain,
+                env: self.t.bind(pi.env, v, None),
+            };
+        };
+        let fits = match w.head {
+            Head::Prop | Head::Unknown => true,
+            Head::Type(_) => kind == Kind::Data,
+            _ => false,
+        };
+        if !fits {
+            let message = format!("the result of a `{}` is no universe", kind.as_str());
+            match self.is_open(&w) {
+                true => self.undecided(message, ty.node),
+                false => self.wrong(message, ty.node),
+            };
         }
     }
 
@@ -317,13 +349,13 @@ impl Machine<'_, '_> {
             return Some(g.clone());
         }
         let (def, group) = self.c.defs.load(&d)?;
-        self.see(d, &def);
+        self.t.see(d, &def);
         let mut types: Vec<&Term> = def.ty.iter().collect();
         if let Body::Constructors(cs) = &def.body {
             types.extend(cs.iter().map(|c| &c.ty));
         }
         for t in &types {
-            self.see_mentioned(t, &group);
+            self.t.see_mentioned(t, &group);
         }
         let mut clos = types.into_iter().map(|t| Clo {
             node: self.t.code.compile(t, &group),
@@ -343,36 +375,6 @@ impl Machine<'_, '_> {
         Some(g)
     }
 
-    /// Learns the kinds of what a term mentions, and nothing more of it.
-    fn see_mentioned(&mut self, t: &Term, group: &[Digest]) {
-        let mut refs = Vec::new();
-        t.walk(&mut |t| match t {
-            Term::Ref(d) => refs.push(*d),
-            Term::Member(k) => refs.extend(group.get(*k as usize)),
-            Term::Nominal(id)
-                if !self.t.rigid.contains(id) && self.c.defs.declaration(id).is_some() =>
-            {
-                self.t.rigid.insert(*id);
-            }
-            _ => {}
-        });
-        for d in refs {
-            if !self.t.kinds.contains_key(&d)
-                && let Some((def, _)) = self.c.defs.load(&d)
-            {
-                self.see(d, &def);
-            }
-        }
-    }
-
-    fn see(&mut self, d: Digest, def: &sophialang_core::Definition) {
-        self.t.kinds.insert(d, def.kind);
-        if let Body::Constructors(cs) = &def.body {
-            let names = cs.iter().map(|c| c.name.clone()).collect();
-            self.t.constructors.insert(d, names);
-        }
-    }
-
     fn nominal(&mut self, id: Digest) -> Nominal {
         if let Some(n) = self.nominals.get(&id) {
             return n.clone();
@@ -382,7 +384,7 @@ impl Machine<'_, '_> {
             _ if is_builtin_type(&id) => Nominal::Type,
             Some((def, group)) => match (&def.body, &def.ty) {
                 (Body::Fields(fs), _) => {
-                    fs.iter().for_each(|f| self.see_mentioned(&f.ty, &group));
+                    fs.iter().for_each(|f| self.t.see_mentioned(&f.ty, &group));
                     let mut ty = self.t.code.add(Node::Nominal(id));
                     for f in fs.iter().rev() {
                         let domain = self.t.code.compile(&f.ty, &group);
@@ -396,7 +398,7 @@ impl Machine<'_, '_> {
                     Nominal::Struct(Clo { node: ty, env: NIL })
                 }
                 (_, Some(ty)) if def.kind == Kind::Relation => {
-                    self.see_mentioned(ty, &group);
+                    self.t.see_mentioned(ty, &group);
                     Nominal::Relation(Clo {
                         node: self.t.code.compile(ty, &group),
                         env: NIL,
@@ -704,8 +706,8 @@ impl Machine<'_, '_> {
                         self.frames.push(Frame::FirstOperand { op, call });
                         State::Infer(first)
                     }
-                    // `Point(1, 2)`
-                    (_, Nominal::Struct(ty)) if arg.is_some() => {
+                    // `Point(1, 2)`, and `Unit()` without a field.
+                    (_, Nominal::Struct(ty)) => {
                         self.frames.push(Frame::Function { call });
                         State::Return(ty)
                     }
@@ -1146,11 +1148,15 @@ impl Machine<'_, '_> {
             );
         };
         if let Some(d) = data
-            && self.t.head(d) != found
+            && let w = self.t.whnf(Clo { node: d, ..at })
+            && !matches!(w.head, Head::Ref(d) | Head::Nominal(d) if Some(d) == found)
         {
             let (d, ty) = (self.t.show(Clo { node: d, ..at }), self.t.show(ty));
             let message = format!("a `match` on `{d}`, with a value of type `{ty}`");
-            return State::Return(self.wrong(message, at.node));
+            return State::Return(match self.is_open(&w) {
+                true => self.undecided(message, at.node),
+                false => self.wrong(message, at.node),
+            });
         }
         let covered: HashSet<usize> = cases.iter().map(|c| c.constructor as usize).collect();
         let missing: Vec<String> = family

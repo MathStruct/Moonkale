@@ -35,4 +35,16 @@ If a caller of `+` referred to "`+` with its current methods" by hash, then addi
 
 Measured on Julia's recordings: [[Dispatch Invalidation]], "In the store". Built in [[dispatch]].
 
-**Still open:** ambiguity found when a method is added; subtyping with type parameters (B-115); per-environment method tables; compiled artefacts, which rely on less than dispatch facts say (E-3); the interpreter recording these facts (B-131).
+## Design of the second part (B-131, 2026-12-27; slice a built)
+
+**The interpreter dispatches by the same rule** ([[methods]], in `sophialang-core`), on a world that it is given and never looks up. It says which calls it made, and with it what its result rests on ([[sophialang_eval]]).
+
+**Slice b, not built:** `sophia test` takes one snapshot of the world at the start, or an older one with `--world ID`.
+- **One `dispatch` fact** for each different caller, generic function and argument types.
+- **A kept test result** names the relations it read as inputs, and in its value the `dispatch` facts it used. It holds while each of these holds, so a method that its calls cannot reach leaves it as it is.
+- **A stop** for want of a method, or for an ambiguity, is not kept.
+- **A world older than a generic function** says that the function does not exist there.
+
+**Slice c, not built:** methods that name a type argument which the type keeps ([[SP-016 Dispatch on type arguments that are erased]]).
+
+**Still open:** ambiguity found when a method is added; subtyping with type parameters (B-115); per-environment method tables; compiled artefacts, which rely on less than dispatch facts say (E-3).

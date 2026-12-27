@@ -24,6 +24,19 @@ data List :: Type --> Type
     cons :: {A::Type} --> A --> List(A) --> List(A)
 end
 
+const Ints::Type = List(Int64)
+
+function Same(A::Type)::Type
+    A
+end
+
+function Pick(b::Bool, A::Type, B::Type)::Type
+    match b :: Bool
+        false => A
+        true => B
+    end
+end
+
 function twice({A::Type}, f::A --> A, x::A)::A
     f(f(x))
 end
@@ -64,6 +77,23 @@ impl Ty {
             Ty::Option(t) => format!("Option({})", t.text()),
             Ty::List(t) => format!("List({})", t.text()),
             Ty::Fun(a, b) => format!("({} --> {})", a.text(), b.text()),
+        }
+    }
+
+    /// The type written in a longer way, which needs computing.
+    fn long(&self, g: &mut Gen) -> String {
+        let t = match self {
+            Ty::Option(t) => format!("Option({})", t.long(g)),
+            Ty::List(t) if **t == Ty::Int && g.below(2) == 0 => "Ints".into(),
+            Ty::List(t) => format!("List({})", t.long(g)),
+            Ty::Fun(a, b) => format!("({} --> {})", a.long(g), b.long(g)),
+            _ => self.text(),
+        };
+        match g.below(6) {
+            0 => format!("Same({t})"),
+            1 => format!("Pick(false, {t}, Float64)"),
+            2 => format!("Pick(true, Nat, {t})"),
+            _ => t,
         }
     }
 
@@ -200,7 +230,7 @@ impl Gen {
                     true => self.ty(1),
                     false => ty.clone(),
                 };
-                format!("twice({}, {f}, {x})", t.text())
+                format!("twice({}, {f}, {x})", t.long(self))
             }
             _ => self.value(ty, depth),
         }
@@ -238,27 +268,27 @@ impl Gen {
                 _ => format!("add({}, {})", self.expr(ty, d), self.expr(ty, d)),
             },
             Ty::Nat => "Nat.zero".into(),
-            Ty::Option(t) if more => format!("Option.some({}, {})", t.text(), self.expr(t, d)),
-            Ty::Option(t) => format!("Option.none({})", t.text()),
+            Ty::Option(t) if more => format!("Option.some({}, {})", t.long(self), self.expr(t, d)),
+            Ty::Option(t) => format!("Option.none({})", t.long(self)),
             Ty::List(t) if more => match self.below(2) {
                 0 => format!(
                     "List.cons({}, {}, {})",
-                    t.text(),
+                    t.long(self),
                     self.expr(t, d),
                     self.expr(ty, d)
                 ),
                 _ => format!(
                     "join({}, {}, {})",
-                    t.text(),
+                    t.long(self),
                     self.expr(ty, d),
                     self.expr(ty, d)
                 ),
             },
-            Ty::List(t) => format!("List.nil({})", t.text()),
+            Ty::List(t) => format!("List.nil({})", t.long(self)),
             Ty::Fun(a, b) => {
                 let n = self.name();
                 let body = self.under(vec![(n.clone(), (**a).clone())], b, d);
-                format!("(({n}::{}) -> {body})", a.text())
+                format!("(({n}::{}) -> {body})", a.long(self))
             }
         }
     }

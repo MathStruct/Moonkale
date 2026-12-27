@@ -22,6 +22,11 @@ pub enum StoreError {
     InvalidPath { path: String, segment: String },
     #[error("query refused: {0}")]
     QueryRefused(String),
+    /// A read-only query used up [`QueryLimits::max_steps_k`].
+    ///
+    /// [`QueryLimits::max_steps_k`]: crate::query::QueryLimits::max_steps_k
+    #[error("query over its step budget of {steps_k}k")]
+    OverBudget { steps_k: u32 },
     /// A read-only query ran past [`QueryLimits::deadline`].
     ///
     /// [`QueryLimits::deadline`]: crate::query::QueryLimits::deadline
