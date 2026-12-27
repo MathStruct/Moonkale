@@ -1,7 +1,7 @@
 //! Text for queries (SPEC-007 §5): the Julia-flavoured default syntax, its
 //! parser, and two printers (`julia`, which round-trips, and `datalog`, for
-//! display). The parser produces the IR in written order; [`crate::canon`]
-//! makes it canonical. See `syntax.md`.
+//! display). The parser produces the IR in written order; `sophia-query`'s
+//! canonical form makes it canonical. See `syntax.md`.
 
 use std::collections::HashMap;
 
