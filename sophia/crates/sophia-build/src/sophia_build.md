@@ -18,9 +18,11 @@
 
 **`Plan::run_tests`** and **`test_store`** run `test` definitions ([[test_results]]).
 
-**Not here:** running a test that constructs or reads a struct or calls a generic function (reported as not runnable yet), a captured path inside a method (it shows as a changed member, not by name), freezing (B-122), writing files back (B-041).
+**Methods that no call could choose** are refused (B-131): one whose parameters name what a run cannot see ([[methods]]), and two of which some calls fit both and neither is more specific, unless a third takes exactly those calls.
 
-Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.
+**Not here:** a captured path inside a method (it shows as a changed member, not by name), freezing (B-122), writing files back (B-041).
+
+Tests: `tests/build.rs`, `tests/methods.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.
 
 **The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, runs its tests, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.
 

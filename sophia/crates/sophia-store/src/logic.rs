@@ -937,12 +937,16 @@ impl<B: Backend> Store<B> {
                     let mut members: Vec<Digest> =
                         tx.relation(&id)?.into_iter().map(|e| e.member).collect();
                     members.sort();
-                    entries.push((id, members));
+                    // Without members it is as if it were not there: one that
+                    // was removed leaves such a row, a new store has none.
+                    if !members.is_empty() {
+                        entries.push((id, members));
+                    }
                 }
             }
             entries.sort();
             let mut w = sophia_hash::canonical::Writer::new();
-            w.str("sophia", "world-v0");
+            w.str("sophia", "world-v1");
             for (id, members) in &entries {
                 let o = w.open("nominal");
                 w.field("id", id.as_bytes());
@@ -973,7 +977,7 @@ impl<B: Backend> Store<B> {
         Ok(found)
     }
 
-    /// Every nominal entity of a world snapshot, with its members.
+    /// Every nominal entity that has members in a world snapshot, with them.
     pub fn world(&self, world: &Digest) -> Result<BTreeMap<NominalId, Vec<Digest>>> {
         let mut all = BTreeMap::new();
         self.scan_world(world, |id, members| {

@@ -294,7 +294,7 @@ fn relations_read(
             .map(|e| e.member)
             .collect();
         now.sort();
-        if world.get(&nominal) != version.map(|_| &now) {
+        if world.get(&nominal).map_or(&[][..], Vec::as_slice) != now {
             return Ok(None);
         }
         out.push(Input::Relation {

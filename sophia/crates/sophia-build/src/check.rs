@@ -98,6 +98,14 @@ impl Definitions for Stored<'_> {
             None
         })
     }
+
+    fn name(&self, id: &NominalId) -> Option<String> {
+        let names = self.tx.names_of(id).unwrap_or_else(|e| {
+            self.error.borrow_mut().get_or_insert(e);
+            Vec::new()
+        });
+        names.into_iter().map(|n| n.path).min()
+    }
 }
 
 /// Every sophialang definition of the store that breaks a rule, by id. It
