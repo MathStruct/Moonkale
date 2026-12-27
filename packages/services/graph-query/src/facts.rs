@@ -157,7 +157,13 @@ impl Facts {
                 rels[rel as usize].push(vec![id.clone(), text(name), value]);
             }
         }
+        // An edge to a node that is not listed (a cut graph) is no fact: its
+        // end would have no `node`, `label` or `key`.
+        let listed: HashSet<NodeId> = nodes.iter().map(|n| n.id).collect();
         for e in edges {
+            if !(listed.contains(&e.from) && listed.contains(&e.to)) {
+                continue;
+            }
             rels[Graph::Edge as usize].push(vec![
                 id_of(e.from),
                 id_of(e.to),

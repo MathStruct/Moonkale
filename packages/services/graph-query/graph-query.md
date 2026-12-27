@@ -33,7 +33,8 @@ The result is a table, whose node cells are references, and the nodes the rows n
 
 - The deadline is not enforced on wasm (the engine has no clock there); the browser needs one before it runs queries.
 - The estimate of bytes does not count the facts themselves, which hold a copy of the graph's labels, keys and properties.
-- A source answers `All` with what it has: a folder, only the tree listed so far.
+- A source answers `All` with what it has. A folder source does not answer it (its index does), and a database gives its schema graph, not its rows.
+- An edge to a node the source did not list is not a fact.
 
 ## Secrets
 Facts hold what a source shows of a node. A secret is never a property, and how a source was reached is not in its graph (`tests/secrets.rs`). No source here takes a password; a database is opened from a path.

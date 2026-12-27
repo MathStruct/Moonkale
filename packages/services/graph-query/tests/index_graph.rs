@@ -105,6 +105,17 @@ async fn kinds_prefixes_negation_and_counts() {
     )
     .unwrap();
     assert_eq!(rows(&under), [["notes/Beta.md"]]);
+    // With nothing else to start from, the prefix is what is read by.
+    let by_prefix = run(
+        &graph,
+        r#"select k where key(_, k) && startswith(k, "notes/")"#,
+    )
+    .unwrap();
+    assert!(
+        rows(&by_prefix).contains(&vec!["notes/Beta.md".to_string()]),
+        "{:?}",
+        rows(&by_prefix)
+    );
 
     // Markdown files nothing links to.
     let unlinked = run(
@@ -144,6 +155,24 @@ async fn a_part_of_a_graph_refuses_what_it_would_get_wrong() {
         let e = run(&graph, wrong).unwrap_err();
         assert!(matches!(e, SourceError::Unsupported(_)), "{wrong}: {e}");
     }
+}
+
+#[tokio::test]
+async fn an_edge_to_a_node_that_is_not_listed_is_no_fact() {
+    let (_dir, index) = index().await;
+    let mut graph = whole(&index).await;
+    let alpha = graph.nodes.iter().position(|n| n.native_key == "Alpha.md");
+    graph.nodes.remove(alpha.unwrap());
+    graph.truncated = true;
+    let got = run(&graph, "select a, b where edge(a, b, :Links)").unwrap();
+    assert!(
+        rows(&got)
+            .iter()
+            .flatten()
+            .all(|c| c != "Alpha" && c.len() < 40),
+        "{:?}",
+        rows(&got)
+    );
 }
 
 #[tokio::test]
