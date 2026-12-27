@@ -522,6 +522,10 @@ pub enum SBody {
     Layout {
         fields: Vec<(String, SExpr)>,
     },
+    /// `struct Name fields end`: a nominal type and its layout.
+    Struct {
+        fields: Vec<(String, SExpr)>,
+    },
     Relation {
         ty: SExpr,
     },

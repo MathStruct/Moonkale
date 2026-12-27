@@ -20,6 +20,11 @@ pub trait Env: Sync {
     fn lookup(&self, path: &str) -> Option<Found>;
     /// The constructor names of a stored `data` definition, by index.
     fn constructors(&self, data: &Digest) -> Option<Vec<String>>;
+    /// How many fields a stored `struct` has; `None` for any other nominal
+    /// entity.
+    fn struct_fields(&self, _: &NominalId) -> Option<usize> {
+        None
+    }
     /// Every name of a target, absolute.
     fn names_of(&self, target: &Digest) -> Vec<String>;
 }

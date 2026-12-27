@@ -69,7 +69,7 @@ fn measure(what: &str, ns: &str, program: Vec<(String, Definition)>, runs: usize
                     id: Some(*id),
                     index: *index,
                     // A signature prints as the relation it belongs to.
-                    relation: def.kind == Kind::Relation,
+                    nominal: def.kind == Kind::Relation,
                 })
                 .collect()
         })

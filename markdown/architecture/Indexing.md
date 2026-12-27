@@ -62,8 +62,19 @@ Reopen hashes text against manifests and skips unchanged code without parsing
 or ingesting it. Julia uses the shared module/include resolver; its dependants
 are recomputed when needed and only changed manifests are written. Rust uses
 nearest Cargo package names and conventional file modules; Python uses package
-roots. Nonstandard Rust `#[path]` / custom target module trees are not inferred
-by this first writer. Shared naming and content-id limits remain authoritative.
+roots. Rust module paths follow `#[path = "…"] mod` declarations (also inside
+inline modules) and `[lib]` / `[[bin]]` targets with their own `path`, inside
+the crate's folder only: a path that leaves the crate or enters another
+package is not followed, and `mod` cycles and walks are bounded (4,096 files,
+depth 64). A custom `[[bin]]` is named like `src/bin/<name>.rs` with the
+target's name; a file reached from two targets belongs to the lib, then to the
+first binary in the manifest's order. A changed `Cargo.toml` or `mod` line
+renames the affected files on the next refresh, from a stored override record.
+Conventional crates keep their names. Open: reference and import resolution
+(`extract/`, `import_edges.rs`, `cross_file.rs`) still follow the file
+convention; store-truth folders keep the names of their first write; `#[cfg]`
+on `mod` is not evaluated; `main.rs` and `lib.rs` both map to the crate root.
+Shared naming and content-id limits remain authoritative.
 
 One watcher debounce window crosses `Source::refresh_batch` and the server
 proxy intact, then becomes one `replace_files` transaction, including both

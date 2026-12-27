@@ -575,3 +575,41 @@ proptest! {
         prop_assert_eq!(members(&a), members(&b));
     }
 }
+
+#[test]
+fn a_struct_is_nominal_and_its_layout_its_member() {
+    let shapes = |fields: &str| {
+        let text = format!(
+            "namespace geo\nstruct Circle\n{fields}end\nstruct Disc\n    r::Float64\nend\nfunction same(c::Circle)::Circle\n    c\nend\n"
+        );
+        let mut t = all();
+        t.files.insert("geo.sph".into(), text);
+        t.plan().unwrap()
+    };
+    let (one, two) = (
+        shapes("    r::Float64\n"),
+        shapes("    r::Float64\n    s::Int64\n"),
+    );
+    // Two structs of one layout are two types; new fields keep the id.
+    assert_ne!(one.ids()["geo.Circle"], one.ids()["geo.Disc"]);
+    for name in ["geo.Circle", "geo.Disc", "geo.same"] {
+        assert_eq!(one.ids()[name], two.ids()[name], "{name}");
+    }
+    on_every_backend(|write| {
+        let first = write(&one);
+        first.result.unwrap();
+        assert_eq!(first.members["geo.Circle"], 1);
+        assert_eq!(first.members["geo.Disc"], 1);
+        let second = write(&two);
+        let report = second.result.unwrap().store;
+        assert!(report.changed.is_empty(), "{:?}", report.changed);
+        assert_eq!(report.members_changed, 2);
+        assert_eq!(second.members["geo.Circle"], 1);
+    });
+    let mut t = all();
+    t.files.insert(
+        "geo.sph".into(),
+        "namespace geo\nstruct P\n    a::Int64\n    a::Bool\nend\n".into(),
+    );
+    assert!(refusal(&t).contains("two fields named `a`"));
+}

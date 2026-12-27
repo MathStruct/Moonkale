@@ -7,7 +7,7 @@
 
 pub mod config;
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use sophia_hash::{Digest, NominalId};
@@ -22,7 +22,7 @@ use sophialang_core::{
 use sophialang_eval::{Outcome, Records, run_test};
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
-use sophialang_syntax::{Diagnostic, Item, Limits, TreeItem, elaborate_files, parse_file};
+use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 
 pub use config::Config;
 
@@ -265,18 +265,18 @@ pub struct Plan {
     uses: BTreeMap<String, Vec<Use>>,
 }
 
-/// Hashes the tree's items. A relation is nominal: its id comes from its full
-/// name, and its signature and rules are its members (S-ADR-0009).
+/// Hashes the tree's items. A relation and a struct are nominal: the id comes
+/// from the full name, and the members are a relation's signature and rules
+/// (S-ADR-0009) or a struct's layout.
 fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result<Plan> {
-    let relation = NominalKind::Relation.as_str();
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
     let mut position = 0;
     let to: Vec<Term> = items
         .iter()
-        .map(|it| match it.item {
-            Item::Relation { .. } => Term::Nominal(named_nominal(relation, &it.path)),
-            Item::Definition { .. } => {
+        .map(|it| match it.item.nominal_kind() {
+            Some(k) => Term::Nominal(named_nominal(k.as_str(), &it.path)),
+            None => {
                 position += 1;
                 Term::Draft(position - 1)
             }
@@ -290,7 +290,7 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
     };
     let (relations, definitions): (Vec<&TreeItem>, Vec<&TreeItem>) = items
         .iter()
-        .partition(|it| matches!(it.item, Item::Relation { .. }));
+        .partition(|it| it.item.nominal_kind().is_some());
     let batch: Vec<Definition> = definitions
         .iter()
         .chain(&relations)
@@ -298,15 +298,27 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
         .collect();
     let records = normalise_batch(&batch, &mut Default::default())
         .map_err(|e| BuildError::NotHashed(e.to_string()))?;
+    // Each entity's kind and id, in the order of `relations`.
+    let ids: Vec<(&str, NominalId)> = relations
+        .iter()
+        .filter_map(|it| {
+            let kind = it.item.nominal_kind()?.as_str();
+            Some((kind, named_nominal(kind, &it.path)))
+        })
+        .collect();
     let mut members: HashMap<NominalId, Vec<usize>> = HashMap::new();
-    for (k, _) in relations.iter().enumerate() {
-        let id = named_nominal(relation, &relations[k].path);
-        members.entry(id).or_default().push(definitions.len() + k);
+    let mut rules_join: HashSet<NominalId> = HashSet::new();
+    for (k, (kind, id)) in ids.iter().enumerate() {
+        members.entry(*id).or_default().push(definitions.len() + k);
+        if *kind == NominalKind::Relation.as_str() {
+            rules_join.insert(*id);
+        }
     }
     for (k, def) in batch.iter().take(definitions.len()).enumerate() {
         if let Body::Rule { head, .. } = &def.body
             && let Term::App(h, _) = head
             && let Term::Nominal(id) = h.as_ref()
+            && rules_join.contains(id)
             && let Some(m) = members.get_mut(id)
         {
             m.push(k);
@@ -320,15 +332,13 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
     names.sort();
     let mut entities: Vec<SourceRelation> = relations
         .iter()
-        .map(|it| {
-            let id = named_nominal(relation, &it.path);
-            SourceRelation {
-                path: it.path.clone(),
-                lang: LANG.into(),
-                kind: relation.into(),
-                id,
-                members: members.remove(&id).unwrap_or_default(),
-            }
+        .zip(ids)
+        .map(|(it, (kind, id))| SourceRelation {
+            path: it.path.clone(),
+            lang: LANG.into(),
+            kind: kind.into(),
+            id,
+            members: members.remove(&id).unwrap_or_default(),
         })
         .collect();
     entities.sort_by(|a, b| a.path.cmp(&b.path));
@@ -530,7 +540,8 @@ impl Plan {
 }
 
 /// Everything a named definition refers to: outside its recursive group, in
-/// it, and nominal entities. For a relation, what its signature refers to.
+/// it, and nominal entities. For a relation, what its signature refers to; for a
+/// struct, its field types.
 fn references(
     tx: &dyn ReadTx,
     target: &Target,
@@ -542,7 +553,8 @@ fn references(
     let mut out = BTreeSet::new();
     for id in ids {
         let Some(r) = tx.record(&id)? else { continue };
-        if matches!(target, Target::Nominal(_)) && r.kind != "relation" {
+        if matches!(target, Target::Nominal(_)) && !matches!(r.kind.as_str(), "relation" | "layout")
+        {
             continue;
         }
         if r.component_size > 1 {
