@@ -325,3 +325,24 @@ fn a_double_dollar_is_display_when_it_starts_its_line() {
         assert_eq!(got, expected, "{source:?}");
     }
 }
+
+/// Text after a nested block, or in a metadata block in the middle of a file,
+/// once reopened its region at an earlier block and found formulas twice, or
+/// inside code.
+#[test]
+fn a_region_never_reaches_back_over_an_earlier_block() {
+    for (source, want) in [
+        ("$a$\n--\n---\n$\n---\n`$s", vec!["$a$"]),
+        ("$a$\n\n---\n$m$\n---\n", vec!["$a$"]),
+        ("- > $a$\n\n  $b$", vec!["$a$", "$b$"]),
+        ("- > $a$\n  - x\n  $b$", vec!["$a$", "$b$"]),
+        ("- # $a$\n  $b$", vec!["$a$", "$b$"]),
+        ("- ```\n  $x$\n  ```\n  $b$", vec!["$b$"]),
+        ("- <div>\n  $x$\n  </div>\n\n  $b$", vec!["$b$"]),
+        ("- a\n  ***\n  \\(b\\)", vec!["\\(b\\)"]),
+        ("- # h\n  \\(b\\)", vec!["\\(b\\)"]),
+    ] {
+        let got: Vec<&str> = find(source).into_iter().map(|f| &source[f.range]).collect();
+        assert_eq!(got, want, "{source:?}");
+    }
+}
