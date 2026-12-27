@@ -243,7 +243,15 @@ impl StoreFolder {
             }
         }
         let mut report = FolderReport::default();
-        let records = producer::produce(&self.root, &files, &changed, julia_changed, &mut report)?;
+        let modules = super::modules::overrides(&self.root, &files);
+        let records = producer::produce(
+            &self.root,
+            &files,
+            &changed,
+            julia_changed,
+            &modules,
+            &mut report,
+        )?;
         if report.refused_definitions > 0 || !report.naming_diagnostics.is_empty() {
             return Err(error(
                 "proposal cannot normalize every definition without loss",
@@ -444,6 +452,7 @@ mod tests {
             &files,
             &changed,
             false,
+            &Default::default(),
             &mut FolderReport::default(),
         )
         .unwrap();

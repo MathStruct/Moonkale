@@ -832,6 +832,69 @@ fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
     assert_eq!(comment_sets(&i), 0);
 }
 
+const SHAPES: &str = "struct Circle
+    r::Float64
+end
+
+function radius(c::Circle)::Float64
+    match c :: Circle
+        Circle(r) => r
+    end
+end
+
+const unit::Circle = Circle(1.0)
+";
+
+fn a_struct_is_nominal<B: Backend + Sync>(i: Interface<B>) {
+    let (key, w) = i.create_text(&Key::ns("geo"), "Circle", SHAPES).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let id = |p: &str| i.store().resolve(p).unwrap().unwrap().target;
+    let circle = id("geo.Circle");
+    let entity = i.store().nominal(&circle.digest()).unwrap().unwrap();
+    assert_eq!(entity.kind, "struct");
+    let layout = i.store().methods(&circle.digest()).unwrap();
+    assert_eq!(layout.len(), 1);
+    let (radius, unit) = (id("geo.radius"), id("geo.unit"));
+
+    // Its text, with a comment on a field.
+    let (text, token) = i.fetch_text(&key).unwrap();
+    assert_eq!(text, "struct Circle\n    r::Float64\nend\n");
+    assert_eq!(
+        i.fetch_text(&Key::name("geo.radius")).unwrap().0,
+        SHAPES.split("\n\n").nth(1).unwrap().to_owned() + "\n"
+    );
+    let commented = text.replace("    r::", "    # the radius\n    r::");
+    let w = i.write_text(&key, token, &commented).unwrap();
+    assert_eq!(i.fetch_text(&key).unwrap().0, commented);
+
+    // The export holds it and proposes back as no change.
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert!(e.text.contains("struct Circle"), "{}", e.text);
+    let p = i.propose_text("geo", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+
+    // Other fields: the same struct, a new layout, callers as they were.
+    let wider = commented.replace("end", "    shade::Int64\nend");
+    i.write_text(&key, w.version, &wider).unwrap();
+    assert_eq!(id("geo.Circle"), circle);
+    let now = i.store().methods(&circle.digest()).unwrap();
+    assert_eq!(now.len(), 1);
+    assert_ne!(now, layout);
+    assert_eq!((id("geo.radius"), id("geo.unit")), (radius, unit));
+    let e = i.export("geo").unwrap();
+    let fewer = e.text.replace("    shade::Int64\n", "");
+    i.accept_text("geo", &fewer, e.token).unwrap();
+    assert_eq!(i.store().methods(&circle.digest()).unwrap(), layout);
+
+    // A name stays the kind it is.
+    for text in ["const Circle::Int64 = 1\n", "relation Circle :: Prop\n"] {
+        let (_, token) = i.fetch_text(&key).unwrap();
+        let r = i.write_text(&key, token, text);
+        assert!(matches!(r, Err(EditError::Refused(_))), "{r:?}");
+    }
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -1677,6 +1740,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 }
 
 both!(
+    a_struct_is_nominal,
     annotations_are_nodes_with_their_edges,
     deleting_a_namespace_removes_sub_namespaces,
     a_removed_fact_reaches_the_feed_with_its_key,

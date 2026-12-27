@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use sophia_hash::Digest;
 use sophia_store::logic::fresh_nonce;
 use sophia_store::{Backend, Batch, CommentSet, Comments, LogOp, StoreError, Target, Visibility};
-use sophialang_core::{Body, Definition, Term};
+use sophialang_core::{Body, Definition, NominalKind, Term};
 use sophialang_syntax::comments::unkept;
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
@@ -111,14 +111,15 @@ pub(crate) fn planned<T>(mut save: impl FnMut() -> R<T>) -> R<T> {
     save()
 }
 
-/// A new relation's id (`Store::new_nominal`'s).
-pub(crate) fn new_relation() -> Digest {
-    sophia_hash::merkle::nominal_id(sophialang_core::LANG, "relation", &fresh_nonce())
+/// A new nominal entity's id (`Store::new_nominal`'s).
+pub(crate) fn new_entity(kind: &str) -> Digest {
+    sophia_hash::merkle::nominal_id(sophialang_core::LANG, kind, &fresh_nonce())
 }
 
 /// Parsed items normalised as one batch, so that recursive groups re-hash
 /// together. Definitions come first (`records[..n_defs]`, item
-/// `def_index[k]`), then the relations' signatures (`sigs`, by item).
+/// `def_index[k]`), then the nominal entities' members (`sigs`, by item): a
+/// relation's signature, a struct's layout.
 pub(crate) struct Normalised {
     pub def_index: Vec<usize>,
     pub defs: Vec<Definition>,
@@ -127,7 +128,7 @@ pub(crate) struct Normalised {
     pub records: Vec<sophia_hash::Record>,
 }
 
-/// Normalises `items`, with a relation item `i` standing for the nominal
+/// Normalises `items`, with a relation or struct item `i` standing for the nominal
 /// entity `nominal_of[i]`. Shared by `apply` and `propose_text`, so that a
 /// proposal computes the ids an edit would store.
 pub(crate) fn normalise_items(
@@ -182,8 +183,8 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// Refuses a text that would change what kind of thing a name is: a
-    /// relation is a nominal entity of kind `relation`, and everything else
-    /// is content.
+    /// relation and a struct are nominal entities of their kind, and
+    /// everything else is content.
     pub(crate) fn check_kind(&self, path: &str, item: &Item, target: Target) -> R<()> {
         let is = match target {
             Target::Content(_) => "a definition".to_string(),
@@ -192,9 +193,9 @@ impl<B: Backend + Sync> Interface<B> {
                 format!("a {}", kind.unwrap_or_else(|| "nominal entity".into()))
             }
         };
-        let fits = match item {
-            Item::Relation { .. } => is == "a relation",
-            _ => matches!(target, Target::Content(_)),
+        let fits = match item.nominal_kind() {
+            Some(k) => is == format!("a {}", k.as_str()),
+            None => matches!(target, Target::Content(_)),
         };
         if !fits {
             return Err(EditError::Refused(format!(
@@ -264,20 +265,20 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
 
-        // Relations: existing nominal entities, or new ones.
+        // Relations and structs: existing nominal entities, or new ones.
         let mut batch = Batch::default();
         let mut nominal_of: BTreeMap<usize, Digest> = BTreeMap::new();
         for (i, it) in items.iter().enumerate() {
-            if let Item::Relation { name, .. } = it {
-                let p = abs(ns, name);
+            if let Some(kind) = it.nominal_kind() {
+                let p = abs(ns, it.name());
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
                     _ => {
-                        let id = new_relation();
+                        let id = new_entity(kind.as_str());
                         batch.nominals.push((
                             id,
                             sophialang_core::LANG.into(),
-                            "relation".into(),
+                            kind.as_str().into(),
                             p,
                         ));
                         id
@@ -314,12 +315,14 @@ impl<B: Backend + Sync> Interface<B> {
                 }
             }
         }
-        // Relation signatures and rules join their relations (S-ADR-0009).
+        // Signatures, layouts and rules join their entities (S-ADR-0009). A
+        // new signature or layout replaces the old one.
         for (s, (i, _)) in sigs.iter().enumerate() {
             let rel = nominal_of[i];
             let sig = records[n_defs + s].id;
             for m in self.store.methods(&rel)? {
-                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
+                let kind = &records[n_defs + s].kind;
+                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == *kind) {
                     batch.leave.push((rel, m));
                 }
             }
@@ -342,7 +345,7 @@ impl<B: Backend + Sync> Interface<B> {
         }
         for (k, def) in defs.iter().take(n_defs).enumerate() {
             if let Some(rel) = head_relation(def)
-                && (nominal_of.values().any(|n| *n == rel) || self.store.nominal(&rel)?.is_some())
+                && self.takes_rules(&rel, &items, &nominal_of)?
             {
                 for (old, new) in &replaced {
                     if *new == records[k].id {
@@ -408,6 +411,23 @@ impl<B: Backend + Sync> Interface<B> {
             warnings,
             stale_dependants: stale,
         })
+    }
+
+    /// Whether a rule with `head` joins it: every nominal entity but a
+    /// struct, whose head is a constructor call.
+    pub(crate) fn takes_rules(
+        &self,
+        head: &Digest,
+        items: &[Item],
+        nominal_of: &BTreeMap<usize, Digest>,
+    ) -> Result<bool, StoreError> {
+        if let Some((&i, _)) = nominal_of.iter().find(|(_, id)| *id == head) {
+            return Ok(items[i].nominal_kind() != Some(NominalKind::Struct));
+        }
+        Ok(self
+            .store
+            .nominal(head)?
+            .is_some_and(|n| n.kind != "struct"))
     }
 
     /// The relation a stored rule's head names; `None` for anything else.

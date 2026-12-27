@@ -21,3 +21,18 @@ If a caller of `+` referred to "`+` with its current methods" by hash, then addi
 **Measured (2026-11-19, E-3, [[Dispatch Invalidation]]):** on a fixture and on LinearAlgebra, with dispatch facts recorded from Julia, the overlap rule never missed a changed call or an instance Julia invalidated. Overlap alone is coarse for a method less specific than the existing ones (`abs(x) = x`: 16 false calls, 135 instances); with a specificity check (a method the call already reaches covers it and beats the new one) it was exact on calls. For compiled code Julia invalidates less than any rule over dispatch facts can: a call on `Any` whose reachable methods change has no backedge if inference never used its result (LinearAlgebra: 0 invalidations, 13 instances relying on changed calls). Ambiguity detection was not measured.
 
 **Why it might fail** (SR-73): if the overlap check is too coarse, every new method on a popular generic function still invalidates most facts. Measure it with B-09 (invalidation precision) once a Julia corpus is ingested.
+
+## Design of the first part (B-039, 2026-12-27)
+
+**Two facts.** A method's signature (subject: the method; it follows from its content) and a call's dispatch (subject: the caller): the generic function, the world it was resolved in ([[SPEC-006 Worlds, Artifacts and Evidence]] §2), the call's argument types and the methods it reaches. Both are rows of the facts table. No content id, table or log format changes.
+
+**What a call reaches.** Every method whose signature may overlap the call's, except those shadowed by a method that covers the whole call and is strictly more specific. With exact argument types, two or more left is an **ambiguity**, reported for the call.
+
+**What a change makes stale.** A fact is compared with the table of its world, not with a version number:
+- a method it reached is gone: stale;
+- a method was added: stale if its signature may overlap the call and no reached method covers the call and is strictly more specific;
+- anything else: it holds. A method without a signature makes it stale.
+
+Measured on Julia's recordings: [[Dispatch Invalidation]], "In the store". Built in [[dispatch]].
+
+**Still open:** ambiguity found when a method is added; subtyping with type parameters (B-115); per-environment method tables; compiled artefacts, which rely on less than dispatch facts say (E-3); the interpreter recording these facts (B-131).

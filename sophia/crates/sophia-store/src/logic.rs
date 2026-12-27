@@ -861,7 +861,12 @@ impl<B: Backend> Store<B> {
 
     /// A fact is stale when a relation it depended on has a newer version.
     /// Facts about immutable content are otherwise never wrong (SPEC-001 §8).
+    /// A dispatch resolution is judged by what changed in the method table
+    /// since the world it was resolved in, not by the version (SR-85).
     pub fn is_stale(&self, f: &Fact) -> Result<bool> {
+        if f.kind == crate::dispatch::DISPATCH {
+            return self.is_dispatch_stale(f);
+        }
         self.backend.read(|tx| {
             for i in &f.inputs {
                 if let Input::Relation { nominal, version } = i {

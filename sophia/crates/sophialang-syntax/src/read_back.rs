@@ -3,10 +3,10 @@
 //! shown as its core form in comments, with the reason. See `read_back.md`.
 
 use sophia_hash::Digest;
-use sophialang_core::{Definition, NormaliseError, Term, normalise_batch};
+use sophialang_core::{Definition, Kind, NominalKind, NormaliseError, Term, normalise_batch};
 
 use crate::diagnostic::Diagnostic;
-use crate::elab::{Item, elaborate, resolve_path};
+use crate::elab::{elaborate, resolve_path};
 use crate::lexer::Limits;
 use crate::print::{ToPrint, print};
 use crate::profile::Profile;
@@ -104,7 +104,11 @@ fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), R
                 found: got.name().into(),
             });
         }
-        if want.relation != matches!(got, Item::Relation { .. }) {
+        let kind = want.nominal.then_some(match want.def.kind {
+            Kind::Layout => NominalKind::Struct,
+            _ => NominalKind::Relation,
+        });
+        if kind != got.nominal_kind() {
             return Err(ReadBackError::Kind(want.name.into()));
         }
     }

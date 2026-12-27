@@ -6,7 +6,7 @@
 
 A printer fault used to show a text that stands for another definition, and saving it would store that one. The tests search for such faults on random definitions; this module looks at the text at hand.
 
-- `read_back(env, ns, items, text)` is the check: the same number of items, the same names, relations as relations, the same content ids.
+- `read_back(env, ns, items, text)` is the check: the same number of items, the same names, relations and structs as what they are, the same content ids.
 - `print_checked(env, ns, profile, items)` prints and checks. With a fault, `Checked::mismatch` says why, and `Checked::text` is the core form, **every line a comment**, so it defines nothing.
 
 **Details:**

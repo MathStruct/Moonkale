@@ -1,0 +1,109 @@
+//! The mandatory checks (SPEC-003 §7) over a store that exists. See
+//! `sophia_build.md`.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use sophia_hash::{Digest, NominalId};
+use sophia_store::{Backend, ReadTx, Store, StoreError};
+use sophialang_core::{Checker, Definition, Definitions, Kind, LANG, load_record};
+
+/// A stored definition that breaks a rule.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IllFormed {
+    pub id: Digest,
+    /// Its names, sorted. It may have none.
+    pub names: Vec<String>,
+    pub faults: Vec<String>,
+}
+
+/// A store's definitions. An error of the store is kept for the caller.
+struct Stored<'t> {
+    tx: &'t dyn ReadTx,
+    error: RefCell<Option<StoreError>>,
+}
+
+impl Stored<'_> {
+    fn read(&self, id: &Digest) -> Result<Option<(Definition, Vec<Digest>)>, StoreError> {
+        let Some(r) = self.tx.record(id)?.filter(|r| r.lang == LANG) else {
+            return Ok(None);
+        };
+        if r.component_size == 1 {
+            return Ok(load_record(&r, std::slice::from_ref(&r)));
+        }
+        Ok(load_record(&r, &self.tx.component(&r.component)?))
+    }
+
+    /// The one member of a struct that is a layout.
+    fn read_layout(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
+        let mut found = Vec::new();
+        for m in self.tx.relation(id)? {
+            let record = self.tx.record(&m.member)?;
+            if record.is_some_and(|r| r.kind == Kind::Layout.as_str()) {
+                found.push(m.member);
+            }
+        }
+        Ok(match found[..] {
+            [one] => Some(one),
+            _ => None,
+        })
+    }
+}
+
+impl Definitions for Stored<'_> {
+    fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
+        self.read(id).unwrap_or_else(|e| {
+            self.error.borrow_mut().get_or_insert(e);
+            None
+        })
+    }
+
+    fn layout(&self, id: &NominalId) -> Option<Digest> {
+        self.read_layout(id).unwrap_or_else(|e| {
+            self.error.borrow_mut().get_or_insert(e);
+            None
+        })
+    }
+}
+
+/// Every sophialang definition of the store that breaks a rule, by id. It
+/// changes nothing, and such a definition stays readable.
+pub fn check_store<B: Backend>(store: &Store<B>) -> Result<Vec<IllFormed>, StoreError> {
+    store.read(|tx| {
+        let mut names: HashMap<Digest, Vec<String>> = HashMap::new();
+        for n in tx.names_under("", usize::MAX)? {
+            names.entry(n.target.digest()).or_default().push(n.path);
+        }
+        names.values_mut().for_each(|n| n.sort());
+        let mut ids = tx.records_of_kind(None, usize::MAX)?;
+        ids.sort();
+        let defs = Stored {
+            tx,
+            error: RefCell::new(None),
+        };
+        let mut checker = Checker::new(&defs);
+        let mut out = Vec::new();
+        for id in ids {
+            if tx.record(&id)?.is_none_or(|r| r.lang != LANG) {
+                continue;
+            }
+            let faults = checker.check(&id);
+            if let Some(e) = defs.error.take() {
+                return Err(e);
+            }
+            if faults.is_empty() {
+                continue;
+            }
+            let name_of = |d: &Digest| {
+                let first = names.get(d).and_then(|n| n.first());
+                first.cloned().unwrap_or_else(|| d.short(12))
+            };
+            out.push(IllFormed {
+                id,
+                names: names.get(&id).cloned().unwrap_or_default(),
+                faults: faults.iter().map(|f| f.message(&name_of)).collect(),
+            });
+        }
+        Ok(out)
+    })
+}
