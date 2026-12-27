@@ -76,7 +76,9 @@ E2E: `flow-run.mjs`, with a stand-in `julia`. Not tried with Julia.
 
 ## A running or recorded model (WP-38, 2026-12-25 and 2026-12-26)
 
-`run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second. Values appear in the outer flow only.
+`run.rs` ([[ADR-0036 A run is found in a terminal]]): `RunBar` names the run under the toolbar and goes back over its steps, `RunValues` puts each block's values above it in the canvas layer: a belief as mean ± standard deviation, else its first two numbers. It never changes the document and sends the engine nothing, so a drag during a run goes on. Drawn at most ten times a second.
+
+- **Inside subsystems** (2026-12-27). A run names an inner block by the path of block ids down to it (`sub_1/x`, amendment to [[ADR-0035 What a running model sends]]). Its values stand on it while the subsystem is open; a closed one shows nothing. A record and the run plot use the same names. A flow with only inner values takes the run all the same. The programs of `moonkale-julia` do not send values for blocks in subsystems yet. E2E: `flow-inner.mjs`.
 
 - **A recorded run** (LT-13) is put there by the Runs panel (`LiveRuns::put`). A record put after the reader's last choice in the bar is shown at once; the bar's list offers it beside the live runs. Its values come from the record's series, so a long series gives one value for each stretch, and it has no messages on edges.
 - **Two runs.** *Compare with* takes a second run, live or recorded, at the same step as the first (as near as it has one). Each block shows the first run's values, under them the other's and the difference of the means (else of the first name both have). The run's own numbers stand side by side, and the bar names what the two were started with differently (`moonkale_state::runs::differences`, at most four).
