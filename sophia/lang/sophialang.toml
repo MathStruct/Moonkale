@@ -30,3 +30,6 @@ annotation = "::"
 "-" = "sum"
 "*" = "product"
 "/" = "product"
+
+[checks] # a change here changes no id
+types = "simple" # a wrong type refuses the build, an open question is listed
