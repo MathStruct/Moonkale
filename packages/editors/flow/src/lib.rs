@@ -16,6 +16,7 @@
 //! Vault: `editors/Flow Editor.md`.
 
 mod extension;
+mod messages;
 mod panel;
 mod run;
 mod start;
