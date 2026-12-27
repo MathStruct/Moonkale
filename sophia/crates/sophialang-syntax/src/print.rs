@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use sophia_hash::Digest;
+use sophia_hash::{Digest, NominalId};
 use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
 use crate::lexer::{is_ident, quote_str};
@@ -40,6 +40,8 @@ pub struct Printer<'a> {
     /// [`Uses`]). Saves an `occurs` walk per binder, which was quadratic in
     /// depth.
     uses: Uses,
+    /// The item is a method of this generic function.
+    method_of: Option<NominalId>,
 }
 
 /// What binds a variable. A case and the term in it can share an address,
@@ -248,11 +250,50 @@ pub fn print(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrint]) -> S
             scope: Scope::default(),
             indent: 0,
             uses,
+            method_of: None,
         };
         out.push_str(&pr.item(it));
         out.push('\n');
     }
     out
+}
+
+/// One method of the generic function `generic`, as `method NAME(…)`, the
+/// name as it is written from `ns`; that name is returned too.
+pub fn print_method(
+    env: &dyn Env,
+    ns: &str,
+    profile: &Profile,
+    generic: NominalId,
+    def: &Definition,
+) -> (String, String) {
+    let mut uses = Uses::default();
+    for t in def.terms() {
+        binder_uses(t, &mut uses);
+    }
+    let mut pr = Printer {
+        env,
+        ns,
+        p: profile,
+        group: &[],
+        scope: Scope::default(),
+        indent: 0,
+        uses,
+        method_of: Some(generic),
+    };
+    let name = pr.nominal_name(&generic);
+    if profile.core {
+        return (name.clone(), format!("method {name} = {def:#?}\n"));
+    }
+    let item = ToPrint {
+        name: &name,
+        def,
+        id: None,
+        index: 0,
+        nominal: false,
+    };
+    let text = pr.item(&item);
+    (name, text + "\n")
 }
 
 const ARROW: u8 = 0;
@@ -1122,7 +1163,10 @@ impl Printer<'_> {
     }
 
     fn item(&mut self, it: &ToPrint) -> String {
-        let name = Self::name(it);
+        let (kw, name) = match self.method_of {
+            Some(g) => ("method".to_string(), self.nominal_name(&g)),
+            None => (self.p.kw_function.clone(), Self::name(it)),
+        };
         let d = it.def;
         let semi = if self.p.blocks == Blocks::Braces {
             ";"
@@ -1177,18 +1221,14 @@ impl Printer<'_> {
                     } else {
                         "::"
                     };
-                    let head = format!(
-                        "{} {name}({}){ret_sep}{ret}",
-                        self.p.kw_function,
-                        params.join(", ")
-                    );
+                    let head = format!("{kw} {name}({}){ret_sep}{ret}", params.join(", "));
                     let block = self.body_block(b);
                     self.scope.clear();
                     format!("{head}{block}")
                 } else {
                     let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
                     let block = self.body_block(body);
-                    format!("{} {name}{}{t}{block}", self.p.kw_function, self.p.ann())
+                    format!("{kw} {name}{}{t}{block}", self.p.ann())
                 }
             }
             (Kind::Constant, Body::Term(v)) => {

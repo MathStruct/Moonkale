@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use proptest::prelude::*;
 use sophia_build::{BuildError, Config, Plan, Tree};
 use sophia_interface::{EditError, Interface, Key};
+use sophia_store::sqlite::Sqlite;
 use sophia_store::{Backend, Store, StoreError};
 use sophialang_core::{Definition, normalise_batch};
 use sophialang_syntax::{EmptyEnv, Limits, parse_text};
@@ -779,6 +780,70 @@ const n::Int64 = length(\"ab\")
         open,
         ["x.sph:18:18: `x.n`: `length` needs dispatch (B-131)"]
     );
+}
+
+/// `generic` and `method` from files (B-123): the methods are the members
+/// of the generic function, from whichever file, and have no names.
+#[test]
+fn methods_join_their_generic_function() {
+    let shapes = "namespace geo
+struct Circle
+    r::Float64
+end
+# Any surface.
+generic area
+# Of a circle.
+method area(c::Circle)::Float64
+    match c :: Circle
+        Circle(r) => r * r
+    end
+end
+";
+    let more = "namespace geo
+method area(n::Int64)::Int64
+    n
+end
+function total(c::Circle)::Float64
+    area(c)
+end
+";
+    let t = tree(&[("shapes.sph", shapes), ("more.sph", more)]);
+    let plan = t.plan().unwrap_or_else(|e| panic!("{e}"));
+    let ids = plan.ids();
+    let names: Vec<&str> = ids.keys().map(String::as_str).collect();
+    assert_eq!(names, ["geo.Circle", "geo.area", "geo.total"]);
+
+    let d = tempfile::tempdir().unwrap();
+    let store = Store::new(Sqlite::open(d.path().join("s")).unwrap());
+    let report = plan.write(&store).unwrap();
+    assert_eq!(report.store.members_changed, 3, "a layout and two methods");
+    let area = Interface::open(Sqlite::open(d.path().join("s")).unwrap(), "r").unwrap();
+    let (text, _) = area.fetch_text(&Key::name("geo.area")).unwrap();
+    for part in [
+        "# Any surface.\ngeneric area",
+        "# Of a circle.\nmethod area(c::Circle)",
+        "method area(n::Int64)",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    // The files again, without one method.
+    let fewer = tree(&[("shapes.sph", shapes), ("more.sph", "namespace geo\n")]);
+    let report = fewer.plan().unwrap().write(&store).unwrap();
+    assert_eq!(report.store.members_changed, 1);
+
+    let dup = "namespace geo\nmethod area(x::Circle)::Float64\n    1.0\nend\n";
+    let e = refusal(&tree(&[("shapes.sph", shapes), ("dup.sph", dup)]));
+    assert!(
+        e.contains("`geo.area` has a method with these parameter types already, at "),
+        "{e}"
+    );
+    let stray = "namespace geo\nmethod nothing(x::Int64)::Int64\n    x\nend\n";
+    assert_eq!(
+        refusal(&tree(&[("x.sph", stray)])),
+        "x.sph:2:8: `nothing` is not a generic function"
+    );
+    let both = "namespace geo\ngeneric f\nfunction f(x::Int64)::Int64\n    x\nend\n";
+    assert!(refusal(&tree(&[("x.sph", both)])).contains("`geo.f` is defined twice"));
 }
 
 /// `@index` is for the one type it was made for (B-042).

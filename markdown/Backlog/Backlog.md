@@ -29,10 +29,10 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-85 | The links of Rust imports follow the module tree, as the names do since WP-21: `#[path]` modules and custom targets | `services/index` | S | haiku 1 |
+| 1 | WP-36 | Math in Markdown: any delimiter, LaTeX or Typst for each formula, and one normaliser ([[Math Delimiters and Renderers]]). A plan first | a shared math parser, `editors/markdown`, `packages/js/milkdown`, `fuzz/` | M | haiku 1 |
 | 2 | B-131, slices b and c | Dispatch in the interpreter: slice a runs generic functions in a world it is given. Next the recorded facts, kept test results and an older world, then methods on type arguments that a type keeps ([[SP-016 Dispatch on type arguments that are erased]], Daniel's option 3) | `sophialang-eval`, `sophialang-core`, `sophia-build` | L | sophia |
 | 3 | B-113 | The meaning of every primitive, compared with real Julia; first `log`, `sqrt` and what `logdet` of a `SmallCholesky` needs ([[The Ladder to Lenticulum]]) | `sophialang-core` | M | helper 3 |
-| 4 | B-123, steps b and c | The text of `generic` and `method`, the words Daniel chose on 2026-12-27 ([[Generic Functions and Structs]] §2.1), is in review. Then ambiguous methods and the listing by number of parameters | `sophialang-syntax`, `sophia-build`, `sophia-interface` | M | helper 2 |
+| 4 | B-123 step c | The listing of a generic function by number of parameters, and what the editor's saving says of ambiguous methods ([[Generic Functions and Structs]] §5). The text of `generic` and `method` is built | `sophialang-syntax`, `sophia-interface` | S | helper 2 |
 | 5 | WP-20 | A Datalog dialect over graph sources, with Sophia's engine if that can be shared. A plan first. The decision is ADR-0038 | a new crate, `sophia-query` | M | helper 4 |
 
 **Next, when what they wait for is merged:**

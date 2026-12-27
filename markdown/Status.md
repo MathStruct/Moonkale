@@ -11,6 +11,16 @@ tags: [status, moc]
 
 **2026-12-27.** Also new: sophialang's own source with a first `std` is in `sophia/lang/`, and `sophia test` runs its tests (B-121, B-125, B-127); comments inside a definition are kept (B-041); SQL queries honour a deadline (B-099); a plot of a run's values shares its step with the flow (WP-40). The Lenticulum library and edge directions are written but parked until Daniel has created the tags ([[Backlog Deferred]]).
 
+**2026-12-27, evening.** sophialang grows from text to running programs:
+
+- **Language:** `struct`, `generic` and `method` have a text (B-123 a, b); a position is written `@index(k)` and shown as each profile counts (B-042). Methods are chosen by the types of all arguments in the interpreter, in a world it is given (B-131, slice a). Which types keep their argument at run time is each type's own choice (Daniel, [[SP-016 Dispatch on type arguments that are erased]]); it is not built yet.
+- **Checks:** `sophia build` refuses ill-formed definitions (B-129) and shows what the optional type checker finds, at its place in the file (B-130a, b, c). `sophia test` keeps results of tests whose content did not change (B-128).
+- **Flow and graph:** values inside subsystems and messages on wires (WP-38); Sophia's annotations as layers of the graph (WP-19); wiring in the flow editor is computed once per change.
+- **Index:** Rust names and imports follow the crate's module tree in the folder cache (WP-21, WP-85). Before this, a repository with two `#[cfg]` variants of one module, as this one has, could not be indexed into the cache.
+- **Plan:** [[The Ladder to Lenticulum]] lists what keeps each method of `LenticulumCore` from being lowered, and a first target.
+
+Test results kept by an older build are not reused; the tests run once more.
+
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
 **Known, still open:** P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
