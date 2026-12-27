@@ -109,13 +109,16 @@ has two reaches, and each reach's children follow from it.
   under each target that reaches the file. Imports inside an inline `mod` are
   refused (the file's import environment is not guessed), because there `self`
   and `super` mean that inline module.
-- **Bounds and safety** are unchanged from WP-21, and count (file, root) pairs
-  as one visit each: at most 4,096 visits per crate, depth 64 per root, paths
-  stay inside the crate's folder, no crossing into another package, and a
-  manifest target that points outside its crate is dropped. A crate with more
-  targets than the visit bound stops adding roots at the bound: the later
-  roots are then not walked, and their files keep their conventional names.
-  That is silent in the index, and is a known limit.
+- **Bounds and safety.** Paths stay inside the crate's folder, no walk crosses
+  into another package, and a manifest target that points outside its crate is
+  dropped. A walk visits at most 4,096 (file, root) pairs per crate and 64
+  module levels per root. A limit that cuts a crate (any root or module left
+  unwalked) gives the whole crate no reach: its files keep their names, but no
+  import in them or of them links, so a shared file cannot link as if its roots
+  agreed when one was cut off. The cut is not reported in the index; the
+  crate's links are simply absent. The limits are passed to the resolution, so
+  a test can use small ones (`a_crate_cut_by_a_limit_gets_no_reach`,
+  `the_depth_limit_cuts_a_crate_too`).
 - **A `lib.rs` or `main.rs` outside the package's own layout** (a fixture, or a
   vendored copy inside another package) is a root of its own directory, as the
   conventional walk treats it. Only a conventional root of a package is walked
@@ -149,9 +152,10 @@ as temporary tests; not a release measurement).
   The import pass re-links every active importer, so the incremental time is
   dominated by re-linking rather than parsing.
 - *Links.* Resolved import pairs (importing file, definition) in the folder
-  cache: **19** with the module tree, **17** with the conventional roots (the
-  old guessing walk, run on the same code). No pair the conventional roots find
-  is lost. Two are gained, both right: `sophia/crates/sophialang-eval/src/ops.rs`
+  cache, at this head: **19** with the module tree, **17** with the conventional
+  roots (the old guessing walk, run on the same code). Pairs that appear: 2;
+  pairs that vanish: 0, so there are no vanished links to examine. No crate of
+  this repository was cut by a limit. Two appear, both right: `sophia/crates/sophialang-eval/src/ops.rs`
   (`use crate::machine::Value`) and `sophia/crates/sophialang-syntax/src/places.rs`
   (`use crate::diagnostic::Span`), whose crate roots are named by
   `[lib] path` in their manifests and declare the module.
@@ -159,7 +163,8 @@ as temporary tests; not a release measurement).
   `dioxus-code-editor` declares `edit_capture::platform` under two `#[cfg]`
   variants, and the store rejects the second name (`name … is claimed by`).
   So there is no `dev` link count to compare with; the conventional-roots run
-  above stands in for the old behaviour.
+  above stands in for the old behaviour. The count on `dev` therefore cannot
+  be made here without changing `dev`'s code.
 
 One watcher debounce window crosses `Source::refresh_batch` and the server
 proxy intact, then becomes one `replace_files` transaction, including both

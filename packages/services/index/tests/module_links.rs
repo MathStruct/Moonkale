@@ -228,10 +228,10 @@ async fn a_changed_mod_line_moves_the_link_of_the_importer() {
 
 #[tokio::test]
 async fn a_shared_test_module_links_its_own_relative_imports() {
-    // `tests/common/mod.rs` is one file reached from two test targets. Each
+    // `tests/common/mod.rs` is one file reached from three test targets. Each
     // target's `crate::` is its own root; the shared file's `self::` is its
     // module in each root. Two definitions are linked: `helper`, called from
-    // both targets, and `util::f`, called from the shared file.
+    // all three targets, and `util::f`, called from the shared file.
     let dir = tempfile::tempdir().unwrap();
     let got = linked(
         &dir,
@@ -248,6 +248,10 @@ async fn a_shared_test_module_links_its_own_relative_imports() {
             (
                 "tests/b.rs",
                 "mod common;\nuse crate::common::helper;\n#[test]\nfn b() { helper(); }\n",
+            ),
+            (
+                "tests/c.rs",
+                "mod common;\nuse crate::common::helper;\n#[test]\nfn c() { helper(); }\n",
             ),
             (
                 "tests/common/mod.rs",

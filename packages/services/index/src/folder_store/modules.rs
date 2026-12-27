@@ -23,6 +23,19 @@ pub(super) type Overrides = BTreeMap<String, Vec<String>>;
 const MAX_TREE_FILES: usize = 4096;
 /// Most module levels one walk follows.
 const MAX_DEPTH: usize = 64;
+
+/// The limits of one resolution: visits (file, root pairs) per crate and module
+/// levels per walk. A crate that any limit cuts is left out of the tree.
+#[derive(Clone, Copy)]
+struct Bounds {
+    files: usize,
+    depth: usize,
+}
+
+const DEFAULT_BOUNDS: Bounds = Bounds {
+    files: MAX_TREE_FILES,
+    depth: MAX_DEPTH,
+};
 /// Joins the segments of a module path in the stored record.
 const SEGMENT_SEP: char = '\u{1f}';
 
@@ -70,6 +83,15 @@ pub(super) fn resolve(
     texts: &HashMap<&str, &str>,
     manifest: &dyn Fn(&str) -> Option<toml::Value>,
     boundary: &dyn Fn(&str) -> bool,
+) -> Layout {
+    resolve_bounded(texts, manifest, boundary, DEFAULT_BOUNDS)
+}
+
+fn resolve_bounded(
+    texts: &HashMap<&str, &str>,
+    manifest: &dyn Fn(&str) -> Option<toml::Value>,
+    boundary: &dyn Fn(&str) -> bool,
+    bounds: Bounds,
 ) -> Layout {
     let mut sorted: Vec<&str> = texts.keys().copied().collect();
     sorted.sort_unstable();
@@ -131,7 +153,7 @@ pub(super) fn resolve(
                 roots.push((path.to_string(), module));
             }
         }
-        unit(texts, boundary, dir, roots, &mut out);
+        unit(texts, boundary, dir, roots, bounds, &mut out);
     }
     // Outside every package, a `lib.rs` or `main.rs` roots its own directory,
     // as the conventional walk did before the module tree.
@@ -147,7 +169,7 @@ pub(super) fn resolve(
         ));
     }
     for (dir, roots) in bare {
-        unit(texts, boundary, dir, roots, &mut out);
+        unit(texts, boundary, dir, roots, bounds, &mut out);
     }
     out
 }
@@ -159,14 +181,19 @@ fn unit(
     boundary: &dyn Fn(&str) -> bool,
     dir: &str,
     roots: Vec<(String, Vec<String>)>,
+    bounds: Bounds,
     out: &mut Layout,
 ) {
     // Every root walks on its own: a file reached from two roots keeps both
-    // reaches, and each one's children are reached from it.
+    // reaches, and each one's children are reached from it. `cut` records that
+    // a limit left some root or child unwalked: then no file of this crate
+    // gets a reach, since a shared file could link as if its roots agreed.
     let mut visits = Vec::new();
     let mut roots_seen = HashSet::new();
+    let mut cut = false;
     for (path, module) in roots {
-        if visits.len() >= MAX_TREE_FILES {
+        if visits.len() >= bounds.files {
+            cut = true;
             break;
         }
         if !within(dir, &path)
@@ -182,7 +209,7 @@ fn unit(
             owner: true,
             depth: 0,
         };
-        walk(texts, boundary, dir, &path, frame, &mut visits);
+        cut |= walk(texts, boundary, dir, &path, frame, &mut visits, bounds);
     }
     // The name of a file is the module of its first reach (WP-21). Two files
     // can reach one module path when `#[cfg]` variants each declare `mod x`
@@ -219,6 +246,9 @@ fn unit(
         taken.insert(module.clone(), path.clone());
         out.names.insert(path, module);
     }
+    if cut {
+        return;
+    }
     for v in visits {
         out.tree.entry(v.file).or_default().push(v.reach);
     }
@@ -243,6 +273,7 @@ struct Visit {
 }
 
 /// Walks the modules one root reaches. Each file is visited once per root.
+/// Returns true when a limit left a module declaration unwalked.
 fn walk(
     texts: &HashMap<&str, &str>,
     boundary: &dyn Fn(&str) -> bool,
@@ -250,7 +281,9 @@ fn walk(
     root: &str,
     start: Frame,
     visits: &mut Vec<Visit>,
-) {
+    bounds: Bounds,
+) -> bool {
+    let mut cut = false;
     let mut seen = HashSet::from([start.path.clone()]);
     let mut queue = VecDeque::from([start]);
     while let Some(frame) = queue.pop_front() {
@@ -262,15 +295,16 @@ fn walk(
             },
             module: frame.module.clone(),
         });
-        if frame.depth >= MAX_DEPTH {
-            continue;
-        }
         let Some(text) = texts.get(frame.path.as_str()) else {
             continue;
         };
         let Some(decls) = declarations_of(text) else {
             continue;
         };
+        if frame.depth >= bounds.depth {
+            cut |= !decls.is_empty();
+            continue;
+        }
         // Where the children of this file live: the directory of a file that
         // owns its directory, else a directory named after the file.
         let base = if frame.owner {
@@ -282,7 +316,8 @@ fn walk(
             continue;
         };
         for decl in decls.iter() {
-            if visits.len() + queue.len() >= MAX_TREE_FILES {
+            if visits.len() + queue.len() >= bounds.files {
+                cut = true;
                 break;
             }
             let inline_dir = join(&base, &decl.inline.join("/"));
@@ -328,6 +363,7 @@ fn walk(
             });
         }
     }
+    cut
 }
 
 /// Declarations memoised by the hash of the text they were read from: a
@@ -499,8 +535,6 @@ fn manifest_roots(dir: &str, manifest: &toml::Value) -> Vec<(String, Vec<String>
     out
 }
 
-/// Conventional roots that a manifest does not name: `src/main.rs`, and the
-/// binaries of `src/bin/` (`<name>.rs` and `<name>/main.rs`).
 /// Whether a crate-relative path is a crate root by Cargo's conventions: the
 /// library and binaries of `src/`, and each integration test, example and
 /// bench target (`tests/x.rs`, `tests/x/main.rs`). A `tests/x/mod.rs` is not one.
@@ -519,7 +553,6 @@ fn conventional_root(rel: &str) -> bool {
     }
 }
 
-/// The path of `path` inside the crate at `dir`. `path` is within `dir`.
 /// The path of `path` inside the crate at `dir`. A path outside it is returned
 /// whole: a manifest target may point anywhere, and such a root is dropped.
 fn crate_relative<'a>(dir: &str, path: &'a str) -> &'a str {
@@ -654,6 +687,79 @@ mod tests {
     }
 
     const DEMO: &str = "[package]\nname = \"demo\"\n";
+
+    /// A crate that a limit cuts keeps its names but gets no reach: a shared file
+    /// could otherwise link as if its roots agreed. The crate beside it, not cut,
+    /// keeps its reaches.
+    #[test]
+    fn a_crate_cut_by_a_limit_gets_no_reach() {
+        let files: HashMap<&str, &str> = [
+            ("cut/src/lib.rs", "mod a;\nmod b;\nmod c;\n"),
+            ("cut/src/a.rs", ""),
+            ("cut/src/b.rs", ""),
+            ("cut/src/c.rs", ""),
+            ("whole/src/lib.rs", "mod d;\n"),
+            ("whole/src/d.rs", ""),
+        ]
+        .into_iter()
+        .collect();
+        let manifests: HashMap<&str, toml::Value> = [
+            ("cut", DEMO.parse().unwrap()),
+            ("whole", DEMO.parse().unwrap()),
+        ]
+        .into_iter()
+        .collect();
+        // Three visits fit in a crate; a crate with four files and modules does not.
+        let layout = resolve_bounded(
+            &files,
+            &|dir| manifests.get(dir).cloned(),
+            &|dir| manifests.contains_key(dir),
+            Bounds {
+                files: 3,
+                depth: MAX_DEPTH,
+            },
+        );
+        assert!(
+            layout.tree.keys().all(|f| !f.starts_with("cut/")),
+            "a cut crate must not have reaches: {:?}",
+            layout.tree.keys().collect::<Vec<_>>()
+        );
+        assert!(
+            layout.tree.contains_key("whole/src/d.rs"),
+            "{:?}",
+            layout.tree
+        );
+        assert!(
+            layout.tree.contains_key("whole/src/lib.rs"),
+            "{:?}",
+            layout.tree
+        );
+    }
+
+    /// The depth limit cuts a crate the same way, once a module below it is
+    /// declared and not walked.
+    #[test]
+    fn the_depth_limit_cuts_a_crate_too() {
+        let files: HashMap<&str, &str> = [
+            ("deep/src/lib.rs", "mod a;\n"),
+            ("deep/src/a.rs", "mod b;\n"),
+            ("deep/src/a/b.rs", ""),
+        ]
+        .into_iter()
+        .collect();
+        let manifests: HashMap<&str, toml::Value> =
+            [("deep", DEMO.parse().unwrap())].into_iter().collect();
+        let layout = resolve_bounded(
+            &files,
+            &|dir| manifests.get(dir).cloned(),
+            &|dir| manifests.contains_key(dir),
+            Bounds {
+                files: MAX_TREE_FILES,
+                depth: 1,
+            },
+        );
+        assert!(layout.tree.is_empty(), "{:?}", layout.tree);
+    }
 
     #[test]
     fn conventional_crate_has_no_overrides() {
