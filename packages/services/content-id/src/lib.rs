@@ -15,8 +15,9 @@ pub mod julia;
 mod naming;
 mod normalize;
 pub use naming::{
-    binding, binding_groups, definitions, entity_path, julia_extends, julia_scopes, locate,
-    modules_around, Binding, BindingGroup, Definition, JuliaScopes, NamingContext,
+    binding, binding_groups, conventional_module, definitions, entity_path, julia_extends,
+    julia_scopes, locate, modules_around, Binding, BindingGroup, Definition, JuliaScopes,
+    NamingContext,
 };
 
 pub use arborium_tree_sitter::{Node as Syntax, Tree};
