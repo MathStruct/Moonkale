@@ -125,8 +125,8 @@ fn a_double_dollar_is_display_only_when_it_stands_alone() {
             "{source:?}"
         );
     }
-    // Not the first line of its block: display only at the block's start.
-    assert_eq!(found("a\n$$x$$"), [(Delimiter::DoubleDollar, false, "x")]);
+    // A formula on a line of its own is display (see the table test below).
+    assert_eq!(found("a\n$$x$$"), [(Delimiter::DoubleDollar, true, "x")]);
 }
 
 #[test]
@@ -245,6 +245,7 @@ fn work_grows_linearly_for_every_unit_that_used_to_be_quadratic() {
         "`a`\n\n",
         "$$a",
         "a $$\\$",
+        "$$a$$ ",
     ];
     for unit in units {
         let small = find_counted(&unit.repeat(2_000)).1;
@@ -290,4 +291,37 @@ fn corpus_seeds_hold_the_invariants() {
     assert!(forms.iter().any(|f| f.delimiter == Delimiter::Environment));
     let prices = include_str!("../../../fuzz/corpus/math_delimiters/prices-and-code.md");
     assert!(find(prices).is_empty(), "prices and code are text");
+}
+
+/// Where a `$$…$$` is display: when its line's content starts with it and only
+/// white space follows it on its last line, across the containers and text
+/// around it. One table, so each case is checked the same way.
+#[test]
+fn a_double_dollar_is_display_when_it_starts_its_line() {
+    let cases: [(&str, &[bool]); 16] = [
+        ("text:\n$$\nx\n$$\nmore", &[true]),
+        ("a\n$$x$$\nb", &[true]),
+        ("> a\n> $$x$$", &[true]),
+        ("- a\n  $$x$$", &[true]),
+        ("$$x$$\n$$y$$", &[true, true]),
+        ("- $$x$$", &[true]),
+        ("- [ ] $$x$$", &[true]),
+        ("# $$x$$", &[true]),
+        ("text $$x$$", &[false]),
+        ("$$x$$ text", &[false]),
+        ("*a* $$x$$", &[false]),
+        ("`c` $$x$$", &[false]),
+        ("<b>q</b> $$x$$", &[false]),
+        ("`a\nb` $$x$$", &[false]),
+        ("a $$x$$ b\n$$y$$", &[false, true]),
+        ("$$x$$ $$y$$", &[false, false]),
+    ];
+    for (source, expected) in cases {
+        let got: Vec<bool> = find(source)
+            .iter()
+            .filter(|f| f.delimiter == Delimiter::DoubleDollar)
+            .map(|f| f.display)
+            .collect();
+        assert_eq!(got, expected, "{source:?}");
+    }
 }

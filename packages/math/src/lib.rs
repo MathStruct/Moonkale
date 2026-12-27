@@ -195,7 +195,6 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
     close(&mut region, &mut regions);
 
     let mut work = 0;
-    let mut rest = RestOfLine::default();
     for region in regions {
         let mut buf = bytes[region.clone()].to_vec();
         for (i, byte) in buf.iter_mut().enumerate() {
@@ -213,20 +212,29 @@ fn collect(source: &str) -> (Vec<Formula>, usize) {
             .collect();
         let (found, steps) = scan::scan(&buf, &bytes[region.clone()], inside);
         work += steps;
-        for found in found {
-            let mut formula = found.shifted(region.start);
-            if formula.delimiter == Delimiter::DoubleDollar {
-                // Display when it starts the block's content (the first text
-                // the parser gave in it, past any list marker or quote) and
-                // nothing but white space follows it on its last line.
-                formula.display =
-                    starts_content(source, &pieces, region.start, formula.range.start)
-                        && rest.blank(source, formula.range.end, &mut work);
-            }
-            formulas.push(formula);
-        }
+        formulas.extend(found.into_iter().map(|f| f.shifted(region.start)));
     }
 
+    formulas.sort_by_key(|f| f.range.start);
+    // A `$$…$$` is display when it starts its line's content (after any
+    // container prefix or task marker) and only white space follows it on its
+    // last line. The line start moves forward with the formulas, so each byte
+    // is read once.
+    let mut rest = RestOfLine::default();
+    let mut cursor = 0usize;
+    let mut line_start = 0usize;
+    for formula in &mut formulas {
+        if formula.delimiter == Delimiter::DoubleDollar {
+            let start = formula.range.start;
+            if let Some(at) = bytes[cursor..start].iter().rposition(|&b| b == b'\n') {
+                line_start = cursor + at + 1;
+            }
+            work += start - cursor;
+            cursor = start;
+            formula.display = starts_line(source, &pieces, line_start, start)
+                && rest.blank(source, formula.range.end, &mut work);
+        }
+    }
     for formula in &mut formulas {
         formula.strips = prefixes(bytes, formula.body.clone(), &pieces);
     }
@@ -292,14 +300,18 @@ fn prefixes(source: &[u8], body: Range<usize>, pieces: &[Range<usize>]) -> Vec<R
     out
 }
 
-/// Whether `at` is where the block's content begins: the first piece of text
-/// the parser gave at or after the region's start starts at or before `at`,
-/// with only white space between (a task marker leaves a space).
-fn starts_content(source: &str, pieces: &[Range<usize>], region_start: usize, at: usize) -> bool {
-    let k = pieces.partition_point(|r| r.start < region_start);
-    pieces.get(k).is_some_and(|r| {
-        r.start <= at && r.end >= at && source[r.start..at].chars().all(char::is_whitespace)
-    })
+/// Whether the content of the line that starts at `line_start` begins at `at`:
+/// no text of the line precedes `at` but white space. Container prefixes are
+/// not text the parser gave, so they are skipped.
+fn starts_line(source: &str, pieces: &[Range<usize>], line_start: usize, at: usize) -> bool {
+    let before = pieces.partition_point(|r| r.start < line_start);
+    // A piece that began on an earlier line and runs into this one is content.
+    if before > 0 && pieces[before - 1].end > line_start {
+        return false;
+    }
+    pieces
+        .get(before)
+        .is_some_and(|r| r.start <= at && source[r.start..at].chars().all(char::is_whitespace))
 }
 
 fn in_piece(pieces: &[Range<usize>], at: usize) -> bool {

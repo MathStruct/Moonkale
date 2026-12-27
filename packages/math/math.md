@@ -9,7 +9,7 @@ The one parser for math in Markdown (WP-36). It finds every formula of a documen
 
 - Code spans and blocks, HTML, link destinations and reference definitions, front matter and tables' pipes never hold math. Prices such as "$5 and $6" stay text.
 - A delimiter that does not close inside its block is text. Inline forms do not span lines; display forms may, inside their block.
-- `$$…$$` is display when it starts the block's content (a paragraph, a quote, a list item, a task item, all after their markers) and nothing but white space follows it on its last line. Other text before it on the line, or a line that is not the block's first, makes it inline.
+- `$$…$$` is display when it starts its line's content (after a list, task or quote marker, or a heading's marker) and nothing but white space follows it on its last line, so a formula on a line of its own in a paragraph is display. Text, code, emphasis or HTML before it on the line makes it inline.
 - A formula records its delimiter, whether it is display, and a language marker (`typst` as a word of its own, or the `math typst` fence).
 - Offsets refer to the original source; nothing is rewritten. `Formula::text(source)` gives the formula's text without the container prefixes (quote markers, list indentation) that sit inside its span.
 - Tables: `| $a$ | $b|c$ |` with a two-column delimiter row is no table, so the line is a paragraph and `b|c` is a formula. With three columns the pipe splits the cell, so only `a` is math. `$b\|c$` keeps the cell; its body holds `\|` as written, and a slice that renders it must unescape it.
