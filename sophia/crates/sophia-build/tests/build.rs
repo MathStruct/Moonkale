@@ -779,6 +779,37 @@ const n::Int64 = length(\"ab\")
 
 /// A store may hold what an older version, or another writer, let in.
 #[test]
+fn an_index_needs_the_pinned_type() {
+    let std = include_str!("../../../lang/std/index.sph");
+    let user = "namespace x\nconst first::std.index.Index = @index(1)\n";
+    let with = |index: &str| {
+        let mut files = vec![("x.sph", user)];
+        if !index.is_empty() {
+            files.push(("index.sph", index));
+        }
+        tree(&files)
+    };
+    assert!(with(std).plan().is_ok());
+    assert_eq!(
+        refusal(&with("")),
+        "x.sph:2:32: `@index` needs `std.index.Index`, which these files do not define"
+    );
+    let other = "namespace std.index\ndata Index :: Type\n    offset :: UInt64 --> Index\nend\n";
+    assert_eq!(
+        refusal(&with(other)),
+        "x.sph:2:7: `x.first`: `@index` needs the `std.index.Index` it was made for, and these files define another"
+    );
+    // A position counts from 1 in a file, whoever reads it (SPEC-012).
+    let mut zero = with(std);
+    zero.files
+        .insert("x.sph".into(), user.replace("@index(1)", "@index(0)"));
+    assert_eq!(
+        refusal(&zero),
+        "x.sph:2:32: `@index(0)` is no position: they count from 1 to 9223372036854775807"
+    );
+}
+
+#[test]
 fn an_ill_formed_definition_in_a_store_is_reported_and_read() {
     let int = || sophialang_core::Term::Nominal(sophialang_core::samples::builtin("Int64"));
     let bad = Definition::constant(int(), sophialang_core::Term::Var(4));

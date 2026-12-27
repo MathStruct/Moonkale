@@ -1,6 +1,6 @@
-#open-problem
+#solved-problem
 
-> **Status: open (2026-10-20).** Related: [[SPEC-005 Rendering Profiles]] §4.
+> **Status: solved for code written with `Index` (2026-12-27, B-042).** Related: [[SPEC-005 Rendering Profiles]] §4.
 
 **Problem.** Daniel wants 0- or 1-based indexing to be a display setting (SR-28). A printer can only shift an index correctly when it *knows* the integer is a position. `a[i+1]` must print as `a[i+1]` in both bases if `i` is a position, but `n+1` (a count) must never be shifted.
 
@@ -14,3 +14,6 @@
 - Imported Julia code (1-based) and Rust code (0-based) use plain integers. Their positions can be recovered only by inference, and are otherwise displayed with a "base unknown" marker.
 
 **Why it might fail:** if the friction makes people avoid `Index`, the display setting only works for a fraction of the code. Then the setting should apply only to code written with `Index`, and say so.
+
+**What was built** (B-042, [[SPEC-005 Rendering Profiles]] §4): the library type `std.index.Index`, pinned by content id, and the literal `@index(k)`. The display setting applies to code written with `Index` only; plain integers are never shifted and are not marked. Imported code is as described above, until a frontend infers positions.
+
