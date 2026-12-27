@@ -9,8 +9,27 @@ mod markdown_guard;
 #[path = "../../packages/code-view/src/native_math_parser.rs"]
 mod math;
 
+/// The shared parser of WP-36 (`moonkale-math`): every formula of every form is
+/// ordered, disjoint, on char boundaries, its body inside its span and within
+/// the bound. Its body is the source of the formula, never a copy.
+pub fn math_find(source: &str) {
+    let mut end = 0;
+    for formula in moonkale_math::find(source) {
+        assert!(formula.range.start >= end, "overlap: {formula:?}");
+        assert!(formula.range.start <= formula.range.end);
+        assert!(source.get(formula.range.clone()).is_some());
+        assert!(source.get(formula.body.clone()).is_some());
+        assert!(formula.range.start <= formula.body.start);
+        assert!(formula.body.start <= formula.body.end);
+        assert!(formula.body.end <= formula.range.end);
+        assert!(formula.body.len() <= moonkale_math::MAX_BODY);
+        end = formula.range.end;
+    }
+}
+
 /// Assert valid, ordered UTF-8 ranges and the renderer's formula size bound.
 pub fn math_delimiters(source: &str) {
+    math_find(source);
     let mut end = 0;
     for (range, formula) in math::displays(source) {
         assert!(range.start >= end);
