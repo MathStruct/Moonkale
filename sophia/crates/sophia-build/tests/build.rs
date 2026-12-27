@@ -366,9 +366,12 @@ fn a_captured_name_is_reported() {
         ("u.sph", &user.replace("f(1)", "g(1)")),
         (
             "o.sph",
-            &(outer.replace("    x\n", "    3\n") + "const g::Int64 = 1\n"),
+            &(outer.replace("    x\n", "    3\n") + "function g(x::Int64)::Int64\n    1\nend\n"),
         ),
-        ("i.sph", "namespace a.b\nconst g::Int64 = 1\n"),
+        (
+            "i.sph",
+            "namespace a.b\nfunction g(x::Int64)::Int64\n    1\nend\n",
+        ),
     ]);
     assert!(said(&changed.plan().unwrap(), &store).is_empty());
 }
@@ -574,6 +577,56 @@ proptest! {
         };
         prop_assert_eq!(members(&a), members(&b));
     }
+}
+
+#[test]
+fn ill_formed_definitions_are_refused_and_named() {
+    let with = |text: &str| {
+        let mut t = all();
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        refusal(&t)
+    };
+    // Erased in the signature, used by the body.
+    let e = with("function f({A::Type}, x::Int64)::Bool\n    A == x\nend\n");
+    assert_eq!(
+        e,
+        "x.sph:2:10: `x.f`: `A` is erased (usage 0), and is used where a value is computed"
+    );
+    // Every fault of every definition, by its place.
+    let e = with(
+        "const a::Any = std.nat.Nat.succ(1, 2)
+const b::Int64 = std.parity.even(std.nat.Nat.zero, 1)
+",
+    );
+    assert_eq!(
+        e,
+        "x.sph:2:7: `x.a`: `succ` gets 2 arguments, and takes 1
+x.sph:3:7: `x.b`: `std.parity.even` gets 2 arguments, and takes 1"
+    );
+    // A struct has the fields of its layout.
+    let e = with("struct P\n    a::Int64\nend\nconst p::P = P(1, 2)\n");
+    assert_eq!(e, "x.sph:5:7: `x.p`: `x.P` gets 2 arguments, and takes 1");
+}
+
+/// A store may hold what an older version, or another writer, let in.
+#[test]
+fn an_ill_formed_definition_in_a_store_is_reported_and_read() {
+    let int = || sophialang_core::Term::Nominal(sophialang_core::samples::builtin("Int64"));
+    let bad = Definition::constant(int(), sophialang_core::Term::Var(4));
+    let record = normalise_batch(std::slice::from_ref(&bad), &mut Default::default())
+        .unwrap()
+        .remove(0);
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    all().plan().unwrap().write(&store).unwrap();
+    assert_eq!(sophia_build::check_store(&store).unwrap(), []);
+    store.put_records(std::slice::from_ref(&record)).unwrap();
+    let found = sophia_build::check_store(&store).unwrap();
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].id, record.id);
+    assert_eq!(found[0].faults, ["nothing binds the variable 4"]);
+    let back = store.read(|tx| tx.record(&record.id)).unwrap().unwrap();
+    assert_eq!(sophialang_core::definition_of(&back).unwrap(), bad);
 }
 
 #[test]

@@ -5,15 +5,19 @@
 pub mod debug;
 pub mod definition;
 pub mod encode;
+pub mod load;
 pub mod named;
 pub mod normalise;
 pub mod samples;
 pub mod term;
+pub mod well_formed;
 
 pub use definition::{Body, Constructor, Definition, Field, Kind, NominalKind};
+pub use load::{Definitions, Records, load_record};
 pub use named::named_nominal;
 pub use normalise::{LANG, NORMALISER, NormaliseError, normalise_batch, normalise_one};
 pub use term::{Aspect, Binder, Case, Lit, Term, Usage};
+pub use well_formed::{Checker, Fault};
 
 use sophia_hash::Record;
 

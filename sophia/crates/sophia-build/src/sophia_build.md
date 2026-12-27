@@ -12,6 +12,8 @@
 
 **Captured names.** A new definition in an inner namespace can take over a name that an older definition meant. The files' diff shows nothing at the older one. For each path a definition uses, the build compares what it means among the last build's names with what it means now. If they differ, and the stored definition did refer to the old meaning, the build reports it. The other direction counts too: an inner definition goes, and the outer one is meant again. Operators written infix always mean the built-ins, so they cannot be captured.
 
+**The mandatory checks** ([[well_formed]], B-129) run at the end of `Tree::plan`, on the hashed definitions. A tree with an ill-formed definition is refused, each fault at the definition's name; terms keep no positions. `check_store` (`check.rs`) runs the same checks over a store and only reports.
+
 **`Plan::run_tests`** runs the tree's `test` definitions with [[sophialang_eval]], without a store, and says why one did not pass.
 
 **Not here:** a generic function's methods (no text for them yet, B-123), running a test that constructs or reads a struct (reported as not runnable yet), freezing (B-122), writing files back (B-041).

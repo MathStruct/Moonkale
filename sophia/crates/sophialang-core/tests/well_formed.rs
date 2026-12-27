@@ -1,0 +1,443 @@
+//! Every rule of SPEC-003 §7 has a definition that breaks it, and one that
+//! keeps it.
+
+use sophia_hash::Digest;
+use sophialang_core::samples::{builtin, program};
+use sophialang_core::well_formed::Callee;
+use sophialang_core::{
+    Aspect, Binder, Body, Case, Checker, Constructor, Definition, Fault, Field, Kind, Lit, Records,
+    Term, Usage, normalise_batch,
+};
+
+/// The faults of the last definition of a batch.
+fn faults(defs: Vec<Definition>) -> Vec<Fault> {
+    let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+    let id = records.last().unwrap().id;
+    let all = Records::new(&records);
+    Checker::new(&all).check(&id)
+}
+
+fn d(i: u32) -> Term {
+    Term::Draft(i)
+}
+fn v(i: u32) -> Term {
+    Term::Var(i)
+}
+fn int() -> Term {
+    Term::Nominal(builtin("Int64"))
+}
+fn bool_t() -> Term {
+    Term::Nominal(builtin("Bool"))
+}
+fn one() -> Term {
+    Term::Lit(Lit::Int64(1))
+}
+fn con(ty: Term, index: u32) -> Term {
+    Term::Con {
+        ty: Box::new(ty),
+        index,
+    }
+}
+fn pi0(name: &str, domain: Term, codomain: Term) -> Term {
+    Term::Pi {
+        binder: Binder::implicit(name),
+        domain: Box::new(domain),
+        codomain: Box::new(codomain),
+    }
+}
+fn with_usage(name: &str, usage: Usage) -> Binder {
+    Binder {
+        usage,
+        ..Binder::named(name)
+    }
+}
+fn lam(b: Binder, body: Term) -> Term {
+    Term::Lam {
+        binder: b,
+        domain: None,
+        body: Box::new(body),
+    }
+}
+fn matching(on: Term, data: Term, cases: Vec<(u32, usize, Term)>) -> Term {
+    Term::Match {
+        scrutinee: Box::new(on),
+        data: Some(Box::new(data)),
+        motive: None,
+        cases: cases
+            .into_iter()
+            .map(|(constructor, n, body)| Case {
+                constructor,
+                binders: (0..n).map(|i| Binder::named(format!("f{i}"))).collect(),
+                body,
+            })
+            .collect(),
+    }
+}
+
+/// 0: `Pair` with `pair :: {A} --> A --> A --> Pair(A)`.
+/// 1: `id({A::Type}, x::A)::A`.
+fn lib() -> Vec<Definition> {
+    vec![
+        Definition::data(
+            Term::arrow(Term::Type(0), Term::Type(0)),
+            vec![Constructor {
+                name: "pair".into(),
+                ty: pi0(
+                    "A",
+                    Term::Type(0),
+                    Term::arrow(v(0), Term::arrow(v(1), Term::app(d(0), [v(2)]))),
+                ),
+            }],
+        ),
+        Definition::method(
+            pi0("A", Term::Type(0), Term::arrow(v(0), v(1))),
+            Term::lam("A", Term::lam("x", v(0))),
+        ),
+    ]
+}
+
+/// The faults of one more definition after [`lib`].
+fn after_lib(def: Definition) -> Vec<Fault> {
+    let mut all = lib();
+    all.push(def);
+    faults(all)
+}
+
+fn pair_name() -> Callee {
+    Callee::Constructor("pair".into())
+}
+
+fn constant(t: Term) -> Vec<Fault> {
+    after_lib(Definition::constant(Term::Nominal(builtin("Any")), t))
+}
+
+#[test]
+fn the_sample_and_the_library_are_well_formed() {
+    let defs: Vec<Definition> = program().into_iter().map(|p| p.1).collect();
+    for batch in [defs, lib()] {
+        let records = normalise_batch(&batch, &mut Default::default()).unwrap();
+        let all = Records::new(&records);
+        let mut c = Checker::new(&all);
+        for r in &records {
+            assert_eq!(c.check(&r.id), [], "{r:?}");
+        }
+    }
+}
+
+#[test]
+fn shape() {
+    let terms = [None, Some(int())];
+    let bodies = [
+        Body::None,
+        Body::Term(one()),
+        Body::Constructors(Vec::new()),
+        Body::Fields(Vec::new()),
+        Body::Rule {
+            vars: Vec::new(),
+            head: int(),
+            premises: Vec::new(),
+            weight: None,
+        },
+    ];
+    let mut good = Vec::new();
+    for kind in Kind::ALL {
+        for ty in &terms {
+            for (i, body) in bodies.iter().enumerate() {
+                let f = faults(vec![Definition {
+                    kind,
+                    ty: ty.clone(),
+                    body: body.clone(),
+                }]);
+                match f[..] {
+                    [] => good.push((kind, ty.is_some(), i)),
+                    [Fault::Shape { kind: k, .. }] => assert_eq!(k, kind),
+                    _ => panic!("{f:?}"),
+                }
+            }
+        }
+    }
+    let expected = [
+        (Kind::Method, true, 1),
+        (Kind::Constant, true, 1),
+        (Kind::Data, true, 2),
+        (Kind::Layout, false, 3),
+        (Kind::Relation, true, 0),
+        (Kind::Rule, false, 4),
+        (Kind::Test, false, 1),
+        (Kind::Postulate, true, 0),
+    ];
+    assert_eq!(good, expected);
+}
+
+#[test]
+fn weights_are_numbers() {
+    let rule = |weight| {
+        faults(vec![Definition {
+            kind: Kind::Rule,
+            ty: None,
+            body: Body::Rule {
+                vars: vec![Binder::named("X")],
+                head: Term::app(int(), [v(0)]),
+                premises: vec![v(1)],
+                weight: Some(weight),
+            },
+        }])
+    };
+    assert_eq!(rule(Lit::float(0.5)), [Fault::Unbound(1)]);
+    for bad in [
+        Lit::Bool(true),
+        Lit::String("a".into()),
+        Lit::float(f64::NAN),
+    ] {
+        assert_eq!(rule(bad), [Fault::Weight, Fault::Unbound(1)]);
+    }
+}
+
+#[test]
+fn scoping() {
+    assert_eq!(constant(v(0)), [Fault::Unbound(0)]);
+    assert_eq!(constant(Term::lam("x", v(0))), []);
+    assert_eq!(constant(Term::lam("x", v(1))), [Fault::Unbound(1)]);
+    // A sibling's binder does not reach over.
+    let t = Term::app(Term::lam("x", Term::lam("y", v(1))), [v(0)]);
+    assert_eq!(constant(t), [Fault::Unbound(0)]);
+    let nowhere = Digest::of(b"nowhere");
+    assert_eq!(constant(Term::Ref(nowhere)), [Fault::Missing(nowhere)]);
+    assert_eq!(constant(Term::Member(3)), [Fault::NoMember(3)]);
+}
+
+#[test]
+fn constructors_and_cases() {
+    let pair = |ty| Term::app(con(d(0), 0), [ty, one(), one()]);
+    assert_eq!(constant(pair(int())), []);
+    let none = Fault::NoConstructor { index: 1, of: 1 };
+    assert_eq!(constant(con(d(0), 1)), std::slice::from_ref(&none));
+    assert_eq!(constant(con(d(1), 0)), [Fault::NotData]);
+    assert_eq!(constant(con(int(), 0)), [Fault::NotData]);
+    assert_eq!(constant(con(bool_t(), 1)), [Fault::BoolConstructor]);
+    let on = |cases| constant(matching(pair(int()), d(0), cases));
+    assert_eq!(on(vec![(0, 3, v(0))]), []);
+    assert_eq!(on(vec![(1, 0, one())]), [none]);
+    assert_eq!(
+        on(vec![(0, 2, v(0))]),
+        [Fault::Fields {
+            constructor: pair_name(),
+            expected: 3,
+            found: 2
+        }]
+    );
+    assert_eq!(
+        on(vec![(0, 3, v(0)), (0, 3, v(1))]),
+        [Fault::SameCase(pair_name())]
+    );
+    let yes = || Term::Lit(Lit::Bool(true));
+    let on = |cases| constant(matching(yes(), bool_t(), cases));
+    assert_eq!(on(vec![(0, 0, one()), (1, 0, one())]), []);
+    assert_eq!(
+        on(vec![(2, 0, one())]),
+        [Fault::NoConstructor { index: 2, of: 2 }]
+    );
+    assert!(matches!(
+        on(vec![(1, 1, one())])[..],
+        [Fault::Fields { .. }]
+    ));
+}
+
+#[test]
+fn structs_have_the_fields_of_their_layout() {
+    let point = sophialang_core::named_nominal("struct", "point");
+    let point_t = || Term::Nominal(point);
+    let field = |n: &str| Field {
+        name: n.into(),
+        ty: int(),
+    };
+    let layout = Definition {
+        kind: Kind::Layout,
+        ty: None,
+        body: Body::Fields(vec![field("x"), field("y")]),
+    };
+    let check = |t: Term, known: bool| {
+        let defs = [layout.clone(), Definition::constant(int(), t)];
+        let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+        let mut all = Records::new(&records);
+        if known {
+            all = all.with_layouts([(point, records[0].id)].into());
+        }
+        Checker::new(&all).check(&records[1].id)
+    };
+    let new = |j, n| Term::app(con(point_t(), j), (0..n).map(|_| one()));
+    let on = |j, n| matching(new(0, 2), point_t(), vec![(j, n, one())]);
+    assert_eq!(check(new(0, 2), true), []);
+    assert_eq!(check(on(0, 2), true), []);
+    let name = Callee::Definition(point);
+    let call = |n| Term::app(point_t(), (0..n).map(|_| one()));
+    assert_eq!(check(call(2), true), []);
+    assert_eq!(check(call(1), true), [], "a partial application");
+    for (t, fault) in [
+        (
+            new(0, 3),
+            Fault::TooMany {
+                callee: name.clone(),
+                takes: 2,
+                given: 3,
+            },
+        ),
+        (
+            call(3),
+            Fault::TooMany {
+                callee: name.clone(),
+                takes: 2,
+                given: 3,
+            },
+        ),
+        (new(1, 2), Fault::NoConstructor { index: 1, of: 1 }),
+        (on(1, 2), Fault::NoConstructor { index: 1, of: 1 }),
+        (
+            on(0, 1),
+            Fault::Fields {
+                constructor: name,
+                expected: 2,
+                found: 1,
+            },
+        ),
+    ] {
+        assert_eq!(check(t.clone(), true), [fault]);
+        assert_eq!(check(t, false), [], "a struct whose layout is not known");
+    }
+}
+
+#[test]
+fn erasure() {
+    let used = |n: &str| vec![Fault::ErasedUsed(n.into())];
+    // g({A::Type}, x::A) = <body>, with A = Var(1) and x = Var(0).
+    let g = |body| {
+        after_lib(Definition::method(
+            pi0("A", Term::Type(0), Term::arrow(v(0), int())),
+            Term::lam("A", Term::lam("x", body)),
+        ))
+    };
+    assert_eq!(g(v(0)), []);
+    assert_eq!(g(v(1)), used("A"), "the signature erases it");
+    // To an erased parameter of a definition, a constructor, a type.
+    assert_eq!(g(Term::app(d(1), [v(1), v(0)])), []);
+    assert_eq!(g(Term::app(con(d(0), 0), [v(1), v(0), v(0)])), []);
+    assert_eq!(g(Term::app(d(0), [v(1)])), []);
+    assert_eq!(g(Term::app(Term::app(d(1), [v(1)]), [v(0)])), []);
+    // To one that computes, and to a function nothing is known of.
+    assert_eq!(g(Term::app(d(1), [v(1), v(1)])), used("A"));
+    assert_eq!(
+        g(Term::app(Term::Nominal(builtin("==")), [v(1), v(0)])),
+        used("A")
+    );
+    // Types, holes' types and annotations do not compute.
+    assert_eq!(g(Term::hole(v(1))), []);
+    assert_eq!(g(Term::lam_typed("y", v(1), v(0))), []);
+    let keep = Term::Unsafe(Aspect::Memory, Box::new(v(1)));
+    assert_eq!(g(keep), used("A"));
+    // A field that the constructor erases.
+    let field = |i| g(matching(v(0), d(0), vec![(0, 3, v(i))]));
+    assert_eq!(field(0), []);
+    assert_eq!(field(2), used("f0"));
+    // `let` with an erased binder.
+    let let0 = |value, body| {
+        g(Term::Let {
+            binder: Binder::erased("t"),
+            ty: None,
+            value: Box::new(value),
+            body: Box::new(body),
+        })
+    };
+    assert_eq!(let0(v(1), one()), []);
+    assert_eq!(let0(one(), v(0)), used("t"));
+    // A parameter that is a function with an erased parameter itself.
+    let poly = || pi0("B", Term::Type(0), Term::arrow(v(0), int()));
+    let h = after_lib(Definition::method(
+        pi0(
+            "A",
+            Term::Type(0),
+            Term::arrow(poly(), Term::arrow(v(1), int())),
+        ),
+        Term::lam(
+            "A",
+            Term::lam("f", Term::lam("x", Term::app(v(1), [v(2), v(0)]))),
+        ),
+    ));
+    assert_eq!(h, []);
+}
+
+#[test]
+fn usages_agree_with_the_signature() {
+    let m = |declared, says| {
+        let signature = Term::Pi {
+            binder: with_usage("x", declared),
+            domain: Box::new(int()),
+            codomain: Box::new(int()),
+        };
+        faults(vec![Definition::method(
+            signature,
+            lam(with_usage("x", says), one()),
+        )])
+    };
+    for declared in [Usage::Zero, Usage::One, Usage::Many] {
+        for says in [Usage::Zero, Usage::One, Usage::Many] {
+            let fine = says == declared || says == Usage::Many;
+            let name = "x".to_string();
+            let fault = Fault::Usage {
+                name,
+                says,
+                declared,
+            };
+            let expected = if fine { vec![] } else { vec![fault] };
+            assert_eq!(m(declared, says), expected);
+        }
+    }
+}
+
+#[test]
+fn arity() {
+    let too_many = |f: &[Fault], t, g| {
+        assert!(
+            matches!(f, [Fault::TooMany { takes, given, .. }] if (*takes, *given) == (t, g)),
+            "{f:?}"
+        );
+    };
+    let pair = |n| constant(Term::app(con(d(0), 0), (0..n).map(|_| one())));
+    assert_eq!(pair(3), []);
+    assert_eq!(pair(2), [], "a partial application");
+    let f = pair(4);
+    too_many(&f, 3, 4);
+    assert!(matches!(&f[0], Fault::TooMany { callee: Callee::Constructor(c), .. } if c == "pair"));
+    too_many(&constant(Term::app(d(0), [int(), int()])), 1, 2);
+    let split = Term::app(Term::app(con(d(0), 0), [one(), one()]), [one(), one()]);
+    too_many(&constant(split), 3, 4);
+    // `id` may give back a function, which takes more.
+    let f = Term::lam("x", v(0));
+    let call = Term::app(d(1), [Term::arrow(int(), int()), f, one()]);
+    assert_eq!(constant(call), []);
+}
+
+/// Terms far deeper than a thread's stack, and deep chains of calls.
+#[test]
+fn any_depth() {
+    let n = 50_000;
+    let run = move || {
+        let (mut lams, mut calls, mut args) = (v(0), d(1), one());
+        for _ in 0..n {
+            lams = Term::lam("x", lams);
+            calls = Term::app(calls, [one()]);
+            args = Term::app(d(1), [int(), args]);
+        }
+        for t in [lams, calls, args] {
+            assert_eq!(constant(t), []);
+        }
+    };
+    let small = std::thread::Builder::new().stack_size(256 * 1024);
+    small.spawn(run).unwrap().join().unwrap();
+}
+
+#[test]
+fn many_faults_are_cut() {
+    let t = Term::app(int(), (0..1000).map(v));
+    let f = constant(t);
+    assert_eq!(f.len(), sophialang_core::well_formed::MAX_FAULTS);
+}

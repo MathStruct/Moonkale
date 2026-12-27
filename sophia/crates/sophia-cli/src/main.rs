@@ -16,6 +16,7 @@
 //!   deps NAME|ID              direct dependencies and dependants
 //!   log [SINCE] [LIMIT]       the change log
 //!   verify                    rehash every definition
+//!   check                     the definitions that break a rule of the core
 //!   stats                     counts and size on disk
 //!   sql QUERY                 a read-only query over the views (SQLite only)
 //!   query Q [ARG..] [FLAGS]   a query in Sophia's query language (SPEC-007);
@@ -36,7 +37,7 @@ use sophia_store::{Backend, Store, Target};
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn usage() -> &'static str {
-    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
+    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test FOLDER|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|check|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
 }
 
 fn main() -> ExitCode {
@@ -124,8 +125,8 @@ fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
         "query" if args.iter().any(|a| a == "--save") => Access::Create,
         "edit" => Access::Change,
         "profile" if !args.is_empty() => Access::Change,
-        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "stats" | "sql"
-        | "query" | "reconstruct" => Access::Read,
+        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "check" | "stats"
+        | "sql" | "query" | "reconstruct" => Access::Read,
         other => return Err(format!("unknown command {other:?}\n{}", usage()).into()),
     })
 }
@@ -210,6 +211,9 @@ fn run_on<B: Backend + Sync>(
     if let Some(plan) = plan {
         return build(plan, &Store::new(b).with_actor(actor()));
     }
+    if cmd == "check" {
+        return check(&Store::new(b));
+    }
     let i = if read_only {
         Interface::open_read_only(b, actor())
     } else {
@@ -249,6 +253,25 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
         r.store.removed.len(),
         r.store.changed.len()
     );
+    Ok(())
+}
+
+/// Reports the definitions that are not well-formed (SPEC-003 §7).
+fn check<B: Backend>(store: &Store<B>) -> AnyResult<()> {
+    let bad = sophia_build::check_store(store)?;
+    for d in &bad {
+        let name = match d.names.is_empty() {
+            true => d.id.short(12),
+            false => d.names.join(", "),
+        };
+        for f in &d.faults {
+            println!("{name}: {f}");
+        }
+    }
+    if !bad.is_empty() {
+        return Err(format!("{} definitions are not well-formed", bad.len()).into());
+    }
+    println!("every definition is well-formed");
     Ok(())
 }
 

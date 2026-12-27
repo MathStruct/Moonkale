@@ -6,55 +6,10 @@ mod code;
 mod machine;
 mod ops;
 
-use std::collections::HashMap;
-
-use sophia_hash::{Digest, Record};
-use sophialang_core::{Definition, definition_of};
+use sophia_hash::Digest;
 
 pub use machine::{Limits, Outcome, Run, Value, eval, run_test};
-
-/// Where definitions come from.
-pub trait Definitions {
-    /// The definition, and the ids of its recursive group's members in their
-    /// canonical order (only itself when it is not recursive with others).
-    fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)>;
-}
-
-/// Definitions held in memory.
-#[derive(Debug, Default)]
-pub struct Records {
-    by_id: HashMap<Digest, Record>,
-    groups: HashMap<Digest, Vec<(u32, Digest)>>,
-}
-
-impl Records {
-    pub fn new<'a>(records: impl IntoIterator<Item = &'a Record>) -> Records {
-        let mut out = Records::default();
-        for r in records {
-            if out.by_id.insert(r.id, r.clone()).is_none() {
-                let g = out.groups.entry(r.component).or_default();
-                g.push((r.index, r.id));
-            }
-        }
-        for g in out.groups.values_mut() {
-            g.sort();
-        }
-        out
-    }
-}
-
-impl Definitions for Records {
-    fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
-        let r = self.by_id.get(id)?;
-        let group = self.groups.get(&r.component)?;
-        let whole = group.len() == r.component_size as usize
-            && group.iter().enumerate().all(|(i, m)| m.0 as usize == i);
-        if !whole {
-            return None;
-        }
-        Some((definition_of(r).ok()?, group.iter().map(|m| m.1).collect()))
-    }
-}
+pub use sophialang_core::{Definitions, Records};
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
