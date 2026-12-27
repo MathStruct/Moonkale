@@ -157,15 +157,16 @@ pub(crate) fn wire_ends(
         Some(sub) => subflow_scene(flow, sub, libs, &[]),
         None => to_scene(flow, libs, &[]),
     };
+    let ports: BTreeMap<(usize, &str), &OutPort> = scene
+        .ports
+        .iter()
+        .map(|p| ((p.node, p.name.as_str()), p))
+        .collect();
     let anchor = |node: usize, port: &str| {
         let Some(n) = scene.nodes.get(node) else {
             return [0.0, 0.0];
         };
-        let Some(p) = scene
-            .ports
-            .iter()
-            .find(|p| p.node == node && p.name == port)
-        else {
+        let Some(p) = ports.get(&(node, port)) else {
             return n.pos;
         };
         let sideways = matches!(p.side, "left" | "right");
@@ -950,6 +951,12 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
         }
     });
 
+    // What its messages need of the flow, made anew when one of these changes.
+    let layout = use_memo(move || {
+        let _ = (flow.read(), scope.read(), entered.read());
+        let _ = ws.contrib.flow_libraries.read();
+        crate::run::Layout::default()
+    });
     // A running model's values on the blocks (WP-38).
     let runs = crate::run::use_runs(ws);
     let run_view = use_signal(crate::run::RunView::default);
@@ -1829,7 +1836,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                 }
                 if broken().is_none() {
                     crate::start::StartBar { ws, flow: node, view: run_view }
-                    crate::run::RunBar { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected() }
+                    crate::run::RunBar { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected(), layout: layout() }
                 }
                 if let Some(e) = error() { div { class: "mk-editor-error", "{e}" } }
                 if let Some(why) = broken() {
@@ -1922,7 +1929,7 @@ pub fn FlowPanel(ws: Workspace, node: CoreNodeId) -> Element {
                             // top) and takes the focus for the panel's keys.
                             canvas { id: "{id}-ov", class: "mk-flow-ov", tabindex: "0" }
                             CanvasLayer { camera: camera(),
-                            crate::run::RunValues { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected() }
+                            crate::run::RunValues { ws, flow, version: runs, view: run_view, node, inside: entered.read().iter().take(scope.read().len()).cloned().collect::<Vec<_>>(), selected: selected(), layout: layout() }
                             if let (Some(b), Some(k)) = (sel_block.as_ref(), sel_kind.as_ref()) {
                                 CanvasItem { camera: camera(), bounds: parameter_card_bounds(b, k.params.len() + if b.plate.is_some() { 3 } else { 1 }),
                                 div {
