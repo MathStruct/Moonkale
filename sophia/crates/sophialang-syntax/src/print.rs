@@ -905,9 +905,9 @@ impl Printer<'_> {
                 motive,
                 cases,
             } => {
-                let names = data.as_ref().and_then(|d| {
-                    self.ctor_names(d).or_else(|| self.struct_case(d))
-                });
+                let names = data
+                    .as_ref()
+                    .and_then(|d| self.ctor_names(d).or_else(|| self.struct_case(d)));
                 let is_bool = data.as_ref().is_some_and(|d| is_bool(d));
                 seq.push(Step::Eval(scrutinee, 1));
                 let mut pieces = vec![Piece::Text("match ".into()), Piece::Child(0)];

@@ -11,7 +11,7 @@ use sophia_store::{
 };
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
-use crate::edit::{Normalised, abs, head_relation, new_relation, normalise_items, planned};
+use crate::edit::{Normalised, abs, head_relation, new_entity, normalise_items, planned};
 use crate::{EditError, ExportedFile, Interface, Result, StoreEnv, Written};
 
 /// What `propose_text` found; nothing was written.
@@ -72,14 +72,14 @@ impl From<StoreError> for Refusal {
     }
 }
 
-/// A stand-in id for a relation the text introduces. The real one is
-/// random (`Store::new_nominal`), so records that refer to a new relation
+/// A stand-in id for a relation or struct the text introduces. The real one
+/// is random (`Store::new_nominal`), so records that refer to a new entity
 /// get other ids when the edit is made.
-fn provisional_relation(path: &str) -> Digest {
+fn provisional_entity(kind: &str, path: &str) -> Digest {
     let mut h = blake3::Hasher::new();
     h.update(b"sophia-proposal-relation-v1");
     h.update(path.as_bytes());
-    sophia_hash::merkle::nominal_id(sophialang_core::LANG, "relation", h.finalize().as_bytes())
+    sophia_hash::merkle::nominal_id(sophialang_core::LANG, kind, h.finalize().as_bytes())
 }
 
 impl<B: Backend + Sync> Interface<B> {
@@ -95,7 +95,7 @@ impl<B: Backend + Sync> Interface<B> {
         }
         for _ in 0..8 {
             let seq = self.store.last_seq()?;
-            let (out, _) = self.plan_text(namespace, text, token, provisional_relation)?;
+            let (out, _) = self.plan_text(namespace, text, token, provisional_entity)?;
             if self.store.last_seq()? == seq {
                 return Ok(out);
             }
@@ -121,7 +121,8 @@ impl<B: Backend + Sync> Interface<B> {
         }
         planned(|| {
             let at = self.store.last_seq()?;
-            let (out, batch) = self.plan_text(namespace, text, token, |_| new_relation())?;
+            let (out, batch) =
+                self.plan_text(namespace, text, token, |kind, _| new_entity(kind))?;
             if let Some(&(_, expected, found)) = out.proposal.conflicts.first() {
                 return Err(EditError::Conflict { expected, found });
             }
@@ -195,13 +196,13 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// The proposal for `text`, and the batch that applies it.
-    /// `relation` draws the id of a relation the text introduces.
+    /// `entity` draws the id of a relation or struct the text introduces.
     fn plan_text(
         &self,
         namespace: &str,
         text: &str,
         token: u64,
-        relation: impl Fn(&str) -> Digest,
+        entity: impl Fn(&str, &str) -> Digest,
     ) -> Result<(TextProposal, Batch)> {
         let (file, old) = self.export_with_targets(namespace)?;
         let mut out = TextProposal::default();
@@ -232,7 +233,7 @@ impl<B: Backend + Sync> Interface<B> {
             .extend(sophialang_syntax::comments::unkept(text, &file.text));
         let comments = crate::text_comments::of_text(text);
         match self.diff_items(
-            namespace, &items, &comments, &old, &aliases, &relation, &mut fp, &mut batch,
+            namespace, &items, &comments, &old, &aliases, &entity, &mut fp, &mut batch,
         ) {
             Ok(report) => {
                 out.renames = batch.renames.clone();
@@ -305,7 +306,7 @@ impl<B: Backend + Sync> Interface<B> {
         comments: &HashMap<String, Comments>,
         old: &BTreeMap<String, Target>,
         aliases: &HashSet<&str>,
-        relation: &dyn Fn(&str) -> Digest,
+        entity: &dyn Fn(&str, &str) -> Digest,
         fp: &mut FileProposal,
         batch: &mut Batch,
     ) -> std::result::Result<FileReport, Refusal> {
@@ -321,14 +322,11 @@ impl<B: Backend + Sync> Interface<B> {
             }
             if let Some(existing) = self.store.resolve(&p)? {
                 self.laid_out_refusal(&p)?;
-                match (it, existing.target) {
-                    (Item::Relation { .. }, Target::Content(_)) => {
-                        return Err(StoreError::NameExists(p).into());
-                    }
+                match (it.nominal_kind(), existing.target) {
                     (_, target) if self.check_kind(&p, it, target).is_err() => {
                         return Err(StoreError::NameExists(p).into());
                     }
-                    (Item::Relation { .. }, Target::Nominal(_)) => {}
+                    (Some(_), Target::Nominal(_)) => {}
                     _ if old.contains_key(&p) => {}
                     _ => {
                         return Err(StoreError::NameClaimed {
@@ -344,17 +342,17 @@ impl<B: Backend + Sync> Interface<B> {
         let mut nominal_of: BTreeMap<usize, Digest> = BTreeMap::new();
         let mut provisional: BTreeSet<Digest> = BTreeSet::new();
         for (i, it) in items.iter().enumerate() {
-            if let Item::Relation { name, .. } = it {
-                let p = abs(ns, name);
+            if let Some(kind) = it.nominal_kind() {
+                let p = abs(ns, it.name());
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
                     _ => {
-                        let id = relation(&p);
+                        let id = entity(kind.as_str(), &p);
                         provisional.insert(id);
                         batch.nominals.push((
                             id,
                             sophialang_core::LANG.into(),
-                            "relation".into(),
+                            kind.as_str().into(),
                             p,
                         ));
                         id
@@ -425,7 +423,7 @@ impl<B: Backend + Sync> Interface<B> {
             .map(|(p, id)| (p.clone(), *id, Visibility::Public))
             .collect();
 
-        // Memberships: a signature replaces its relation's old one; a rule
+        // Memberships: a signature or layout replaces the old one; a rule
         // joins its head's relation and replaces its own old version.
         let relation_name = |rel: &Digest| -> std::result::Result<String, Refusal> {
             if let Some((&i, _)) = nominal_of.iter().find(|(_, id)| *id == rel) {
@@ -455,7 +453,8 @@ impl<B: Backend + Sync> Interface<B> {
                 batch.join.push((rel, sig));
             }
             for m in methods {
-                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
+                let kind = &records[n_defs + s].kind;
+                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == *kind) {
                     fp.members_removed.push((name.clone(), m));
                     batch.leave.push((rel, m));
                 }
@@ -477,7 +476,7 @@ impl<B: Backend + Sync> Interface<B> {
             let Some(rel) = head else {
                 continue;
             };
-            if !provisional.contains(&rel) && self.store.nominal(&rel)?.is_none() {
+            if !self.takes_rules(&rel, items, &nominal_of)? {
                 continue;
             }
             let id = records[k].id;

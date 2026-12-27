@@ -29,7 +29,10 @@ pub enum Item {
         signature: Definition,
     },
     /// A struct is nominal too: its layout joins the entity.
-    Struct { name: String, layout: Definition },
+    Struct {
+        name: String,
+        layout: Definition,
+    },
 }
 
 impl Item {
@@ -602,7 +605,9 @@ impl Elab<'_> {
         // A struct's one case goes by the struct's name, any of them.
         let of_struct = data.is_some().then(|| {
             let below = usize::from(motive.is_some());
-            vals.iter().nth_back(below).and_then(|d| self.struct_case(d))
+            vals.iter()
+                .nth_back(below)
+                .and_then(|d| self.struct_case(d))
         });
         let of_struct = of_struct.flatten().unwrap_or_default();
         let mut seq: Vec<Step<'e>> = Vec::new();

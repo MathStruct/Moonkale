@@ -910,11 +910,11 @@ impl<B: Backend + Sync> Interface<B> {
                             r.kind == "relation",
                         )
                     }),
-                    // Only a relation with a signature has text; any other
-                    // nominal entity would print as comments, which a
-                    // proposal reads as the name removed.
+                    // Only a relation with a signature and a struct with a
+                    // layout have text; any other nominal entity would print
+                    // as comments, which a proposal reads as the name removed.
                     Target::Nominal(id) => match tx.nominal(&id)? {
-                        Some(x) if x.kind == "relation" && has_signature(tx, &id)? => {
+                        Some(x) if text_comments::member_of(tx, &id)?.is_some() => {
                             Some((x.lang, None, false))
                         }
                         Some(x)
@@ -1130,33 +1130,27 @@ impl<B: Backend + Sync> Interface<B> {
                     .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 let profile = self.profile_for(ns, &n.lang)?;
                 let members = self.store.methods(&id)?;
-                if n.kind == "relation" {
-                    for m in &members {
-                        let r = self
+                if let Some(m) = self.store.read(|tx| text_comments::member_of(tx, &id))? {
+                    let r = self
+                        .store
+                        .record(&m)?
+                        .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+                    let def = definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+                    let items = [ToPrint {
+                        name: last_segment(path),
+                        def: &def,
+                        id: None,
+                        index: 0,
+                        nominal: true,
+                    }];
+                    let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                    if c.mismatch.is_none() {
+                        let defined = [(last_segment(path), path, r.id)];
+                        c.text = self
                             .store
-                            .record(m)?
-                            .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
-                        if r.kind == "relation" {
-                            let def =
-                                definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
-                            let items = [ToPrint {
-                                name: last_segment(path),
-                                def: &def,
-                                id: None,
-                                index: 0,
-                                nominal: true,
-                            }];
-                            let mut c =
-                                sophialang_syntax::print_checked(&env, ns, &profile, &items);
-                            if c.mismatch.is_none() {
-                                let defined = [(last_segment(path), path, r.id)];
-                                c.text = self
-                                    .store
-                                    .read(|tx| text_comments::placed(tx, c.text, &defined))?;
-                            }
-                            return Ok(Printed::checked(c, HashMap::new()));
-                        }
+                            .read(|tx| text_comments::placed(tx, c.text, &defined))?;
                     }
+                    return Ok(Printed::checked(c, HashMap::new()));
                 }
                 let mut s = format!("#! {} {} (nominal, version {})\n", n.kind, path, n.version);
                 for m in members {
@@ -1501,21 +1495,26 @@ impl<B: Backend + Sync> Env for StoreEnv<'_, B> {
         }
     }
 
+    fn struct_fields(&self, id: &Digest) -> Option<usize> {
+        let layout = self.store.read(|tx| {
+            if tx.nominal(id)?.is_none_or(|n| n.kind != "struct") {
+                return Ok(None);
+            }
+            text_comments::member_of(tx, id)
+        });
+        let r = self.store.record(&layout.ok()??).ok()??;
+        match definition_of(&r).ok()?.body {
+            Body::Fields(fs) => Some(fs.len()),
+            _ => None,
+        }
+    }
+
     fn names_of(&self, target: &Digest) -> Vec<String> {
         self.store
             .read(|tx| tx.names_of(target))
             .map(|v| v.into_iter().map(|n| n.path).collect())
             .unwrap_or_default()
     }
-}
-
-fn has_signature<T: ReadTx + ?Sized>(tx: &T, relation: &Digest) -> Result<bool> {
-    for m in tx.relation(relation)? {
-        if tx.record(&m.member)?.is_some_and(|r| r.kind == "relation") {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// Whether `export` can print a recursive group whole: every member has a

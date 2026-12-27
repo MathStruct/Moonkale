@@ -333,14 +333,12 @@ fn hash(items: Vec<TreeItem>, mut comments: HashMap<String, Comments>) -> Result
     let mut entities: Vec<SourceRelation> = relations
         .iter()
         .zip(ids)
-        .map(|(it, (kind, id))| {
-            SourceRelation {
-                path: it.path.clone(),
-                lang: LANG.into(),
-                kind: kind.into(),
-                id,
-                members: members.remove(&id).unwrap_or_default(),
-            }
+        .map(|(it, (kind, id))| SourceRelation {
+            path: it.path.clone(),
+            lang: LANG.into(),
+            kind: kind.into(),
+            id,
+            members: members.remove(&id).unwrap_or_default(),
         })
         .collect();
     entities.sort_by(|a, b| a.path.cmp(&b.path));
@@ -555,7 +553,8 @@ fn references(
     let mut out = BTreeSet::new();
     for id in ids {
         let Some(r) = tx.record(&id)? else { continue };
-        if matches!(target, Target::Nominal(_)) && !matches!(r.kind.as_str(), "relation" | "layout") {
+        if matches!(target, Target::Nominal(_)) && !matches!(r.kind.as_str(), "relation" | "layout")
+        {
             continue;
         }
         if r.component_size > 1 {

@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-26, for B-123. Nothing here is built.** Text for a `struct`, a generic function and its methods, so that `std` can use dispatch (B-039). Two questions of surface syntax are Daniel's (§2); the rest is proposed as decided.
+> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; the two questions of surface syntax (§2) are Daniel's and open. **Step a, `struct`, is built** (2026-12-27); `generic` and `method` are not.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §4; [[SPEC-003 Sophialang Core v0]] §1, §3, §6; [[SPEC-005 Rendering Profiles]] §7; [[SPEC-012 Sophialang Source Files]] §5; [[SP-006 Open method tables versus content addressing]]; SR-29, SR-59. code: `crates/sophialang-syntax` (`parser.rs`, `elab.rs`), `crates/sophia-build`, `crates/sophia-store/src/source_build.rs`.
 
@@ -145,3 +145,7 @@ a. `struct`: parser, elaborator, printers, build, the interface's text. b. `gene
 ## Left out
 
 Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
+
+## As built: step a (2026-12-27)
+
+`struct` works in text, through `write_text`, `accept_text`, `export` and `sophia build`, with ids as in §4. Of §5, two names and two fields of one name are refused; the field count of a call or a `match` case is left to the well-formedness checker (B-129). `sophia test` cannot run a struct yet (B-038).
