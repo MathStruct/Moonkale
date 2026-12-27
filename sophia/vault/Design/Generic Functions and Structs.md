@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; the surface syntax (§2) is decided: **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Structs are taken apart by position (choice 2, A), as proposed to Daniel the same day without an objection; `c.r` may follow as sugar. **Step a, `struct`, is built** (2026-12-27); `generic` and `method` are not.
+> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; of the surface syntax (§2), **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Choice 2, how a struct is taken apart, Daniel has not answered: the `match` by position is our default, which Daniel may still change. **Step a, `struct`, is built** (2026-12-27); `generic` and `method` are not.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §4; [[SPEC-003 Sophialang Core v0]] §1, §3, §6; [[SPEC-005 Rendering Profiles]] §7; [[SPEC-012 Sophialang Source Files]] §5; [[SP-006 Open method tables versus content addressing]]; SR-29, SR-59. code: `crates/sophialang-syntax` (`parser.rs`, `elab.rs`), `crates/sophia-build`, `crates/sophia-store/src/source_build.rs`.
 
@@ -16,7 +16,7 @@
 
 `struct`, `generic` and `method` are words only **where a definition starts**, as `namespace` is in a file. A variable may still be called `method`.
 
-## 2. The text (decided 2026-12-27: A in both)
+## 2. The text (§2.1 decided 2026-12-27; §2.2 our default)
 
 A struct, in the `julia` and `rust` profiles:
 
@@ -102,7 +102,7 @@ In both, a method of a generic of another namespace is named by its path: `metho
 
 Fields are hashed and keep their order, so a struct is read with a `match` of one case, which the core has today.
 
-**A. Positional** (taken, the form `data` has now): `Circle(r) => …`.
+**A. Positional** (our default, the form `data` has now): `Circle(r) => …`.
 
 **B. Also by field, `c.r`:** shorter and what Julia writes, but the core has no projection: it needs either a new term, or a type-directed rewrite to the `match` once there is a checker (B-038). I would add `c.r` then, as sugar, and not now.
 
