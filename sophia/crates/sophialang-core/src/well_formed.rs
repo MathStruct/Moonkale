@@ -201,10 +201,7 @@ impl<'d> Checker<'d> {
         }
         let mut structs = HashMap::new();
         def.walk(&mut |t| {
-            let (Term::Con { ty, .. } | Term::Match { data: Some(ty), .. }) = t else {
-                return;
-            };
-            if let Term::Nominal(id) = head(ty)
+            if let Term::Nominal(id) = t
                 && let Some(n) = self.fields(id)
             {
                 structs.insert(*id, n);
@@ -645,8 +642,13 @@ impl<'t> Walk<'t> {
             _ => (None, None),
         };
         let given = groups.iter().map(|g| g.len()).sum();
-        if let Term::Con { ty, .. } = head
-            && let Matched::Struct { id, fields } = self.matched(ty)
+        // `Point(1, 2)`; in a type, `Point(A)` would be something else.
+        let made = match head {
+            Term::Con { ty, .. } => Some(ty.as_ref()),
+            Term::Nominal(_) if computes => Some(head),
+            _ => None,
+        };
+        if let Some(Matched::Struct { id, fields }) = made.map(|ty| self.matched(ty))
             && given > fields
         {
             self.fault(Fault::TooMany {

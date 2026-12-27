@@ -270,9 +270,20 @@ fn structs_have_the_fields_of_their_layout() {
     assert_eq!(check(new(0, 2), true), []);
     assert_eq!(check(on(0, 2), true), []);
     let name = Callee::Definition(point);
+    let call = |n| Term::app(point_t(), (0..n).map(|_| one()));
+    assert_eq!(check(call(2), true), []);
+    assert_eq!(check(call(1), true), [], "a partial application");
     for (t, fault) in [
         (
             new(0, 3),
+            Fault::TooMany {
+                callee: name.clone(),
+                takes: 2,
+                given: 3,
+            },
+        ),
+        (
+            call(3),
             Fault::TooMany {
                 callee: name.clone(),
                 takes: 2,

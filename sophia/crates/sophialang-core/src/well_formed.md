@@ -21,7 +21,7 @@ The checks run on definitions that already have an id, so they cannot change one
 
 **Arity** is reported only when the result is sure to be no function: a `data`, a built-in type other than `Any`, `Type` or `Prop`. `id({A::Type}, x::A)::A` may give back a function, and then `id(Int64 --> Int64, f, 1)` is right.
 
-**Structs** are nominal, so their fields come from their layout, through `Definitions::layout`. A struct without a known layout is not checked. A struct has one constructor, number 0.
+**Structs** are nominal, so their fields come from their layout, through `Definitions::layout`. A struct without a known layout is not checked. A struct has one constructor, number 0 in a `match`; it is called as `App(Nominal(s), fields)`, or as `Con(Nominal(s), 0)`.
 
 **Not here:** types, and whether a `match` has all its cases (B-130). The number of arguments of a relation in a rule: a relation's signature joins it in the store and is not part of the rule. Holes and unresolved names are allowed.
 
