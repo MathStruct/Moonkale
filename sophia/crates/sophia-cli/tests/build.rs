@@ -97,5 +97,17 @@ FAILED a.wrong: it is false, for 2 and 3
             "{said}"
         );
         assert!(said.contains("it reached a hole (in a.open)"), "{said}");
+        assert!(said.starts_with("world  "), "{said}");
     }
+
+    // In an earlier world, named by the start of its id. Nothing is kept.
+    let said = sophia(&store, &["test"]).stdout;
+    let said = String::from_utf8(said).unwrap();
+    let world = said.lines().next().unwrap().strip_prefix("world  ");
+    let o = sophia(&store, &["test", "--world", world.unwrap()]);
+    let again = String::from_utf8(o.stdout).unwrap();
+    assert!(again.ends_with("\n3 tests, 2 failed\n"), "{again}");
+    let o = sophia(&store, &["test", "--world", "00ff"]);
+    let e = String::from_utf8(o.stderr).unwrap();
+    assert!(e.contains("one world 00ff"), "{e}");
 }

@@ -9,7 +9,7 @@ It is optional (SR-78): it changes no id, storing and reading ask it nothing, an
 **Three answers.** A definition is *typed* when nothing is reported. *Wrong* is a place where two known types differ. Everything else is *not decided*, with its reason. The checker never guesses "typed", and calls something wrong only when nothing it leaves alone could change that.
 
 **Not decided:**
-- a call that needs dispatch, and `getindex`, `length`, `map` (B-131);
+- a call that needs dispatch (an operator other than `==` and `!=` on a `data` is one, since a method may take it), and `getindex`, `length`, `map` (B-131);
 - `Any` where another type is expected (`Any` itself takes everything);
 - two types that differ below a call that cannot be computed further (`Up(add(a, b))` against `Up(add(b, a))`), or by arithmetic on numbers (`At(1 + 1)`), or as `f` and `x -> f(x)`;
 - a constructor whose result is written with a shorthand for its type;

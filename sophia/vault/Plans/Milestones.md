@@ -47,7 +47,7 @@ Foundational invariants (identity, worlds, editable projections) count as settle
 |---|---|---|
 | 1 | **Symmetric recursion:** two symmetric mutually recursive definitions normalise, store, reload and verify without loss, on both backends, stable under renaming and permutation | **passes** (`crates/sophia-store/tests/symmetric.rs`, after the quotient fix) |
 | 2 | **Two-view editing:** two clients cannot silently overwrite each other or an unintended alias | **passes**: on Sophia's side (`group_members_cannot_be_overwritten_silently`), and through Moonkale's `Source` with two clients in two profiles (Moonkale `two_clients_in_two_profiles_cannot_overwrite_each_other`, `46a06b65` on its dev branch) |
-| 3 | **Reproducible dispatch:** a method table changes, and an earlier world snapshot still reproduces the original | **passes at the store level** (`worlds_are_reproducible`). End-to-end dispatch needs the interpreter (M4) |
+| 3 | **Reproducible dispatch:** a method table changes, and an earlier world snapshot still reproduces the original | **passes**: at the store level (`worlds_are_reproducible`), and end to end since 2026-12-27 (B-131): `a_store_that_is_the_truth_runs_an_earlier_world`, and for a store built from files `an_earlier_world_reproduces_its_results` ([[test_results]]) |
 
 ## Progress
 

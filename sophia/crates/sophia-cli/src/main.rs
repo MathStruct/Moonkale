@@ -4,7 +4,8 @@
 //! sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <command>
 //!   init                      create an empty store
 //!   build FOLDER              build the store from a folder of .sph files (SPEC-012)
-//!   test                      run the store's `test`s that have no result yet
+//!   test [--world ID]         run the store's `test`s that have no result yet,
+//!                             or all of them with the methods of an older world
 //!   test FOLDER               run the `test`s of a folder of .sph files; no store
 //!   sample                    load the sample program (SPEC-004 §9)
 //!   gen N [SEED]              load N synthetic definitions
@@ -38,7 +39,7 @@ use sophia_store::{Backend, Store, Target};
 type AnyResult<T> = Result<T, Box<dyn std::error::Error>>;
 
 fn usage() -> &'static str {
-    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test [FOLDER]|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|check|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
+    "usage: sophia [--store PATH] [--backend sqlite|redb|lmdb|duckdb] <init|build FOLDER|test [FOLDER|--world ID]|sample|gen N [SEED]|ls [PREFIX]|text NAME|edit NAME FILE|add NS FILE|profile [NAME]|show NAME|deps NAME|log [SINCE] [LIMIT]|verify|check|stats|sql QUERY|query Q [ARG..] [--explain|--sql|--plain|--save NAME]|ingest-mm FILE [DB]|ingest-code LANG PKG DIR|reconstruct NAME>"
 }
 
 fn main() -> ExitCode {
@@ -130,13 +131,22 @@ enum Access {
     Create,
 }
 
+/// The ID of `--world ID`.
+fn world_of(args: &[String]) -> Option<&str> {
+    match args {
+        [flag, id] if flag == "--world" => Some(id),
+        _ => None,
+    }
+}
+
 fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
     Ok(match cmd {
         "init" | "build" | "sample" | "gen" | "add" | "ingest-code" | "ingest-mm" => Access::Create,
         "query" if args.iter().any(|a| a == "--save") => Access::Create,
         "edit" => Access::Change,
         "test" if args.is_empty() => Access::Change,
-        "test" => return Err("test [FOLDER]".into()),
+        "test" if world_of(args).is_some() => Access::Read,
+        "test" => return Err("test [FOLDER|--world ID]".into()),
         "profile" if !args.is_empty() => Access::Change,
         "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "check" | "stats"
         | "sql" | "query" | "reconstruct" => Access::Read,
@@ -229,7 +239,10 @@ fn run_on<B: Backend + Sync>(
     }
     if cmd == "test" {
         let store = Store::new(b).with_actor(actor());
-        return print_tests(&sophia_build::test_store(&store, Default::default())?);
+        let world = world_of(args).map(|id| store.find_world(id)).transpose()?;
+        let run = sophia_build::test_store(&store, Default::default(), world)?;
+        println!("world  {}", run.world.short(12));
+        return print_tests(&run.results);
     }
     let i = if read_only {
         Interface::open_read_only(b, actor())

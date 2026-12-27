@@ -11460,6 +11460,7 @@ dependencies = [
 name = "sophialang-core"
 version = "0.1.12"
 dependencies = [
+ "libm",
  "proptest",
  "sophia-hash",
  "thiserror 2.0.20",

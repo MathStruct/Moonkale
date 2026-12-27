@@ -17,9 +17,10 @@ use sophia_store::{
     Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
     SourceReport, Store, StoreError, Target,
 };
+use sophialang_core::methods::{Ty, method_type};
 use sophialang_core::{
-    Body, Checker, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
-    samples::builtin,
+    Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
+    normalise_batch, samples::builtin,
 };
 use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
@@ -29,9 +30,9 @@ use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
-pub use test_results::{TEST_RESULT, TestResult, test_store};
+pub use test_results::{TEST_RESULT, TestResult, TestRun, test_store};
 
-use test_results::Verdict;
+use test_results::{Methods, Ran};
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -322,6 +323,7 @@ impl Tree {
                 .zip(&records)
                 .filter_map(|(it, k)| Some((it, (*k)?)))
         };
+        errors.extend(dispatch_faults(&items, &records, &plan, &defs, &locate));
         for (it, k) in checked() {
             let faults = checker.check_at(&plan.build.records[k].id);
             errors.extend(faults.iter().map(|f| {
@@ -403,6 +405,78 @@ pub struct Plan {
 /// An item's name in a message: a method's is its generic function's.
 fn shown(it: &TreeItem) -> String {
     it.path.split('#').next().unwrap_or(&it.path).to_string()
+}
+
+/// What the methods of a tree may not ask of a call: that it looks at what a
+/// run cannot see (SP-016), or that it chooses between two methods where
+/// neither is more specific (Generic Functions and Structs §5).
+fn dispatch_faults(
+    items: &[TreeItem],
+    records: &[Option<usize>],
+    plan: &Plan,
+    defs: &Records,
+    locate: &dyn Fn(usize, &Diagnostic) -> SourceError,
+) -> Vec<SourceError> {
+    let mut errors = Vec::new();
+    let mut tables: BTreeMap<usize, Vec<(&TreeItem, Vec<Ty>)>> = BTreeMap::new();
+    for (it, k) in items.iter().zip(records) {
+        let (Some(Term::Draft(g)), Some(k)) = (it.item.method_of(), k) else {
+            continue;
+        };
+        let found = defs.load(&plan.build.records[*k].id);
+        let Some(ty) = found.map(|(def, group)| method_type(defs, &def, &group)) else {
+            continue;
+        };
+        let mut fault = |message: String| {
+            let message = format!("`{}`: {message}", shown(it));
+            errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+        };
+        if let Some(why) = ty.unseen {
+            fault(format!(
+                "a call could not choose this method: its parameters name {why}"
+            ));
+            continue;
+        }
+        let Ty::Tuple(params) = ty.ty else { continue };
+        tables.entry(*g as usize).or_default().push((it, params));
+    }
+    for table in tables.values() {
+        for (i, (it, a)) in table.iter().enumerate() {
+            for (first, b) in &table[..i] {
+                let Some(both) = meet(a, b) else { continue };
+                let decided = both != *a && both != *b && table.iter().any(|(_, t)| *t == both);
+                if a != b && (decided || both == *a || both == *b) {
+                    continue;
+                }
+                let there = locate(
+                    first.file,
+                    &Diagnostic::error(first.name_span, String::new()),
+                );
+                let message = format!(
+                    "`{}`: some calls fit this method and the one at {}:{}:{}, and neither is more specific",
+                    shown(it),
+                    there.file,
+                    there.line,
+                    there.column
+                );
+                errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+            }
+        }
+    }
+    errors
+}
+
+/// The arguments that two lists of parameters both take. Every type is
+/// `Any` or concrete (B-115).
+fn meet(a: &[Ty], b: &[Ty]) -> Option<Vec<Ty>> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let one = |(a, b): (&Ty, &Ty)| match (a, b) {
+        (Ty::Any, t) | (t, Ty::Any) => Some(t.clone()),
+        (a, b) => (a == b).then(|| a.clone()),
+    };
+    a.iter().zip(b).map(one).collect()
 }
 
 /// Hashes the tree's items. A relation and a struct are nominal: the id comes
@@ -630,21 +704,29 @@ impl Plan {
             let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
             Some((r.id, one.id))
         });
-        Records::new(&b.records).with_declarations(declarations.collect())
+        let names = b.relations.iter().map(|r| (r.id, r.path.clone()));
+        Records::new(&b.records)
+            .with_declarations(declarations.collect())
+            .with_names(names.collect())
     }
 
     /// Runs every `test` definition, in the order of their names.
     pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
         let b = &self.build;
         let records = self.definitions();
+        let id = |k: &usize| b.records[*k].id;
+        let members = b.relations.iter();
+        let world: BTreeMap<_, Vec<_>> = members
+            .map(|r| (r.id, r.members.iter().map(id).collect()))
+            .collect();
         b.names
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let (verdict, _) = Verdict::of(&records, &b.records[*k].id, limits);
+                let ran = Ran::of(&records, &Methods(&world), &id(k), limits);
                 TestResult {
                     name: name.clone(),
-                    problem: verdict.problem(&|d| self.name_of(d)),
+                    problem: ran.verdict.problem(&|d| self.name_of(d)),
                     kept: false,
                 }
             })

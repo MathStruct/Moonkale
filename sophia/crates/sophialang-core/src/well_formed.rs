@@ -20,6 +20,9 @@ pub const TYPES: [&str; 9] = [
     "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64",
 ];
 
+/// The built-in functions that take values only.
+const OPERATORS: [&str; 10] = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">="];
+
 /// A definition, a struct, or a constructor of a `data`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Callee {
@@ -758,12 +761,19 @@ impl<'t> Walk<'t> {
                 });
             }
         }
+        // Which parameters a generic function's method erases is not known
+        // here. A type can always be given to it: `size(A, xs)`.
+        let generic = matches!(head, Term::Nominal(id)
+            if matches!(self.matched(head), Matched::Unknown)
+                && !OPERATORS.iter().any(|op| builtin(op) == *id));
         let mut rest = ty;
         for (at, args) in groups.into_iter().rev() {
             for (i, arg) in args.iter().enumerate() {
                 let p = rest.and_then(Spine::step);
                 rest = p.map(|p| p.2);
-                let erased = is_type || p.is_some_and(|p| p.0.usage == Usage::Zero);
+                let erased = is_type
+                    || p.is_some_and(|p| p.0.usage == Usage::Zero)
+                    || generic && self.is_type_parameter(arg);
                 self.here = at;
                 self.child(
                     i + 1,
@@ -823,6 +833,13 @@ impl<'t> Walk<'t> {
     fn var(&self, i: u32) -> Option<Bound<'t>> {
         let at = self.env.len().checked_sub(i as usize + 1)?;
         Some(self.env[at])
+    }
+
+    /// Whether it is an erased variable that stands for a type.
+    fn is_type_parameter(&self, t: &Term) -> bool {
+        let Term::Var(i) = t else { return false };
+        let ty = self.var(*i).filter(|b| b.erased).and_then(|b| b.ty);
+        matches!(ty, Some(Spine::Type(Term::Type(_))))
     }
 
     fn is_data(&self, d: &Digest) -> bool {

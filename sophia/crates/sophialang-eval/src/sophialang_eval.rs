@@ -55,8 +55,12 @@ pub enum EvalError {
     },
     #[error("`{op}` does not take {operands}")]
     Operands { op: &'static str, operands: String },
-    #[error("{} is no generic function in this world", .0.short(12))]
-    NoGeneric(Digest),
+    #[error("`{0}` is not defined in this world, or has no methods")]
+    NoGeneric(String),
+    /// The world is older than the last collection of a store built from
+    /// files (SR-146).
+    #[error("a method of `{generic}` in this world is no longer in the store ({})", .method.short(12))]
+    Gone { generic: String, method: Digest },
     /// `call` is the generic function and the arguments, as text.
     #[error("no method for {call}")]
     NoMethod { call: String },
@@ -87,6 +91,7 @@ impl EvalError {
             EvalError::Missing(_)
                 | EvalError::NotYet(_)
                 | EvalError::NoGeneric(_)
+                | EvalError::Gone { .. }
                 | EvalError::NoMethod { .. }
                 | EvalError::Ambiguous { .. }
                 | EvalError::Unseen { .. }

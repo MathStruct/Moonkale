@@ -17,6 +17,8 @@ The checks run on definitions that already have an id, so they cannot change one
 
 **Where a value is computed.** Types, annotations, motives and a hole's type do not compute. Neither does an argument of a type (`List(A)`), or one whose parameter the callee's type erases. The callee's type is read from a definition, a constructor, the function itself, or the declared type of a variable. Where nothing is known of the callee, the argument counts as computed. Rules are matched, not run, so nothing in them is erased.
 
+**A call of a generic function:** which parameters its methods erase is not known here. A type parameter of the caller may be given to it (`size(A, xs)`, B-131); any other erased variable may not, and none to an operator.
+
 **Usages.** The text form writes a parameter's usage in the signature only, and stores "unrestricted" on the function. So "unrestricted" there means "see the signature", and a variable is erased when either of the two says so.
 
 **Arity** is reported only when the result is sure to be no function: a `data`, a built-in type other than `Any`, `Type` or `Prop`. `id({A::Type}, x::A)::A` may give back a function, and then `id(Int64 --> Int64, f, 1)` is right.

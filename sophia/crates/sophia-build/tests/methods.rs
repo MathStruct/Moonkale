@@ -1,0 +1,379 @@
+//! Generic functions from files: they run, and a result is kept as long as
+//! the calls behind it reach the same methods (B-131, SR-85, SR-89).
+
+use sophia_build::{BuildError, TestRun, Tree, test_store};
+use sophia_hash::Digest;
+use sophia_interface::{Interface, Key};
+use sophia_store::dispatch::{DISPATCH, decode_dispatch};
+use sophia_store::sqlite::Sqlite;
+use sophia_store::{Backend, Store};
+
+fn tree(files: &[(&str, &str)]) -> Tree {
+    Tree {
+        config: include_str!("../../../lang/sophialang.toml").into(),
+        files: files
+            .iter()
+            .map(|(n, t)| (n.to_string(), t.to_string()))
+            .collect(),
+    }
+}
+
+const SHAPES: &str = "namespace geo
+struct Circle
+    r::Float64
+end
+struct Square
+    side::Float64
+end
+generic area
+method area(c::Circle)::Float64
+    match c :: Circle
+        Circle(r) => 3.0 * r * r
+    end
+end
+method area(s::Square)::Float64
+    match s :: Square
+        Square(a) => a * a
+    end
+end
+generic describe
+method describe(x::Any)::Int64
+    0
+end
+";
+
+const TESTS: &str = "namespace t
+function twice(c::geo.Circle)::Float64
+    geo.area(c) + geo.area(c)
+end
+test circle = twice(geo.Circle(1.0)) == 6.0
+test square = geo.area(geo.Square(2.0)) == 4.0
+test plain = 1 + 1 == 2
+test any = geo.describe(geo.Circle(1.0)) == 0
+";
+
+fn write<B: Backend>(store: &Store<B>, shapes: &str, more: &str) {
+    let files = [("shapes.sph", shapes), ("t.sph", TESTS), ("more.sph", more)];
+    let plan = tree(&files).plan().unwrap_or_else(|e| panic!("{e}"));
+    plan.write(store).unwrap();
+}
+
+/// The tests that ran, and those that failed, by their last names.
+fn run<B: Backend>(store: &Store<B>, world: Option<Digest>) -> (String, String, TestRun) {
+    let r = test_store(store, Default::default(), world).unwrap();
+    let names = |f: &dyn Fn(&sophia_build::TestResult) -> bool| {
+        let found = r.results.iter().filter(|t| f(t));
+        let found: Vec<&str> = found.map(|t| t.name.rsplit('.').next().unwrap()).collect();
+        found.join(" ")
+    };
+    (names(&|t| !t.kept), names(&|t| t.problem.is_some()), r)
+}
+
+fn store() -> Store<Sqlite> {
+    Store::new(Sqlite::open_in_memory().unwrap())
+}
+
+#[test]
+fn a_folder_runs_its_generic_functions() {
+    let plan = tree(&[("shapes.sph", SHAPES), ("t.sph", TESTS)])
+        .plan()
+        .unwrap();
+    for t in plan.run_tests(Default::default()) {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+    let bad = "namespace b
+test none = geo.area(3) == 1.0
+test shown = geo.Circle(1.0) == geo.Circle(2.0)
+";
+    let plan = tree(&[("shapes.sph", SHAPES), ("b.sph", bad)]);
+    let r = plan.plan().unwrap().run_tests(Default::default());
+    assert_eq!(r[0].problem.as_deref(), Some("no method for `geo.area`(3)"));
+    assert_eq!(
+        r[1].problem.as_deref(),
+        Some("it is false, for Circle(1.0) and Circle(2.0)")
+    );
+}
+
+/// The P0 gate's demonstration 3, from text to result: a method table
+/// changes, the results that rest on the change are found by count, and the
+/// earlier world still gives what it gave.
+#[test]
+fn an_earlier_world_reproduces_its_results() {
+    let s = store();
+    write(&s, SHAPES, "namespace more\n");
+    let (ran, failed, first) = run(&s, None);
+    assert_eq!((&ran[..], &failed[..]), ("any circle plain square", ""));
+    let seq = s.last_seq().unwrap();
+    let (ran, _, again) = run(&s, None);
+    assert_eq!(ran, "", "nothing changed");
+    assert_eq!(again.world, first.world);
+    assert_eq!(s.last_seq().unwrap(), seq, "and nothing is written");
+
+    // A method that no recorded call can reach: the table has moved, and
+    // every result is kept.
+    let square = "namespace more
+struct Triangle
+    base::Float64
+end
+method geo.area(t::Triangle)::Float64
+    1.0
+end
+method geo.area(x::Any, y::Any)::Float64
+    2.0
+end
+method geo.area(x::Any)::Float64
+    3.0
+end
+";
+    write(&s, SHAPES, square);
+    let (ran, failed, moved) = run(&s, None);
+    assert_ne!(moved.world, first.world);
+    assert_eq!((&ran[..], &failed[..]), ("", ""), "0 of 4 ran");
+
+    // One that is more specific for a call: that test alone runs.
+    let special = format!("{square}method geo.describe(c::geo.Circle)::Int64\n    1\nend\n");
+    write(&s, SHAPES, &special);
+    let (ran, failed, _) = run(&s, None);
+    assert_eq!((&ran[..], &failed[..]), ("any", "any"), "1 of 4 ran");
+
+    // Another body of a method that was reached, through a function.
+    let other = SHAPES.replace("3.0 * r * r", "4.0 * r * r");
+    write(&s, &other, &special);
+    let (ran, failed, _) = run(&s, None);
+    assert_eq!((&ran[..], &failed[..]), ("circle", "any circle"));
+
+    // Files are the truth here, so the store has dropped the old body
+    // (SR-146), and says so. Nothing is written.
+    let seq = s.last_seq().unwrap();
+    let (ran, failed, old) = run(&s, Some(first.world));
+    assert_eq!(
+        (&ran[..], &failed[..]),
+        ("any circle plain square", "circle square")
+    );
+    let problem = old.results[1].problem.as_deref().unwrap();
+    assert!(
+        problem.starts_with("a method of `geo.area` in this world is no longer in the store"),
+        "{problem}"
+    );
+    assert_eq!(s.last_seq().unwrap(), seq);
+
+    // Back to the first files: the same world, and its results are still
+    // known. In a new store they give it again.
+    write(&s, SHAPES, "namespace more\n");
+    let (ran, failed, back) = run(&s, None);
+    assert_eq!(back.world, first.world);
+    assert_eq!((&ran[..], &failed[..]), ("", ""));
+    let fresh = store();
+    write(&fresh, SHAPES, "namespace more\n");
+    assert_eq!(run(&fresh, None).2.world, first.world);
+}
+
+/// The same where the store is the truth: it drops nothing, so an earlier
+/// world runs at any time.
+#[test]
+fn a_store_that_is_the_truth_runs_an_earlier_world() {
+    let i = Interface::open(Sqlite::open_in_memory().unwrap(), "t").unwrap();
+    let shapes = SHAPES.strip_prefix("namespace geo\n").unwrap();
+    i.create_text(&Key::ns("geo"), "area", shapes).unwrap();
+    let tests = TESTS.strip_prefix("namespace t\n").unwrap();
+    i.create_text(&Key::ns("t"), "twice", tests).unwrap();
+    let (ran, failed, first) = run(i.store(), None);
+    assert_eq!((&ran[..], &failed[..]), ("any circle plain square", ""));
+
+    let key = Key::name("geo.area");
+    let (text, version) = i.fetch_text(&key).unwrap();
+    let other = text.replace("3.0 * r", "4.0 * r");
+    assert_ne!(other, text);
+    i.write_text(&key, version, &other).unwrap();
+    let (ran, failed, now) = run(i.store(), None);
+    assert_eq!((&ran[..], &failed[..]), ("circle", "circle"));
+
+    let seq = i.store().last_seq().unwrap();
+    let (ran, failed, old) = run(i.store(), Some(first.world));
+    assert_eq!((&ran[..], &failed[..]), ("any circle plain square", ""));
+    assert_eq!(old.world, first.world);
+    assert_eq!(run(i.store(), Some(now.world)).1, "circle");
+    assert_eq!(i.store().last_seq().unwrap(), seq, "nothing is written");
+    let prefix = &first.world.to_hex()[..16];
+    assert_eq!(i.store().find_world(prefix).unwrap(), first.world);
+    assert!(i.store().find_world("").is_err(), "more than one");
+}
+
+/// One fact for each different call, with the methods the run reached.
+#[test]
+fn calls_are_recorded_as_facts() {
+    let s = store();
+    write(&s, SHAPES, "namespace more\n");
+    let (.., r) = run(&s, None);
+    let twice = s.resolve("t.twice").unwrap().unwrap().target.digest();
+    let facts = s.read(|tx| tx.facts_of(&twice)).unwrap();
+    let calls: Vec<_> = facts.iter().filter(|f| f.kind == DISPATCH).collect();
+    assert_eq!(calls.len(), 1, "two calls of the same types");
+    let d = decode_dispatch(calls[0]).unwrap();
+    assert_eq!(d.world, r.world);
+    assert_eq!(d.reached.len(), 1);
+    assert!(!s.is_stale(calls[0]).unwrap());
+}
+
+#[test]
+fn a_world_without_the_generic_function() {
+    let s = store();
+    let before = SHAPES.split("generic area").next().unwrap();
+    let old = tree(&[("shapes.sph", before)]);
+    old.plan().unwrap().write(&s).unwrap();
+    let first = run(&s, None).2.world;
+    write(&s, SHAPES, "namespace more\n");
+    let (_, failed, r) = run(&s, Some(first));
+    assert_eq!(failed, "any circle square");
+    let square = r.results.iter().find(|t| t.name == "t.square").unwrap();
+    let problem = square.problem.as_deref();
+    assert_eq!(
+        problem,
+        Some("`geo.area` is not defined in this world, or has no methods")
+    );
+}
+
+fn refusals(more: &str) -> Vec<String> {
+    match tree(&[("shapes.sph", SHAPES), ("m.sph", more)]).plan() {
+        Err(BuildError::Sources(es)) => es.iter().map(|e| e.to_string()).collect(),
+        Err(e) => panic!("{e}"),
+        Ok(_) => Vec::new(),
+    }
+}
+
+#[test]
+fn methods_that_no_call_could_choose_are_refused() {
+    let list = "namespace m
+data List :: Type --> Type
+    nil :: {A::Type} --> List(A)
+end
+generic f
+method f({A::Type}, xs::List(A))::Int64
+    1
+end
+";
+    assert_eq!(refusals(list), [""; 0]);
+    for (params, why) in [
+        (
+            "xs::List(Int64)",
+            "a type argument, which a value does not keep",
+        ),
+        (
+            "{A::Type}, x::A, y::A",
+            "a type parameter that is named twice or not erased",
+        ),
+        ("g::Int64 --> Int64", "a function type"),
+    ] {
+        assert_eq!(
+            refusals(&format!("{list}method f({params})::Int64\n    2\nend\n")),
+            [format!(
+                "m.sph:9:8: `m.f`: a call could not choose this method: its parameters name {why}"
+            )]
+        );
+    }
+}
+
+#[test]
+fn ambiguous_methods_are_refused() {
+    let two = "namespace m
+generic f
+method f(x::Any, y::Int64)::Int64
+    1
+end
+method f(x::Int64, y::Any)::Int64
+    2
+end
+";
+    let message = |at: &str, first: &str| {
+        format!(
+            "m.sph:{at}: `m.f`: some calls fit this method and the one at m.sph:{first}, and neither is more specific"
+        )
+    };
+    assert_eq!(refusals(two), [message("6:8", "3:8")]);
+    let meet = format!("{two}method f(x::Int64, y::Int64)::Int64\n    3\nend\n");
+    assert_eq!(refusals(&meet), [""; 0]);
+    // One type under two names.
+    let same = "namespace m
+const Number::Type = Float64
+generic f
+method f(x::Float64)::Int64
+    1
+end
+method f(x::Number)::Int64
+    2
+end
+";
+    assert_eq!(refusals(same), [message("7:8", "4:8")]);
+}
+
+/// A type parameter can be passed on to a generic function, whose methods
+/// may erase it. What is no type cannot, and an operator takes values.
+#[test]
+fn a_type_parameter_is_passed_on() {
+    let list = "namespace m
+data List :: Type --> Type
+    nil :: {A::Type} --> List(A)
+    cons :: {A::Type} --> A --> List(A) --> List(A)
+end
+generic size
+method size({A::Type}, xs::List(A))::Int64
+    match xs :: List
+        nil(_) => 0
+        cons(T, _, r) => 1 + size(T, r)
+    end
+end
+function both({A::Type}, xs::List(A), ys::List(A))::Int64
+    size(A, xs) + size(A, ys)
+end
+test three = both(Int64, List.cons(Int64, 7, List.nil(Int64)), List.nil(Int64)) == 1
+";
+    let plan = tree(&[("m.sph", list)]).plan();
+    let r = plan.unwrap().run_tests(Default::default());
+    assert_eq!(r[0].problem, None);
+    let number = format!("{list}function f({{n::Int64}})::Int64\n    size(n)\nend\n");
+    let used = "is erased (usage 0), and is used where a value is computed";
+    assert_eq!(
+        refusals(&number),
+        [format!("m.sph:18:10: `m.f`: `n` {used}")]
+    );
+}
+
+/// A method takes the arguments its body names, and may give a function.
+#[test]
+fn a_method_may_give_a_function() {
+    let text = "namespace m
+function plus(a::Int64, b::Int64)::Int64
+    a + b
+end
+generic f
+method f(x::Int64)::(Int64 --> Int64)
+    plus(x)
+end
+method f(x::Int64, y::Int64)::Int64
+    x * y
+end
+test one = f(3)(4) == 7
+test two = f(3, 4) == 12
+";
+    let r = tree(&[("m.sph", text)]).plan();
+    for t in r.unwrap().run_tests(Default::default()) {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+}
+
+/// The type checker leaves an operator open where a method could take it.
+#[test]
+fn the_checker_leaves_room_for_methods() {
+    let with = |body: &str| {
+        let text = format!(
+            "namespace m\ndata Nat :: Type\n    zero :: Nat\nend\nfunction f(n::Nat)::Any\n    {body}\nend\n"
+        );
+        let t = tree(&[("m.sph", &text)]);
+        assert!(t.config.contains("types = \"simple\""));
+        t.plan().map(|p| p.undecided.len())
+    };
+    assert_eq!(with("n == n").unwrap(), 0);
+    assert_eq!(with("n + n").unwrap(), 1);
+    assert_eq!(with("n + 1").unwrap(), 1);
+    assert!(with("true + true").is_err());
+}

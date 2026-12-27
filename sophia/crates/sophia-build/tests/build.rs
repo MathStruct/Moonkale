@@ -782,7 +782,6 @@ const n::Int64 = length(\"ab\")
     );
 }
 
-/// A store may hold what an older version, or another writer, let in.
 /// `generic` and `method` from files (B-123): the methods are the members
 /// of the generic function, from whichever file, and have no names.
 #[test]
@@ -847,6 +846,7 @@ end
     assert!(refusal(&tree(&[("x.sph", both)])).contains("`geo.f` is defined twice"));
 }
 
+/// `@index` is for the one type it was made for (B-042).
 #[test]
 fn an_index_needs_the_pinned_type() {
     let std = include_str!("../../../lang/std/index.sph");
@@ -878,6 +878,7 @@ fn an_index_needs_the_pinned_type() {
     );
 }
 
+/// A store may hold what an older version, or another writer, let in.
 #[test]
 fn an_ill_formed_definition_in_a_store_is_reported_and_read() {
     let int = || sophialang_core::Term::Nominal(sophialang_core::samples::builtin("Int64"));
@@ -935,10 +936,10 @@ fn a_struct_is_nominal_and_its_layout_its_member() {
     assert!(refusal(&t).contains("two fields named `a`"));
 }
 
-/// A struct keeps its id when its fields change, so a test that uses one runs
-/// every time (until B-131, slice b).
+/// A struct keeps its id when its fields change, so the result of a test that
+/// uses one holds for that layout only.
 #[test]
-fn a_test_with_a_struct_runs_every_time() {
+fn a_result_holds_for_the_layouts_it_used() {
     let text = "namespace t
 struct Point
     x::Int64
@@ -956,17 +957,19 @@ test two = 1 + 1 == 2
     let run = |text: &str| {
         let plan = tree(&[("t.sph", text)]).plan().unwrap();
         plan.write(&store).unwrap();
-        let r = sophia_build::test_store(&store, Default::default()).unwrap();
+        let r = sophia_build::test_store(&store, Default::default(), None)
+            .unwrap()
+            .results;
         r.into_iter()
             .map(|t| (t.kept, t.problem))
             .collect::<Vec<_>>()
     };
     assert_eq!(run(text), [(false, None), (false, None)]);
-    assert_eq!(run(text), [(false, None), (true, None)]);
-    // Another layout under the same id, and the same test.
-    let other = text.replace("    y::Int64\n", "    z::Bool\n");
-    let other = other.replace("Point(1, 2)", "Point(1, true)");
+    assert_eq!(run(text), [(true, None), (true, None)]);
+    // Another layout under the same id, and the very same test.
+    let other = text.replace("    y::Int64\n", "    z::Int64\n");
     assert_eq!(run(&other), [(false, None), (true, None)]);
+    assert_eq!(run(&other), [(true, None), (true, None)]);
 }
 
 /// SR-54: a test runs again only when something it reaches has changed.
@@ -990,7 +993,9 @@ test later = length(\"a\") == 1
     let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
     // The names of the tests that ran, and those that did not pass.
     let run = |limits: Limits| {
-        let r = sophia_build::test_store(&store, limits).unwrap();
+        let r = sophia_build::test_store(&store, limits, None)
+            .unwrap()
+            .results;
         assert_eq!(r.len(), 5);
         let names = |f: &dyn Fn(&sophia_build::TestResult) -> bool| {
             let found = r.iter().filter(|t| f(t)).map(|t| t.name[2..].to_string());

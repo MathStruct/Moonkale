@@ -160,6 +160,7 @@ sophia-ingest = { path = "sophia/crates/sophia-ingest" }
 sophia-bench = { path = "sophia/crates/sophia-bench" }
 sophia-mcp = { path = "sophia/crates/sophia-mcp" }
 blake3 = "1.8"
+libm = { version = "0.2.16", default-features = false }
 rusqlite = { version = "0.40", features = ["bundled", "hooks", "serialize", "limits"] }
 redb = "4.3"
 duckdb = { version = "1.20000", features = ["bundled", "json"] }
