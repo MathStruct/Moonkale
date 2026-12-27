@@ -68,6 +68,11 @@ pub(crate) fn member_of<T: ReadTx + ?Sized>(
     let Some(n) = tx.nominal(id)? else {
         return Ok(None);
     };
+    // A generic function's declaration has no record: its comments are
+    // about the entity.
+    if n.kind == "generic" {
+        return Ok(Some(*id));
+    }
     let kind = match n.kind.as_str() {
         "relation" => "relation",
         "struct" => "layout",

@@ -12,8 +12,11 @@ use sophia_store::{
 use sophialang_syntax::comments::HEAD_END;
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
+use crate::edit::comment_sets;
 use crate::edit::{Normalised, abs, head_relation, new_entity, normalise_items, planned};
+use crate::generic_text::{self as methods, MethodError};
 use crate::{EditError, ExportedFile, Interface, Result, StoreEnv, Written};
+use sophialang_core::Term;
 
 /// What `propose_text` found; nothing was written.
 #[derive(Debug, Default)]
@@ -65,6 +68,15 @@ impl TextProposal {
 enum Refusal {
     Store(StoreError),
     Text(Diagnostic),
+}
+
+impl From<MethodError> for Refusal {
+    fn from(e: MethodError) -> Self {
+        match e {
+            MethodError::Store(e) => Refusal::Store(e),
+            MethodError::Text(m) => Refusal::Text(Diagnostic::error(Default::default(), m)),
+        }
+    }
 }
 
 impl From<StoreError> for Refusal {
@@ -324,11 +336,21 @@ impl<B: Backend + Sync> Interface<B> {
         // may be updated.
         for it in items {
             let p = abs(ns, it.name());
-            sophia_store::validate_path(&p)?;
+            if it.method_of().is_none() {
+                sophia_store::validate_path(&p)?;
+            }
             if let Some(rel) = head_relation(it.definition()) {
                 for n in self.store.read(|tx| tx.names_of(&rel))? {
                     self.laid_out_refusal(&n.path)?;
                 }
+            }
+            if let Some(generic) = it.method_of() {
+                if let Term::Nominal(id) = generic {
+                    for n in self.store.read(|tx| tx.names_of(id))? {
+                        self.laid_out_refusal(&n.path)?;
+                    }
+                }
+                continue;
             }
             if let Some(existing) = self.store.resolve(&p)? {
                 self.laid_out_refusal(&p)?;
@@ -383,6 +405,9 @@ impl<B: Backend + Sync> Interface<B> {
         // Names.
         let mut defined: BTreeSet<String> = BTreeSet::new();
         for (k, &i) in def_index.iter().enumerate() {
+            if items[i].method_of().is_some() {
+                continue;
+            }
             let p = abs(ns, items[i].name());
             let id = records[k].id;
             match self.store.resolve(&p)? {
@@ -533,22 +558,33 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
         batch.records = records.clone();
-        let kept = def_index
-            .iter()
-            .enumerate()
-            .map(|(k, &i)| (i, records[k].id))
-            .chain(
-                sigs.iter()
-                    .enumerate()
-                    .map(|(s, (i, _))| (*i, records[n_defs + s].id)),
-            );
-        batch.comments = kept
-            .map(|(i, target)| CommentSet {
-                name: abs(ns, items[i].name()),
-                target,
-                comments: comments.get(items[i].name()).cloned().unwrap_or_default(),
-            })
-            .collect();
+        batch.comments = comment_sets(
+            self,
+            ns,
+            items,
+            &nominal_of,
+            &def_index,
+            &sigs,
+            &records,
+            comments,
+        )?;
+        let changes = methods::memberships(
+            self,
+            ns,
+            items,
+            &nominal_of,
+            &def_index,
+            &records,
+            &provisional,
+        )?;
+        for (generic, method, name) in changes.join {
+            fp.members_added.push((name, method));
+            batch.join.push((generic, method));
+        }
+        for (generic, method, name) in changes.leave {
+            fp.members_removed.push((name, method));
+            batch.leave.push((generic, method));
+        }
         Ok(FileReport {
             files: 1,
             new_records,

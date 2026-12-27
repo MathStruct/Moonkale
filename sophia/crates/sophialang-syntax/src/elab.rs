@@ -15,8 +15,8 @@ use sophialang_core::{
 use crate::ast::*;
 use crate::diagnostic::{Diagnostic, Span};
 use crate::resolve::{
-    BOOL_CASES, Env, Found, INDEX_TYPE, builtin_named, candidates, is_bool, is_index_type,
-    resolve_global,
+    BOOL_CASES, Env, Found, INDEX_TYPE, builtin_name, builtin_named, candidates, is_bool,
+    is_index_type, resolve_global,
 };
 
 /// One parsed definition. `Term::Draft(i)` refers to the i-th item.
@@ -32,6 +32,19 @@ pub enum Item {
         name: String,
         signature: Definition,
     },
+    /// A generic function is a nominal entity with methods and no
+    /// definition of its own: `none` stands where one would be.
+    Generic {
+        name: String,
+        none: Definition,
+    },
+    /// A method has no name of its own: `name` tells it apart in its text.
+    /// `generic` is `Term::Draft` of an item of the text or `Term::Nominal`.
+    Method {
+        name: String,
+        generic: Term,
+        def: Definition,
+    },
     /// A struct is nominal too: its layout joins the entity.
     Struct {
         name: String,
@@ -44,6 +57,8 @@ impl Item {
         match self {
             Item::Definition { name, .. }
             | Item::Relation { name, .. }
+            | Item::Generic { name, .. }
+            | Item::Method { name, .. }
             | Item::Struct { name, .. } => name,
         }
     }
@@ -53,6 +68,16 @@ impl Item {
             Item::Definition { def, .. } => def,
             Item::Relation { signature, .. } => signature,
             Item::Struct { layout, .. } => layout,
+            Item::Generic { none, .. } => none,
+            Item::Method { def, .. } => def,
+        }
+    }
+
+    /// The generic function this is a method of.
+    pub fn method_of(&self) -> Option<&Term> {
+        match self {
+            Item::Method { generic, .. } => Some(generic),
+            _ => None,
         }
     }
 
@@ -60,7 +85,8 @@ impl Item {
     /// as the entity's member. `None`: the name is the definition itself.
     pub fn nominal_kind(&self) -> Option<NominalKind> {
         match self {
-            Item::Definition { .. } => None,
+            Item::Definition { .. } | Item::Method { .. } => None,
+            Item::Generic { .. } => Some(NominalKind::Generic),
             Item::Relation { .. } => Some(NominalKind::Relation),
             Item::Struct { .. } => Some(NominalKind::Struct),
         }
@@ -89,6 +115,21 @@ struct TreeNames<'a> {
     by_name: &'a HashMap<String, u32>,
     /// Every path looked up for the current item, as written.
     uses: std::cell::RefCell<Vec<String>>,
+}
+
+/// The parameter types of a method: what tells the methods of one generic
+/// function apart.
+pub fn signature(def: &Definition) -> Vec<&Term> {
+    let mut out = Vec::new();
+    let mut ty = def.ty.as_ref();
+    while let Some(Term::Pi {
+        domain, codomain, ..
+    }) = ty
+    {
+        out.push(domain.as_ref());
+        ty = Some(codomain);
+    }
+    out
 }
 
 /// What elaborating one item of a source tree gives.
@@ -232,6 +273,17 @@ impl Elab<'_> {
         self.places = Places::new(it.span);
         let name = it.name.clone();
         let def = match &it.body {
+            SBody::Generic => {
+                return Ok(Item::Generic {
+                    name,
+                    none: Definition {
+                        kind: Kind::Relation,
+                        ty: None,
+                        body: Body::None,
+                    },
+                });
+            }
+            SBody::Method { generic, body } => return self.method(it, generic, body),
             SBody::Sugar { params, ret, body } => {
                 let mut binders = Vec::new();
                 let mut domains = Vec::new();
@@ -538,6 +590,40 @@ impl Elab<'_> {
             }),
             vec![Term::Lit(Lit::Int64(offset))],
         ))
+    }
+
+    /// A method: a function, and the generic its path names.
+    fn method(&mut self, it: &SItem, path: &[String], body: &SBody) -> R<Item> {
+        let function = SItem {
+            name: it.name.clone(),
+            body: body.clone(),
+            ..it.clone()
+        };
+        let Item::Definition { name, def } = self.item(&function)? else {
+            return Err(Diagnostic::error(it.name_span, "a method is a function"));
+        };
+        self.scope.clear();
+        let generic = match self.path(path) {
+            Some(Term::Draft(i))
+                if matches!(
+                    self.items.get(i as usize).map(|x| &x.body),
+                    Some(SBody::Generic)
+                ) =>
+            {
+                Term::Draft(i)
+            }
+            // The interface asks the store what kind of entity it is.
+            Some(Term::Nominal(n)) if self.tree.is_none() && builtin_name(&n).is_none() => {
+                Term::Nominal(n)
+            }
+            _ => {
+                return Err(Diagnostic::error(
+                    it.name_span,
+                    format!("`{}` is not a generic function", path.join(".")),
+                ));
+            }
+        };
+        Ok(Item::Method { name, generic, def })
     }
 
     fn binder(b: &SBinder) -> Binder {

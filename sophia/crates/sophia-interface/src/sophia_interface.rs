@@ -8,6 +8,7 @@
 //! `Key::Derived(s)` → `NodeId::derive(source, s)`.
 
 mod edit;
+mod generic_text;
 pub mod profiles;
 mod propose;
 mod text_comments;
@@ -1122,6 +1123,7 @@ impl<B: Backend + Sync> Interface<B> {
                     // layout have text; any other nominal entity would print
                     // as comments, which a proposal reads as the name removed.
                     Target::Nominal(id) => match tx.nominal(&id)? {
+                        Some(x) if is_generic(&x) => Some((x.lang, None, false)),
                         Some(x) if text_comments::member_of(tx, &id)?.is_some() => {
                             Some((x.lang, None, false))
                         }
@@ -1344,6 +1346,9 @@ impl<B: Backend + Sync> Interface<B> {
                     .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 let profile = self.profile_for(ns, &n.lang)?;
                 let members = self.store.methods(&id)?;
+                if is_generic(&n) {
+                    return self.print_generic(&env, ns, &profile, path, id, &members);
+                }
                 if let Some(m) = self.store.read(|tx| text_comments::member_of(tx, &id))? {
                     let r = self
                         .store
@@ -1380,6 +1385,40 @@ impl<B: Backend + Sync> Interface<B> {
                 Ok(Printed::plain(s))
             }
         }
+    }
+
+    /// A generic function's text: its declaration and its methods.
+    fn print_generic(
+        &self,
+        env: &dyn Env,
+        ns: &str,
+        profile: &Profile,
+        path: &str,
+        id: Digest,
+        members: &[Digest],
+    ) -> Result<Printed> {
+        let mut defs = Vec::new();
+        for m in members {
+            let r = self
+                .store
+                .record(m)?
+                .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+            defs.push(definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?);
+        }
+        let name = last_segment(path);
+        let all: Vec<&sophialang_core::Definition> = defs.iter().collect();
+        let mut printed =
+            sophialang_syntax::print_generic_checked(env, ns, profile, name, id, &all);
+        if printed.checked.mismatch.is_none() {
+            let mut defined = vec![(name, path, id)];
+            for (label, k) in &printed.methods {
+                defined.push((label.as_str(), path, members[*k]));
+            }
+            printed.checked.text = self
+                .store
+                .read(|tx| text_comments::placed(tx, printed.checked.text, &defined))?;
+        }
+        Ok(Printed::checked(printed.checked, HashMap::new()))
     }
 
     /// The text of records that are not sophialang (SPEC-004 §3): a source
@@ -1798,6 +1837,13 @@ impl Printed {
     }
 }
 
+/// A generic function of sophialang's, not a built-in operator.
+fn is_generic(n: &sophia_store::Nominal) -> bool {
+    n.kind == "generic"
+        && n.lang == sophialang_core::normalise::LANG
+        && sophialang_syntax::resolve::builtin_name(&n.id).is_none()
+}
+
 /// How many subjects of an annotation are named in its properties.
 const SUBJECTS: usize = 16;
 
@@ -1861,6 +1907,18 @@ pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
             && let (_, Some(set)) = sophia_store::comments_in(tx, p, &d)?
         {
             h.update(set.as_bytes());
+        }
+    }
+    // A generic function's methods are in its text, comments and all.
+    if let Target::Nominal(id) = n.target
+        && tx.nominal(&id)?.is_some_and(|x| is_generic(&x))
+    {
+        for e in tx.relation(&id)? {
+            if e.removed_seq.is_none()
+                && let (_, Some(set)) = sophia_store::comments_in(tx, path, &e.member)?
+            {
+                h.update(set.as_bytes());
+            }
         }
     }
     let b = h.finalize();

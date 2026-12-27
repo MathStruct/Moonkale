@@ -133,7 +133,12 @@ pub const HEAD_END: &str = "#! The comments above are the namespace's, not a def
 /// there; outer places before inner ones.
 pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
     let mut out = vec![(Anchor::definition(), item.span)];
-    match &item.body {
+    let body = match &item.body {
+        // A method's text is a function's.
+        SBody::Method { body, .. } => body,
+        b => b,
+    };
+    match body {
         SBody::Sugar { params, body, .. } => {
             // The core body is one lambda per parameter around `body`.
             term_anchors(body, vec![0; params.len()], &mut out);
@@ -160,7 +165,8 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 out.push((Anchor::new(Part::Premise(i as u32), Vec::new()), p.span));
             }
         }
-        SBody::Relation { .. } | SBody::Postulate { .. } => {}
+        SBody::Relation { .. } | SBody::Postulate { .. } | SBody::Generic => {}
+        SBody::Method { .. } => {}
     }
     out
 }

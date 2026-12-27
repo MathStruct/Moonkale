@@ -506,6 +506,14 @@ pub struct SCase {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum SBody {
+    /// `generic f`
+    Generic,
+    /// `method path(params)::R body end`: what follows the path is a
+    /// function's, [`SBody::Sugar`] or [`SBody::Typed`].
+    Method {
+        generic: Vec<String>,
+        body: Box<SBody>,
+    },
     /// `function f(params)::R body end`
     Sugar {
         params: Vec<SBinder>,
