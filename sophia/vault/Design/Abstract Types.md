@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Nothing here is built.** Two questions are Daniel's (§2 and §3); the rest are defaults with their reasons.
+> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Nothing here is built.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[methods]].
 
@@ -42,9 +42,9 @@ Counted from the signatures at `cf39398`, by pattern matching on the text, so a 
 - **Type parameters are common:** 200 of 285 structs have some. A `struct` in sophialang has none yet (B-126).
 - **Hierarchies are flat:** at most two levels of their own, plus Julia's numbers and arrays.
 
-## 2. Open or closed? (Daniel's choice)
+## 2. Open or closed? (decided: open)
 
-**A. Open:** anyone can add a subtype later, from any namespace, as in Julia.
+**A. Open** (chosen by Daniel): anyone can add a subtype later, from any namespace, as in Julia.
 - A new factor joins without touching the old code. This is what the 49 subtypes above do.
 - A `match` over an abstract type is not possible, because its cases are never complete. A method for each type does that work.
 
@@ -52,9 +52,9 @@ Counted from the signatures at `cf39398`, by pattern matching on the text, so a 
 - `match` can be complete, and the checker knows every case.
 - Adding a factor means editing the list, in another package. sophialang has this already: it is a `data`.
 
-**Recommendation: A.** Closed families stay `data`, so a program can have both. With B, Lenticulum's packages could not be written as they are.
+**Why A:** closed families stay `data`, so a program can have both. With B, Lenticulum's packages could not be written as they are.
 
-## 3. How it is written (Daniel's choice)
+## 3. How it is written (decided: in the parameter list)
 
 The declarations are the same in all options, and follow `generic area`:
 
@@ -74,7 +74,7 @@ end
 
 What differs is a **bound**, "a type parameter below `Real`":
 
-**A. In the parameter list, where sophialang's type parameters are today:**
+**A. In the parameter list, where sophialang's type parameters are today** (chosen by Daniel):
 ```julia
 method total({T<:Real}, xs::AbstractArray(T))::Float64
 ```
@@ -86,7 +86,7 @@ method total(xs::AbstractArray(T))::Float64 where {T<:Real}
 
 B reads as Julia (SR-29), but it hides an argument. A type parameter is an argument of the call today, `total(Float64, xs)`, and in B nothing in the parameter list says so. B fits only when the type can be left out of the call, `total(xs)`, and something fills it in. That is a question of its own, for the checker, and not decided here.
 
-**Recommendation: A,** and `{T::Type}` stays as it is for "any type". If calls can leave types out one day, B can be added as another way to write the same thing.
+With A, `{T::Type}` stays as it is for "any type". If calls can leave types out one day, B can be added as another way to write the same thing.
 
 ## 4. What it is in the store (our default)
 
