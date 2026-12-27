@@ -7537,8 +7537,7 @@ dependencies = [
 
 [[package]]
 name = "moonkale-ext-lux"
-version = "0.8.0"
-source = "git+https://github.com/MathStruct/moonkale-julia?tag=v0.8.0#0b1d30e99e1115073ab4864efa8cedd876462666"
+version = "0.9.0"
 dependencies = [
  "dioxus",
  "moonkale-ext-api",

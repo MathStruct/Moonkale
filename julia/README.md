@@ -1,4 +1,4 @@
-# moonkale-julia
+# Julia for Moonkale (`julia/`)
 
 Julia for [Moonkale](https://github.com/MathStruct/Moonkale): the crate **`moonkale-ext-lux`**, with three block libraries for Moonkale's flow editor, and the Julia package **`Moonkale.jl`**, with which a program sends its state while it runs ([below](#moonkalejl)).
 
@@ -45,10 +45,10 @@ Moonkale.watch(kind = "rxinfer", title = "chain", seed = 7) do run
 end
 ```
 
-`Moonkale.jl/examples/chain.jl` is a whole program: `julia --project=Moonkale.jl Moonkale.jl/examples/chain.jl`. Tests: `julia --project=Moonkale.jl -e 'using Pkg; Pkg.test()'`. It is not registered; add it with `Pkg.add(url = "https://github.com/MathStruct/moonkale-julia", subdir = "Moonkale.jl")`.
+`Moonkale.jl/examples/chain.jl` is a whole program: `julia --project=Moonkale.jl Moonkale.jl/examples/chain.jl`. Tests: `julia --project=Moonkale.jl -e 'using Pkg; Pkg.test()'`. It is not registered; add it with `Pkg.add(url = "https://github.com/MathStruct/Moonkale", subdir = "julia/Moonkale.jl")`.
 
 ## Developing it
 
-It depends on Moonkale's extension contract by **git tag** (`ext-api-YYYY-MM-DD`, today `ext-api-2026-11-19`; see Moonkale's `packages/ext-api/CHANGELOG.md`), so `cargo test` here builds against that tag. To work on both at once, point Moonkale's distribution at a local checkout (`[patch."https://github.com/MathStruct/moonkale-julia"]` in Moonkale's `Cargo.toml`).
+This folder was the repository `MathStruct/moonkale-julia` and lives in Moonkale again (ADR-0039, which says how to move it out). The crate is a member of Moonkale's workspace and builds against the `moonkale-ext-api` beside it: `cargo test -p moonkale-ext-lux`. Julia's tests: `julia --project=julia/Moonkale.jl -e 'using Pkg; Pkg.test()'`.
 
 Notes on the code: `lux.md`. License: MIT.

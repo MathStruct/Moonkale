@@ -8,7 +8,7 @@ tags: [architecture, julia, lenticulum, requirements, factor-graphs]
 - **huge graphs for calculating with omics data,** where factors are the actual behaviour of proteins, reagents, etc.;
 - **huge graphs of market interactions** with learnable factors.
 
-What exists today: the flow editor with typed ports, undirected pins, subflows and the bipartite rule (ADR-0020 to 0022), symbols and captions (ADR-0024), and three libraries in moonkale-julia (Lux, ModelingToolkit, RxInfer) that generate code. Stage C of ADR-0022 (a subsystem as one factor) and Lenticulum's edge directions are open. [[Julia and Lenticulum]] has the earlier plan (a live graph source, `Moonkale.jl`). This page is the requirement set it is measured against.
+What exists today: the flow editor with typed ports, undirected pins, subflows and the bipartite rule (ADR-0020 to 0022), symbols and captions (ADR-0024), and three libraries in `julia/` (Lux, ModelingToolkit, RxInfer) that generate code. Stage C of ADR-0022 (a subsystem as one factor) and Lenticulum's edge directions are open. [[Julia and Lenticulum]] has the earlier plan (a live graph source, `Moonkale.jl`). This page is the requirement set it is measured against.
 
 ## The three use cases, and what each forces
 

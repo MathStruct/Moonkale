@@ -35,10 +35,11 @@ def violations(meta):
     pkgs = {p["id"]: p for p in meta["packages"]}
     name = {pid: pkgs[pid]["name"] for pid in pkgs}
     ws_names = {name[m] for m in members}
-    # Workspace crates that are extensions: editors/* and extensions/*.
+    # Workspace crates that are extensions: editors/*, extensions/* and julia/.
     extensions = {
         name[m] for m in members
         if "/packages/editors/" in pkgs[m]["manifest_path"] or "/packages/extensions/" in pkgs[m]["manifest_path"]
+        or pkgs[m]["manifest_path"] == os.path.join(ROOT, "julia", "Cargo.toml")
     }
     normal = {}
     for node in meta["resolve"]["nodes"]:

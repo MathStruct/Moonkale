@@ -11,4 +11,4 @@ Notes for `moonkale-ext-lux` (Milestone 6): the **Lux.jl block library** for the
 Next: an MTK / data-pipeline library as a second contribution, execute-in-place through the terminal with output back into the flow.
 
 ## Milestone 18 phase 6.4 — its own repository
-Moved from `MathStruct/Moonkale` (`packages/extensions/lux`, history kept with `git subtree split`) to `MathStruct/moonkale-julia` on 2026-10-03. Depends on `moonkale-ext-api` by git tag `lib-v1`; Moonkale's distribution pulls it by git behind the off-by-default feature `julia`, and patches `moonkale-ext-api` to its own path so both sides share one copy of the contract types.
+Started here (`packages/extensions/lux`), had its own repository `MathStruct/moonkale-julia` from 2026-10-03, and is back in `julia/` since 2026-12-27 (ADR-0039). The distribution compiles it behind the off-by-default feature `julia`.

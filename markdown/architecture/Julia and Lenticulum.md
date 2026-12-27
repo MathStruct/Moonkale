@@ -11,7 +11,7 @@ From `Prompt16` (2026-09-20). Most people do not use Julia; Daniel does, and **t
 Nobody has suffered enough with TensorFlow or PyTorch to build a drag-and-drop network editor, because a feed-forward DAG survives as text. A factor graph of a metabolomics model, the current state of a SLAM problem, or a market model does not. That is what Moonkale is for; everything else in this vault is the editor that has to exist around it. Further specification of Lenticulum's editor comes later; this page records the goal and what it already implies.
 
 ## Position of Julia in Moonkale
-- **Not in the core package.** Everything Julia-specific lives in `MathStruct/moonkale-julia` ([[Extension Catalogue]]) as opt-in extensions; the core never links a Julia toolchain and builds without it.
+- **Not in the core package.** Everything Julia-specific lives in `julia/` ([[ADR-0039 moonkale-julia lives in this repository again]], [[Extension Catalogue]]) as opt-in extensions; the core never links a Julia toolchain and builds without it.
 - **Not in the standard web build.** Julia-WASM exists but is not part of Moonkale's web client; on the web, Julia things run through the server (which may have Julia) exactly as the terminal and LSP do.
 - **The flow editor stays core**; Julia libraries (Lux, MTK, Lenticulum) are contributions to it, or — for Lenticulum — a sibling editor sharing its infrastructure.
 
@@ -24,7 +24,7 @@ Design: a **`julia-depot` source** (family `Folder`, `capabilities.write = false
 
 | model | shape | editor | status |
 |---|---|---|---|
-| **Lux.jl** | a DAG of layers with tensor-shaped ports | the flow editor with the Lux block library — build a network, generate `model.jl` | *exists* (`moonkale-ext-lux` in [`MathStruct/moonkale-julia`](https://github.com/MathStruct/moonkale-julia) since Milestone 18 phase 6.4, opt-in and behind the `julia` feature; running the generated model through the terminal with errors linked to blocks is the open half — [[Flow Editor]]) |
+| **Lux.jl** | a DAG of layers with tensor-shaped ports | the flow editor with the Lux block library — build a network, generate `model.jl` | *exists* (`moonkale-ext-lux` in `julia/`, opt-in and behind the `julia` feature; running the generated model through the terminal with errors linked to blocks is the open half — [[Flow Editor]]) |
 | **ModelingToolkit.jl** | acausal components with physical ports; `connect` is symmetric (no direction), systems nest | a **Simulink-like** editor: component blocks with unit-typed ports, undirected connections, hierarchical subsystems (double-click to enter), parameters and initial conditions in the block, `@named` + `connect` codegen and `structural_simplify` errors linked back to the diagram | planned as the second flow library; needs the flow editor to learn undirected ports and nested subgraphs |
 | **Lenticulum.jl / Mycelium.jl** | a **factor graph**: variables (wires with no content) and factors (everything with content — data, priors, losses, optimisers are nodes too), named channels, **polarity chosen when used**, cycles allowed, message-passing schedules, beliefs and energies as state | **the goal**: a graphical factor-graph editor and viewer — see below | not started; specification incoming |
 
@@ -36,7 +36,7 @@ Two halves that the flow editor does not have and the graph view half has:
 **Viewing** (state): the same graph with **live state** — beliefs on variables, energies/free energy on factors, message flow per schedule step — streamed from a Julia process into Moonkale and drawn on the graph engine (the [[Graph View]]: wgpu, Barnes–Hut, and the coarse tier of the [[Case Selector]] for graphs that are large); a time axis to scrub a schedule or a training run. This is the "watching big factor graphs" requirement, and it is a *viewer* problem more than an editor problem: rendering a metabolomics model, the factor graph of a SLAM state, or a market model must be fluent at the sizes those have.
 
 What that needs from Moonkale, concretely — each a piece of existing machinery pointed at Julia:
-1. A **companion Julia package** (`Moonkale.jl`, in `moonkale-julia`) that serialises a Mycelium factor graph and streams beliefs/energies over a local socket (JSON lines, later binary) — Moonkale's side is a **live graph source** (`Source` with `WATCH`, `SourceEvent::NodeChanged`) that the graph panel already knows how to redraw incrementally.
+1. A **companion Julia package** (`Moonkale.jl`, in `julia/`) that serialises a Mycelium factor graph and streams beliefs/energies over a local socket (JSON lines, later binary) — Moonkale's side is a **live graph source** (`Source` with `WATCH`, `SourceEvent::NodeChanged`) that the graph panel already knows how to redraw incrementally.
 2. The flow editor generalised: undirected ports, bipartite constraints, nested subgraphs, port polarity as a per-run property — the MTK editor needs the first three anyway, so MTK is the stepping stone to Lenticulum.
 3. The graph view's coarse tier and picking buffer for graphs past 100k nodes ([[Case Selector]]).
 4. A document type (`*.lenticulum.json` or the entity log as the store — [[ADR-0012 Two histories]]) whose text form exists for git and agents but is never the UI.
@@ -71,18 +71,18 @@ A run has no per-sweep callback, but `init(problem, schedule; maxsweeps = 1)` fo
 | id | task | needs | size | done when |
 |---|---|---|---|---|
 | WP-09a | **Edge directions in the flow model.** `Wire.direction` (`emitting`, `absorbing`; absent is both), allowed where the factor kind says `directed` (a new `BlockKind` field, so existing libraries compile and offer nothing). `validate` refuses it elsewhere. The editor sets it on a wire and draws the arrowhead. A short amendment to [[ADR-0022 Bipartite factor graphs]] | — | S | a direction is set, saved, reloaded and drawn; old files are unchanged byte for byte |
-| WP-09b | **Lenticulum library and codegen** (opt-in): variable (with data), Gaussian prior, linear-Gaussian factor, sum of two; plates; `model.jl` that builds the graph, infers, prints marginals and, if `Moonkale.jl` is installed, sends ADR-0035 lines per sweep | 09a, Daniel's go-ahead for moonkale-julia | M | a chain with data, drawn as a flow, generates a program whose marginals match a dense solve |
+| WP-09b | **Lenticulum library and codegen** (opt-in): variable (with data), Gaussian prior, linear-Gaussian factor, sum of two; plates; `model.jl` that builds the graph, infers, prints marginals and, if `Moonkale.jl` is installed, sends ADR-0035 lines per sweep | 09a | M | a chain with data, drawn as a flow, generates a program whose marginals match a dense solve |
 | WP-09c | **Built, run and drawn, end to end:** an opt-in browser suite that generates the chain, runs it with real Julia from the *Run* button (WP-10) and checks the values on variables and factors | 09b and its tag | S | the suite passes here; it is skipped where `julia` or Lenticulum is missing |
 | WP-09d | **A graph built in Julia, opened in the flow editor:** an extension of `Moonkale.jl` for `Mycelium` that writes a `.flow.json`, plates folded back, and names every factor it cannot draw instead of dropping it | 09b | M | a graph with a plate, built by code, opens, lays out and matches its node and edge counts |
 
 | id | files | can be tested without Julia packages |
 |---|---|---|
 | WP-09a | `ext-api/src/flow.rs` ★, `ext-api/CHANGELOG.md`, `editors/flow` (panel, locales, `flow.md`) | yes, all of it (Rust tests, a browser suite with a test library) |
-| WP-09b | moonkale-julia: `src/lenticulum.rs`, `src/lenticulum_codegen.rs`, `lib.rs`, README. Moonkale: the tag in `Cargo.toml`, `distribution/src/lib.rs`, [[Extension Catalogue]] | partly: the generated text against expected files; not that it runs |
+| WP-09b | `julia/`: `src/lenticulum.rs`, `src/lenticulum_codegen.rs`, `lib.rs`, README. `distribution/src/lib.rs`, [[Extension Catalogue]] | partly: the generated text against expected files; not that it runs |
 | WP-09c | `packages/web/tests/e2e/` | no |
-| WP-09d | moonkale-julia: `Moonkale.jl/ext/`, `Project.toml`, tests | no |
+| WP-09d | `julia/`: `Moonkale.jl/ext/`, `Project.toml`, tests | no |
 
-WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the struct in full, as moonkale-julia's tests do), so it ends with an `ext-api-…` tag that 09b depends on. Since Julia packages do install in a cloud session, "no" above means it needs them, not that it cannot be tested.
+WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the struct in full, as tests in `julia/` do). The folder builds against the contract beside it ([[ADR-0039 moonkale-julia lives in this repository again]]), so 09b needs no tag. Since Julia packages do install in a cloud session, "no" above means it needs them, not that it cannot be tested.
 
 Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
 
@@ -102,4 +102,4 @@ A Julia REPL with rich output comes cheapest through IJulia in the [[Notebook Ed
 
 **The full requirement set (2026-10-14)** is [[Lenticulum Frontend Requirements]]: LT-01 to LT-23, from three use cases (LLM internals, omics, markets).
 
-Related: [[Core Languages]] (Julia is a core language: grammar, LanguageServer.jl, REPL), [[Extension Catalogue]] (`moonkale-julia`), [[Flow Editor]], [[Graph View]], [[Case Selector]], [[Projects and Sources]] (read-only sources).
+Related: [[Core Languages]] (Julia is a core language: grammar, LanguageServer.jl, REPL), [[Extension Catalogue]] (`julia/`), [[Flow Editor]], [[Graph View]], [[Case Selector]], [[Projects and Sources]] (read-only sources).
