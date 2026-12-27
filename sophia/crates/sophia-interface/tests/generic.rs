@@ -252,3 +252,21 @@ fn a_save_is_checked_with_its_own_structs() {
         "{e:?}"
     );
 }
+
+/// Whether a type keeps its argument is read from the types the same save
+/// declares (SP-016).
+#[test]
+fn kept_type_arguments_of_new_types_count() {
+    let (_d, i) = open();
+    let method = "generic size\n\nmethod size(xs::List(Int64))::Int64\n    0\nend\n";
+    let list = |a: &str| format!("data List :: Type --> Type\n    nil :: {a} --> List(A)\nend\n\n");
+    let text = format!("{}{method}", list("{A::Type}"));
+    let e = i.create_text(&Key::ns("geo"), "List", &text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("(`geo.List` keeps it when"),
+        "{e:?}"
+    );
+    let text = format!("{}{method}", list("(A::Type)"));
+    let e = i.create_text(&Key::ns("geo"), "List", &text);
+    assert!(e.is_ok(), "{e:?}");
+}

@@ -17,7 +17,9 @@ use sophia_store::{
     Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
     SourceReport, Store, StoreError, Target,
 };
-use sophialang_core::methods::{Fault, MethodType, method_type, parameters, table_faults};
+use sophialang_core::methods::{
+    Fault, MethodType, method_type, parameters, table_faults, unseen_message,
+};
 use sophialang_core::{
     Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
     normalise_batch, samples::builtin,
@@ -436,10 +438,15 @@ fn dispatch_faults(
         let (items, types): (Vec<_>, Vec<_>) = table.into_iter().unzip();
         for fault in table_faults(&types) {
             let (i, message) = match fault {
-                Fault::Unseen(i, why) => (
-                    i,
-                    format!("a call could not choose this method: its parameters name {why}"),
-                ),
+                Fault::Unseen(i, u) => {
+                    let name = u.erased_by.and_then(|t| {
+                        let names = plan.build.names.iter();
+                        let mut of_t = names.filter(|n| plan.build.records[n.1].id == t);
+                        of_t.next().map(|n| n.0.as_str())
+                    });
+                    let why = unseen_message(&u, name);
+                    (i, format!("a call could not choose this method: {why}"))
+                }
                 Fault::Ambiguous(i, first) => {
                     let first: &TreeItem = items[first];
                     let there = locate(
@@ -724,10 +731,11 @@ impl Plan {
             let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
             Some((r.id, one.id))
         });
+        let named = b.names.iter().map(|(n, k)| (b.records[*k].id, n.clone()));
         let names = b.relations.iter().map(|r| (r.id, r.path.clone()));
         Records::new(&b.records)
             .with_declarations(declarations.collect())
-            .with_names(names.collect())
+            .with_names(named.chain(names).collect())
     }
 
     /// Runs every `test` definition, in the order of their names.

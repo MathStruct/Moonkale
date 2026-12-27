@@ -1,0 +1,11 @@
+[package]
+name = "moonkale-math"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "WP-36: math in Markdown. One parser for every delimiter (`$`, `$$`, `\\(`, `\\[`, doubled-backslash forms, ```math fences, $`…`$`, bare LaTeX environments) with the code, HTML and link destinations kept out. No Moonkale types; builds for wasm."
+
+[dependencies]
+# The vendored, patched copy (P-212) through [patch.crates-io] in the root.
+pulldown-cmark = { version = "0.13.0", default-features = false }

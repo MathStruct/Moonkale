@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use sophia_hash::{Digest, NominalId, Record};
 use sophia_store::{Backend, ReadTx, StoreError};
 use sophialang_core::load::{Definitions, Records, load_record};
-use sophialang_core::methods::{Fault, method_type, table_faults};
+use sophialang_core::methods::{Fault, method_type, table_faults, unseen_message};
 use sophialang_core::{Definition, Kind, NominalKind, Term, definition_of};
 use sophialang_syntax::{Item, signature};
 
@@ -117,6 +117,12 @@ pub(crate) fn memberships<B: Backend + Sync>(
         .filter(|((_, d), _)| d.kind == Kind::Layout)
         .map(|((j, _), r)| (nominal_of[j], r.id));
     let new = Records::new(records).with_declarations(layouts.collect());
+    // The names of the text's own definitions, for the message of a fault.
+    let named: BTreeMap<Digest, String> = def_index
+        .iter()
+        .zip(records)
+        .map(|(j, r)| (r.id, crate::edit::abs(ns, items[*j].name())))
+        .collect();
     let mut out = Memberships::default();
     for (id, (name, declared, methods)) in generics {
         let mut types: Vec<Vec<Term>> = Vec::new();
@@ -158,7 +164,7 @@ pub(crate) fn memberships<B: Backend + Sync>(
             .iter()
             .filter(|m| !ours.contains(m) && !out.leave.iter().any(|(g, l, _)| (g, l) == (&id, m)));
         let after: Vec<Digest> = kept.chain(&ours).copied().collect();
-        if let Some(why) = fault(i, &new, &after)? {
+        if let Some(why) = fault(i, &new, &after, &named)? {
             return Err(MethodError::Text(format!(
                 "`{}`: {why}",
                 last_segment(&name)
@@ -178,6 +184,7 @@ fn fault<B: Backend + Sync>(
     i: &Interface<B>,
     new: &Records,
     methods: &[Digest],
+    named: &BTreeMap<Digest, String>,
 ) -> Result<Option<String>, StoreError> {
     i.store().read(|tx| {
         let defs = Pending {
@@ -193,14 +200,24 @@ fn fault<B: Backend + Sync>(
         if let Some(e) = defs.error.take() {
             return Err(e);
         }
-        Ok(table_faults(&types).first().map(|f| match f {
-            Fault::Unseen(_, why) => {
-                format!("a call could not choose one of its methods: its parameters name {why}")
+        let why = match table_faults(&types).into_iter().next() {
+            None => return Ok(None),
+            Some(Fault::Unseen(_, u)) => {
+                let name = match u.erased_by {
+                    Some(t) => match named.get(&t) {
+                        Some(n) => Some(n.clone()),
+                        None => tx.names_of(&t)?.into_iter().map(|n| n.path).min(),
+                    },
+                    None => None,
+                };
+                let why = unseen_message(&u, name.as_deref());
+                format!("a call could not choose one of its methods: {why}")
             }
-            Fault::Ambiguous(..) => {
+            Some(Fault::Ambiguous(..)) => {
                 "some calls would fit two of its methods, and neither is more specific".into()
             }
-        }))
+        };
+        Ok(Some(why))
     })
 }
 

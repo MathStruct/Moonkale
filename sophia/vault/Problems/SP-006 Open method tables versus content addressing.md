@@ -35,7 +35,7 @@ If a caller of `+` referred to "`+` with its current methods" by hash, then addi
 
 Measured on Julia's recordings: [[Dispatch Invalidation]], "In the store". Built in [[dispatch]].
 
-## Design of the second part (B-131, 2026-12-27; slices a and b built)
+## Design of the second part (B-131, 2026-12-27; slices a to c built)
 
 **The interpreter dispatches by the same rule** ([[methods]], in `sophialang-core`), on a world that it is given and never looks up. It says which calls it made, and with it what its result rests on ([[sophialang_eval]]).
 
@@ -47,6 +47,6 @@ Measured on Julia's recordings: [[Dispatch Invalidation]], "In the store". Built
 - **A function that the world does not have** is an input too, at version 0: a method for `+` can come later.
 - **`sophia build`** refuses a method that no call could choose, and two that are ambiguous.
 
-**Slice c, not built:** methods that name a type argument which the type keeps ([[SP-016 Dispatch on type arguments that are erased]]).
+**Slice c, built** ([[methods]]): methods that name a type argument which the type keeps ([[SP-016 Dispatch on type arguments that are erased]]). Facts about calls recorded before stay readable; their types say less, so they count as stale sooner.
 
 **Still open:** ambiguity found when a method is added in an editor (`sophia build` finds it); subtyping with type parameters (B-115); per-environment method tables; compiled artefacts, which rely on less than dispatch facts say (E-3).
