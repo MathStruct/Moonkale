@@ -6,6 +6,7 @@
 use sophia_hash::component::strongly_connected;
 
 use crate::Error;
+use crate::Schema;
 use crate::ir::*;
 use crate::plan;
 
@@ -77,7 +78,7 @@ impl Sorts {
     }
 }
 
-pub fn check(q: &Query, names: &Names) -> Result<Checked, Error> {
+pub fn check<B: Schema>(q: &Query<B>, names: &Names) -> Result<Checked, Error> {
     // What the syntax cannot write, IR may hold: refuse it before anything
     // indexes by it (G-BUG-20).
     if let Some(a) = q
@@ -136,7 +137,7 @@ pub fn check(q: &Query, names: &Names) -> Result<Checked, Error> {
         })
     };
 
-    let body = |s: &mut Sorts, vars: &[usize], body: &[Literal]| -> Result<(), Error> {
+    let body = |s: &mut Sorts, vars: &[usize], body: &[Literal<B>]| -> Result<(), Error> {
         for l in body {
             match l {
                 Literal::Pos(a) | Literal::Neg(a) => {
@@ -277,7 +278,7 @@ pub fn check(q: &Query, names: &Names) -> Result<Checked, Error> {
 
 /// Strongly connected components of the predicate graph, dependency first.
 /// Fails with a predicate that is recursive through negation.
-pub fn stratify(q: &Query) -> Result<Vec<Vec<u32>>, u32> {
+pub fn stratify<B: Schema>(q: &Query<B>) -> Result<Vec<Vec<u32>>, u32> {
     let edges = q.pred_edges();
     let sccs = strongly_connected(q.preds.len(), |p| {
         edges[p]

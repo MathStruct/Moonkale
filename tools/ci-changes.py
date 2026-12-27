@@ -52,7 +52,7 @@ FUZZED = ("fuzz/", "packages/core/", "packages/state/", "packages/graph-render/"
           "packages/extensions/plot/src/", "packages/services/learning/")
 # Sophia crates that Moonkale's own crates link.
 SOPHIA_LINKED = tuple(f"sophia/crates/{c}/" for c in (
-    "sophia-hash", "sophia-store", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
+    "sophia-hash", "sophia-store", "sophia-datalog", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
 # Moonkale crates that link Sophia; the `sophia` job tests them against it.
 SOPHIA_ADAPTERS = ("packages/sources/sophia/", "packages/services/index/")
 # Moonkale crates that Sophia's crates link.
