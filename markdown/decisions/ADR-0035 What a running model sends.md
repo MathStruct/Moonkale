@@ -55,4 +55,8 @@ A key of `nodes` may be a **path**: the ids of the subsystem blocks from the flo
 - A key without `/` means what it meant, so older messages and records read as before. The version stays 1 (§6).
 - A record's series is named `sub_1/x.mean`, by the same path.
 - A closed subsystem shows nothing of what is inside it; what a subsystem as a whole has, a program may send under its own id.
-- `edges` are unchanged here; a proposal is in [[Messages on Wires]].
+- `edges` are named below.
+
+## Amendment 2026-12-27: how a message is named (WP-38)
+
+A key of `edges` is `sender>receiver` (§3 wrote `from>to`; it is the message's direction, not the wire's). Each end is a block path as in `nodes`, and may add `#` and the port's name (`f#prior>x`) where two wires join the same two blocks. A key that fits several ways through the wires is drawn on none and counted. Old keys read as before; the version stays 1. Messages are still not recorded (§8). The design is [[Messages on Wires]].

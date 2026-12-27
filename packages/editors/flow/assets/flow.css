@@ -29,6 +29,9 @@
 .mk-flow-run-at, .mk-flow-run-scalar { white-space: nowrap; }
 .mk-flow-run-scalar { color: var(--mk-muted); }
 .mk-flow-run-value { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 11px; line-height: 1.4; padding: 0 5px; border-radius: 4px; background: var(--mk-surface); color: var(--mk-ink); border: 1px solid var(--mk-line-strong); font-variant-numeric: tabular-nums; }
+.mk-flow-run-wire { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 10px; line-height: 1.35; padding: 0 4px; border-radius: 4px; background: var(--mk-surface); color: var(--mk-ink); border: 1px solid var(--mk-line-strong); font-variant-numeric: tabular-nums; }
+.mk-flow-run-wire[data-bad="true"] { border-color: var(--mk-error-ink); color: var(--mk-error-ink); }
+.mk-flow-run-wire:empty { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--mk-error-ink); }
 .mk-flow-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--mk-line); font-size: 12px; color: var(--mk-ink); background: var(--mk-raised); }
 .mk-flow-start-command { overflow-wrap: anywhere; }
 .mk-flow-run-waiting { color: var(--mk-muted); }
