@@ -6,6 +6,7 @@ pub mod debug;
 pub mod definition;
 pub mod encode;
 pub mod load;
+pub mod methods;
 pub mod named;
 pub mod normalise;
 pub mod samples;

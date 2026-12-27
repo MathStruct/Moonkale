@@ -148,7 +148,7 @@ Every stored complete definition must satisfy these rules, whatever optional che
 
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 
-**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
+**Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, with the methods of the world it is given (B-131). What a call of a generic function runs is chosen by all arguments of one application, and by what a value shows of its type. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
 
 ## 7a. The simple type checker (optional)
 

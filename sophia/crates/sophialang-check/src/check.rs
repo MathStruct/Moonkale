@@ -706,8 +706,8 @@ impl Machine<'_, '_> {
                         self.frames.push(Frame::FirstOperand { op, call });
                         State::Infer(first)
                     }
-                    // `Point(1, 2)`
-                    (_, Nominal::Struct(ty)) if arg.is_some() => {
+                    // `Point(1, 2)`, and `Unit()` without a field.
+                    (_, Nominal::Struct(ty)) => {
                         self.frames.push(Frame::Function { call });
                         State::Return(ty)
                     }

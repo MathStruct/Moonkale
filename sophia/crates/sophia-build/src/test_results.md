@@ -8,9 +8,9 @@
 
 **The fact:** kind `test-result`, about the test's id, by `sophialang-eval`. Its `by_version` holds the interpreter's version **and the limits**, since a result holds for these only. Its value is `passed`, `false` with both sides, or `broken` with the reason and the definition that was running.
 
-**Why an unchanged id is enough.** The id covers everything the test reaches, so a test runs again exactly when something it reaches changed. Names, comments and unrelated definitions change nothing. This holds only while the interpreter reads no nominal entity: with dispatch (B-131) a result must also record the versions of the relations it read.
+**Why an unchanged id is enough.** The id covers everything the test reaches, so a test runs again exactly when something it reaches changed. Names, comments and unrelated definitions change nothing. This holds only for a test that uses no struct, whose layout can change under the same id, and `sophia test` has no methods yet. In slice b of B-131 a result records the relations it read.
 
-**Not kept:** a result that the id does not settle, that is a missing definition, or something the interpreter cannot do yet (`EvalError::is_settled`). These tests run every time.
+**Not kept:** a result that the id does not settle, that is a missing definition, or something the interpreter cannot do yet (`EvalError::is_settled`), and that of a test that uses a struct. These tests run every time.
 
 **`sophialang_eval::VERSION`** must be raised when a program may give another result or take other steps. A test pins the version together with the steps of one program, as a reminder; it cannot see every such change.
 
