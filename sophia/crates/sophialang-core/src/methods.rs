@@ -500,6 +500,57 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
     }
 }
 
+/// What a table of methods may not ask of a call, by the methods' places.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Fault {
+    /// It would look at what a run cannot see (SP-016).
+    Unseen(usize, &'static str),
+    /// Some calls fit the method and an earlier one, and neither is more
+    /// specific.
+    Ambiguous(usize, usize),
+}
+
+/// The faults of one generic function's methods, for `sophia build` and for a
+/// save (Generic Functions and Structs §5).
+pub fn table_faults(table: &[MethodType]) -> Vec<Fault> {
+    let mut faults = Vec::new();
+    let mut seen: Vec<(usize, &[Ty])> = Vec::new();
+    for (i, m) in table.iter().enumerate() {
+        if let Some(why) = m.unseen {
+            faults.push(Fault::Unseen(i, why));
+            continue;
+        }
+        let Ty::Tuple(a) = &m.ty else { continue };
+        for (first, b) in &seen {
+            let Some(both) = meet(a, b) else { continue };
+            let below = both == *a || both == *b;
+            let decided = !below
+                && table
+                    .iter()
+                    .any(|t| matches!(&t.ty, Ty::Tuple(t) if *t == both));
+            if a != b && (decided || below) {
+                continue;
+            }
+            faults.push(Fault::Ambiguous(i, *first));
+        }
+        seen.push((i, a));
+    }
+    faults
+}
+
+/// The arguments that two lists of parameters both take. Every type is
+/// `Any` or concrete (B-115).
+fn meet(a: &[Ty], b: &[Ty]) -> Option<Vec<Ty>> {
+    if a.len() != b.len() {
+        return None;
+    }
+    let one = |(a, b): (&Ty, &Ty)| match (a, b) {
+        (Ty::Any, t) | (t, Ty::Any) => Some(t.clone()),
+        (a, b) => (a == b).then(|| a.clone()),
+    };
+    a.iter().zip(b).map(one).collect()
+}
+
 /// The values of a named type.
 fn values(defs: &dyn Definitions, t: &Term, group: &[Digest]) -> Result<Ty, &'static str> {
     let mut at = (t.clone(), group.to_vec());

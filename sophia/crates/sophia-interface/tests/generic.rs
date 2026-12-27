@@ -168,3 +168,58 @@ fn recursion_and_another_namespace() {
     i.write_text(&key, version, &text).unwrap();
     assert_eq!(methods(&i), before, "{text}");
 }
+
+/// A function written directly under a method's parameters would be one more
+/// parameter (Generic Functions and Structs §3); behind a `let` it is a
+/// result.
+#[test]
+fn a_method_that_returns_a_function() {
+    let (_d, i) = open();
+    let n = "method adder(n::Int64)::(Int64 --> Int64)\n    y -> n + y\nend\n";
+    let text = format!("generic adder\n\n{n}");
+    let e = i.create_text(&Key::ns("geo"), "adder", &text).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("`y` as one more parameter"),
+        "{e:?}"
+    );
+    let bound = "method adder(n::Int64)::(Int64 --> Int64)\n    let f = y -> n + y\n        f\n    end\nend\n";
+    let text = format!("generic adder\n\n{bound}");
+    let e = i.create_text(&Key::ns("geo"), "adder", &text);
+    assert!(e.is_ok(), "{e:?}");
+    let key = Key::name("geo.adder");
+    let (saved, version) = i.fetch_text(&key).unwrap();
+    assert!(!saved.contains("#!"), "{saved}");
+    let before = methods(&i);
+    i.write_text(&key, version, &saved).unwrap();
+    assert_eq!(methods(&i), before, "{saved}");
+}
+
+/// Two methods that some call fits equally well are refused, until one that
+/// is more specific than both settles it (§5.4).
+#[test]
+fn an_ambiguous_save_is_refused() {
+    let (_d, i) = open();
+    let text = "generic pair\n\nmethod pair(a::Any, b::Int64)::Int64\n    b\nend\n";
+    i.create_text(&Key::ns("geo"), "pair", text).unwrap();
+    let other = "method pair(a::Int64, b::Any)::Int64\n    a\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "pair", other).unwrap_err();
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+    let meet = "method pair(a::Int64, b::Int64)::Int64\n    a\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "pair", &format!("{other}\n{meet}"));
+    assert!(e.is_ok(), "{e:?}");
+    // Taking the settling method away again is refused too.
+    let key = Key::name("geo.pair");
+    let (saved, version) = i.fetch_text(&key).unwrap();
+    let without: Vec<&str> = saved
+        .split("\n\n")
+        .filter(|part| !part.contains("a::Int64, b::Int64"))
+        .collect();
+    let e = i.write_text(&key, version, &without.join("\n\n"));
+    assert!(
+        format!("{e:?}").contains("neither is more specific"),
+        "{e:?}"
+    );
+}

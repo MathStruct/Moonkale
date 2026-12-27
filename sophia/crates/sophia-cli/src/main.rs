@@ -279,6 +279,9 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
     for p in &plan.incomplete {
         println!("incomplete: {p}");
     }
+    for call in &plan.unmatched {
+        println!("no method: {call}");
+    }
     println!(
         "{} names: {} added, {} removed, {} changed",
         plan.ids().len(),
