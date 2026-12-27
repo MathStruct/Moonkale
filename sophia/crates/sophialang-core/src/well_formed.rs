@@ -712,12 +712,6 @@ impl<'t> Walk<'t> {
             down = self.step(down, 0);
         }
         self.queue(down, head, Vec::new(), computes, None);
-        // The arguments of a type have no content at run time.
-        let is_type = match head {
-            Term::Ref(d) => self.is_data(d),
-            Term::Nominal(id) => is_builtin_type(id),
-            _ => false,
-        };
         let (ty, callee) = match head {
             Term::Ref(d) => {
                 let ty = self.near.get(d).and_then(|i| i.ty.as_ref());
@@ -771,9 +765,8 @@ impl<'t> Walk<'t> {
             for (i, arg) in args.iter().enumerate() {
                 let p = rest.and_then(Spine::step);
                 rest = p.map(|p| p.2);
-                let erased = is_type
-                    || p.is_some_and(|p| p.0.usage == Usage::Zero)
-                    || generic && self.is_type_parameter(arg);
+                let erased = p.is_some_and(|p| p.0.usage == Usage::Zero)
+                    || generic && (self.is_type_parameter(arg) || self.is_type(arg));
                 self.here = at;
                 self.child(
                     i + 1,
@@ -840,6 +833,15 @@ impl<'t> Walk<'t> {
         let Term::Var(i) = t else { return false };
         let ty = self.var(*i).filter(|b| b.erased).and_then(|b| b.ty);
         matches!(ty, Some(Spine::Type(Term::Type(_))))
+    }
+
+    /// Whether it is a `data` or a built-in type, whatever it is applied to.
+    fn is_type(&self, t: &Term) -> bool {
+        match head(t) {
+            Term::Ref(d) => self.is_data(d),
+            Term::Nominal(id) => is_builtin_type(id),
+            _ => false,
+        }
     }
 
     fn is_data(&self, d: &Digest) -> bool {

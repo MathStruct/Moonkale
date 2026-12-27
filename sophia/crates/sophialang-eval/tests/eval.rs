@@ -18,13 +18,14 @@ fn program(text: &str) -> Program {
         .unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let defs: Vec<Definition> = items.iter().map(|i| i.definition().clone()).collect();
     let records: Vec<Record> = normalise_batch(&defs, &mut Default::default()).unwrap();
-    let ids = items
+    let ids: HashMap<String, Digest> = items
         .iter()
         .zip(&records)
         .map(|(i, r)| (i.name().to_string(), r.id))
         .collect();
     Program {
-        records: Records::new(&records),
+        records: Records::new(&records)
+            .with_names(ids.iter().map(|(n, id)| (*id, n.clone())).collect()),
         ids,
     }
 }
@@ -131,7 +132,7 @@ fn functions_data_and_recursion() {
     assert_eq!(value("Int64", "minus(9)(2)"), "7", "one argument at a time");
     assert_eq!(value("Any", "minus(9)"), "<function>");
     assert_eq!(value("Any", "Nat.succ"), "<function>");
-    assert_eq!(value("Any", "Pair(Nat)"), "<type>");
+    assert_eq!(value("Any", "Pair(Nat)"), "Pair(Nat)");
 }
 
 #[test]
@@ -261,7 +262,7 @@ fn the_version_stands_for_the_steps() {
         "{NAT}\nconst it::Bool = even(add(count(5), count(4)))\n"
     ));
     let r = eval(&p.records, &p.ids["it"], Limits::default()).unwrap();
-    assert_eq!((sophialang_eval::VERSION, r.steps), ("2", 476));
+    assert_eq!((sophialang_eval::VERSION, r.steps), ("3", 476));
 }
 
 /// Deep recursion, deep values and deep terms, on a small thread stack.

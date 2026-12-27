@@ -5,7 +5,9 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
 use sophialang_core::Definitions;
-use sophialang_core::methods::{Lattice, MethodType, Ty, method_type, reaches};
+use sophialang_core::methods::{Lattice, MethodType, Ty, Unseen, method_type, reaches};
+
+use crate::types::{TypeId, Types};
 
 /// The methods of generic functions, as one state of the store has them.
 pub trait World {
@@ -53,25 +55,6 @@ pub struct Trace {
     pub structs: BTreeSet<NominalId>,
 }
 
-/// The type of a value, as far as the value says it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(crate) enum Class {
-    /// Of a `data`, a struct or a built-in type.
-    Value(Digest),
-    Type,
-    Function,
-}
-
-impl Class {
-    fn ty(self) -> Ty {
-        match self {
-            Class::Value(id) => Ty::values_of(&id),
-            Class::Type => Ty::types(),
-            Class::Function => Ty::functions(),
-        }
-    }
-}
-
 struct Method {
     id: Digest,
     ty: MethodType,
@@ -81,7 +64,7 @@ struct Method {
 struct Table {
     /// `None` when the world has no such function.
     methods: Option<Vec<Method>>,
-    chosen: HashMap<Vec<Class>, Choice>,
+    chosen: HashMap<Vec<TypeId>, Choice>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,7 +72,7 @@ pub(crate) enum Choice {
     One(Digest),
     NoMethod,
     Ambiguous(usize),
-    Unseen(Digest, &'static str),
+    Unseen(Digest, Unseen),
 }
 
 pub(crate) enum Refused {
@@ -102,7 +85,7 @@ pub(crate) struct Tables<'d> {
     defs: &'d dyn Definitions,
     world: &'d dyn World,
     tables: HashMap<NominalId, Table>,
-    seen: HashSet<(Option<Digest>, NominalId, Vec<Class>)>,
+    seen: HashSet<(Option<Digest>, NominalId, Vec<TypeId>)>,
     pub trace: Trace,
 }
 
@@ -122,7 +105,8 @@ impl<'d> Tables<'d> {
         &mut self,
         caller: Option<Digest>,
         generic: NominalId,
-        args: Vec<Class>,
+        args: Vec<TypeId>,
+        types: &Types,
     ) -> Result<Choice, Refused> {
         if !self.tables.contains_key(&generic) {
             let table = self.table(&generic).map_err(Refused::Missing)?;
@@ -137,7 +121,7 @@ impl<'d> Tables<'d> {
         if let (false, Some(c)) = (first, table.chosen.get(&args)) {
             return Ok(*c);
         }
-        let call = Ty::Tuple(args.iter().map(|c| c.ty()).collect());
+        let call = Ty::Tuple(args.iter().map(|t| types.ty(*t)).collect());
         let mut lattice = Lattice::default();
         lattice.insert_concrete(&call);
         methods
@@ -149,7 +133,13 @@ impl<'d> Tables<'d> {
         let unseen = methods
             .iter()
             .filter(|m| reached.contains(&m.id))
-            .find_map(|m| Some(Choice::Unseen(m.id, m.ty.unseen?)));
+            .find_map(|m| {
+                // Reached, and perhaps not for this call: its arguments do
+                // not say all that the method asks for.
+                let hidden = || Unseen::from("a type that an argument does not say");
+                let unsure = || (!lattice.subtype(&call, &m.ty.ty)).then(hidden);
+                Some(Choice::Unseen(m.id, m.ty.unseen.or_else(unsure)?))
+            });
         let choice = unseen.unwrap_or(match reached[..] {
             [] => Choice::NoMethod,
             [m] => Choice::One(m),

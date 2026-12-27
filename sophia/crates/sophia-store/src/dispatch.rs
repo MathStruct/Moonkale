@@ -35,14 +35,7 @@ pub struct Signature {
 impl Signature {
     /// A signature whose named types are all concrete, as sophialang's are.
     pub fn concrete(ty: Ty) -> Signature {
-        let mut names = BTreeSet::new();
-        if let Ty::Tuple(xs) = &ty {
-            for x in xs {
-                if let Ty::Named { name, .. } = x {
-                    names.insert(name.clone());
-                }
-            }
-        }
+        let names: BTreeSet<String> = ty.parameter_names().into_iter().map(Into::into).collect();
         let types = names.into_iter().map(|name| TypeDecl {
             name,
             abstract_: false,
