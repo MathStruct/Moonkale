@@ -1,8 +1,9 @@
 //! The mandatory checks of a stored definition (SPEC-003 §7): its shape,
 //! scoping, constructors, erasure and arity. No types. See `well_formed.md`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::LazyLock;
 
 use sophia_hash::Digest;
 
@@ -32,7 +33,10 @@ pub enum Fault {
     /// Its record or a member of its recursive group is missing or broken.
     Unreadable,
     /// The kind does not go with the declared type or the body.
-    Shape { kind: Kind, wants: &'static str },
+    Shape {
+        kind: Kind,
+        wants: &'static str,
+    },
     /// A rule's weight is no number.
     Weight,
     /// `Var(i)` with fewer than `i + 1` binders around it.
@@ -46,7 +50,10 @@ pub enum Fault {
     NotData,
     /// `Con(Bool, j)`: the literals are its only values.
     BoolConstructor,
-    NoConstructor { index: u32, of: usize },
+    NoConstructor {
+        index: u32,
+        of: usize,
+    },
     SameCase(String),
     Fields {
         constructor: String,
@@ -90,7 +97,9 @@ impl Fault {
                 constructor,
                 expected,
                 found,
-            } => format!("the case for `{constructor}` names {found} fields, and it has {expected}"),
+            } => {
+                format!("the case for `{constructor}` names {found} fields, and it has {expected}")
+            }
             Fault::ErasedUsed(n) => {
                 format!("`{n}` is erased (usage 0), and is used where a value is computed")
             }
@@ -280,6 +289,7 @@ struct Task<'t> {
     expected: Option<Spine<'t>>,
 }
 
+#[derive(Clone, Copy)]
 enum Matched<'t> {
     Data(&'t [(String, Term)]),
     Bool,
@@ -484,7 +494,7 @@ impl<'t> Walk<'t> {
                 if let Matched::No = of {
                     self.fault(Fault::NotData);
                 }
-                let mut seen = std::collections::HashSet::new();
+                let mut seen = HashSet::new();
                 for c in cases {
                     let j = c.constructor;
                     let (name, ty, count) = match of {
@@ -684,6 +694,9 @@ fn head(mut t: &Term) -> &Term {
     t
 }
 
-fn is_builtin_type(id: &Digest) -> bool {
-    TYPES.iter().any(|n| builtin(n) == *id)
+/// Whether `id` is one of [`TYPES`].
+pub fn is_builtin_type(id: &Digest) -> bool {
+    static IDS: LazyLock<HashSet<Digest>> =
+        LazyLock::new(|| TYPES.iter().map(|n| builtin(n)).collect());
+    IDS.contains(id)
 }

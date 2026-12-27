@@ -3,6 +3,7 @@
 
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
+use sophialang_core::well_formed::is_builtin_type;
 use sophialang_core::{Body, Definition, Kind, Lit, Term, Usage};
 
 use crate::ops::Op;
@@ -217,10 +218,7 @@ fn nominal(id: &Digest) -> Node {
     {
         return Node::NotYet(format!("the built-in `{name}`"));
     }
-    const TYPES: [&str; 9] = [
-        "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64",
-    ];
-    if TYPES.iter().any(|n| builtin(n) == *id) {
+    if is_builtin_type(id) {
         return Node::Type;
     }
     Node::NotYet(format!("the nominal entity {} (B-039)", id.short(12)))
