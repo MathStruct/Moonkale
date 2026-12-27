@@ -2,6 +2,7 @@
 //! selection enters here. Sophia never parses or authors these files.
 pub mod digest;
 mod import_edges;
+mod modules;
 mod producer;
 
 use moonkale_core::{ContentRef, Node, SourceError};
@@ -16,6 +17,9 @@ pub const STORE_PATH: &str = ".moonkale/code.sophia";
 const MAX_OWNER_RETRIES: usize = 16;
 /// Bound the aggregate snapshot as well as individual index reads.
 pub const MAX_SNAPSHOT_BYTES: usize = 64 * 1024 * 1024;
+
+/// The module tree's overrides of the last write, as `modules::encode` writes them.
+const MODULES_KEY: &str = "folder/modules";
 
 pub fn normaliser() -> String {
     format!(
@@ -251,7 +255,9 @@ impl FolderStore {
         let fresh = Self::open(scratch.path())?;
         let mut report = FolderReport::default();
         let changed = files.iter().map(|f| f.node.native_key.clone()).collect();
-        let mut records = producer::produce(&self.root, files, &changed, true, &mut report)?;
+        let modules = modules::overrides(&self.root, files);
+        let mut records =
+            producer::produce(&self.root, files, &changed, true, &modules, &mut report)?;
         let mut changed = changed;
         import_edges::reconcile(
             &Store::new(Sqlite::open(fresh.path()).map_err(error)?),
@@ -362,15 +368,34 @@ impl FolderStore {
             store.set_derived().map_err(error)?;
             report.rebuilt = true;
         }
-        let changed = changed_paths(&store, files, selected, &mut report)?;
+        // A file's module follows its `#[path]` and the crate's targets (WP-21).
+        // A change in them re-names that file even when its text is the same.
+        let modules = modules::overrides(&self.root, files);
+        let previous =
+            modules::decode(&store.meta(MODULES_KEY).map_err(error)?.unwrap_or_default());
+        let module_changes = modules::changed(&previous, &modules);
+        let changed = changed_paths(&store, files, selected, &module_changes, &mut report)?;
         if changed.is_empty() {
+            if previous != modules {
+                store
+                    .set_meta(MODULES_KEY, &modules::encode(&modules))
+                    .map_err(error)?;
+            }
             drop(store);
             self.enforce_byte_budget(moonkale_state::recovery::Budgets::platform().folder)?;
             return Ok(report);
         }
-        let report = self.write_changed(&store, files, changed, selected, report, |s, v| {
-            s.replace_files(v)
-        })?;
+        let report = self.write_changed(
+            &store,
+            files,
+            changed,
+            (selected, &modules),
+            report,
+            |s, v| s.replace_files(v),
+        )?;
+        store
+            .set_meta(MODULES_KEY, &modules::encode(&modules))
+            .map_err(error)?;
         drop(store);
         self.enforce_byte_budget(moonkale_state::recovery::Budgets::platform().folder)?;
         Ok(report)
@@ -392,17 +417,27 @@ impl FolderStore {
             return Err(error(StoreError::Derived));
         }
         let mut report = FolderReport::default();
-        let changed = changed_paths(&store, files, Some(selected), &mut report)?;
+        // A store-truth folder keeps the names of its files: a change of module
+        // tree re-names only the files the selection changes (open, see Indexing).
+        let modules = modules::overrides(&self.root, files);
+        let changed = changed_paths(&store, files, Some(selected), &BTreeSet::new(), &mut report)?;
         if changed.is_empty() {
             return Ok(report);
         }
-        self.write_changed(&store, files, changed, Some(selected), report, |s, v| {
-            let checked = v
-                .iter()
-                .map(|f| Ok((f.clone(), s.file_token(&f.path)?)))
-                .collect::<Result<Vec<_>, StoreError>>()?;
-            s.replace_files_checked(&checked)
-        })
+        self.write_changed(
+            &store,
+            files,
+            changed,
+            (Some(selected), &modules),
+            report,
+            |s, v| {
+                let checked = v
+                    .iter()
+                    .map(|f| Ok((f.clone(), s.file_token(&f.path)?)))
+                    .collect::<Result<Vec<_>, StoreError>>()?;
+                s.replace_files_checked(&checked)
+            },
+        )
     }
 
     /// Produces the changed files and writes them with `write`, retrying
@@ -412,15 +447,22 @@ impl FolderStore {
         store: &Store<Sqlite>,
         files: &[CodeFile],
         mut changed: BTreeSet<String>,
-        selected: Option<&BTreeSet<String>>,
+        scope: (Option<&BTreeSet<String>>, &modules::Overrides),
         mut report: FolderReport,
         write: impl Fn(&Store<Sqlite>, &[FileIngest]) -> Result<FileReport, StoreError>,
     ) -> Result<FolderReport, SourceError> {
+        let (selected, modules) = scope;
         // Julia's unit is a module spread over includes. Recompute its
         // dependants together; the producer compares manifests before write.
         let julia_changed = changed.iter().any(|p| p.ends_with(".jl"));
-        let mut produced =
-            producer::produce(&self.root, files, &changed, julia_changed, &mut report)?;
+        let mut produced = producer::produce(
+            &self.root,
+            files,
+            &changed,
+            julia_changed,
+            modules,
+            &mut report,
+        )?;
         if julia_changed {
             for (p, f) in &produced {
                 if p.ends_with(".jl") {
@@ -465,6 +507,7 @@ impl FolderStore {
                         files,
                         &more,
                         owner.ends_with(".jl"),
+                        modules,
                         &mut report,
                     )?;
                     extra.retain(|path, _| path == &owner);
@@ -494,6 +537,7 @@ fn changed_paths(
     store: &Store<Sqlite>,
     files: &[CodeFile],
     selected: Option<&BTreeSet<String>>,
+    module_changes: &BTreeSet<String>,
     report: &mut FolderReport,
 ) -> Result<BTreeSet<String>, SourceError> {
     let inputs: BTreeMap<_, _> = files
@@ -507,10 +551,14 @@ fn changed_paths(
             .file_manifest(path)
             .map_err(error)?
             .is_some_and(|m| m.source == Some(source_record(path, &file.text).id));
-        if same {
+        // A file whose module moved is written again even when its text is not.
+        let moved = module_changes.contains(path);
+        if same && !moved {
             report.skipped_files += 1;
         }
-        if !same && (report.rebuilt || selected.is_none_or(|s| s.contains(path))) {
+        if (!same || moved)
+            && (report.rebuilt || selected.is_none_or(|s| s.contains(path)) || moved)
+        {
             changed.insert(path.clone());
         }
     }
