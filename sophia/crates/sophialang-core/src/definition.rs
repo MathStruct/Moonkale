@@ -105,6 +105,16 @@ pub enum Body {
     },
 }
 
+/// Where in a definition a subterm is. It counts as [`Definition::terms`] and
+/// [`Term::children`] do, and is display data: no part of an id.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
+pub struct Place {
+    /// Which of the definition's terms.
+    pub part: usize,
+    /// The child numbers from that term down.
+    pub path: Vec<u32>,
+}
+
 /// A sophialang definition: a kind, an optional declared type, a body.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Definition {
@@ -168,6 +178,15 @@ impl Definition {
             }
         }
         out
+    }
+
+    /// The subterm at a place, `None` when there is none.
+    pub fn at(&self, place: &Place) -> Option<&Term> {
+        let mut t = *self.terms().get(place.part)?;
+        for i in &place.path {
+            t = t.children().get(*i as usize).copied()?;
+        }
+        Some(t)
     }
 
     /// Visits every subterm in canonical stream order.

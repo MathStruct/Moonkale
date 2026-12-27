@@ -8,7 +8,7 @@ use std::rc::Rc;
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Kind, Lit, Term, Usage};
+use sophialang_core::{Body, Kind, Lit, Place, Term, Usage};
 
 use crate::code::{Node, NodeId};
 use crate::types::{Clo, Env, Head, NIL, Same, Types, Value, Whnf};
@@ -169,8 +169,7 @@ pub(crate) fn check(c: &Checker<'_>, id: &Digest) -> Verdict {
         // What was found before is still true.
         m.verdict.undecided.push(Problem {
             message,
-            part: 0,
-            path: Vec::new(),
+            place: Place::default(),
         });
     }
     m.verdict
@@ -184,8 +183,10 @@ impl Machine<'_, '_> {
     fn problem(&self, message: String, node: NodeId) -> Problem {
         Problem {
             message,
-            part: self.part,
-            path: self.t.code.path(node),
+            place: Place {
+                part: self.part,
+                path: self.t.code.path(node),
+            },
         }
     }
 

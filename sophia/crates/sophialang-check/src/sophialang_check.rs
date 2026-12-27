@@ -9,7 +9,7 @@ mod types;
 use std::collections::HashMap;
 
 use sophia_hash::Digest;
-use sophialang_core::{Definitions, Term};
+use sophialang_core::{Definitions, Place, Term};
 
 /// The most problems reported for one definition, of each sort.
 pub const MAX_PROBLEMS: usize = 20;
@@ -20,10 +20,7 @@ pub const STEPS: u64 = 1_000_000;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Problem {
     pub message: String,
-    /// Which term of the definition (`Definition::terms`), and the child
-    /// numbers (`Term::children`) down to the place.
-    pub part: usize,
-    pub path: Vec<u32>,
+    pub place: Place,
 }
 
 /// The answer for a definition: typed when both lists are empty.

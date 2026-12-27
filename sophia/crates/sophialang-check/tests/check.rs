@@ -183,6 +183,29 @@ fn wrong() {
     ]);
 }
 
+/// A place leads to the term that the message is about.
+#[test]
+fn places_are_those_of_the_definition() {
+    use sophialang_core::{Place, Term, definition_of};
+    let p = program(&format!(
+        "{PRELUDE}\nfunction it(n::Nat, b::Bool)::Int64\n match n :: Nat\n zero => 1 + 2\n succ(k) => let y = 7\n double(b)\n end\n end\nend"
+    ));
+    let (_, v) = p.verdicts().pop().unwrap();
+    assert_eq!(v.wrong.len(), 1, "{v:?}");
+    let place = &v.wrong[0].place;
+    // In the second term, the body: under the two parameters, the second
+    // case (after the matched value and its type), the body of the `let`,
+    // the argument.
+    let down = Place {
+        part: 1,
+        path: vec![0, 0, 3, 1, 1],
+    };
+    assert_eq!(*place, down);
+    let def = definition_of(p.records.last().unwrap()).unwrap();
+    assert_eq!(def.at(place), Some(&Term::Var(2)));
+    assert_eq!(def.at(&Place { part: 2, ..down }), None);
+}
+
 /// Never "typed" and never "wrong" by a guess.
 #[test]
 fn open() {
