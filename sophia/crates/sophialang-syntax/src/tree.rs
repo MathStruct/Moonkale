@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use crate::ast::SItem;
+use crate::ast::{SBody, SItem};
 use crate::diagnostic::{Diagnostic, Span};
 use crate::elab::{InTree, Item, elaborate_in_tree};
 use crate::lexer::Limits;
@@ -70,6 +70,10 @@ pub fn elaborate_files(files: Vec<SourceFile>) -> Result<Vec<TreeItem>, Vec<File
     let mut errors = Vec::new();
     let mut by_name: HashMap<String, u32> = HashMap::with_capacity(items.len());
     for (k, p) in paths.iter().enumerate() {
+        // A method has no name.
+        if matches!(items[k].body, SBody::Method { .. }) {
+            continue;
+        }
         if let Some(first) = by_name.get(p) {
             let first = *first as usize;
             errors.push(FileDiagnostic {
