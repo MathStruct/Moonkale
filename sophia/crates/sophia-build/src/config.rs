@@ -2,10 +2,10 @@
 //! (SPEC-012 §3). It declares what this program implements; a difference is
 //! refused. See `config.md`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
-use sophialang_core::NORMALISER;
+use sophialang_core::{NORMALISER, Term};
 use sophialang_syntax::resolve::{BUILTINS, infix_prec};
 use sophialang_syntax::{EmptyEnv, Limits, Profile, parse_text};
 
@@ -20,6 +20,8 @@ pub struct Config {
     pub stage: String,
     pub identity: Identity,
     pub syntax: Syntax,
+    #[serde(default)]
+    pub checks: Checks,
 }
 
 /// What can change ids.
@@ -42,6 +44,15 @@ pub struct Syntax {
     pub annotation: String,
     /// Infix operator → precedence group.
     pub operators: BTreeMap<String, String>,
+}
+
+/// The checks a tree asks for, besides the mandatory ones. They change no id.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Checks {
+    /// The type checker, `"simple"`. Without it no types are checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub types: Option<String>,
 }
 
 const GROUPS: [(&str, u8); 3] = [("comparison", 1), ("sum", 2), ("product", 3)];
@@ -85,6 +96,13 @@ impl Config {
                 return Err(format!("`identity.prims.{name}` is not a type: {p}"));
             }
         }
+        if let Some(t) = &self.checks.types
+            && t != "simple"
+        {
+            return Err(format!(
+                "`checks.types`: this program has no type checker {t:?} (\"simple\" is one)"
+            ));
+        }
         let julia = Profile::julia();
         same("syntax.function", &self.syntax.function, &julia.kw_function)?;
         same("syntax.blocks", &self.syntax.blocks, "end")?;
@@ -108,6 +126,19 @@ impl Config {
             Some(op) => Err(format!("`syntax.operators` lacks `{op}`")),
             None => Ok(()),
         }
+    }
+
+    /// The types of the primitives, of a configuration that was checked.
+    pub fn prim_types(&self) -> HashMap<String, Term> {
+        let read = |ty: &str| {
+            let text = format!("postulate t :: {ty}\n");
+            let (items, _) = parse_text(&EmptyEnv, "", &text, Limits::default()).ok()?;
+            items.first()?.definition().ty.clone()
+        };
+        let prims = self.identity.prims.iter();
+        prims
+            .filter_map(|(name, ty)| Some((name.clone(), read(ty)?)))
+            .collect()
     }
 
     /// The configuration of the language this program implements, without
@@ -135,6 +166,7 @@ impl Config {
                 annotation: julia.annotation,
                 operators: BUILTINS.iter().filter_map(|op| group(op)).collect(),
             },
+            checks: Checks::default(),
         }
     }
 }

@@ -148,6 +148,12 @@ Holes and unresolved names make a definition incomplete, which is allowed in the
 
 **Execution** is call-by-value over the erased term, with the dispatch of the cited world. Without evidence, usage 1 means ω, an unproved `Unsafe` section runs exactly as written (its foot-guns included), and no property beyond these rules is assumed. The interpreter ([[sophialang_eval]], 2026-12-26) runs the erased term this way, for definitions without dispatch. It also stops with a reason where a rule is broken. A function's erased parameters are those its **signature** erases; the text form does not repeat the usage on the function term.
 
+## 7a. The simple type checker (optional)
+
+[[sophialang_check]] (B-130, 2026-12-27) checks declared types: calls, `data` with arguments, structs, complete `match` cases, literals and the built-in operators. It is one possible checker, not part of what a definition is (SR-78). It answers *typed*, *wrong* or *not decided*, and a tree asks for it in `sophialang.toml` ([[SPEC-012 Sophialang Source Files]] §3).
+
+"Typed" means that calls, cases and results fit. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
+
 ## 8. Effects boundary (SR-81)
 
 v0 has no effects in the core, but it reserves the boundary:
