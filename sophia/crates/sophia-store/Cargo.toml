@@ -19,6 +19,7 @@ lmdb = ["dep:heed"]
 
 [dependencies]
 sophia-hash.workspace = true
+sophialang-core.workspace = true
 thiserror.workspace = true
 blake3.workspace = true
 rusqlite = { workspace = true, optional = true }
@@ -28,5 +29,4 @@ heed = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
-sophialang-core.workspace = true
 tempfile.workspace = true
