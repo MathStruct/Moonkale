@@ -53,6 +53,24 @@ function pred(n::Nat)::Nat
 end
 
 const one::Nat = Nat.succ(Nat.zero)
+
+function add(a::Nat, b::Nat)::Nat
+    match a :: Nat
+        zero => b
+        succ(k) => Nat.succ(add(k, b))
+    end
+end
+
+const Row::Type{1} = Type
+const Ints::Type = List(Int64)
+const Step::Type = Int64 --> Int64
+
+function Pick(b::Bool)::Type
+    match b :: Bool
+        false => Int64
+        true => Nat
+    end
+end
 ";
 
 /// The answer for the last definition, as text.
@@ -106,6 +124,22 @@ fn typed() {
         "const it::Vec(Int64, Nat.zero) = Vec.empty(Int64)",
         "const it::Vec(Int64, Nat.succ(Nat.zero)) = Vec.more(Int64, Nat.zero, 4, Vec.empty(Int64))",
         "test it = double(2) == 4",
+        // Through the bodies of constants and functions.
+        "const it::Ints = List.cons(Int64, 1, List.nil(Int64))",
+        "const it::List(Int64) = id(Ints, List.nil(Int64))",
+        "function it(xs::Ints)::Int64\n match xs :: List\n nil(_) => 0\n cons(_, x, r) => x\n end\nend",
+        "const it::Int64 = (x -> x + 1)(2)",
+        "function it(f::Step)::Int64\n f(1)\nend",
+        "const it::Step = x -> x + 1",
+        "const it::Pick(true) = one",
+        "function it(x::Pick(false), y::Int64)::Bool\n x < y\nend",
+        "const it::Row = List(Nat)",
+        "const it::Vec(Int64, one) = Vec.more(Int64, Nat.zero, 4, Vec.empty(Int64))",
+        "const it::Up(pred(one)) = Up.up(Nat.zero)",
+        "const it::Up(add(one, one)) = Up.up(Nat.succ(one))",
+        "function it(a::Nat, b::Nat)::Up(add(a, b))\n Up.up(add(a, b))\nend",
+        "function it(a::Nat, b::Nat)::Up(add(Nat.succ(a), b))\n Up.up(Nat.succ(add(a, b)))\nend",
+        "function on(n::Nat)::Nat\n on(n)\nend\nconst it::Up(on(one)) = Up.up(on(one))",
         "postulate it :: Nat --> Prop",
     ];
     let cases: Vec<_> = texts.iter().map(|t| (*t, "typed")).collect();
@@ -177,6 +211,22 @@ fn wrong() {
             "wrong: `3` has type `Int64`, where `Bool` is expected",
         ),
         (
+            "const it::Up(pred(one)) = Up.up(one)",
+            "wrong: `Up.up(one)` has type `Up(one)`, where `Up(pred(one))` is expected",
+        ),
+        (
+            "const it::Ints = List.nil(Nat)",
+            "wrong: `List.nil(Nat)` has type `List(Nat)`, where `Ints` is expected",
+        ),
+        (
+            "const it::Pick(false) = one",
+            "wrong: `one` has type `Nat`, where `Pick(false)` is expected",
+        ),
+        (
+            "data It :: Int64\n it :: Int64\nend",
+            "wrong: the result of a `data` is no universe\nwrong: the constructor `it` gives another type",
+        ),
+        (
             "data It :: Type\n it :: Nat --> Nat\nend",
             "wrong: the constructor `it` gives another type",
         ),
@@ -206,6 +256,36 @@ fn places_are_those_of_the_definition() {
     assert_eq!(def.at(&Place { part: 2, ..down }), None);
 }
 
+/// An answer names the definitions whose body it rests on, and no other.
+#[test]
+fn bodies_read_are_named() {
+    let read = |text: &str| {
+        let p = program(&format!("{PRELUDE}\n{text}"));
+        let (_, v) = p.verdicts().pop().unwrap();
+        let name = |d| p.records.iter().position(|r| r.id == d);
+        let mut names: Vec<&str> = v
+            .unfolded
+            .into_iter()
+            .map(|d| p.names[name(d).unwrap()].as_str())
+            .collect();
+        names.sort();
+        names.join(" ")
+    };
+    assert_eq!(read("const it::Nat = add(one, pred(one))"), "");
+    assert_eq!(read("const it::Ints = List.nil(Int64)"), "Ints");
+    assert_eq!(
+        read("const it::Up(pred(one)) = Up.up(Nat.zero)"),
+        "one pred"
+    );
+    // The same call: nothing to compute.
+    assert_eq!(read("const it::Up(pred(one)) = Up.up(pred(one))"), "");
+    // `same_call` fails on the arguments, so both are computed.
+    assert_eq!(
+        read("function it(a::Nat, b::Nat)::Up(add(a, b))\n Up.up(add(b, a))\nend"),
+        "add"
+    );
+}
+
 /// Never "typed" and never "wrong" by a guess.
 #[test]
 fn open() {
@@ -214,10 +294,12 @@ fn open() {
         "const it::Bool = Holder.hold(double) == Holder.hold(double)",
         "const it::Bool = Hidden.hide(Int64, 1) == Hidden.hide(Bool, true)",
         "const it::Bool = Option.some(Holder, Holder.hold(double)) == Option.none(Holder)",
-        // Needs the value of `one`, or of `pred(one)`.
-        "const it::Vec(Int64, one) = Vec.more(Int64, Nat.zero, 4, Vec.empty(Int64))",
-        "const it::Up(pred(one)) = Up.up(Nat.zero)",
-        "const it::Up(Nat.zero) = Up.up(pred(one))",
+        // The same number, but not by computing alone.
+        "function it(a::Nat, b::Nat)::Up(add(a, b))\n Up.up(add(b, a))\nend",
+        // It never ends.
+        "function on(n::Nat)::Nat\n on(n)\nend\nconst it::Up(on(one)) = Up.up(one)",
+        // The checker does not compute with numbers.
+        "data At :: Int64 --> Type\n at :: (n::Int64) --> At(n)\nend\nconst it::At(1 + 1) = At.at(2)",
         // Its cases refine the type.
         "function it(n::Nat, v::Vec(Int64, n))::Int64\n match v :: Vec\n empty(_) => 0\n more(_, m, x, r) => x\n end\nend",
         "function it(n::Nat)::Up(n)\n match n :: Nat\n zero => Up.up(Nat.zero)\n succ(k) => Up.up(Nat.succ(k))\n end\nend",

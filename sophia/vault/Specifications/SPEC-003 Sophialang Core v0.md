@@ -152,7 +152,7 @@ Holes and unresolved names make a definition incomplete, which is allowed in the
 
 [[sophialang_check]] (B-130, 2026-12-27) checks declared types: calls, `data` with arguments, structs, complete `match` cases, literals and the built-in operators. It is one possible checker, not part of what a definition is (SR-78). It answers *typed*, *wrong* or *not decided*, and a tree asks for it in `sophialang.toml` ([[SPEC-012 Sophialang Source Files]] §3).
 
-"Typed" means that calls, cases and results fit. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
+Types are computed through the bodies of constants and functions, within a bound on the steps (B-130c). "Typed" means that calls, cases and results fit, provided the definitions it rests on are typed. It does **not** claim that a definition ends, that a `data` is positive, that a variable of usage 1 is used once, or that a `Prop` is proved. **Universe levels:** `Type{n}` has the type `Type{n+1}`, and a function type has the larger level of its two sides. The level of a `data` or a struct is not compared with its fields, so as a logic the system is as weak as one with `Type : Type`. That is a known limit for now.
 
 ## 8. Effects boundary (SR-81)
 
