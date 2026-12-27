@@ -52,7 +52,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
 | | `tests/index.rs` | [[resolve]] | `@index`: counted per profile, round trips, its diagnostics (B-042) |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
-| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs`, `dispatch.rs` | [[sophialang_eval]] | the interpreter: closed core terms, generic functions in a given world, and `test`s, bounded, any depth |
+| `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs`, `dispatch.rs`, `types.rs` | [[sophialang_eval]] | the interpreter: closed core terms, generic functions in a given world, and `test`s, bounded, any depth |
 | `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |

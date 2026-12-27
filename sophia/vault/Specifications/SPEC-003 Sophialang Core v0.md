@@ -138,13 +138,13 @@ Every stored complete definition must satisfy these rules, whatever optional che
 - **shape:** the kind goes with the declared type and the body, and a rule's weight is a number;
 - **scoping:** every `Var(i)` is bound; `Member(k)` and `Ref` resolve;
 - **constructors:** with a known data type, constructor indices are in range, a case names as many fields as the constructor has, and no constructor has two cases;
-- **erasure:** a usage-0 variable occurs only in erased positions (types, proofs, other usage-0 arguments). Erasure changes the generated code, so this check is mandatory, not optional;
+- **erasure:** a usage-0 variable occurs only in erased positions (annotations, proofs, other usage-0 arguments). A type that is itself a computed value, such as `List(A)` given to a parameter `(B::Type)`, is no such position. Erasure changes the generated code, so this check is mandatory, not optional;
 - **arity:** `App` heads that are known definitions get at most as many arguments as their type has binders, unless the result's type may itself be a function type (`id({A::Type}, x::A)::A`);
 - **usages:** a function term's usage of a parameter is ω, which says nothing, or the usage its signature declares.
 
 [[well_formed]] implements them (B-129), as a step of its own: it reads hashed definitions and changes no id. `sophia build` refuses a tree that breaks one. A store that holds such a definition stays readable, and `sophia check` reports it.
 
-**Type arguments at run time** (SP-016, Daniel, 2026-12-27; not built): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
+**Type arguments at run time** (SP-016, Daniel, 2026-12-27; built the same day): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
 
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 

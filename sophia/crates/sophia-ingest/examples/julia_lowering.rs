@@ -393,6 +393,92 @@ impl Walk<'_> {
     }
 }
 
+/// Names that stand for an array of a fixed number of dimensions, which is a
+/// type argument in Julia.
+const OF_RANK: &[&str] = &[
+    "AbstractMatrix",
+    "AbstractVecOrMat",
+    "AbstractVector",
+    "Matrix",
+    "StridedMatrix",
+    "StridedVector",
+    "VecOrMat",
+    "Vector",
+];
+
+/// What the parameters of a method ask of type arguments (SP-016).
+fn type_arguments(sig: Syntax<'_>, src: &str) -> BTreeSet<&'static str> {
+    let mut asks = BTreeSet::new();
+    let Some(call) = head_call(sig) else {
+        return asks;
+    };
+    let mut names = Vec::new();
+    let lists = children(call);
+    let mut work: Vec<(Syntax<'_>, bool)> = lists
+        .iter()
+        .filter(|k| k.kind() == "argument_list")
+        .map(|k| (*k, false))
+        .collect();
+    while let Some((n, inside)) = work.pop() {
+        let kids = children(n);
+        let curly = kids
+            .first()
+            .filter(|_| n.kind() == "parametrized_type_expression");
+        let owner = curly.map_or("", |k| text(*k, src));
+        // A union's members are no arguments.
+        let inner = !owner.is_empty() && owner != "Union";
+        if inner {
+            match last_name(owner) {
+                "Type" => asks.insert("a type as an argument: `::Type{T}`"),
+                "NTuple" | "Tuple" => asks.insert("a tuple's types"),
+                _ => false,
+            };
+        }
+        if n.kind() == "identifier" {
+            let name = text(n, src);
+            if inside {
+                names.push(name.to_string());
+            }
+            if OF_RANK.contains(&name) {
+                asks.insert("vector or matrix");
+            }
+        }
+        if matches!(n.kind(), "quote_expression" | "integer_literal") && inside {
+            asks.insert("a value: `Val{:x}`");
+        }
+        // An optional argument's default is no type.
+        let kids: Vec<_> = match n.kind() {
+            "assignment" | "named_argument" => kids.into_iter().take(1).collect(),
+            _ => kids,
+        };
+        for (i, k) in kids.into_iter().enumerate() {
+            // The type itself is no argument of itself.
+            work.push((k, inside || inner && i > 0));
+        }
+    }
+    let full = text(sig, src);
+    let bounds = full.split_once("where").map_or("", |x| x.1);
+    let vars: Vec<&str> = bounds
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .collect();
+    for (i, n) in names.iter().enumerate() {
+        if vars.contains(&n.as_str()) {
+            if names[..i].contains(n) {
+                asks.insert("one variable twice");
+            }
+            let bound = bounds
+                .split_once(&format!("{n}<:"))
+                .or_else(|| bounds.split_once(&format!("{n} <:")));
+            if bound.is_some() {
+                asks.insert("a bound: `where {T<:Real}`");
+            }
+        } else {
+            asks.insert("a named type or constant");
+        }
+    }
+    asks
+}
+
 fn main() {
     let root = std::env::args().nth(1).expect("root file");
     let d = discover(std::path::Path::new(&root)).unwrap();
@@ -413,6 +499,8 @@ fn main() {
     let mut by_number: BTreeMap<usize, usize> = BTreeMap::new();
     let mut calls: BTreeMap<String, usize> = BTreeMap::new();
     let mut macros: BTreeMap<String, usize> = BTreeMap::new();
+    // For all methods, and for those that dispatch has to tell apart.
+    let mut asked: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let package = std::path::Path::new(&root)
         .canonicalize()
         .unwrap()
@@ -428,6 +516,15 @@ fn main() {
             found: Found::default(),
         };
         w.signature(m.signature);
+        let mut asks = type_arguments(m.signature, src);
+        if asks.iter().any(|a| *a != "vector or matrix") {
+            asks.insert("any of these but the rank");
+        }
+        let several = usize::from(count[last_name(&m.name)] > 1);
+        for a in asks {
+            let n = asked.entry(a.to_string()).or_default();
+            *n = (n.0 + 1, n.1 + several);
+        }
         for b in &m.body {
             w.walk(*b, false);
         }
@@ -490,4 +587,8 @@ fn main() {
     table("methods per number of blockers", &numbers, 40);
     table("outside calls, by methods using them", &calls, 30);
     table("macros", &macros, 30);
+    eprintln!("\nwhat parameters ask of type arguments (of these, one of several methods)");
+    for (k, (all, several)) in asked {
+        eprintln!("{all:5} ({several:3})  {k}");
+    }
 }
