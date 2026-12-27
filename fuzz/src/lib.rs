@@ -11,7 +11,8 @@ mod math;
 
 /// The shared parser of WP-36 (`moonkale-math`): every formula of every form is
 /// ordered, disjoint, on char boundaries, its body inside its span and within
-/// the bound. Its body is the source of the formula, never a copy.
+/// the bound. The body is the source span; `text` (the formula without the
+/// container prefixes) is never longer than the body and stays within the bound.
 pub fn math_find(source: &str) {
     let mut end = 0;
     for formula in moonkale_math::find(source) {
@@ -23,6 +24,9 @@ pub fn math_find(source: &str) {
         assert!(formula.body.start <= formula.body.end);
         assert!(formula.body.end <= formula.range.end);
         assert!(formula.body.len() <= moonkale_math::MAX_BODY);
+        let text = formula.text(source);
+        assert!(text.len() <= formula.body.len(), "{formula:?}");
+        assert!(text.len() <= moonkale_math::MAX_BODY);
         end = formula.range.end;
     }
 }

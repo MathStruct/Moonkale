@@ -1,5 +1,6 @@
-//! The table tests of slice 1: every delimiter of the spec, the exclusions
-//! (prices, code, HTML, link destinations, front matter), and the markers.
+//! The table tests: every delimiter of the spec, the exclusions (prices, code,
+//! HTML, link destinations, front matter, tables), the markers, the container
+//! prefixes, and the work bound.
 
 use super::*;
 
@@ -8,6 +9,14 @@ fn found(source: &str) -> Vec<(Delimiter, bool, &str)> {
     find(source)
         .into_iter()
         .map(|f| (f.delimiter, f.display, &source[f.body]))
+        .collect()
+}
+
+/// (delimiter, display, text without container prefixes) of every formula.
+fn texts(source: &str) -> Vec<(Delimiter, bool, String)> {
+    find(source)
+        .into_iter()
+        .map(|f| (f.delimiter, f.display, f.text(source).into_owned()))
         .collect()
 }
 
@@ -34,6 +43,7 @@ fn a_price_is_text_and_a_closer_before_a_digit_does_not_close() {
     assert!(find("costs $5 and $6").is_empty());
     assert!(find("$x$5").is_empty());
     assert!(find(r"\$5 and \$6").is_empty());
+    assert!(find("$20,000 and USD$30").is_empty());
 }
 
 #[test]
@@ -46,10 +56,24 @@ fn code_spans_fences_and_html_keep_their_source() {
 }
 
 #[test]
-fn link_destinations_are_not_prose_but_link_text_is() {
+fn link_destinations_and_reference_definitions_are_not_prose() {
     assert!(find("[a](http://host/$x$)").is_empty());
     assert_eq!(found("[$x$](u)"), [(Delimiter::Dollar, false, "x")]);
     assert!(find("<http://host/$x$>").is_empty());
+    assert!(find("[x]: http://h/$a$\n").is_empty());
+}
+
+#[test]
+fn tables_hold_their_cells_math() {
+    // Pulldown keeps `$b|c$` in one cell, so the formula is `b|c`. (GFM would
+    // split a code span's pipe; for math the cell is kept, as the parser gives it.)
+    assert_eq!(
+        found("| $a$ | $b|c$ |\n|---|---|\n"),
+        [
+            (Delimiter::Dollar, false, "a"),
+            (Delimiter::Dollar, false, "b|c")
+        ]
+    );
 }
 
 #[test]
@@ -68,6 +92,23 @@ fn inline_forms_do_not_span_lines_and_display_forms_may() {
         [(Delimiter::DoubleDollar, true, "\na\n")]
     );
     assert_eq!(found("\\[\na\n\\]"), [(Delimiter::Bracket, true, "\na\n")]);
+}
+
+#[test]
+fn a_double_dollar_is_display_only_when_it_stands_alone() {
+    // Other text on the same line makes it inline.
+    assert_eq!(found("a $$x$$ b"), [(Delimiter::DoubleDollar, false, "x")]);
+    // Alone on its line, it is display, quoted or not.
+    assert_eq!(found("$$x$$"), [(Delimiter::DoubleDollar, true, "x")]);
+    assert_eq!(found("> $$x$$"), [(Delimiter::DoubleDollar, true, "x")]);
+}
+
+#[test]
+fn a_fence_with_tildes_is_a_math_fence() {
+    assert_eq!(
+        found("~~~math\nx\n~~~\n"),
+        [(Delimiter::Fence, true, "x\n")]
+    );
 }
 
 #[test]
@@ -90,6 +131,12 @@ fn the_bare_environments_of_the_spec_are_display_math() {
     assert_eq!(f[0].range, 0..source.len());
     assert_eq!(f[0].delimiter, Delimiter::Environment);
     assert!(find("\\begin{itemize}\n\\end{itemize}").is_empty());
+    // The KaTeX environments of the list, and only those.
+    for name in ["gathered", "aligned", "Bmatrix", "Vmatrix", "smallmatrix"] {
+        let source = format!("\\begin{{{name}}}\na\n\\end{{{name}}}");
+        assert_eq!(find(&source).len(), 1, "{name}");
+    }
+    assert!(find("\\begin{dcases}\na\n\\end{dcases}").is_empty());
 }
 
 #[test]
@@ -111,6 +158,76 @@ fn formulas_come_in_order_and_do_not_overlap() {
     assert_eq!(all.len(), 3);
 }
 
+#[test]
+fn a_quoted_display_formula_drops_the_quote_markers() {
+    assert_eq!(
+        texts("> $$\n> a\n> b\n> $$"),
+        [(Delimiter::DoubleDollar, true, "\na\nb\n".to_string())]
+    );
+}
+
+#[test]
+fn a_nested_quote_drops_every_marker() {
+    assert_eq!(
+        texts("> > $$\n> > a\n> > $$"),
+        [(Delimiter::DoubleDollar, true, "\na\n".to_string())]
+    );
+}
+
+#[test]
+fn a_list_item_drops_its_indentation() {
+    assert_eq!(
+        texts("- $$\n  a\n  $$"),
+        [(Delimiter::DoubleDollar, false, "\na\n".to_string())]
+    );
+}
+
+#[test]
+fn a_quoted_fence_drops_the_quote_markers() {
+    assert_eq!(
+        texts("> ```math\n> a\n> b\n> ```"),
+        [(Delimiter::Fence, true, "a\nb\n".to_string())]
+    );
+    assert_eq!(
+        texts("- ```math\n  a\n  b\n  ```"),
+        [(Delimiter::Fence, true, "a\nb\n".to_string())]
+    );
+}
+
+#[test]
+fn a_formula_without_prefixes_is_borrowed() {
+    let source = "$a$";
+    let f = find(source);
+    assert!(matches!(f[0].text(source), Cow::Borrowed("a")));
+}
+
+/// The work of a unit repeated: every unit is an opener or a closer that
+/// the old scan rescanned. The work must grow with the input, not with its
+/// square. Work is counted in loop steps, so the test does not depend on time.
+#[test]
+fn work_grows_linearly_for_every_unit_that_used_to_be_quadratic() {
+    let units = [
+        "\\[a ",
+        "\\\\[a ",
+        "\\(a ",
+        "$a ",
+        "\\begin{equation}a ",
+        "`a` $b ",
+        "$`a` ",
+        "`a`\n\n",
+    ];
+    for unit in units {
+        let small = find_counted(&unit.repeat(2_000)).1;
+        let large = find_counted(&unit.repeat(8_000)).1;
+        // Four times the input gives about four times the work; quadratic
+        // work would give sixteen.
+        assert!(
+            large <= 6 * small,
+            "{unit:?}: {small} steps at 2000 units, {large} at 8000"
+        );
+    }
+}
+
 /// Every fuzz seed of the math corpus holds the invariants of the shared
 /// parser (the fuzz target checks the same on any input).
 #[test]
@@ -126,6 +243,7 @@ fn corpus_seeds_hold_the_invariants() {
         for f in find(seed) {
             assert!(f.range.start >= end, "{f:?}");
             assert!(f.body.start >= f.range.start && f.body.end <= f.range.end);
+            f.text(seed);
             end = f.range.end;
         }
     }

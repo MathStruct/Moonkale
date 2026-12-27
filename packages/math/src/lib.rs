@@ -1,15 +1,19 @@
-//! Math in Markdown (WP-36, slice 1): one parser for every delimiter the
-//! specification names. Code spans and blocks, HTML, link destinations and
-//! front matter never hold math. A delimiter that does not close inside its
-//! block is text. Offsets refer to the original source; nothing is rewritten.
+//! Math in Markdown (WP-36): one parser for every delimiter the specification
+//! names. Code spans and blocks, HTML, link destinations and front matter never
+//! hold math. A delimiter that does not close inside its block is text. Offsets
+//! refer to the original source; nothing is rewritten. `Formula::text` gives the
+//! formula's text without the container prefixes (quote markers, list
+//! indentation) that sit inside its span.
 //!
 //! The spec: `markdown/editors/Math Delimiters and Renderers.md`.
 
+mod guard;
 mod scan;
 #[cfg(test)]
 mod tests;
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
+use std::borrow::Cow;
 use std::ops::Range;
 
 /// The most source a formula body may hold (the renderers' bound).
@@ -20,7 +24,8 @@ pub const MAX_BODY: usize = 16 * 1024;
 pub enum Delimiter {
     /// `$…$`, inline.
     Dollar,
-    /// `$$…$$`, display (inline too when on one line inside text).
+    /// `$$…$$`: display when it stands alone on its line, inline when other
+    /// text stands on the same line.
     DoubleDollar,
     /// `` $`…`$ `` (GitLab), inline.
     Backtick,
@@ -51,24 +56,58 @@ pub enum Language {
 pub struct Formula {
     /// The whole span, delimiters included.
     pub range: Range<usize>,
-    /// The formula's source, without delimiters and without a language marker.
+    /// The formula's source span, without delimiters and without a language
+    /// marker. It may hold container prefixes; `text` leaves them out.
     pub body: Range<usize>,
     pub display: bool,
     pub delimiter: Delimiter,
     pub forced: Option<Language>,
+    /// Byte ranges inside `body` that are container prefixes (quote markers,
+    /// list indentation) at the start of a line.
+    strips: Vec<Range<usize>>,
+}
+
+impl Formula {
+    /// The formula's text: its body without the container prefixes. Borrowed
+    /// when there are none.
+    pub fn text<'a>(&self, source: &'a str) -> Cow<'a, str> {
+        if self.strips.is_empty() {
+            return Cow::Borrowed(&source[self.body.clone()]);
+        }
+        let mut out = String::with_capacity(self.body.len());
+        let mut at = self.body.start;
+        for strip in &self.strips {
+            out.push_str(&source[at..strip.start]);
+            at = strip.end;
+        }
+        out.push_str(&source[at..self.body.end]);
+        Cow::Owned(out)
+    }
 }
 
 /// Every formula of `source`, in source order and disjoint.
 pub fn find(source: &str) -> Vec<Formula> {
+    find_counted(source).0
+}
+
+/// `find`, also returning the work done (for the linearity tests).
+pub(crate) fn find_counted(source: &str) -> (Vec<Formula>, usize) {
     // NUL, vertical tab and form feed never reach the parser (P-212): the
     // presentation falls back to the source instead.
     if source.contains(['\0', '\u{b}', '\u{c}']) {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
+    guard::guard(|| collect(source)).unwrap_or((Vec::new(), 0))
+}
+
+fn collect(source: &str) -> (Vec<Formula>, usize) {
     let bytes = source.as_bytes();
     let mut masked = vec![false; bytes.len()];
     let mut regions: Vec<Range<usize>> = Vec::new();
     let mut codes: Vec<Range<usize>> = Vec::new();
+    // Every span of text or code the parser gave, in source order. A line
+    // prefix is a byte the parser did not give as content.
+    let mut pieces: Vec<Range<usize>> = Vec::new();
     let mut formulas: Vec<Formula> = Vec::new();
     let mut region: Option<Range<usize>> = None;
     let mut block: Option<Block> = None;
@@ -83,6 +122,7 @@ pub fn find(source: &str) -> Vec<Formula> {
         if let Some(open) = block.as_mut() {
             match &event {
                 Event::Text(_) => {
+                    pieces.push(range.clone());
                     open.text = Some(match open.text.take() {
                         None => range.clone(),
                         Some(prev) => prev.start..range.end,
@@ -90,25 +130,27 @@ pub fn find(source: &str) -> Vec<Formula> {
                 }
                 Event::End(TagEnd::CodeBlock) => {
                     let open = block.take().expect("a code block is open");
-                    if let Some(found) = fence(source, &open) {
-                        formulas.push(found);
-                    }
+                    formulas.extend(fence(&open));
                 }
                 _ => {}
             }
             continue;
         }
         match event {
-            Event::Text(_) | Event::SoftBreak | Event::HardBreak => {
-                extend(&mut region, &range, block_start)
+            Event::Text(_) => {
+                pieces.push(range.clone());
+                extend(&mut region, &range, block_start);
             }
+            Event::SoftBreak | Event::HardBreak => extend(&mut region, &range, block_start),
             Event::Code(_) => {
                 mask(&mut masked, &range);
                 codes.push(range.clone());
+                pieces.push(range.clone());
                 extend(&mut region, &range, block_start);
             }
             Event::InlineHtml(_) => {
                 mask(&mut masked, &range);
+                pieces.push(range.clone());
                 extend(&mut region, &range, block_start);
             }
             Event::Html(_) => {
@@ -151,6 +193,7 @@ pub fn find(source: &str) -> Vec<Formula> {
     }
     close(&mut region, &mut regions);
 
+    let mut work = 0;
     for region in regions {
         let mut buf = bytes[region.clone()].to_vec();
         for (i, byte) in buf.iter_mut().enumerate() {
@@ -158,17 +201,27 @@ pub fn find(source: &str) -> Vec<Formula> {
                 *byte = 0;
             }
         }
-        let inside: Vec<Range<usize>> = codes
+        // Codes are in source order, so a region's codes are a slice.
+        let lo = codes.partition_point(|c| c.start < region.start);
+        let hi = codes.partition_point(|c| c.start < region.end);
+        let inside: Vec<Range<usize>> = codes[lo..hi]
             .iter()
-            .filter(|c| c.start >= region.start && c.end <= region.end)
+            .filter(|c| c.end <= region.end)
             .map(|c| c.start - region.start..c.end - region.start)
             .collect();
-        for found in scan::scan(&buf, &bytes[region.clone()], &inside) {
-            formulas.push(found.shifted(region.start));
+        let (found, steps) = scan::scan(&buf, &bytes[region.clone()], inside);
+        work += steps;
+        formulas.extend(found.into_iter().map(|f| f.shifted(region.start)));
+    }
+
+    for formula in &mut formulas {
+        formula.strips = prefixes(bytes, formula.body.clone(), &pieces);
+        if formula.delimiter == Delimiter::DoubleDollar {
+            formula.display = alone(source, &formula.range);
         }
     }
     formulas.sort_by_key(|f| f.range.start);
-    formulas
+    (formulas, work)
 }
 
 /// A code block being read: its span, its info string and the span of its text.
@@ -179,10 +232,9 @@ struct Block {
 }
 
 /// The ```` ```math ```` fence: a display formula whose body is its text.
-fn fence(source: &str, block: &Block) -> Option<Formula> {
+fn fence(block: &Block) -> Option<Formula> {
     let mut words = block.info.split_whitespace();
     if words.next() != Some("math") {
-        mask_none();
         return None;
     }
     let forced = forced_language(words.next());
@@ -193,18 +245,15 @@ fn fence(source: &str, block: &Block) -> Option<Formula> {
     if body.len() > MAX_BODY {
         return None;
     }
-    // The body is the code text; the whole fence (its backticks included) is the span.
-    let _ = source;
     Some(Formula {
         range: block.range.clone(),
         body,
         display: true,
         delimiter: Delimiter::Fence,
         forced,
+        strips: Vec::new(),
     })
 }
-
-fn mask_none() {}
 
 fn forced_language(word: Option<&str>) -> Option<Language> {
     match word {
@@ -212,6 +261,43 @@ fn forced_language(word: Option<&str>) -> Option<Language> {
         Some("latex") => Some(Language::Latex),
         _ => None,
     }
+}
+
+/// The container prefixes inside `body`: at each line start, the run of spaces,
+/// tabs and quote markers that the parser did not give as content.
+fn prefixes(source: &[u8], body: Range<usize>, pieces: &[Range<usize>]) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    for p in body.start + 1..body.end {
+        if source[p - 1] != b'\n' {
+            continue;
+        }
+        let mut q = p;
+        while q < body.end && matches!(source[q], b' ' | b'\t' | b'>') && !in_piece(pieces, q) {
+            q += 1;
+        }
+        if q > p {
+            out.push(p..q);
+        }
+    }
+    out
+}
+
+fn in_piece(pieces: &[Range<usize>], at: usize) -> bool {
+    let k = pieces.partition_point(|r| r.start <= at);
+    k > 0 && pieces[k - 1].end > at
+}
+
+/// Whether a `$$…$$` stands alone on its line: only white space and quote
+/// markers before it, only white space after it.
+fn alone(source: &str, range: &Range<usize>) -> bool {
+    let line_start = source[..range.start].rfind('\n').map_or(0, |n| n + 1);
+    let line_end = source[range.end..]
+        .find('\n')
+        .map_or(source.len(), |n| range.end + n);
+    source[line_start..range.start]
+        .chars()
+        .all(|c| c.is_whitespace() || c == '>')
+        && source[range.end..line_end].chars().all(char::is_whitespace)
 }
 
 fn is_inline(tag: &Tag) -> bool {
