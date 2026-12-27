@@ -27,7 +27,7 @@ It is optional (SR-78): it changes no id, storing and reading ask it nothing, an
 
 ## Bounds
 
-The machine has its own stack, so the depth of a term does not matter. Work is counted against `Checker::steps`; a verdict that ran out is never "typed". A type in a message is cut after 160 characters, and at most `MAX_PROBLEMS` places of each sort are reported. Each problem has its `Place` ([[definition]]): which term of the definition, and the child numbers down. `sophia build` points at the definition's name until B-130b turns places into lines and columns.
+The machine has its own stack, so the depth of a term does not matter. Work is counted against `Checker::steps`; a verdict that ran out is never "typed". A type in a message is cut after 160 characters, and at most `MAX_PROBLEMS` places of each sort are reported. Each problem has its `Place` ([[definition]]): which term of the definition, and the child numbers down. `sophia build` turns a place into a line and column ([[places]]): of the term, else of the nearest place above that is written, else of the name.
 
 ## What it does not claim
 

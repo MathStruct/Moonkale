@@ -43,6 +43,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `places.rs` | [[places]] | the source range of every node of an item's terms, for faults (B-130b) |
 | | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |

@@ -441,3 +441,23 @@ fn many_faults_are_cut() {
     let f = constant(t);
     assert_eq!(f.len(), sophialang_core::well_formed::MAX_FAULTS);
 }
+
+/// A fault's place leads to the term it is about, through calls of calls.
+#[test]
+fn a_fault_says_where_it_is() {
+    let lit = || Term::Lit(Lit::Int64(1));
+    let app = |h, args| Term::App(Box::new(h), args);
+    // `1(1)(1, ?9)(?8)`, where `?n` is a variable nothing binds.
+    let inner = app(app(lit(), vec![lit()]), vec![lit(), v(9)]);
+    let def = Definition::constant(int(), app(inner, vec![v(8)]));
+    let records = normalise_batch(std::slice::from_ref(&def), &mut Default::default()).unwrap();
+    let all = Records::new(&records);
+    let found = Checker::new(&all).check_at(&records[0].id);
+    assert_eq!(found.len(), 2, "{found:?}");
+    for f in found {
+        let Fault::Unbound(i) = f.fault else {
+            panic!("{f:?}");
+        };
+        assert_eq!(def.at(&f.at.unwrap()), Some(&v(i)));
+    }
+}
