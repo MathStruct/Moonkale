@@ -260,12 +260,6 @@ fn nominal(id: &Digest) -> Node {
     if let Some(op) = Op::ALL.into_iter().find(|op| builtin(op.name()) == *id) {
         return Node::Op(op);
     }
-    if let Some(name) = ["getindex", "length", "map"]
-        .into_iter()
-        .find(|n| builtin(n) == *id)
-    {
-        return Node::NotYet(format!("the built-in `{name}`"));
-    }
     if is_builtin_type(id) {
         return Node::BuiltIn(*id);
     }

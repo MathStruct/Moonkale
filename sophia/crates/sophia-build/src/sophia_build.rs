@@ -17,6 +17,7 @@ use sophia_store::{
     Backend, CommentSet, Comments, NamespaceComments, ReadTx, SourceBuild, SourceRelation,
     SourceReport, Store, StoreError, Target,
 };
+use sophialang_core::builtin_methods;
 use sophialang_core::methods::{
     Fault, MethodType, method_type, parameters, table_faults, unseen_message,
 };
@@ -26,7 +27,7 @@ use sophialang_core::{
 };
 use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
-use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
+use sophialang_syntax::resolve::{BUILTINS, builtin_name, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
@@ -409,6 +410,12 @@ pub struct Plan {
 
 /// An item's name in a message: a method's is its generic function's.
 fn shown(it: &TreeItem) -> String {
+    // A built-in's method is of no namespace.
+    if let Some(Term::Nominal(id)) = it.item.method_of()
+        && let Some(name) = builtin_name(id)
+    {
+        return name.into();
+    }
     it.path.split('#').next().unwrap_or(&it.path).to_string()
 }
 
@@ -423,16 +430,31 @@ fn dispatch_faults(
     locate: &dyn Fn(usize, &Diagnostic) -> SourceError,
 ) -> Vec<SourceError> {
     let mut errors = Vec::new();
-    let mut tables: BTreeMap<usize, Vec<(&TreeItem, MethodType)>> = BTreeMap::new();
+    let mut tables: BTreeMap<(Option<u32>, Option<NominalId>), Vec<(&TreeItem, MethodType)>> =
+        BTreeMap::new();
     for (it, k) in items.iter().zip(records) {
-        let (Some(Term::Draft(g)), Some(k)) = (it.item.method_of(), k) else {
+        let (Some(generic), Some(k)) = (it.item.method_of(), k) else {
             continue;
+        };
+        let table = match generic {
+            Term::Draft(g) => (Some(*g), None),
+            Term::Nominal(id) => (None, Some(*id)),
+            _ => continue,
         };
         let found = defs.load(&plan.build.records[*k].id);
         let Some(ty) = found.map(|(def, group)| method_type(defs, &def, &group)) else {
             continue;
         };
-        tables.entry(*g as usize).or_default().push((it, ty));
+        // What a built-in's method may be asks for its types (B-123).
+        if let Term::Nominal(id) = generic
+            && ty.unseen.is_none()
+            && let Some(why) = builtin_methods::refusal(id, &ty)
+        {
+            let message = format!("`{}`: {why}", shown(it));
+            errors.push(locate(it.file, &Diagnostic::error(it.name_span, message)));
+            continue;
+        }
+        tables.entry(table).or_default().push((it, ty));
     }
     for table in tables.into_values() {
         let (items, types): (Vec<_>, Vec<_>) = table.into_iter().unzip();
@@ -472,10 +494,17 @@ fn dispatch_faults(
 /// generic function takes (Generic Functions and Structs §5).
 fn unmatched_calls(items: &[TreeItem]) -> Vec<String> {
     let mut arities: HashMap<u32, BTreeSet<usize>> = HashMap::new();
+    let mut built_in: HashMap<NominalId, BTreeSet<usize>> = HashMap::new();
     for it in items {
-        if let Some(Term::Draft(g)) = it.item.method_of() {
-            let taken = parameters(it.item.definition()).len();
-            arities.entry(*g).or_default().insert(taken);
+        let taken = || parameters(it.item.definition()).len();
+        match it.item.method_of() {
+            Some(Term::Draft(g)) => {
+                arities.entry(*g).or_default().insert(taken());
+            }
+            Some(Term::Nominal(id)) => {
+                built_in.entry(*id).or_default().insert(taken());
+            }
+            _ => {}
         }
     }
     let is_generic = |g: u32| {
@@ -485,18 +514,32 @@ fn unmatched_calls(items: &[TreeItem]) -> Vec<String> {
     let mut out = BTreeSet::new();
     for it in items {
         it.item.definition().clone().map_terms(&mut |t| {
-            if let Term::App(head, args) = &t
-                && let Term::Draft(g) = **head
-                && is_generic(g)
-                && !arities.get(&g).is_some_and(|a| a.contains(&args.len()))
-            {
-                let s = if args.len() == 1 { "" } else { "s" };
-                out.insert(format!(
-                    "`{}` calls `{}` with {} argument{s}, which no method of it takes",
-                    shown(it),
-                    items[g as usize].path,
-                    args.len()
-                ));
+            if let Term::App(head, args) = &t {
+                let found = match &**head {
+                    Term::Draft(g)
+                        if is_generic(*g)
+                            && !arities.get(g).is_some_and(|a| a.contains(&args.len())) =>
+                    {
+                        Some(items[*g as usize].path.as_str())
+                    }
+                    // An operator takes two; a built-in function what its
+                    // methods take.
+                    Term::Nominal(id)
+                        if !built_in.get(id).is_some_and(|a| a.contains(&args.len())) =>
+                    {
+                        builtin_methods::extensible(id)
+                            .filter(|n| builtin_methods::FUNCTIONS.contains(n))
+                    }
+                    _ => None,
+                };
+                if let Some(name) = found {
+                    let s = if args.len() == 1 { "" } else { "s" };
+                    out.insert(format!(
+                        "`{}` calls `{name}` with {} argument{s}, which no method of it takes",
+                        shown(it),
+                        args.len()
+                    ));
+                }
             }
             t
         });
@@ -577,6 +620,12 @@ fn hash(
             m.push(k);
         }
     }
+    let mut built_in_members: BTreeMap<NominalId, Vec<usize>> = BTreeMap::new();
+    for (k, it) in definitions.iter().enumerate() {
+        if let Some(Term::Nominal(id)) = it.item.method_of() {
+            built_in_members.entry(*id).or_default().push(k);
+        }
+    }
     for (k, def) in batch.iter().take(definitions.len()).enumerate() {
         if let Body::Rule { head, .. } = &def.body
             && let Term::App(h, _) = head
@@ -620,6 +669,12 @@ fn hash(
         .zip(&places)
         .filter_map(|(it, k)| {
             let (name, key) = match it.item.method_of() {
+                // A built-in's methods keep their comments under its name,
+                // wherever their text is.
+                Some(Term::Nominal(id)) => (
+                    builtin_name(id).unwrap_or_default().to_string(),
+                    format!("{}:{}", it.file, it.path),
+                ),
                 Some(Term::Draft(i)) => (
                     items[*i as usize].path.clone(),
                     format!("{}:{}", it.file, it.path),
@@ -670,6 +725,7 @@ fn hash(
             records,
             names,
             relations: entities,
+            built_in_members: built_in_members.into_iter().collect(),
             comments: sets,
             built_ins,
         },
@@ -743,9 +799,11 @@ impl Plan {
         let b = &self.build;
         let records = self.definitions();
         let id = |k: &usize| b.records[*k].id;
-        let members = b.relations.iter();
+        let members = b.relations.iter().map(|r| (&r.id, &r.members));
+        let built_in = b.built_in_members.iter().map(|(g, m)| (g, m));
         let world: BTreeMap<_, Vec<_>> = members
-            .map(|r| (r.id, r.members.iter().map(id).collect()))
+            .chain(built_in)
+            .map(|(g, m)| (*g, m.iter().map(id).collect()))
             .collect();
         b.names
             .iter()
