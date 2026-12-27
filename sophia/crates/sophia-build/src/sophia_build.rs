@@ -636,7 +636,7 @@ fn hash(
         .map(shown)
         .collect();
     incomplete.sort();
-    let unmatched = unmatched_calls(&items);
+    let unmatched = unmatched_calls(items);
     let uses = items
         .iter()
         // A method has no name to report a captured path under.
