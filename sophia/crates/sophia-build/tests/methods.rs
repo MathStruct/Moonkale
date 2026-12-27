@@ -338,6 +338,29 @@ test three = both(Int64, List.cons(Int64, 7, List.nil(Int64)), List.nil(Int64)) 
     );
 }
 
+/// A method takes the arguments its body names, and may give a function.
+#[test]
+fn a_method_may_give_a_function() {
+    let text = "namespace m
+function plus(a::Int64, b::Int64)::Int64
+    a + b
+end
+generic f
+method f(x::Int64)::(Int64 --> Int64)
+    plus(x)
+end
+method f(x::Int64, y::Int64)::Int64
+    x * y
+end
+test one = f(3)(4) == 7
+test two = f(3, 4) == 12
+";
+    let r = tree(&[("m.sph", text)]).plan();
+    for t in r.unwrap().run_tests(Default::default()) {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+}
+
 /// The type checker leaves an operator open where a method could take it.
 #[test]
 fn the_checker_leaves_room_for_methods() {

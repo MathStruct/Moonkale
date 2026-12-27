@@ -10,7 +10,7 @@ use sophia_hash::Digest;
 use crate::load::Definitions;
 use crate::samples::builtin;
 use crate::well_formed::is_builtin_type;
-use crate::{Body, Definition, Kind, Term, Usage};
+use crate::{Binder, Body, Definition, Kind, Term, Usage};
 
 /// A type's encoding that cannot be read.
 #[derive(Debug, thiserror::Error)]
@@ -416,6 +416,33 @@ impl Lattice {
 /// How many shorthands (`const Number::Type = Float64`) a type may go through.
 const MAX_SHORTHANDS: usize = 64;
 
+/// The parameters of a method, with their types: as many as its body names.
+///
+/// The signature alone does not say it. `method f(x::Int64)::(Int64 --> Int64)`
+/// takes one argument and gives a function, unless its body is itself `y -> …`,
+/// which is the same term as a second parameter.
+pub fn parameters(def: &Definition) -> Vec<(&Binder, &Term)> {
+    let mut out = Vec::new();
+    let mut body = match &def.body {
+        Body::Term(t) => t,
+        _ => return out,
+    };
+    let mut ty = def.ty.as_ref();
+    while let (
+        Term::Lam { body: rest, .. },
+        Some(Term::Pi {
+            binder,
+            domain,
+            codomain,
+        }),
+    ) = (body, ty)
+    {
+        out.push((binder, domain.as_ref()));
+        (body, ty) = (rest, Some(codomain.as_ref()));
+    }
+    out
+}
+
 /// What the method `def` takes; `group` as in [`Definitions::load`].
 ///
 /// A run sees a parameter that is `Any`, a built-in type, a `data` or a
@@ -423,17 +450,10 @@ const MAX_SHORTHANDS: usize = 64;
 /// once: `List(A)` is every list. `List(Int64)`, `f({A::Type}, x::A, y::A)`
 /// and function types it cannot see.
 pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -> MethodType {
-    let mut params = Vec::new();
-    let mut rest = def.ty.as_ref();
-    while let Some(Term::Pi {
-        binder,
-        domain,
-        codomain,
-    }) = rest
-    {
-        params.push((binder.usage == Usage::Zero, domain.as_ref()));
-        rest = Some(codomain);
-    }
+    let params: Vec<(bool, &Term)> = parameters(def)
+        .into_iter()
+        .map(|(b, ty)| (b.usage == Usage::Zero, ty))
+        .collect();
     let named_by = |k: usize, t: &Term| match t {
         Term::Var(i) => k.checked_sub(*i as usize + 1),
         _ => None,

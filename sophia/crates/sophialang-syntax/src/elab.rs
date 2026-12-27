@@ -120,16 +120,8 @@ struct TreeNames<'a> {
 /// The parameter types of a method: what tells the methods of one generic
 /// function apart.
 pub fn signature(def: &Definition) -> Vec<&Term> {
-    let mut out = Vec::new();
-    let mut ty = def.ty.as_ref();
-    while let Some(Term::Pi {
-        domain, codomain, ..
-    }) = ty
-    {
-        out.push(domain.as_ref());
-        ty = Some(codomain);
-    }
-    out
+    let params = sophialang_core::methods::parameters(def);
+    params.into_iter().map(|p| p.1).collect()
 }
 
 /// What elaborating one item of a source tree gives.
