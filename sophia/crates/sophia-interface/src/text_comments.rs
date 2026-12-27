@@ -3,9 +3,13 @@
 use std::collections::HashMap;
 
 use sophia_hash::Digest;
-use sophia_store::{Comments, ReadTx, StoreError, Target, comments_in};
+use sophia_store::{Comments, NamespaceComments, ReadTx, StoreError, Target, comments_in};
 use sophialang_syntax::Limits;
-use sophialang_syntax::comments::{Anchor, Comment, ItemComments, extract, insert};
+use sophialang_syntax::comments::{
+    Anchor, Comment, HEAD_END, ItemComments, block, extract, insert,
+};
+
+use crate::ExportedFile;
 
 /// The comments of a text that has been parsed, by item name.
 pub(crate) fn of_text(text: &str) -> HashMap<String, Comments> {
@@ -22,6 +26,37 @@ pub(crate) fn of_text(text: &str) -> HashMap<String, Comments> {
             (i.item, comments)
         })
         .collect()
+}
+
+/// The comments of a text that are no item's: the namespace's.
+pub(crate) fn of_namespace(text: &str) -> NamespaceComments {
+    let found = extract(text, Limits::default()).unwrap_or_default();
+    NamespaceComments {
+        head: found.head,
+        tail: found.trailing,
+    }
+}
+
+/// Puts the namespace's comments around an exported file: the head above
+/// everything, closed by [`HEAD_END`], the tail after the last definition.
+pub(crate) fn around(file: &mut ExportedFile, comments: &NamespaceComments) {
+    if !comments.head.is_empty() {
+        let mut head = format!("{}{HEAD_END}\n", block(&comments.head));
+        if !file.text.is_empty() {
+            head.push('\n');
+        }
+        for span in &mut file.spans {
+            span.1 += head.len() as u32;
+            span.2 += head.len() as u32;
+        }
+        file.text.insert_str(0, &head);
+    }
+    if !comments.tail.is_empty() {
+        if !file.text.is_empty() {
+            file.text.push('\n');
+        }
+        file.text.push_str(&block(&comments.tail));
+    }
 }
 
 /// The member of a nominal entity that its text is printed from: a

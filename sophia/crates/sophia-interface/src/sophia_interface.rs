@@ -15,7 +15,7 @@ mod text_comments;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use sophia_hash::{Digest, Record};
-use sophia_store::{Backend, NameEntry, ReadTx, Store, StoreError, Target};
+use sophia_store::{Backend, NameEntry, NamespaceComments, ReadTx, Store, StoreError, Target};
 use sophialang_core::{Body, definition_of};
 use sophialang_syntax::{Env, Found, Profile, ToPrint};
 
@@ -859,8 +859,10 @@ impl<B: Backend + Sync> Interface<B> {
         // reference, the profile). Export again until nothing at all was
         // written while printing: the log position is unchanged.
         for _ in 0..8 {
-            let (names, signatures, left_out, token, seq) = self.export_snapshot(namespace)?;
+            let (names, signatures, left_out, comments, token, seq) =
+                self.export_snapshot(namespace)?;
             let mut file = self.export_names(namespace, names, token)?;
+            text_comments::around(&mut file, &comments);
             for (name, relation) in signatures {
                 // Without its relation in the text, the signature is not
                 // there either.
@@ -964,9 +966,15 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 out.push((n, component));
             }
+            // The namespace's own comments are part of its text.
+            let (comments, set) = sophia_store::namespace_comments_in(tx, namespace)?;
+            if let Some(set) = set {
+                h.update(b"namespace-comments");
+                h.update(set.as_bytes());
+            }
             let token =
                 u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
-            Ok((out, signatures, left_out, token, seq))
+            Ok((out, signatures, left_out, comments, token, seq))
         })
     }
 
@@ -1549,6 +1557,7 @@ type ExportSnapshot = (
     Vec<ExportName>,
     Vec<(String, String)>,
     Vec<(String, LeftOut)>,
+    NamespaceComments,
     u64,
     u64,
 );

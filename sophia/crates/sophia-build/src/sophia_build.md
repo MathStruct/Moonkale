@@ -23,3 +23,5 @@
 Tests: `tests/build.rs`. Same ids on all four backends; a rebuild holds what a fresh build holds; recursion across files gives the ids of one text; 200 random trees spread over files in random ways give the same records.
 
 **The language's own source** is `sophia/lang/`. `tests/lang.rs` builds it in CI, compares the sample's ids with `sophialang_core::samples`, runs its tests, and reads every text back. To look at it: `sophia build sophia/lang`, then `sophia text std.list.append`.
+
+**File comments** (B-132): what a file holds above `namespace` and after its last definition is kept for the namespace ([[comment_sets]]), one block per file, distinct blocks only, sorted by their lines.
