@@ -1,11 +1,13 @@
 //! Runs closed sophialang terms: functions, `data`, structs, `match`,
-//! recursion, constants, the built-in operators, primitives and generic functions, without
-//! effects or types (B-127, B-131). See `sophialang_eval.md`.
+//! recursion, constants, the built-in operators, primitives and generic
+//! functions, without effects or type checks (B-127, B-131). See
+//! `sophialang_eval.md`.
 
 mod code;
 mod dispatch;
 mod machine;
 mod ops;
+mod types;
 
 use sophia_hash::Digest;
 

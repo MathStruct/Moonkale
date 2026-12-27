@@ -18,7 +18,7 @@ A method can have several. "Today" is the interpreter (`sophialang_eval`, B-127 
 | 138 | arrays (indexing, literals, ranges, `size`, `length`) | no array value, no `getindex` |
 | 106 | `LinearAlgebra` | needs arrays and either kernels or foreign calls |
 | 100 | field access | lowerable: `match` on the constructor |
-| 88 | types as values (`zero(T)`, `eltype`, `isa`) | no types at run time |
+| 88 | types as values (`zero(T)`, `eltype`, `isa`) | types are values since B-131 slice c; `eltype` works on a type that keeps its argument, `zero(T)` needs a method for one type ([[SP-016 Dispatch on type arguments that are erased]]) |
 | 85 | tuples | lowerable: a `data` |
 | 83 | strings (mostly in error messages) | strings exist; no operations on them |
 | 68 | exceptions | none in the core; a result `data` or a decision in B-114 |

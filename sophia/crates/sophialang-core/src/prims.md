@@ -14,3 +14,11 @@
 - `UNSTATED` lists the names used in sources that have no meaning yet (`load_int64`, `launch`).
 
 The comparison with Julia: [[prim_oracle]].
+
+## Open (2026-12-27)
+
+- **One type per name in a tree:** `identity.prims` declares one signature, so a tree cannot use `add_int` on both `Int64` and `UInt64`. The interpreter takes either.
+- **The next rung of [[The Ladder to Lenticulum]]** is an array value with `length` and `getindex`; neither runs.
+- **No integer division, shifts or conversions**, and no `exp`.
+- **The wasm32 bit check is not in CI**; it was run by hand (above).
+- **The operators (`+`, `<`, …) are not compared with Julia** ([[sophialang_eval]]); only the primitives are. Their `Float64` NaN is the processor's, not `NAN_BITS`: a test that prints one could differ between machines.

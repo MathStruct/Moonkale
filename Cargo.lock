@@ -7718,6 +7718,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonkale-math"
+version = "0.1.0"
+dependencies = [
+ "pulldown-cmark",
+]
+
+[[package]]
 name = "moonkale-project-fs"
 version = "0.1.0"
 dependencies = [

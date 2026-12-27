@@ -1,11 +1,12 @@
-//! Definitions as a flat list of nodes. Types, motives and erased arguments'
-//! types are dropped. See `sophialang_eval.md`.
+//! Definitions as a flat list of nodes. Declared types and motives are
+//! dropped. See `sophialang_eval.md`.
 
 use sophia_hash::Digest;
+use sophialang_core::methods::{Ty, constructed};
 use sophialang_core::prims::{self, Prim};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Definition, Lit, Term, Usage};
+use sophialang_core::{Body, Definition, Definitions, Lit, Term, Usage};
 
 use crate::ops::Op;
 
@@ -64,8 +65,12 @@ pub(crate) enum Node {
     Lit(Lit),
     /// A struct or a generic function.
     Nominal(Digest),
-    /// A type: it has no content at run time.
+    /// `Int64`.
+    BuiltIn(Digest),
+    /// The type of types.
     Type,
+    /// A type that a run does not look into.
+    OtherType,
     Hole,
     Unresolved(String),
     NotYet(String),
@@ -93,6 +98,8 @@ pub(crate) struct CaseCode {
 pub(crate) struct Constructor {
     pub name: String,
     pub erased: Vec<Erasure>,
+    /// The type of what it makes, as a value says it.
+    pub makes: Ty,
 }
 
 /// A loaded definition.
@@ -112,13 +119,20 @@ pub(crate) struct Code {
 }
 
 impl Code {
-    pub fn global(&mut self, id: Digest, def: &Definition, group: &[Digest]) -> Global {
+    pub fn global(
+        &mut self,
+        defs: &dyn Definitions,
+        id: Digest,
+        def: &Definition,
+        group: &[Digest],
+    ) -> Global {
         match (&def.body, def.kind) {
             (Body::Constructors(cs), _) => Global::Data(
                 cs.iter()
                     .map(|c| Constructor {
                         name: c.name.clone(),
                         erased: parameters(&c.ty),
+                        makes: constructed(defs, &c.ty, group),
                     })
                     .collect(),
             ),
@@ -131,6 +145,7 @@ impl Code {
             (Body::Fields(fs), _) => Global::Data(vec![Constructor {
                 name: "struct".into(),
                 erased: vec![Erasure::Kept; fs.len()],
+                makes: Ty::values_of(&id),
             }]),
             (_, kind) => Global::NoValue(kind.as_str()),
         }
@@ -221,7 +236,8 @@ impl Code {
                         })
                         .collect(),
                 },
-                Term::Pi { .. } | Term::Type(_) | Term::Prop => Node::Type,
+                Term::Type(_) => Node::Type,
+                Term::Pi { .. } | Term::Prop => Node::OtherType,
                 Term::Lit(l) => Node::Lit(l.clone()),
                 Term::Prim(p) => primitive(p),
                 Term::Hole(_) => Node::Hole,
@@ -264,7 +280,7 @@ fn nominal(id: &Digest) -> Node {
         return Node::NotYet(format!("the built-in `{name}`"));
     }
     if is_builtin_type(id) {
-        return Node::Type;
+        return Node::BuiltIn(*id);
     }
     Node::Nominal(*id)
 }

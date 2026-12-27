@@ -424,6 +424,7 @@ dependencies = [
  "moonkale-core",
  "moonkale-graph-render",
  "moonkale-learning",
+ "moonkale-math",
  "moonkale-state",
  "pulldown-cmark",
  "serde",
@@ -451,6 +452,13 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "moonkale-math"
+version = "0.1.0"
+dependencies = [
+ "pulldown-cmark",
 ]
 
 [[package]]
