@@ -139,7 +139,7 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 
 **As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Nothing checks types yet (B-130). Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
 
-Text has no form yet for a generic function's methods or a `struct`: from text, only relations are nominal today. Both need syntax before `std` can use dispatch (B-039).
+A `struct` has a text since 2026-12-27 (B-123, step a) and is nominal as a relation is, by its full name. Text has no form yet for a generic function's methods; they need syntax before `std` can use dispatch (B-039). See [[Generic Functions and Structs]].
 
 ## Decided with the acceptance (Daniel, 2026-12-26)
 

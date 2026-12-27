@@ -32,3 +32,5 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 - **Any depth on wasm:** no recursion is left in printing (`sophia-interface/tests/wasm_deep.rs`).
 
 **`match` on `Bool`** (B-125): its cases print as `false` and `true`, without backquotes although both are keywords.
+
+**`struct`** (B-123): the layout of a nominal entity prints as `struct Name` with its fields (`ToPrint::nominal`); a layout with a name of its own stays `layout Name`. A `match` on a struct prints its case with the struct's name.
