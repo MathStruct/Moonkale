@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::LazyLock;
 
-use sophia_hash::Digest;
+use sophia_hash::{Digest, NominalId};
 
 use crate::definition::{Body, Definition, Kind};
 use crate::load::Definitions;
@@ -20,7 +20,7 @@ pub const TYPES: [&str; 9] = [
     "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64",
 ];
 
-/// A definition, or a constructor of one.
+/// A definition, a struct, or a constructor of a `data`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Callee {
     Definition(Digest),
@@ -54,9 +54,9 @@ pub enum Fault {
         index: u32,
         of: usize,
     },
-    SameCase(String),
+    SameCase(Callee),
     Fields {
-        constructor: String,
+        constructor: Callee,
         expected: usize,
         found: usize,
     },
@@ -77,7 +77,7 @@ pub enum Fault {
 }
 
 impl Fault {
-    /// As text. `name` names a definition.
+    /// As text. `name` names a definition or a nominal entity.
     pub fn message(&self, name: &dyn Fn(&Digest) -> String) -> String {
         match self {
             Fault::Unreadable => "it cannot be read".into(),
@@ -92,13 +92,16 @@ impl Fault {
             Fault::NoConstructor { index, of } => {
                 format!("there is no constructor {index}: the type has {of}")
             }
-            Fault::SameCase(c) => format!("two cases for `{c}`"),
+            Fault::SameCase(c) => format!("two cases for `{}`", callee(c, name)),
             Fault::Fields {
                 constructor,
                 expected,
                 found,
             } => {
-                format!("the case for `{constructor}` names {found} fields, and it has {expected}")
+                format!(
+                    "the case for `{}` names {found} fields, and it has {expected}",
+                    callee(constructor, name)
+                )
             }
             Fault::ErasedUsed(n) => {
                 format!("`{n}` is erased (usage 0), and is used where a value is computed")
@@ -113,17 +116,21 @@ impl Fault {
                 usage(*declared)
             ),
             Fault::TooMany {
-                callee,
+                callee: c,
                 takes,
                 given,
-            } => {
-                let callee = match callee {
-                    Callee::Definition(d) => name(d),
-                    Callee::Constructor(c) => c.clone(),
-                };
-                format!("`{callee}` gets {given} arguments, and takes {takes}")
-            }
+            } => format!(
+                "`{}` gets {given} arguments, and takes {takes}",
+                callee(c, name)
+            ),
         }
+    }
+}
+
+fn callee(c: &Callee, name: &dyn Fn(&Digest) -> String) -> String {
+    match c {
+        Callee::Definition(d) => name(d),
+        Callee::Constructor(c) => c.clone(),
     }
 }
 
@@ -152,6 +159,8 @@ struct Interface {
 pub struct Checker<'d> {
     defs: &'d dyn Definitions,
     known: HashMap<Digest, Option<Rc<Interface>>>,
+    /// How many fields a struct has.
+    structs: HashMap<NominalId, Option<usize>>,
 }
 
 type Near = HashMap<Digest, Rc<Interface>>;
@@ -161,6 +170,7 @@ impl<'d> Checker<'d> {
         Checker {
             defs,
             known: HashMap::new(),
+            structs: HashMap::new(),
         }
     }
 
@@ -189,14 +199,39 @@ impl<'d> Checker<'d> {
                 near.insert(d, i);
             }
         }
+        let mut structs = HashMap::new();
+        def.walk(&mut |t| {
+            let (Term::Con { ty, .. } | Term::Match { data: Some(ty), .. }) = t else {
+                return;
+            };
+            if let Term::Nominal(id) = head(ty)
+                && let Some(n) = self.fields(id)
+            {
+                structs.insert(*id, n);
+            }
+        });
         let mut w = Walk {
             near: &near,
+            structs: &structs,
             env: Vec::new(),
             work: Vec::new(),
             faults: Vec::new(),
         };
         w.definition(&def);
         w.faults
+    }
+
+    fn fields(&mut self, id: &NominalId) -> Option<usize> {
+        if let Some(n) = self.structs.get(id) {
+            return *n;
+        }
+        let layout = self.defs.layout(id).and_then(|l| self.defs.load(&l));
+        let n = match layout.map(|(def, _)| def.body) {
+            Some(Body::Fields(fs)) => Some(fs.len()),
+            _ => None,
+        };
+        self.structs.insert(*id, n);
+        n
     }
 
     fn interface(&mut self, id: &Digest) -> Option<Rc<Interface>> {
@@ -292,14 +327,21 @@ struct Task<'t> {
 #[derive(Clone, Copy)]
 enum Matched<'t> {
     Data(&'t [(String, Term)]),
+    /// Its one constructor has number 0.
+    Struct {
+        id: NominalId,
+        fields: usize,
+    },
     Bool,
-    /// Not known here: incomplete, missing (reported there), or a struct.
+    /// Not known here: incomplete, missing (reported there), or a struct
+    /// without a known layout.
     Unknown,
     No,
 }
 
 struct Walk<'t> {
     near: &'t Near,
+    structs: &'t HashMap<NominalId, usize>,
     env: Vec<Bound<'t>>,
     work: Vec<Task<'t>>,
     faults: Vec<Fault>,
@@ -434,7 +476,13 @@ impl<'t> Walk<'t> {
                             of: cs.len(),
                         });
                     }
-                    Matched::Data(_) | Matched::Unknown => {}
+                    Matched::Struct { .. } if *index > 0 => {
+                        self.fault(Fault::NoConstructor {
+                            index: *index,
+                            of: 1,
+                        });
+                    }
+                    Matched::Data(_) | Matched::Struct { .. } | Matched::Unknown => {}
                     Matched::Bool => self.fault(Fault::BoolConstructor),
                     Matched::No => self.fault(Fault::NotData),
                 }
@@ -497,14 +545,22 @@ impl<'t> Walk<'t> {
                 let mut seen = HashSet::new();
                 for c in cases {
                     let j = c.constructor;
+                    let numbered = || Callee::Constructor(j.to_string());
                     let (name, ty, count) = match of {
                         Matched::Data(cs) => match cs.get(j as usize) {
-                            Some((n, ty)) => (n.clone(), Some(Spine::Type(ty)), cs.len()),
-                            None => (j.to_string(), None, cs.len()),
+                            Some((n, ty)) => (
+                                Callee::Constructor(n.clone()),
+                                Some(Spine::Type(ty)),
+                                cs.len(),
+                            ),
+                            None => (numbered(), None, cs.len()),
                         },
-                        Matched::Bool if j < 2 => ((j == 1).to_string(), None, 2),
-                        Matched::Bool => (j.to_string(), None, 2),
-                        _ => (j.to_string(), None, usize::MAX),
+                        Matched::Struct { id, .. } => (Callee::Definition(id), None, 1),
+                        Matched::Bool if j < 2 => {
+                            (Callee::Constructor((j == 1).to_string()), None, 2)
+                        }
+                        Matched::Bool => (numbered(), None, 2),
+                        Matched::Unknown | Matched::No => (numbered(), None, usize::MAX),
                     };
                     if j as usize >= count {
                         self.fault(Fault::NoConstructor {
@@ -514,6 +570,7 @@ impl<'t> Walk<'t> {
                     } else {
                         let fields = match of {
                             Matched::Data(_) => ty.map(|t| self.arity(t).0),
+                            Matched::Struct { fields, .. } => Some(fields),
                             Matched::Bool => Some(0),
                             _ => None,
                         };
@@ -588,6 +645,16 @@ impl<'t> Walk<'t> {
             _ => (None, None),
         };
         let given = groups.iter().map(|g| g.len()).sum();
+        if let Term::Con { ty, .. } = head
+            && let Matched::Struct { id, fields } = self.matched(ty)
+            && given > fields
+        {
+            self.fault(Fault::TooMany {
+                callee: Callee::Definition(id),
+                takes: fields,
+                given,
+            });
+        }
         if let (Some(ty), Some(callee)) = (ty, callee) {
             let (takes, exact) = self.arity(ty);
             if exact && given > takes {
@@ -669,11 +736,16 @@ impl<'t> Walk<'t> {
             },
             Term::Nominal(id) if *id == builtin("Bool") => Matched::Bool,
             Term::Nominal(id) if is_builtin_type(id) => Matched::No,
-            Term::Nominal(_)
-            | Term::Hole(_)
-            | Term::Unresolved(_)
-            | Term::Member(_)
-            | Term::Draft(_) => Matched::Unknown,
+            Term::Nominal(id) => match self.structs.get(id) {
+                Some(n) => Matched::Struct {
+                    id: *id,
+                    fields: *n,
+                },
+                None => Matched::Unknown,
+            },
+            Term::Hole(_) | Term::Unresolved(_) | Term::Member(_) | Term::Draft(_) => {
+                Matched::Unknown
+            }
             _ => Matched::No,
         }
     }

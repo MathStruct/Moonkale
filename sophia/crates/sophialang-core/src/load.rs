@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use sophia_hash::{Digest, Record};
+use sophia_hash::{Digest, NominalId, Record};
 
 use crate::{Definition, definition_of};
 
@@ -11,6 +11,12 @@ pub trait Definitions {
     /// The definition, and the ids of its recursive group's members in their
     /// canonical order (only itself when it is not recursive with others).
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)>;
+
+    /// The `layout` definition of a struct, when it is known. A struct is
+    /// nominal: its layout joins it as a member.
+    fn layout(&self, _: &NominalId) -> Option<Digest> {
+        None
+    }
 }
 
 /// What [`Definitions::load`] gives for a record and its whole component, in
@@ -36,6 +42,7 @@ fn whole(record: &Record, group: &[(u32, Digest)]) -> Option<(Definition, Vec<Di
 pub struct Records {
     by_id: HashMap<Digest, Record>,
     groups: HashMap<Digest, Vec<(u32, Digest)>>,
+    layouts: HashMap<NominalId, Digest>,
 }
 
 impl Records {
@@ -52,11 +59,20 @@ impl Records {
         }
         out
     }
+
+    /// With these structs' layouts.
+    pub fn with_layouts(self, layouts: HashMap<NominalId, Digest>) -> Records {
+        Records { layouts, ..self }
+    }
 }
 
 impl Definitions for Records {
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
         let r = self.by_id.get(id)?;
         whole(r, self.groups.get(&r.component)?)
+    }
+
+    fn layout(&self, id: &NominalId) -> Option<Digest> {
+        self.layouts.get(id).copied()
     }
 }

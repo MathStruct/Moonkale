@@ -4,9 +4,9 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use sophia_hash::Digest;
+use sophia_hash::{Digest, NominalId};
 use sophia_store::{Backend, ReadTx, Store, StoreError};
-use sophialang_core::{Checker, Definition, Definitions, LANG, load_record};
+use sophialang_core::{Checker, Definition, Definitions, Kind, LANG, load_record};
 
 /// A stored definition that breaks a rule.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,11 +33,33 @@ impl Stored<'_> {
         }
         Ok(load_record(&r, &self.tx.component(&r.component)?))
     }
+
+    /// The one member of a struct that is a layout.
+    fn read_layout(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
+        let mut found = Vec::new();
+        for m in self.tx.relation(id)? {
+            let record = self.tx.record(&m.member)?;
+            if record.is_some_and(|r| r.kind == Kind::Layout.as_str()) {
+                found.push(m.member);
+            }
+        }
+        Ok(match found[..] {
+            [one] => Some(one),
+            _ => None,
+        })
+    }
 }
 
 impl Definitions for Stored<'_> {
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
         self.read(id).unwrap_or_else(|e| {
+            self.error.borrow_mut().get_or_insert(e);
+            None
+        })
+    }
+
+    fn layout(&self, id: &NominalId) -> Option<Digest> {
+        self.read_layout(id).unwrap_or_else(|e| {
             self.error.borrow_mut().get_or_insert(e);
             None
         })

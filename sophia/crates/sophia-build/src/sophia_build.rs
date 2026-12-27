@@ -230,7 +230,7 @@ impl Tree {
         let (mut plan, records) = hash(&items, comments)?;
         // The mandatory checks (SPEC-003 §7) read the hashed definitions, so
         // they cannot change an id.
-        let defs = Records::new(&plan.build.records);
+        let defs = plan.definitions();
         let mut checker = Checker::new(&defs);
         for (it, k) in items.iter().zip(records) {
             let faults = checker.check(&plan.build.records[k].id);
@@ -284,10 +284,7 @@ pub struct Plan {
 /// Hashes the tree's items. A relation is nominal: its id comes from its full
 /// name, and its signature and rules are its members (S-ADR-0009).
 /// Also gives the record of each item, by its place in the build.
-fn hash(
-    items: &[TreeItem],
-    mut comments: HashMap<String, Comments>,
-) -> Result<(Plan, Vec<usize>)> {
+fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(Plan, Vec<usize>)> {
     let relation = NominalKind::Relation.as_str();
     // What `Term::Draft(i)` becomes: a relation's id, or the position among
     // the definitions, which come first in the batch.
@@ -389,7 +386,15 @@ fn hash(
             (builtin(b), LANG.into(), kind.into(), b.to_string())
         })
         .collect();
-    Ok(Plan {
+    let (mut content, mut signature) = (0.., definitions.len()..);
+    let places = items
+        .iter()
+        .filter_map(|it| match it.item {
+            Item::Definition { .. } => content.next(),
+            Item::Relation { .. } => signature.next(),
+        })
+        .collect();
+    let plan = Plan {
         build: SourceBuild {
             records,
             names,
@@ -400,7 +405,8 @@ fn hash(
         incomplete,
         remarks: Vec::new(),
         uses,
-    })
+    };
+    Ok((plan, places))
 }
 
 /// A definition that means something else because a path in it does.
@@ -444,13 +450,28 @@ impl Plan {
     fn name_of(&self, id: &Digest) -> String {
         let b = &self.build;
         let found = b.names.iter().find(|(_, k)| b.records[*k].id == *id);
-        found.map_or_else(|| id.short(12), |(p, _)| p.clone())
+        let nominal = || b.relations.iter().find(|r| r.id == *id);
+        found
+            .map(|(p, _)| p.clone())
+            .or_else(|| nominal().map(|r| r.path.clone()))
+            .unwrap_or_else(|| id.short(12))
+    }
+
+    /// The definitions, for the checks and the interpreter.
+    fn definitions(&self) -> Records {
+        let b = &self.build;
+        let layouts = b.relations.iter().filter_map(|r| {
+            let mut members = r.members.iter().map(|k| &b.records[*k]);
+            let layout = members.find(|m| m.kind == Kind::Layout.as_str())?;
+            Some((r.id, layout.id))
+        });
+        Records::new(&b.records).with_layouts(layouts.collect())
     }
 
     /// Runs every `test` definition, in the order of their names.
     pub fn run_tests(&self, limits: sophialang_eval::Limits) -> Vec<TestResult> {
         let b = &self.build;
-        let records = Records::new(&b.records);
+        let records = self.definitions();
         b.names
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())

@@ -5,8 +5,8 @@ use sophia_hash::Digest;
 use sophialang_core::samples::{builtin, program};
 use sophialang_core::well_formed::Callee;
 use sophialang_core::{
-    Aspect, Binder, Body, Case, Checker, Constructor, Definition, Fault, Kind, Lit, Records, Term,
-    Usage, normalise_batch,
+    Aspect, Binder, Body, Case, Checker, Constructor, Definition, Fault, Field, Kind, Lit, Records,
+    Term, Usage, normalise_batch,
 };
 
 /// The faults of the last definition of a batch.
@@ -101,6 +101,10 @@ fn after_lib(def: Definition) -> Vec<Fault> {
     let mut all = lib();
     all.push(def);
     faults(all)
+}
+
+fn pair_name() -> Callee {
+    Callee::Constructor("pair".into())
 }
 
 fn constant(t: Term) -> Vec<Fault> {
@@ -217,14 +221,14 @@ fn constructors_and_cases() {
     assert_eq!(
         on(vec![(0, 2, v(0))]),
         [Fault::Fields {
-            constructor: "pair".into(),
+            constructor: pair_name(),
             expected: 3,
             found: 2
         }]
     );
     assert_eq!(
         on(vec![(0, 3, v(0)), (0, 3, v(1))]),
-        [Fault::SameCase("pair".into())]
+        [Fault::SameCase(pair_name())]
     );
     let yes = || Term::Lit(Lit::Bool(true));
     let on = |cases| constant(matching(yes(), bool_t(), cases));
@@ -237,6 +241,58 @@ fn constructors_and_cases() {
         on(vec![(1, 1, one())])[..],
         [Fault::Fields { .. }]
     ));
+}
+
+#[test]
+fn structs_have_the_fields_of_their_layout() {
+    let point = sophialang_core::named_nominal("struct", "point");
+    let point_t = || Term::Nominal(point);
+    let field = |n: &str| Field {
+        name: n.into(),
+        ty: int(),
+    };
+    let layout = Definition {
+        kind: Kind::Layout,
+        ty: None,
+        body: Body::Fields(vec![field("x"), field("y")]),
+    };
+    let check = |t: Term, known: bool| {
+        let defs = [layout.clone(), Definition::constant(int(), t)];
+        let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+        let mut all = Records::new(&records);
+        if known {
+            all = all.with_layouts([(point, records[0].id)].into());
+        }
+        Checker::new(&all).check(&records[1].id)
+    };
+    let new = |j, n| Term::app(con(point_t(), j), (0..n).map(|_| one()));
+    let on = |j, n| matching(new(0, 2), point_t(), vec![(j, n, one())]);
+    assert_eq!(check(new(0, 2), true), []);
+    assert_eq!(check(on(0, 2), true), []);
+    let name = Callee::Definition(point);
+    for (t, fault) in [
+        (
+            new(0, 3),
+            Fault::TooMany {
+                callee: name.clone(),
+                takes: 2,
+                given: 3,
+            },
+        ),
+        (new(1, 2), Fault::NoConstructor { index: 1, of: 1 }),
+        (on(1, 2), Fault::NoConstructor { index: 1, of: 1 }),
+        (
+            on(0, 1),
+            Fault::Fields {
+                constructor: name,
+                expected: 2,
+                found: 1,
+            },
+        ),
+    ] {
+        assert_eq!(check(t.clone(), true), [fault]);
+        assert_eq!(check(t, false), [], "a struct whose layout is not known");
+    }
 }
 
 #[test]

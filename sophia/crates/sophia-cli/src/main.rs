@@ -125,8 +125,8 @@ fn access(cmd: &str, args: &[String]) -> AnyResult<Access> {
         "query" if args.iter().any(|a| a == "--save") => Access::Create,
         "edit" => Access::Change,
         "profile" if !args.is_empty() => Access::Change,
-        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "check" | "stats" | "sql"
-        | "query" | "reconstruct" => Access::Read,
+        "ls" | "text" | "profile" | "show" | "deps" | "log" | "verify" | "check" | "stats"
+        | "sql" | "query" | "reconstruct" => Access::Read,
         other => return Err(format!("unknown command {other:?}\n{}", usage()).into()),
     })
 }
