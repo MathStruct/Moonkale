@@ -2,7 +2,7 @@
 # See src/sophia_query.md and vault/Specifications/SPEC-007 Sophia Query Language.md.
 [package]
 name = "sophia-query"
-version = "0.1.12"
+version = "0.1.13"
 edition = "2024"
 license.workspace = true
 rust-version.workspace = true
@@ -22,6 +22,7 @@ name = "sophia-query-worker"
 path = "src/bin/sophia-query-worker.rs"
 
 [dependencies]
+sophia-datalog.workspace = true
 sophia-hash.workspace = true
 sophia-store = { path = "../sophia-store", default-features = false }
 thiserror.workspace = true

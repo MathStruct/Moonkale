@@ -25,20 +25,22 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 *Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-27.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
 
-**Ready.** These touch different files, so they can run at the same time. The Lenticulum library (WP-09a to WP-09d) is parked until Daniel has created the tags ([[Backlog Deferred]]).
+**Being worked on.** These touch different files, so they run at the same time.
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-36 | Math in Markdown: any delimiter, LaTeX or Typst for each formula, and one normaliser ([[Math Delimiters and Renderers]]). A plan first | a shared math parser, `editors/markdown`, `packages/js/milkdown`, `fuzz/` | M | haiku 1 |
-| 2 | B-131, slices b and c | Dispatch in the interpreter: slice a runs generic functions in a world it is given. Next the recorded facts, kept test results and an older world, then methods on type arguments that a type keeps ([[SP-016 Dispatch on type arguments that are erased]], Daniel's option 3) | `sophialang-eval`, `sophialang-core`, `sophia-build` | L | sophia |
-| 3 | B-113 | The meaning of every primitive, compared with real Julia; first `log`, `sqrt` and what `logdet` of a `SmallCholesky` needs ([[The Ladder to Lenticulum]]) | `sophialang-core` | M | helper 3 |
-| 4 | B-123 step c | The listing of a generic function by number of parameters, and what the editor's saving says of ambiguous methods ([[Generic Functions and Structs]] §5). The text of `generic` and `method` is built | `sophialang-syntax`, `sophia-interface` | S | helper 2 |
-| 5 | WP-20 | A Datalog dialect over graph sources, with Sophia's engine if that can be shared. A plan first. The decision is ADR-0038 | a new crate, `sophia-query` | M | helper 4 |
+| 1 | Julia folder | `moonkale-julia` moves into this repository, as `julia/`, so that no tag is needed (Daniel, 2026-12-27; ADR-0039) | `julia/`, `packages/extensions`, CI | M | helper 1 |
+| 2 | WP-09a to WP-09d | After 1: edge directions and the Lenticulum library together, then the way from the flow to Julia and back | `julia/`, the flow model and editor | L | helper 1 |
+| 3 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser and the choice of LaTeX or Typst are built. Left: the rich editor keeps every delimiter form when it saves (P-249), then renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
+| 4 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). Slice 1 is the engine as a crate of its own; next the graph's facts, then the dialect in the query panel | `sophia-datalog`, a new `graph-query` | M | helper 4 |
+| 5 | The primitives in the interpreter | `@prim` runs the 21 operations of B-113, the first rung of [[The Ladder to Lenticulum]]; then the next rung | `sophialang-eval` | M | helper 3 |
+| 6 | B-115 | Abstract types, in the order of [[Abstract Types]] §8; the core first. Before it, a small fix for a parameter that is a value and a type argument too ([[SP-016 Dispatch on type arguments that are erased]]) | `sophialang-core` | L | sophia |
+| 7 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
 
 **Next, when what they wait for is merged:**
 
-- after B-123 and B-131 slice b: generic functions from text to a result (milestone M4).
-- after B-113 and B-131 slice b: `log` in the interpreter, the first rung of [[The Ladder to Lenticulum]].
+- after 7: `std` with generic functions, the rest of B-123.
+- after 6, step 2: type parameters of a `struct` (B-126).
 
 ## Sections
 
@@ -50,7 +52,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | [[Backlog Collaboration]] | people, agents, comments, version control |
 | [[Backlog Platform]] | security, projects, publishing, plots, CI and upkeep |
 | [[Backlog Website and Reviews]] | what depends on icosahedrite, the engine of the sites: flashcards in Moonkale, notes on the old engine |
-| [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, tags only Daniel can create, not needed by the organization |
+| [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, not needed by the organization |
 | [[Sophia Backlog]] | Sophia and sophialang, Moonkale's backend, with section notes of its own |
 
 ## What depends on what
@@ -71,7 +73,7 @@ graph LR
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   classDef deferred fill:#f3d36b,color:#222;
-  class WP18,WP03,WP09a,WP09b,WP09c,WP09d deferred;
+  class WP18,WP03 deferred;
 ```
 
 ## Done
