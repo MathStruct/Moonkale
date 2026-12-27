@@ -1,0 +1,17 @@
+name = "Moonkale"
+uuid = "81ec9be4-ac3c-4661-9426-8c8ea6408462"
+version = "0.1.0"
+
+[deps]
+SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
+
+[compat]
+SHA = "0.7, 1"
+Test = "1"
+julia = "1.10"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
