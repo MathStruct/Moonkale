@@ -1,6 +1,6 @@
 ---
 title: "Backlog Deferred"
-description: "Work packages nobody starts until Daniel says so, by reason: GPU work, a person at a device, not needed by the organization."
+description: "Work packages nobody starts until Daniel says so, by reason: GPU work, a person at a device, tags that only Daniel can create, not needed by the organization."
 tags: [planning, backlog]
 ---
 Part of [[Backlog]], whose conventions (columns, picking, closing) apply.
@@ -29,6 +29,25 @@ Also: the [[Desktop FPS check]] (WP-02's last gate, and so WP-03's cutover), the
 | WP-03 | **Rust editor to default** (M3–M5 of the roadmap): LSP parity, Moonkale context, cutover | planned | WP-02 | L (split per milestone) | medium | [[Rust Code Editor Roadmap]] | `code-view`, `editors/code*`, `services/lsp*` | each milestone's gate in the roadmap |
 | WP-24 | **Android:** vault export and import, SAF folders; name and icon from configuration | planned | — | M | medium | specs [[028]] and [[029]] | `mobile` | on the S10e (release APK) |
 | WP-55 | **The benchmark runner:** the bench lock, the results database, the existing benchmarks moved in, then the frame gates and the no-growth test | planned | — | M | low | [[Benchmarks]] (Daniel, 2026-10-14) | `packages/web/tests/e2e`, a small runner | BM-04, 09, 11 and 25 recorded in the results database on a quiet machine |
+
+## Waiting for tags in `moonkale-julia`
+
+Deferred on 2026-12-26 until Daniel has time to create the tags: cloud sessions cannot create any, by `git push` or by GitHub's API. Daniel approved both tags. The order, each step waiting for the one before:
+
+1. the tag `v0.9.0` of `moonkale-julia` on `23f21ec` (its `main`);
+2. [PR 109](https://github.com/MathStruct/Moonkale/pull/109), with Moonkale's pin moved to `v0.9.0`;
+3. the tag `ext-api-…` of Moonkale on that merge;
+4. moonkale-julia PR 5, moved to that tag, then a tag of its own;
+5. Moonkale pins it, registers the Lenticulum extension and lists it in [[Extension Catalogue]]; then WP-09c and WP-09d.
+
+The part of WP-38 in `moonkale-julia` (RxInfer's callbacks, values inside subsystems) waits too.
+
+| id | task | status | needs | size | priority | source | touches | done when |
+|---|---|---|---|---|---|---|---|---|
+| WP-09a | **Edge directions in the flow model:** `Wire.direction`, set on a wire and drawn as an arrowhead, where the factor kind allows it | built, not merged: [PR 109](https://github.com/MathStruct/Moonkale/pull/109) | — | S | high | [[Julia and Lenticulum]], *WP-09*; LT-06 | `ext-api/flow.rs` ★, `editors/flow` | a direction is set, saved, reloaded and drawn; old files stay the same byte for byte |
+| WP-09b | **Lenticulum library and its code generation,** linear-Gaussian factors first | built, not merged: [moonkale-julia PR 5](https://github.com/MathStruct/moonkale-julia/pull/5) | WP-09a with its `ext-api` tag | M | high | [[Julia and Lenticulum]], *WP-09* | moonkale-julia, `distribution` | a chain with data generates a program whose marginals match a dense solve |
+| WP-09c | **Built, run and drawn:** a browser suite with real Julia, from the *Run* button | planned | WP-09b | S | high | [[Julia and Lenticulum]], *WP-09* | `packages/web/tests/e2e` | the values stand on variables and factors; skipped where Julia is missing |
+| WP-09d | **A graph built in Julia opens in the flow editor,** written as a `.flow.json` | planned | WP-09b | M | medium | [[Julia and Lenticulum]], *WP-09*; LT-04 | moonkale-julia (`Moonkale.jl`) | a graph with a plate opens with all its nodes and edges |
 
 ## Not needed by a project of the organization
 
