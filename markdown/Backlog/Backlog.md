@@ -32,12 +32,12 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 1 | WP-21 | The folder cache names `#[path]` modules and custom Cargo targets as Rust does | `services/index`, `services/content-id` | S | haiku 1 |
 | 2 | B-129, then B-128 | Definitions are checked for well-formedness at build time (scoping, constructor numbers, erasure, arity). Then test results are kept as facts, so only what an edit reaches runs again | `sophialang-core`, `sophialang-eval`, `sophia-build` | M, M | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-123: `struct` first | A text form for a `struct`, then for the methods of a generic function. The design is accepted except for two choices of syntax, which are Daniel's ([[Generic Functions and Structs]] §2) | `sophialang-syntax`, `sophia-build`, `sophia-interface` | M | helper 2 |
+| 4 | B-039 | Dispatch: which method a call reaches, as derived facts of a world, and what a new or changed method invalidates. B-123's `struct` is built; its `generic` and `method` wait for Daniel's choice ([[Generic Functions and Structs]] §2) | `sophia-query`, `sophia-store` | M | helper 2 |
 | 5 | WP-38, the Moonkale half | A run's values inside a subsystem; then a design for messages on wires | `services/live`, `editors/flow` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after 4: B-039 (dispatch), then B-131 (generic calls in the interpreter, milestone M4);
+- after 4 and the rest of B-123: B-131 (generic calls in the interpreter, milestone M4);
 - after 2: B-130 (a simple type checker), B-042 (an `Index` type), WP-19 (annotations as layers).
 
 ## Sections
