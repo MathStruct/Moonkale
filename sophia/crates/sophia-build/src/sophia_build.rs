@@ -7,6 +7,7 @@
 
 mod check;
 pub mod config;
+mod test_results;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -20,13 +21,16 @@ use sophialang_core::{
     Body, Checker, Definition, Kind, LANG, NominalKind, Term, named_nominal, normalise_batch,
     samples::builtin,
 };
-use sophialang_eval::{Outcome, Records, run_test};
+use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
 use sophialang_syntax::resolve::{BUILTINS, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 
 pub use check::{IllFormed, check_store};
 pub use config::Config;
+pub use test_results::{TEST_RESULT, TestResult, test_store};
+
+use test_results::Verdict;
 
 /// The most `.sph` files in one tree, and their total size in bytes.
 pub const MAX_FILES: usize = 20_000;
@@ -431,15 +435,6 @@ pub struct Captured {
     pub now: String,
 }
 
-/// What a `test` definition of a plan gave.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestResult {
-    /// The test's full name.
-    pub name: String,
-    /// `None` when it passed, else why it did not.
-    pub problem: Option<String>,
-}
-
 /// What a build did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Report {
@@ -486,21 +481,11 @@ impl Plan {
             .iter()
             .filter(|(_, k)| b.records[*k].kind == Kind::Test.as_str())
             .map(|(name, k)| {
-                let id = b.records[*k].id;
-                let problem = match run_test(&records, &id, limits) {
-                    Ok(Outcome::Passed { .. }) => None,
-                    Ok(Outcome::Failed {
-                        sides: Some((l, r)),
-                    }) => Some(format!("it is false, for {l} and {r}")),
-                    Ok(Outcome::Failed { sides: None }) => Some("it is false".into()),
-                    Err(f) => Some(match f.at.filter(|at| *at != id) {
-                        Some(at) => format!("{} (in {})", f.error, self.name_of(&at)),
-                        None => f.error.to_string(),
-                    }),
-                };
+                let (verdict, _) = Verdict::of(&records, &b.records[*k].id, limits);
                 TestResult {
                     name: name.clone(),
-                    problem,
+                    problem: verdict.problem(&|d| self.name_of(d)),
+                    kept: false,
                 }
             })
             .collect()

@@ -666,3 +666,75 @@ fn a_struct_is_nominal_and_its_layout_its_member() {
     );
     assert!(refusal(&t).contains("two fields named `a`"));
 }
+
+/// SR-54: a test runs again only when something it reaches has changed.
+#[test]
+fn results_are_kept_until_the_test_changes() {
+    use sophialang_eval::Limits;
+    let text = "namespace t
+function twice(x::Int64)::Int64
+    x + x
+end
+function thrice(x::Int64)::Int64
+    x + twice(x)
+end
+test one = 1 + 1 == 2
+test two = twice(2) == 4
+test three = thrice(2) == 7
+test open = ?(Int64) == 1
+test later = length(\"a\") == 1
+";
+    let plan = |text: &str| tree(&[("t.sph", text)]).plan().unwrap();
+    let store = Store::new(sophia_store::sqlite::Sqlite::open_in_memory().unwrap());
+    // The names of the tests that ran, and those that did not pass.
+    let run = |limits: Limits| {
+        let r = sophia_build::test_store(&store, limits).unwrap();
+        assert_eq!(r.len(), 5);
+        let names = |f: &dyn Fn(&sophia_build::TestResult) -> bool| {
+            let found = r.iter().filter(|t| f(t)).map(|t| t.name[2..].to_string());
+            found.collect::<Vec<_>>().join(" ")
+        };
+        (names(&|t| !t.kept), names(&|t| t.problem.is_some()), r)
+    };
+    let all = Limits::default();
+    plan(text).write(&store).unwrap();
+    let (ran, failed, first) = run(all);
+    assert_eq!(ran, "later one open three two");
+    assert_eq!(failed, "later open three");
+    let seq = store.last_seq().unwrap();
+    // What the interpreter cannot do yet is not kept.
+    let (ran, failed, again) = run(all);
+    assert_eq!((&ran[..], &failed[..]), ("later", "later open three"));
+    assert_eq!(store.last_seq().unwrap(), seq);
+    for (a, b) in first.iter().zip(&again) {
+        assert_eq!((&a.name, &a.problem), (&b.name, &b.problem));
+    }
+    let three = again.iter().find(|t| t.name == "t.three").unwrap();
+    assert_eq!(three.problem.as_deref(), Some("it is false, for 6 and 7"));
+    // An unrelated definition, and another name for a parameter.
+    let more = text.replace(
+        "(x::Int64)::Int64\n    x + x",
+        "(n::Int64)::Int64\n    n + n",
+    );
+    plan(&format!("{more}const new::Int64 = 1\n"))
+        .write(&store)
+        .unwrap();
+    assert_eq!(run(all).0, "later");
+    // A change to `thrice`, then one to `twice`.
+    let thrice = text.replace("x + twice(x)", "1 + (x + twice(x))");
+    plan(&thrice).write(&store).unwrap();
+    let (ran, failed, _) = run(all);
+    assert_eq!((&ran[..], &failed[..]), ("later three", "later open"));
+    let twice = thrice.replace("    x + x", "    2 * x");
+    plan(&twice).write(&store).unwrap();
+    assert_eq!(run(all).0, "later three two");
+    // The old text again: its results are still known.
+    plan(text).write(&store).unwrap();
+    assert_eq!(run(all).0, "later");
+    // Other limits are another question.
+    let few = Limits { steps: 5, ..all };
+    assert_eq!(run(few).0, "later one open three two");
+    // `later` too is kept: five steps end before `length` is reached.
+    assert_eq!(run(few).0, "");
+    assert_eq!(run(all).0, "later");
+}
