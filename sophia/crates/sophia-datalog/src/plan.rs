@@ -4,28 +4,8 @@
 //! planner orders bodies for the magic-set rewrite and for evaluation. See
 //! `plan.md`.
 
+use crate::Schema;
 use crate::ir::*;
-
-/// The columns of a base relation that an access path can look up directly
-/// (SPEC-007 §6). Every backend provides these, through `ReadTx`.
-pub fn access_columns(b: Base) -> &'static [usize] {
-    match b {
-        Base::Def | Base::Refs | Base::Name => &[0, 1],
-        Base::Member => &[0, 1],
-        Base::Nominal | Base::Uses => &[0],
-        Base::Annotation => &[0, 2],
-        Base::Fact => &[2],
-    }
-}
-
-/// Lookups that can return a large share of a relation: every definition
-/// of a kind, every member of a collection (a library's proofs, a big
-/// method table). Other id- and path-keyed lookups are narrow. Without
-/// statistics this is a static guess (SPEC-007 §6.1); cost-based planning
-/// replaces it.
-pub fn wide(b: Base, col: usize) -> bool {
-    matches!((b, col), (Base::Def, 1) | (Base::Member, 0))
-}
 
 pub(crate) fn is_bound(t: &Term, bound: &[bool]) -> bool {
     match t {
@@ -37,7 +17,7 @@ pub(crate) fn is_bound(t: &Term, bound: &[bool]) -> bool {
 /// For each literal, the variables that occur in it and nowhere else in the
 /// rule (not in the head, outputs, or any other literal). In a negated
 /// literal they are existential.
-pub(crate) fn local_only(head: &[Term], body: &[Literal], vars: u32) -> Vec<Vec<u32>> {
+pub(crate) fn local_only<B>(head: &[Term], body: &[Literal<B>], vars: u32) -> Vec<Vec<u32>> {
     let mut count = vec![0u32; vars as usize];
     for t in head {
         if let Term::Var(v) = t {
@@ -63,21 +43,28 @@ pub(crate) fn local_only(head: &[Term], body: &[Literal], vars: u32) -> Vec<Vec<
         .collect()
 }
 
-/// The prefix access path (B-014): for body literal `i`, a positive
-/// `name(p, t)` with neither column bound, the term `s` of a
-/// `startswith(p, s)` in the same body whose `s` is bound now. The executor
-/// then reads only the names that start with `s` (a range scan) instead of
-/// every name; the `startswith` literal still runs as a filter.
-pub(crate) fn name_prefix<'b>(body: &'b [Literal], i: usize, bound: &[bool]) -> Option<&'b Term> {
+/// The prefix access path (B-014): for body literal `i`, a positive atom on a
+/// relation with a prefix column (Sophia's `name(p, _)`) with no column bound,
+/// the term `s` of a `startswith(p, s)` in the same body whose `s` is bound
+/// now. The executor then reads only the tuples whose text starts with `s` (a
+/// range scan) instead of every one; the `startswith` literal still runs as a
+/// filter.
+pub(crate) fn name_prefix<'b, B: Schema>(
+    body: &'b [Literal<B>],
+    i: usize,
+    bound: &[bool],
+) -> Option<&'b Term> {
     let Literal::Pos(Atom {
-        pred: Pred::Base(Base::Name),
+        pred: Pred::Base(b),
         args,
     }) = &body[i]
     else {
         return None;
     };
-    let Term::Var(p) = args[0] else { return None };
-    if bound[p as usize] || is_bound(&args[1], bound) {
+    let Term::Var(p) = args[b.prefix_column()?] else {
+        return None;
+    };
+    if args.iter().any(|t| is_bound(t, bound)) {
         return None;
     }
     body.iter().find_map(|l| match l {
@@ -86,18 +73,19 @@ pub(crate) fn name_prefix<'b>(body: &'b [Literal], i: usize, bound: &[bool]) -> 
     })
 }
 
-fn score(body: &[Literal], i: usize, bound: &[bool], local: &[u32]) -> Option<u32> {
+fn score<B: Schema>(body: &[Literal<B>], i: usize, bound: &[bool], local: &[u32]) -> Option<u32> {
     let l = &body[i];
-    let nb = |a: &Atom| a.args.iter().filter(|t| is_bound(t, bound)).count() as u32;
+    let nb = |a: &Atom<B>| a.args.iter().filter(|t| is_bound(t, bound)).count() as u32;
     match l {
         Literal::Pos(a) => Some(match a.pred {
             Pred::Base(b) => {
-                let paths: Vec<usize> = access_columns(b)
+                let paths: Vec<usize> = b
+                    .access_columns()
                     .iter()
                     .copied()
                     .filter(|&c| is_bound(&a.args[c], bound))
                     .collect();
-                if paths.iter().any(|&c| !wide(b, c)) {
+                if paths.iter().any(|&c| !b.wide(c)) {
                     60 + nb(a)
                 } else if !paths.is_empty() || name_prefix(body, i, bound).is_some() {
                     // A name prefix is a range scan: like a wide lookup, it
@@ -140,7 +128,7 @@ fn score(body: &[Literal], i: usize, bound: &[bool], local: &[u32]) -> Option<u3
 }
 
 /// Marks what a literal binds once it has run.
-pub(crate) fn bind(l: &Literal, bound: &mut [bool]) {
+pub(crate) fn bind<B>(l: &Literal<B>, bound: &mut [bool]) {
     match l {
         Literal::Pos(_) | Literal::Eq(..) => {
             for v in l.vars() {
@@ -154,9 +142,9 @@ pub(crate) fn bind(l: &Literal, bound: &mut [bool]) {
 /// Orders a body. `bound` says which variables are bound on entry and is
 /// updated; `first` forces one positive literal to run first (the delta in
 /// semi-naive evaluation). Fails with a variable that no literal can bind.
-pub fn order(
+pub fn order<B: Schema>(
     head: &[Term],
-    body: &[Literal],
+    body: &[Literal<B>],
     bound: &mut [bool],
     first: Option<usize>,
 ) -> Result<Vec<usize>, u32> {
@@ -198,9 +186,9 @@ pub fn order(
 
 /// Safety (range restriction): every variable of the head is bound by the
 /// body, and every literal can run.
-pub fn check_safe(
+pub fn check_safe<B: Schema>(
     head: &[Term],
-    body: &[Literal],
+    body: &[Literal<B>],
     vars: u32,
     names: &[String],
 ) -> Result<(), String> {
