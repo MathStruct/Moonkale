@@ -3,7 +3,9 @@
 // `annotations_fixture`.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { control, revealControl } from "./chrome-controls.mjs";
+import { readFile } from "node:fs/promises";
+import { control } from "./chrome-controls.mjs";
+import { decode } from "./pnglit.mjs";
 const S = process.env.M1_SHOTS ?? ".";
 const PORT = process.env.PORT ?? 8080;
 const root = process.env.M1_ROOT;
@@ -87,6 +89,40 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
     assert.match(await hit(), /^proof /);
+  });
+  await step("after leaving an e-graph, a change of theme recolours the annotations", async () => {
+    const count = () => view((v) => v.node_count());
+    const drawn = await count();
+    await control(page, "click", 'button[title="Paste a stack trace or compiler output and draw it"]');
+    await control(page, "fill", ".mk-graph-paste-text", await readFile(`${process.env.MOONKALE_REPO}/packages/graph-render/fixtures/egraph.json`, "utf8"));
+    await control(page, "click", ".mk-egraph-load");
+    await page.waitForFunction((n) => Object.values(window.moonkale.graphViews)[0].node_count() !== n, drawn);
+    const classes = await count();
+    // In the e-graph view, the theme must not bring the store's graph back.
+    await page.evaluate(() => window.dispatchEvent(new Event("moonkale-theme")));
+    await page.waitForTimeout(300);
+    assert.equal(await count(), classes);
+    await control(page.getByRole("button", { name: "Back to sources", exact: true, includeHidden: true }), "click");
+    await page.waitForFunction((n) => Object.values(window.moonkale.graphViews)[0].node_count() === n, drawn);
+    await settled();
+    await view((v) => v.fit());
+    await page.waitForTimeout(800);
+    // How many pixels of the proof's disc are the colour now given to `checked`.
+    const magenta = async () => {
+      await page.mouse.move(0, 0);
+      const [x, y] = await at(node("proof").id);
+      const { width, height, bpp, data } = decode(await page.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } }));
+      let n = 0;
+      for (let i = 0; i < width * height; i++) n += data[i * bpp] > 200 && data[i * bpp + 1] < 80 && data[i * bpp + 2] > 200 ? 1 : 0;
+      return n;
+    };
+    assert.equal(await magenta(), 0);
+    await page.evaluate(() => {
+      document.querySelector(".mk-graph-host").style.setProperty("--mk-good", "#ff00ff");
+      window.dispatchEvent(new Event("moonkale-theme"));
+    });
+    await page.waitForTimeout(500);
+    assert((await magenta()) > 4, "the proof kept its old colour");
   });
   console.log("GRAPH ANNOTATIONS E2E: PASS");
 } catch (error) {

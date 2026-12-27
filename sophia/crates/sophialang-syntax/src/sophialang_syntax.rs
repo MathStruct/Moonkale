@@ -22,7 +22,7 @@ pub use places::Places;
 pub use print::{ToPrint, print};
 pub use profile::Profile;
 pub use read_back::{Checked, ReadBackError, print_checked, read_back};
-pub use resolve::{EmptyEnv, Env, Found};
+pub use resolve::{Based, EmptyEnv, Env, Found, INDEX_ID, INDEX_TYPE, is_index_type};
 pub use tree::{FileDiagnostic, SourceFile, TreeItem, elaborate_files, parse_file};
 
 /// Splits a dotted path on dots outside backquotes.

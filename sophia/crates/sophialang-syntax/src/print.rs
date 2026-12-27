@@ -11,8 +11,8 @@ use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 use crate::lexer::{is_ident, quote_str};
 use crate::profile::{Blocks, Profile};
 use crate::resolve::{
-    BOOL_CASES, Env, Found, KEYWORDS, builtin_name, infix_prec, is_bool, resolve_global, segment,
-    spell_path, spell_segment, spellings,
+    BOOL_CASES, Env, Found, INDEX_TYPE, KEYWORDS, builtin_name, infix_prec, is_bool, is_index_type,
+    resolve_global, segment, spell_path, spell_segment, spellings,
 };
 
 /// One definition to print, with its short name. `index` is its canonical
@@ -588,6 +588,23 @@ impl Printer<'_> {
         }
     }
 
+    /// The `k` of `@index(k)`, if this application is one that reads back:
+    /// the constructor of the pinned type, around an offset that counts from
+    /// zero and fits after the reader's base is added.
+    fn position(&self, head: &Term, args: &[Term]) -> Option<i64> {
+        let Term::Con { ty, index: 0 } = head else {
+            return None;
+        };
+        let (Term::Ref(d), [Term::Lit(Lit::Int64(offset))]) = (ty.as_ref(), args) else {
+            return None;
+        };
+        let pinned = is_index_type(d) && self.env.lookup(INDEX_TYPE) == Some(Found::Content(*d));
+        if !pinned || *offset < 0 {
+            return None;
+        }
+        offset.checked_add(self.p.index_base.into())
+    }
+
     fn lit(&self, l: &Lit) -> (String, u8) {
         match l {
             Lit::Int64(v) if *v < 0 => (format!("(-{})", v.unsigned_abs()), ATOM),
@@ -803,6 +820,9 @@ impl Printer<'_> {
                 });
             }
             Term::App(h, args) => {
+                if let Some(k) = self.position(h, args) {
+                    return leaf(vals, format!("@index({k})"), ATOM);
+                }
                 let infix = match (h.as_ref(), args.as_slice()) {
                     (Term::Nominal(id), [l, r]) => builtin_name(id)
                         .filter(|o| infix_prec(o).is_some())

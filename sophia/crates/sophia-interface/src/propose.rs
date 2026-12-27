@@ -213,7 +213,8 @@ impl<B: Backend + Sync> Interface<B> {
                 .conflicts
                 .push((namespace.to_string(), token, file.token));
         }
-        let env = StoreEnv { store: &self.store };
+        let store = StoreEnv { store: &self.store };
+        let env = self.as_read(&store, namespace)?;
         let items = match sophialang_syntax::parse_text(&env, namespace, text, Limits::default()) {
             Ok((items, warnings)) => {
                 out.diagnostics = warnings;

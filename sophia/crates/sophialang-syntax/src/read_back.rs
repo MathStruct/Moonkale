@@ -10,7 +10,7 @@ use crate::elab::{elaborate, resolve_path};
 use crate::lexer::Limits;
 use crate::print::{ToPrint, print};
 use crate::profile::Profile;
-use crate::resolve::Env;
+use crate::resolve::{Based, Env};
 
 /// Why a printed text does not stand for the definitions it was printed from.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -57,7 +57,12 @@ pub fn print_checked(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrin
             mismatch: None,
         };
     }
-    match read_back(env, ns, items, &text) {
+    // Read as the reader reads it: `@index` counts from their base.
+    let based = Based {
+        env,
+        base: profile.index_base,
+    };
+    match read_back(&based, ns, items, &text) {
         Ok(()) => Checked {
             text,
             mismatch: None,

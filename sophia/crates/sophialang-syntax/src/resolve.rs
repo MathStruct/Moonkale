@@ -27,6 +27,46 @@ pub trait Env: Sync {
     }
     /// Every name of a target, absolute.
     fn names_of(&self, target: &Digest) -> Vec<String>;
+    /// What a text calls the first position: 1, as source files do
+    /// (SPEC-012), unless the reader's profile says 0.
+    fn index_base(&self) -> u8 {
+        1
+    }
+}
+
+/// The library type of positions, and the content id its definition has
+/// (`sophia/lang/std/index.sph`). `@index(k)` is written and read only for
+/// this id (B-042): a type of the same name with other contents is another
+/// type. A test over `sophia/lang` says when the constant must change.
+pub const INDEX_TYPE: &str = "std.index.Index";
+pub const INDEX_ID: &str = "e2e972654369c7a11786480493231f5f873227712974fc3f6e26d8aeb3274e23";
+
+pub fn is_index_type(id: &Digest) -> bool {
+    id.to_hex() == INDEX_ID
+}
+
+/// `env` for a reader whose first position is `base`.
+pub struct Based<'a> {
+    pub env: &'a dyn Env,
+    pub base: u8,
+}
+
+impl Env for Based<'_> {
+    fn lookup(&self, path: &str) -> Option<Found> {
+        self.env.lookup(path)
+    }
+    fn constructors(&self, data: &Digest) -> Option<Vec<String>> {
+        self.env.constructors(data)
+    }
+    fn struct_fields(&self, id: &NominalId) -> Option<usize> {
+        self.env.struct_fields(id)
+    }
+    fn names_of(&self, target: &Digest) -> Vec<String> {
+        self.env.names_of(target)
+    }
+    fn index_base(&self) -> u8 {
+        self.base
+    }
 }
 
 /// An environment with nothing in it.
