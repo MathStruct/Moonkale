@@ -35,7 +35,8 @@ end
 3. **No ids in a file.** `#…` references and `@member` are errors here. They remain valid in an editor's text.
 4. The syntax is one: the `julia` profile's (SPEC-005 §7), with `@…` markers where the syntax has no better form. A reader's own profile changes what they see in Moonkale, never what is committed.
 5. **`#!` is reserved for Sophia's remarks** (2026-12-26, B-041): a line starting so is not a comment of anyone's, and `sophia build`, a save and an accept report one they did not write. Comments above `namespace` (or on its line) and after the last definition are the **namespace's** (2026-12-27, B-132): a build keeps them, one block per file, each distinct block once, in the order of their lines and not of the file names. An export writes the head above its definitions, closed by a `#!` line, and the tail after them; an accept reads them back.
-6. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
+6. **A file counts positions from 1** (2026-12-27, B-042): `@index(1)` is the first element, whatever profile a reader has chosen. The text decides the id, so it cannot depend on who builds it.
+7. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
 
 ## 3. The configuration
 

@@ -1997,3 +1997,33 @@ fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
     assert!(all.nodes.iter().any(|n| n.key == ak));
     assert!(all.edges.contains(&annotates));
 }
+
+/// `@index` is read as it was printed: the reader's profile says where
+/// positions start, and the id is that of the offset (B-042).
+#[test]
+fn a_position_is_counted_as_the_reader_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let i = Interface::open(
+        sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap(),
+        "daniel",
+    )
+    .unwrap();
+    let library = "data Index :: Type\n    offset :: Int64 --> Index\nend\n";
+    i.create_text(&Key::ns("std.index"), "Index", library)
+        .unwrap();
+    let (key, _) = i
+        .create_text(
+            &Key::ns("x"),
+            "third",
+            "const third::std.index.Index = @index(3)\n",
+        )
+        .unwrap();
+    let id = i.store().resolve("x.third").unwrap().unwrap().target;
+    let julia = i.fetch_text(&key).unwrap();
+    assert!(julia.0.contains("@index(3)"), "{}", julia.0);
+    profiles::set_reader_profile(i.store(), "daniel", "default", "rust").unwrap();
+    let rust = i.fetch_text(&key).unwrap();
+    assert!(rust.0.contains("@index(2)"), "{}", rust.0);
+    i.write_text(&key, rust.1, &rust.0).unwrap();
+    assert_eq!(i.store().resolve("x.third").unwrap().unwrap().target, id);
+}

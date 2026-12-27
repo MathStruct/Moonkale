@@ -16,6 +16,17 @@ fn the_committed_source_builds() {
         .and_then(|t| t.plan())
         .unwrap_or_else(|e| panic!("{e}"));
     let ids = plan.ids();
+    // `@index` is written and read only for the pinned type (B-042).
+    let index = ids
+        .get(sophialang_syntax::INDEX_TYPE)
+        .expect("std/index.sph");
+    assert!(
+        sophialang_syntax::is_index_type(index),
+        "`std.index.Index` has another content id than `INDEX_ID` in \
+         sophialang-syntax/src/resolve.rs: set that constant to {} if the \
+         change is meant (existing `@index` text then means the new type)",
+        index.to_hex()
+    );
     // Types are checked; the hole of the sample is the one open question.
     let open: Vec<String> = plan.undecided.iter().map(|e| e.to_string()).collect();
     assert!(

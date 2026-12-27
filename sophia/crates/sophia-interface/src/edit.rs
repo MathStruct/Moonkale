@@ -177,9 +177,23 @@ pub(crate) fn normalise_items(
 
 impl<B: Backend + Sync> Interface<B> {
     fn parse(&self, ns: &str, text: &str) -> R<(Vec<Item>, Vec<Diagnostic>)> {
-        let env = StoreEnv { store: &self.store };
+        let store = StoreEnv { store: &self.store };
+        let env = self.as_read(&store, ns)?;
         sophialang_syntax::parse_text(&env, ns, text, Limits::default())
             .map_err(EditError::Diagnostics)
+    }
+
+    /// `env` as this reader's text of namespace `ns` is read: `@index`
+    /// counts from the base of the profile it was printed in.
+    pub(crate) fn as_read<'e>(
+        &self,
+        env: &'e dyn sophialang_syntax::Env,
+        ns: &str,
+    ) -> crate::Result<sophialang_syntax::Based<'e>> {
+        let base = self
+            .profile_for(ns, sophialang_core::normalise::LANG)?
+            .index_base;
+        Ok(sophialang_syntax::Based { env, base })
     }
 
     /// Refuses a text that would change what kind of thing a name is: a
