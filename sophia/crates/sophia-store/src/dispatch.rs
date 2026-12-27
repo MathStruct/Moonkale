@@ -2,6 +2,7 @@
 //! reach, what a call's resolution was in a world, and whether a later change
 //! of the table can have altered it (SP-006, SR-85). See `dispatch.md`.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 
 use sophia_hash::canonical::{Reader, Writer};
@@ -603,7 +604,7 @@ impl<B: Backend> Store<B> {
         let mut tables: HashMap<NominalId, (u64, Table)> = HashMap::new();
         let mut facts = Vec::new();
         for call in calls {
-            if !tables.contains_key(&call.generic) {
+            if let Entry::Vacant(slot) = tables.entry(call.generic) {
                 let members = self.world_members(&world, &call.generic)?;
                 let table = self.backend().read(|tx| {
                     let version = tx
@@ -616,7 +617,7 @@ impl<B: Backend> Store<B> {
                         .collect::<Result<Table>>()?;
                     Ok((version, table))
                 })?;
-                tables.insert(call.generic, table);
+                slot.insert(table);
             }
             let (version, table) = &tables[&call.generic];
             let l = lattice(
