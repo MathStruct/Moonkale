@@ -30,14 +30,14 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | WP-85 | The links of Rust imports follow the module tree, as the names do since WP-21: `#[path]` modules and custom targets | `services/index` | S | haiku 1 |
-| 2 | B-130c, or the part of B-123 below the syntax | The type checker looks inside a constant or a function in a type; or generic functions and methods without their text, which waits for Daniel's choice ([[Generic Functions and Structs]] §2). The session says which helps the language more | `sophialang-check`; `sophialang-core` | S, M | sophia |
+| 2 | B-130c, then the lower part of B-131 | The type checker looks inside a constant or a function in a type. Then dispatch in the interpreter, a design first | `sophialang-check`; `sophialang-eval` | S, L | sophia |
 | 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-042 | An `Index` type, so that an index is shown right in the Julia and the Rust profile. A design first; no existing content id changes | `sophia/lang`, `sophialang-syntax` | M | helper 2 |
+| 4 | B-042, then B-123 step b | An `Index` type, so that an index is shown right in the Julia and the Rust profile. Then the text of `generic` and `method`, the words Daniel chose on 2026-12-27 ([[Generic Functions and Structs]] §2.1) | `sophia/lang`, `sophialang-syntax`, `sophia-build` | M, M | helper 2 |
 | 5 | WP-20 | A Datalog dialect over graph sources, with Sophia's engine if that can be shared. A plan first. Annotations as graph layers (WP-19) are built but for a small follow-up | a new crate, `sophia-query` | M | helper 4 |
 
 **Next, when what they wait for is merged:**
 
-- after the rest of B-123: B-131 (generic calls in the interpreter, milestone M4; dispatch as facts is built, B-039).
+- after B-123 step b: the upper part of B-131 (generic calls from text to a result, milestone M4; dispatch as facts is built, B-039).
 - ready when a session is free: B-113 (the meaning of every primitive, compared with real Julia).
 
 ## Sections
