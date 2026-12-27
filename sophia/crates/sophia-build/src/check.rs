@@ -46,12 +46,13 @@ impl<'t> Stored<'t> {
         Ok(load_record(&r, &self.tx.component(&r.component)?))
     }
 
-    /// The one member of a struct that is a layout.
-    fn read_layout(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
+    /// The one member that declares it.
+    fn read_declaration(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
+        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
         let mut found = Vec::new();
         for m in self.tx.relation(id)? {
             let record = self.tx.record(&m.member)?;
-            if record.is_some_and(|r| r.kind == Kind::Layout.as_str()) {
+            if record.is_some_and(|r| kinds.contains(&r.kind.as_str())) {
                 found.push(m.member);
             }
         }
@@ -70,8 +71,8 @@ impl Definitions for Stored<'_> {
         })
     }
 
-    fn layout(&self, id: &NominalId) -> Option<Digest> {
-        self.read_layout(id).unwrap_or_else(|e| {
+    fn declaration(&self, id: &NominalId) -> Option<Digest> {
+        self.read_declaration(id).unwrap_or_else(|e| {
             self.error.borrow_mut().get_or_insert(e);
             None
         })

@@ -97,16 +97,16 @@ pub(crate) fn drawn<'a>(
         }
     }
     out.bad = bad.into_iter().collect();
-    let chosen = |wire: &str| {
-        asked.selected.iter().any(|id| id == wire)
-            || asked.wires.iter().any(|w| {
-                w.id == wire
-                    && asked
-                        .blocks
-                        .iter()
-                        .any(|b| *b == w.from_block || *b == w.to_block)
-            })
-    };
+    // Gathered once: with many wires, a search for each would be their square.
+    let blocks: BTreeSet<&str> = asked.blocks.iter().map(String::as_str).collect();
+    let mut selected: BTreeSet<&str> = asked.selected.iter().map(String::as_str).collect();
+    if !blocks.is_empty() {
+        let at_them = asked.wires.iter().filter(|w| {
+            blocks.contains(w.from_block.as_str()) || blocks.contains(w.to_block.as_str())
+        });
+        selected.extend(at_them.map(|w| w.id.as_str()));
+    }
+    let chosen = |wire: &str| selected.contains(wire);
     // The chosen wires first, so that the limit never hides them.
     let (mut shown, rest): (Vec<_>, Vec<_>) = on.into_iter().partition(|(wire, _)| chosen(wire));
     if asked.all {

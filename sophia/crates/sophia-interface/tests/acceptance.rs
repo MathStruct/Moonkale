@@ -1802,6 +1802,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 both!(
     a_struct_is_nominal,
     annotations_are_nodes_with_their_edges,
+    annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,
     a_removed_fact_reaches_the_feed_with_its_key,
     an_exported_file_proposes_back,
@@ -1886,6 +1887,74 @@ fn group_members_cannot_be_overwritten_silently<B: Backend + Sync>(i: Interface<
     assert!(w.targets.iter().any(|(p, _)| p == "sample.add"));
 }
 
+/// WP-19: what an annotation's node says of its check and its subjects. A
+/// checked claim stays checked when its subject is replaced, and says it is
+/// about an earlier version.
+fn annotations_say_who_checked_and_of_which_version<B: Backend + Sync>(i: Interface<B>) {
+    let digest = |name: &str| {
+        let found = i.store().resolve(name).unwrap().unwrap();
+        found.target.digest()
+    };
+    let add = digest("sample.add");
+    let mut proof = sophia_store::Annotation::new(
+        "proof",
+        vec![add],
+        b"certificate".to_vec(),
+        Some(("kernel", "3")),
+    );
+    let claim =
+        sophia_store::Annotation::new("doc", vec![add], b"adds".to_vec(), Some(("ann", "1")));
+    proof.status = "checked".into();
+    // About the claim, which has no name and nothing later: not superseded.
+    let mut about = sophia_store::Annotation::new("note", vec![claim.id], Vec::new(), None);
+    about.status = String::new();
+    i.store()
+        .annotate_many(&[proof.clone(), claim.clone(), about.clone()])
+        .unwrap();
+
+    let props = |id| {
+        let node = i.node(&Key::Content(id)).unwrap().unwrap();
+        (
+            node.label,
+            node.props
+                .into_iter()
+                .collect::<std::collections::HashMap<_, _>>(),
+        )
+    };
+    let text = |s: &str| Some(Prop::Text(s.into()));
+    let (label, p) = props(proof.id);
+    assert!(label.starts_with("proof (checked) "), "{label}");
+    assert_eq!(p.get("checker").cloned(), text("kernel"));
+    assert_eq!(p.get("checker_version").cloned(), text("3"));
+    assert_eq!(p.get("subjects").cloned(), text("sample.add"));
+    assert_eq!(p.get("superseded"), None);
+    assert!(!p.values().any(|v| *v == Prop::Text("certificate".into())));
+    let (_, p) = props(claim.id);
+    assert_eq!(p.get("asserted_by").cloned(), text("ann"));
+    assert_eq!(p.get("checker"), None);
+    assert_eq!(p.get("checker_version"), None);
+    let (label, p) = props(about.id);
+    assert!(label.starts_with("note (unknown) "), "{label}");
+    assert_eq!(p.get("superseded"), None);
+
+    // A new version of `add` takes its name.
+    let (source, token) = i.fetch_text(&Key::name("sample.add")).unwrap();
+    let changed = source.replace("zero => ", "zero => succ(zero) + ");
+    assert_ne!(changed, source, "{source}");
+    i.write_text(&Key::name("sample.add"), token, &changed)
+        .unwrap();
+    assert_ne!(digest("sample.add"), add);
+    let (label, p) = props(proof.id);
+    assert!(
+        label.starts_with("proof (checked, earlier version) "),
+        "{label}"
+    );
+    assert_eq!(p.get("status").cloned(), text("checked"));
+    assert_eq!(p.get("superseded"), Some(&Prop::Bool(true)));
+    assert_eq!(p.get("earlier_version_of").cloned(), text("sample.add"));
+    assert_eq!(p.get("subjects").cloned(), text(&add.short(8)));
+}
+
 /// Gemini review G-BUG-13: an annotation is a node (SPEC-004 §2), so its
 /// `Annotates` edge survives `neighbours` and `all`.
 fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
@@ -1927,4 +1996,34 @@ fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
     let all = i.all(10_000).unwrap();
     assert!(all.nodes.iter().any(|n| n.key == ak));
     assert!(all.edges.contains(&annotates));
+}
+
+/// `@index` is read as it was printed: the reader's profile says where
+/// positions start, and the id is that of the offset (B-042).
+#[test]
+fn a_position_is_counted_as_the_reader_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let i = Interface::open(
+        sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap(),
+        "daniel",
+    )
+    .unwrap();
+    let library = "data Index :: Type\n    offset :: Int64 --> Index\nend\n";
+    i.create_text(&Key::ns("std.index"), "Index", library)
+        .unwrap();
+    let (key, _) = i
+        .create_text(
+            &Key::ns("x"),
+            "third",
+            "const third::std.index.Index = @index(3)\n",
+        )
+        .unwrap();
+    let id = i.store().resolve("x.third").unwrap().unwrap().target;
+    let julia = i.fetch_text(&key).unwrap();
+    assert!(julia.0.contains("@index(3)"), "{}", julia.0);
+    profiles::set_reader_profile(i.store(), "daniel", "default", "rust").unwrap();
+    let rust = i.fetch_text(&key).unwrap();
+    assert!(rust.0.contains("@index(2)"), "{}", rust.0);
+    i.write_text(&key, rust.1, &rust.0).unwrap();
+    assert_eq!(i.store().resolve("x.third").unwrap().unwrap().target, id);
 }

@@ -1,6 +1,7 @@
 //! The Graph panel: toolbar, two stacked canvases (wgpu + label overlay),
 //! popup, and the eval channel to the renderer module.
 
+use crate::annotations::{self, Layer};
 use crate::tier::{Choice, Measurement};
 use crate::L;
 use dioxus::document::{self, Eval};
@@ -37,6 +38,13 @@ struct OutNode<'a> {
     key: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
     color: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    layers: Vec<&'static str>,
+}
+#[derive(Serialize)]
+struct OutLayer {
+    id: &'static str,
+    visible: bool,
 }
 #[derive(Serialize)]
 struct OutEdge {
@@ -45,6 +53,8 @@ struct OutEdge {
     kind: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     color: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    layers: Vec<&'static str>,
 }
 
 /// What to draw for a database source.
@@ -77,6 +87,15 @@ fn label_color(label: &str) -> &'static str {
 /// for databases and synthetic graphs.
 const GRAPH_LIMIT: usize = 100_000;
 
+fn layer_name(ws: Workspace, layer: Layer) -> String {
+    match layer {
+        Layer::Proofs => t!(ws, L, "graph-layer-proofs").to_string(),
+        Layer::Checks => t!(ws, L, "graph-layer-checks").to_string(),
+        Layer::Tests => t!(ws, L, "graph-layer-tests").to_string(),
+        Layer::Other => t!(ws, L, "graph-layer-other").to_string(),
+    }
+}
+
 /// Sources the picker offers besides the index: databases and traces.
 fn is_pickable(f: &SourceFamily) -> bool {
     matches!(f, SourceFamily::Graph | SourceFamily::Sql) || is_trace(f)
@@ -108,6 +127,37 @@ fn vertex_group(node: &Node) -> Option<&str> {
 struct OutGraph<'a> {
     nodes: Vec<OutNode<'a>>,
     edges: Vec<OutEdge>,
+    /// The annotation layers that have something in this graph.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    layers: Vec<OutLayer>,
+}
+
+/// The annotation layers of `nodes`, each with how many it holds, and the
+/// ones switched off marked so.
+fn annotation_layers<'a>(
+    nodes: impl Iterator<Item = &'a Node>,
+    hidden: &std::collections::BTreeSet<Layer>,
+) -> (Vec<OutLayer>, Vec<(Layer, usize)>) {
+    let mut found = std::collections::BTreeMap::new();
+    for layer in nodes.filter_map(annotations::layer_of) {
+        *found.entry(layer).or_insert(0) += 1;
+    }
+    let layers = found
+        .keys()
+        .map(|l| OutLayer {
+            id: l.id(),
+            visible: !hidden.contains(l),
+        })
+        .collect();
+    (layers, found.into_iter().collect())
+}
+
+/// An edge of `from`'s annotation layer, if it is an annotation.
+fn edge_layers(from: Option<&Node>) -> Vec<&'static str> {
+    from.and_then(annotations::layer_of)
+        .map(Layer::id)
+        .into_iter()
+        .collect()
 }
 
 fn database_graph(res: &moonkale_core::QueryResult) -> (OutGraph<'_>, Vec<(String, &'static str)>) {
@@ -121,17 +171,18 @@ fn database_graph(res: &moonkale_core::QueryResult) -> (OutGraph<'_>, Vec<(Strin
     // by their name; the schema keeps the kind colours.
     let mut groups: Vec<(String, &'static str)> = Vec::new();
     let out = OutGraph {
+        layers: Vec::new(),
         nodes: res
             .nodes
             .iter()
             .map(|n| {
-                let color = vertex_group(n).map(|g| {
+                let color = annotations::color_of(n).or(vertex_group(n).map(|g| {
                     let c = label_color(g);
                     if !groups.iter().any(|(l, _)| l == g) {
                         groups.push((g.to_string(), c));
                     }
                     c
-                });
+                }));
                 OutNode {
                     id: n.id.to_string(),
                     label: &n.label,
@@ -139,6 +190,10 @@ fn database_graph(res: &moonkale_core::QueryResult) -> (OutGraph<'_>, Vec<(Strin
                     kind: kind_name(&n.kind),
                     key: &n.native_key,
                     color,
+                    layers: annotations::layer_of(n)
+                        .map(Layer::id)
+                        .into_iter()
+                        .collect(),
                 }
             })
             .collect(),
@@ -150,11 +205,13 @@ fn database_graph(res: &moonkale_core::QueryResult) -> (OutGraph<'_>, Vec<(Strin
                     moonkale_core::EdgeKind::Custom(name) => Some(label_color(name)),
                     _ => None,
                 };
+                let a = *idx.get(&e.from)?;
                 Some(OutEdge {
-                    a: *idx.get(&e.from)?,
+                    a,
                     b: *idx.get(&e.to)?,
                     kind: edge_name(&e.kind),
                     color,
+                    layers: edge_layers(res.nodes.get(a)),
                 })
             })
             .collect(),
@@ -442,7 +499,15 @@ const retheme = () => {
     const css = getComputedStyle(host);
     const v = (n) => css.getPropertyValue(n).trim();
     try { view.set_theme(v("--mk-graph-bg"), v("--mk-graph-label"), v("--mk-graph-label-hover")); } catch (_) {}
+    // Node colours named by a token are part of the graph's JSON.
+    if (lastGraph && themed(lastGraph) !== lastGraph) { try { view.set_graph(themed(lastGraph)); } catch (_) {} }
 };
+// `"color":"var(--mk-x)"` in the graph's JSON, as the theme has it now. A
+// label cannot match: its quotes are escaped.
+// The graph of the view is kept only while it has such a colour, else null.
+let lastGraph = null;
+const stashedGraphs = {};
+const themed = (graph) => graph.replace(/"color":"var\((--mk-[a-z-]+)\)"/g, (_, name) => `"color":"${getComputedStyle(host).getPropertyValue(name).trim()}"`);
 retheme();
 const themeObserver = new MutationObserver(retheme);
 themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -472,7 +537,8 @@ for (;;) {
         const serial = ++loadSerial;
         const received = Date.now();
         const start = performance.now();
-        const g = msg.graph;
+        lastGraph = msg.graph.includes('"color":"var(--mk-') ? msg.graph : null;
+        const g = themed(msg.graph);
         const stringify_ms = performance.now() - start;
         const handoff_ms = msg.sent_ms ? received - msg.sent_ms : 0;
         if (msg.fresh) view.set_graph_fresh(g); else view.set_graph(g);
@@ -491,6 +557,7 @@ for (;;) {
     else if (msg.kind === "setEgraph") {
         try {
             view.set_egraph(msg.graph);
+            lastGraph = null;
             dioxus.send({kind:"egraphLoaded", classes:JSON.parse(view.eclass_state())});
             dioxus.send({kind:"graphCounts", nodes:view.node_count(), edges:view.edge_count()});
         } catch (_) { dioxus.send({kind:"egraphError", message:msg.error}); }
@@ -502,8 +569,13 @@ for (;;) {
         } catch (_) {} // A stale control during a graph replacement is harmless.
     }
     else if (msg.kind === "provenance") view.set_layer_visibility("provenance", msg.visible);
-    else if (msg.kind === "stash") view.stash(msg.name);
-    else if (msg.kind === "unstash") view.unstash(msg.name);
+    else if (msg.kind === "layerVisibility") {
+        view.set_layer_visibility(msg.id, msg.visible);
+        // Kept, so that a change of theme does not bring a hidden layer back.
+        if (lastGraph) lastGraph = lastGraph.split(`{"id":"${msg.id}","visible":${!msg.visible}}`).join(`{"id":"${msg.id}","visible":${msg.visible}}`);
+    }
+    else if (msg.kind === "stash") { view.stash(msg.name); stashedGraphs[msg.name] = lastGraph; }
+    else if (msg.kind === "unstash") { if (view.unstash(msg.name)) { lastGraph = stashedGraphs[msg.name] || null; delete stashedGraphs[msg.name]; if (lastGraph) view.set_graph(themed(lastGraph)); } }
     else if (msg.kind === "fit") view.fit();
     else if (msg.kind === "relayout") view.relayout();
     else if (msg.kind === "setMode") view.set_mode(msg.mode);
@@ -533,6 +605,9 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
     let mut eclasses: Signal<Vec<(String, String)>> = use_signal(Vec::new);
     let mut eclass = use_signal(String::new);
     let mut provenance = use_signal(|| true);
+    // Annotation layers switched off, and how many each holds now.
+    let mut hidden_layers = use_signal(std::collections::BTreeSet::<Layer>::new);
+    let mut annotation_counts = use_signal(Vec::<(Layer, usize)>::new);
     let mut backend = use_signal(|| None::<String>);
     let mut loaded = use_signal(|| false);
     let mut error = use_signal(|| None::<String>);
@@ -1044,7 +1119,10 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                 pending_db.set(None);
                 error.set(None);
                 let query_ms = sent_ms() - profile_start;
-                let (out, groups) = database_graph(&res);
+                let (mut out, groups) = database_graph(&res);
+                let (layers, counted) = annotation_layers(res.nodes.iter(), &hidden_layers.peek());
+                out.layers = layers;
+                annotation_counts.set(counted);
                 let payload_ms = sent_ms() - profile_start - query_ms;
                 legend.set(groups);
                 counts.set((out.nodes.len(), out.edges.len(), res.truncated));
@@ -1263,7 +1341,11 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                 .enumerate()
                 .map(|(i, (n, _))| (n.id, i))
                 .collect();
+            let (layers, counted) =
+                annotation_layers(nodes.iter().map(|(n, _)| *n), &hidden_layers.peek());
+            annotation_counts.set(counted);
             let out = OutGraph {
+                layers,
                 nodes: nodes
                     .iter()
                     .map(|(n, color)| OutNode {
@@ -1272,18 +1354,24 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                         caption: n.props.get("coarse.members").map(ToString::to_string),
                         kind: kind_name(&n.kind),
                         key: &n.native_key,
-                        color: *color,
+                        color: annotations::color_of(n).or(*color),
+                        layers: annotations::layer_of(n)
+                            .map(Layer::id)
+                            .into_iter()
+                            .collect(),
                     })
                     .collect(),
                 edges: res
                     .edges
                     .iter()
                     .filter_map(|e| {
+                        let a = *idx.get(&e.from)?;
                         Some(OutEdge {
-                            a: *idx.get(&e.from)?,
+                            a,
                             b: *idx.get(&e.to)?,
                             kind: edge_name(&e.kind),
                             color: None,
+                            layers: edge_layers(nodes.get(a).map(|(n, _)| *n)),
                         })
                     })
                     .collect(),
@@ -1320,6 +1408,22 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
         });
     });
 
+    // What the annotation list is about: one selected node, and the
+    // annotations the view holds.
+    let annotated = use_memo(move || {
+        let selection = selected.read();
+        (selection.0.len() == 1)
+            .then(|| shown.read().get(&selection.0[0]).cloned())
+            .flatten()
+    });
+    let annotations_loaded = use_memo(move || {
+        let shown = shown.read();
+        shown
+            .values()
+            .filter(|n| annotations::is_annotation(n))
+            .cloned()
+            .collect::<Vec<_>>()
+    });
     let (n_nodes, n_edges, truncated) = counts();
     let has_index = ws
         .sources
@@ -1442,6 +1546,22 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                             if let Some(ev) = eval.peek().as_ref() { let _ = ev.send(serde_json::json!({"kind":"provenance", "visible":e.checked()})); }
                         } )} {t!(ws, L, "graph-provenance")} }
                         button { class: "mk-btn", onclick: moonkale_ext_api::crash::event(move |_| { error.set(None); egraph_mode.set(false); }), {t!(ws, L, "graph-exit-egraph")} }
+                    }
+                    if !egraph_mode() {
+                        for (layer, n) in annotation_counts() {
+                            label { key: "{layer.id()}", class: "mk-graph-check", "data-layer": "{layer.id()}",
+                                input { r#type: "checkbox", checked: !hidden_layers.read().contains(&layer), onchange: moonkale_ext_api::crash::event(move |e: dioxus::prelude::FormEvent| {
+                                    let visible = e.checked();
+                                    hidden_layers.with_mut(|h| if visible { h.remove(&layer); } else { h.insert(layer); });
+                                    if let Some(ev) = eval.peek().as_ref() { let _ = ev.send(serde_json::json!({"kind":"layerVisibility", "id":layer.id(), "visible":visible})); }
+                                }) }
+                                "{layer_name(ws, layer)} ({n})"
+                            }
+                        }
+                        // Annotations are listed last, so a cap cuts them first.
+                        if truncated && picked().is_some_and(|s| s.as_str().starts_with("sophia:")) {
+                            span { class: "mk-graph-annotations-cut", {t!(ws, L, "graph-annotations-cut")} }
+                        }
                     }
                     if !egraph_mode() && !databases.is_empty() {
                         select { class: "mk-graph-source", title: t!(ws, L, "graph-source-title"),
@@ -1595,6 +1715,7 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                 div { class: "mk-graph-host", onmounted: moonkale_ext_api::crash::event(mount),
                     canvas { id: "{id}-gl", class: "mk-graph-canvas" }
                     canvas { id: "{id}-ov", class: "mk-graph-canvas mk-graph-overlay" }
+                    crate::annotations::AnnotationList { ws, selected: annotated, loaded: annotations_loaded }
                     crate::sharing::SharedPointers { ws, id: id.clone(), view_key: format!("graph:{}:{}:{}:{}:{}:{}", picked().as_ref().map_or("index", |p|p.as_str()), local_center().map_or_else(||"whole".into(), |n|n.to_string()), filters().files, filters().symbols, filters().folders, filters().phantoms) }
                     if !has_any && !egraph_mode() {
                         div { class: "mk-graph-empty", {t!(ws, L, "graph-empty")} }
@@ -1814,6 +1935,7 @@ mod store_tests {
     fn eval_graph_string_round_trips_unicode_and_script_like_content() {
         let label = "λ 中文 \"quote\" \n </script><script>throw 1</script>";
         let graph = OutGraph {
+            layers: Vec::new(),
             nodes: vec![OutNode {
                 id: "id".into(),
                 label,
@@ -1821,6 +1943,7 @@ mod store_tests {
                 kind: "symbol",
                 key: "a\\b",
                 color: None,
+                layers: Vec::new(),
             }],
             edges: vec![],
         };

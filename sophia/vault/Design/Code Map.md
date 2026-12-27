@@ -43,14 +43,17 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-syntax` | `sophialang_syntax.rs` | [[sophialang_syntax]] | profiles, printer, parser; the round-trip guarantee |
 | | `lexer.rs`, `parser.rs`, `ast.rs` | [[lexer]], [[parser]], [[ast]] | text → surface tree |
 | | `elab.rs`, `resolve.rs` | [[elab]], [[resolve]] | surface tree → core; shared name resolution |
+| | `places.rs` | [[places]] | the source range of every node of an item's terms, for faults (B-130b) |
 | | `tree.rs` | [[tree]] | `.sph` files: the `namespace` line, a whole tree elaborated together |
 | | `read_back.rs` | [[read_back]] | reads a printed text back and compares ids (B-110) |
 | | `print.rs`, `profile.rs`, `diagnostic.rs` | [[print]], [[profile]], [[diagnostic]] | core → text; profiles; diagnostics |
 | | `comments.rs` | [[comments]] | comments anchored to places in a definition, and put back into a printed text (B-041) |
 | | `tests/deep.rs` | [[parser]] | every pass at depth 100 000 on a 256 KiB stack |
 | | `tests/bool_cases.rs` | [[Branching on Bool]] | `match` on the built-in `Bool`: fixed case numbers |
+| | `tests/index.rs` | [[resolve]] | `@index`: counted per profile, round trips, its diagnostics (B-042) |
 | | `tests/round_trip.rs`, `tests/review_gemini.rs` | [[sophialang_syntax]] | the round-trip guarantee; regression probes of the Gemini review |
 | `sophialang-eval` | `sophialang_eval.rs`, `code.rs`, `machine.rs`, `ops.rs` | [[sophialang_eval]] | the interpreter: closed core terms and `test`s, bounded, any depth |
+| `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |

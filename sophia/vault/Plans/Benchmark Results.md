@@ -2,6 +2,25 @@
 
 > Recorded benchmark runs, newest first. Each entry gives the date, the commit, the machine (CPU, RAM, OS, storage), the command, and the table produced by `sophia-bench-report`. A note follows each entry with what the numbers mean for the hypotheses of the [[Benchmark Plan]]: confirmed, refuted, or unclear.
 
+## 2026-12-27: B-082, `ids` described in one read transaction
+
+- Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.10 GHz, 16 GB RAM, Linux 6.18.44 (not the desktop of B-065, so compare only the two columns below). The load average was not recorded for these runs.
+- Commits: `dev` at `56ed30f` (before); the same plus `Interface::describe` and its call in `run_prepared` (after). Both built with `cargo build --release -p sophia-mcp --all-features` and `cargo build --release -p sophia-bench --bin sophia-bench-mcp`. `run_stored` runs in the bench binary, so each build has its own bench binary.
+- Command ([[sophia-bench-mcp]]): `sophia-bench-mcp --size 100000 --runs 5 --backends sqlite,redb,lmdb --server <bin>/sophia-mcp --worker <bin>/sophia-mcp-worker`. Repeated five times per build, alternating before and after; each invocation makes five runs per query. Raw output: `meta/scratchpad/b082/` (not in the repository).
+
+Transitive dependencies, 1 000 rows (the B-082 workload). Median of the five invocations' medians, in ms; the gap is `run_stored` minus the worker:
+
+| backend | worker, before → after | `run_stored`, before → after | gap, before → after |
+|---|---|---|---|
+| SQLite 10⁵ | 15.1 → 14.7 | 32.7 → 26.6 | 17.6 → 11.9 |
+| redb 10⁵ | 30.2 → 29.5 | 42.6 → 39.8 | 12.3 → 10.4 |
+| LMDB 10⁵ | 17.7 → 17.3 | 25.1 → 23.4 | 7.4 → 6.1 |
+
+- **The target is not met.** B-082 asked for `run_stored` within about 1 ms of the worker. The gap is now 12 ms on SQLite, 10 ms on redb and 6 ms on LMDB. The spread across invocations is large enough that the SQLite change (about 6 ms in the medians) overlaps the other build's range by about 1 ms (`run_stored`: before 30.1–37.1, after 26.2–31.3). The one run made before `describe`, with the batch read only, gave 36.4 ms on SQLite.
+- **Profile (SQLite, 10⁵, the batch read before `describe`, 12 calls of 1 000 ids).** Temporary timers inside `run_prepared`, not committed. Medians: the whole `ids` batch 11.9 ms; the two store reads per id (`record` and `names_of`, 1 000 ids in one transaction) 9.5 ms; so the view building was about 2.4 ms, and `describe` removes only that. The worker part (`run_bounded`) was about 17 ms, and the row and JSON mapping about 3 ms. These timers add their own reads to `run_prepared`'s total, so only the split is used. The profile is read from the timers, not from a sampling profiler (no `perf` here).
+- **What is left.** Two store reads per id, about 9.5 ms of the 1 000-row answer on SQLite. Closing the gap needs one batched read in the store (records and names for a set of ids in one query). That is a new method on the store's trait, so it is not written here; it needs the go-ahead.
+- The other workloads (direct dependants, names by prefix, the whole-relation queries) are unchanged within noise, and their row counts are the same.
+
 ## 2026-12-26: B-110, the printer reads its text back
 
 - Machine: a cloud container, 4 virtual CPUs of an Intel Xeon at 2.30 GHz, 15 GB RAM; load average 2.6 before (falling, a test run had just ended), 1.7 after. Commit: `be692b7f` with the table's own changes to `sophia-bench-print`.

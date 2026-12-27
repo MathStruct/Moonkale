@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use sophia_hash::{Digest, NominalId};
 
-use crate::definition::{Body, Definition, Kind};
+use crate::definition::{Body, Definition, Kind, Place};
 use crate::load::Definitions;
 use crate::samples::builtin;
 use crate::term::{Binder, Lit, Term, Usage};
@@ -148,6 +148,14 @@ fn usage(u: Usage) -> &'static str {
     }
 }
 
+/// A fault and where it is; of several the same, the first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Located {
+    pub fault: Fault,
+    /// `None`: about the definition as a whole.
+    pub at: Option<Place>,
+}
+
 /// What others see of a definition. References to its group are by id.
 struct Interface {
     kind: Kind,
@@ -176,8 +184,16 @@ impl<'d> Checker<'d> {
 
     /// The faults of a definition, each once, at most [`MAX_FAULTS`].
     pub fn check(&mut self, id: &Digest) -> Vec<Fault> {
+        self.check_at(id).into_iter().map(|f| f.fault).collect()
+    }
+
+    /// [`Checker::check`], with the place of each fault.
+    pub fn check_at(&mut self, id: &Digest) -> Vec<Located> {
         let Some((def, group)) = self.defs.load(id) else {
-            return vec![Fault::Unreadable];
+            return vec![Located {
+                fault: Fault::Unreadable,
+                at: None,
+            }];
         };
         let def = by_id(def, &group);
         // What it mentions, and what the interfaces of these mention.
@@ -212,6 +228,9 @@ impl<'d> Checker<'d> {
             structs: &structs,
             env: Vec::new(),
             work: Vec::new(),
+            part: None,
+            trail: Vec::new(),
+            here: ROOT,
             faults: Vec::new(),
         };
         w.definition(&def);
@@ -222,7 +241,7 @@ impl<'d> Checker<'d> {
         if let Some(n) = self.structs.get(id) {
             return *n;
         }
-        let layout = self.defs.layout(id).and_then(|l| self.defs.load(&l));
+        let layout = self.defs.declaration(id).and_then(|l| self.defs.load(&l));
         let n = match layout.map(|(def, _)| def.body) {
             Some(Body::Fields(fs)) => Some(fs.len()),
             _ => None,
@@ -319,7 +338,12 @@ struct Task<'t> {
     /// Whether its value is computed at run time.
     computes: bool,
     expected: Option<Spine<'t>>,
+    /// Its place, in the walk's trail.
+    at: u32,
 }
+
+/// The place of a part's own term, which is no step of the trail.
+const ROOT: u32 = u32::MAX;
 
 #[derive(Clone, Copy)]
 enum Matched<'t> {
@@ -341,14 +365,37 @@ struct Walk<'t> {
     structs: &'t HashMap<NominalId, usize>,
     env: Vec<Bound<'t>>,
     work: Vec<Task<'t>>,
-    faults: Vec<Fault>,
+    /// Which of the definition's terms is being walked.
+    part: Option<usize>,
+    /// (the place above, the step from it). A place is its index here, so
+    /// each node costs the same at any depth, and a path is built for a
+    /// fault only.
+    trail: Vec<(u32, u32)>,
+    /// The place of the term being visited.
+    here: u32,
+    faults: Vec<Located>,
 }
 
 impl<'t> Walk<'t> {
-    fn fault(&mut self, f: Fault) {
-        if self.faults.len() < MAX_FAULTS && !self.faults.contains(&f) {
-            self.faults.push(f);
+    fn fault(&mut self, fault: Fault) {
+        if self.faults.len() < MAX_FAULTS && !self.faults.iter().any(|f| f.fault == fault) {
+            let mut path = Vec::new();
+            let mut at = self.here;
+            while at != ROOT {
+                let (above, step) = self.trail[at as usize];
+                path.push(step);
+                at = above;
+            }
+            path.reverse();
+            let at = self.part.map(|part| Place { part, path });
+            self.faults.push(Located { fault, at });
         }
+    }
+
+    /// The place of the child `step` of the place `above`.
+    fn step(&mut self, above: u32, step: usize) -> u32 {
+        self.trail.push((above, step as u32));
+        (self.trail.len() - 1) as u32
     }
 
     fn definition(&mut self, def: &'t Definition) {
@@ -373,19 +420,26 @@ impl<'t> Walk<'t> {
             });
         }
         if let Some(t) = &def.ty {
-            self.run(t, Vec::new(), false, None);
+            self.run(0, t, Vec::new(), false, None);
         }
+        // Parts are numbered as `Definition::terms` lists them.
+        let first = usize::from(def.ty.is_some());
         match &def.body {
             Body::None => {}
             Body::Term(t) => {
-                self.run(t, Vec::new(), true, def.ty.as_ref().map(Spine::Type));
+                let declared = def.ty.as_ref().map(Spine::Type);
+                self.run(first, t, Vec::new(), true, declared);
             }
-            Body::Constructors(cs) => cs
-                .iter()
-                .for_each(|c| self.run(&c.ty, Vec::new(), false, None)),
-            Body::Fields(fs) => fs
-                .iter()
-                .for_each(|f| self.run(&f.ty, Vec::new(), false, None)),
+            Body::Constructors(cs) => {
+                for (i, c) in cs.iter().enumerate() {
+                    self.run(first + i, &c.ty, Vec::new(), false, None);
+                }
+            }
+            Body::Fields(fs) => {
+                for (i, f) in fs.iter().enumerate() {
+                    self.run(first + i, &f.ty, Vec::new(), false, None);
+                }
+            }
             Body::Rule {
                 vars,
                 head,
@@ -399,8 +453,9 @@ impl<'t> Walk<'t> {
                 }
                 // A rule is matched, not run: nothing in it is erased.
                 let vars: Vec<Bound> = vars.iter().map(|b| bound(b, None)).collect();
-                for t in std::iter::once(head).chain(premises) {
-                    self.run(t, vars.clone(), false, None);
+                self.run(first, head, vars.clone(), false, None);
+                for (i, t) in premises.iter().enumerate() {
+                    self.run(first + 1 + i, t, vars.clone(), false, None);
                 }
             }
         }
@@ -410,31 +465,53 @@ impl<'t> Walk<'t> {
     /// before its siblings begin, so one environment serves all.
     fn run(
         &mut self,
+        part: usize,
         term: &'t Term,
         binds: Vec<Bound<'t>>,
         computes: bool,
         expected: Option<Spine<'t>>,
     ) {
+        self.part = Some(part);
+        self.trail.clear();
         self.work.push(Task {
             term,
             depth: 0,
             binds,
             computes,
             expected,
+            at: ROOT,
         });
         while let Some(task) = self.work.pop() {
             self.env.truncate(task.depth);
             self.env.extend(task.binds);
             let first = self.work.len();
+            self.here = task.at;
             self.visit(task.term, task.computes, task.expected);
             self.work[first..].reverse();
         }
         self.env.clear();
+        // What is found next is about no term, until the next part.
+        self.part = None;
+        self.here = ROOT;
     }
 
     /// Adds a subterm to the work.
     fn child(
         &mut self,
+        step: usize,
+        term: &'t Term,
+        binds: Vec<Bound<'t>>,
+        computes: bool,
+        expected: Option<Spine<'t>>,
+    ) {
+        let at = self.step(self.here, step);
+        self.queue(at, term, binds, computes, expected);
+    }
+
+    /// Adds the term at the place `at` to the work.
+    fn queue(
+        &mut self,
+        at: u32,
         term: &'t Term,
         binds: Vec<Bound<'t>>,
         computes: bool,
@@ -446,6 +523,7 @@ impl<'t> Walk<'t> {
             binds,
             computes,
             expected,
+            at,
         });
     }
 
@@ -483,7 +561,7 @@ impl<'t> Walk<'t> {
                     Matched::Bool => self.fault(Fault::BoolConstructor),
                     Matched::No => self.fault(Fault::NotData),
                 }
-                self.child(ty, Vec::new(), false, None);
+                self.child(0, ty, Vec::new(), false, None);
             }
             Term::Lam {
                 binder,
@@ -492,12 +570,13 @@ impl<'t> Walk<'t> {
             } => {
                 let declared = expected.and_then(Spine::step);
                 if let Some(d) = domain {
-                    self.child(d, Vec::new(), false, None);
+                    self.child(0, d, Vec::new(), false, None);
                 }
                 let own = domain.as_deref().map(Spine::Type);
                 let ty = own.or(declared.and_then(|d| d.1));
                 let b = self.agree(binder, declared.map(|d| d.0), ty);
-                self.child(body, vec![b], computes, declared.map(|d| d.2));
+                let at = usize::from(domain.is_some());
+                self.child(at, body, vec![b], computes, declared.map(|d| d.2));
             }
             Term::App(..) => self.application(t, computes),
             Term::Pi {
@@ -505,9 +584,9 @@ impl<'t> Walk<'t> {
                 domain,
                 codomain,
             } => {
-                self.child(domain, Vec::new(), false, None);
+                self.child(0, domain, Vec::new(), false, None);
                 let b = bound(binder, Some(Spine::Type(domain)));
-                self.child(codomain, vec![b], false, None);
+                self.child(1, codomain, vec![b], false, None);
             }
             Term::Let {
                 binder,
@@ -516,12 +595,13 @@ impl<'t> Walk<'t> {
                 body,
             } => {
                 if let Some(ty) = ty {
-                    self.child(ty, Vec::new(), false, None);
+                    self.child(0, ty, Vec::new(), false, None);
                 }
                 let declared = ty.as_deref().map(Spine::Type);
                 let b = bound(binder, declared.or(Some(Spine::Value(value))));
-                self.child(value, Vec::new(), computes && !b.erased, declared);
-                self.child(body, vec![b], computes, expected);
+                let at = usize::from(ty.is_some());
+                self.child(at, value, Vec::new(), computes && !b.erased, declared);
+                self.child(at + 1, body, vec![b], computes, expected);
             }
             Term::Match {
                 scrutinee,
@@ -529,10 +609,13 @@ impl<'t> Walk<'t> {
                 motive,
                 cases,
             } => {
-                self.child(scrutinee, Vec::new(), computes, None);
+                self.child(0, scrutinee, Vec::new(), computes, None);
+                let mut first = 1;
                 for t in data.iter().chain(motive) {
-                    self.child(t, Vec::new(), false, None);
+                    self.child(first, t, Vec::new(), false, None);
+                    first += 1;
                 }
+                let above = self.here;
                 let of = data
                     .as_deref()
                     .map_or(Matched::Unknown, |d| self.matched(d));
@@ -540,7 +623,10 @@ impl<'t> Walk<'t> {
                     self.fault(Fault::NotData);
                 }
                 let mut seen = HashSet::new();
-                for c in cases {
+                for (i, c) in cases.iter().enumerate() {
+                    // A fault of a case is at its body, which its pattern
+                    // is written beside.
+                    self.here = self.step(above, first + i);
                     let j = c.constructor;
                     let numbered = || Callee::Constructor(j.to_string());
                     let (name, ty, count) = match of {
@@ -589,11 +675,12 @@ impl<'t> Walk<'t> {
                         rest = field.map(|f| f.2);
                         binds.push(self.agree(b, field.map(|f| f.0), field.and_then(|f| f.1)));
                     }
-                    self.child(&c.body, binds, computes, expected);
+                    self.here = above;
+                    self.child(first + i, &c.body, binds, computes, expected);
                 }
             }
-            Term::Hole(ty) => self.child(ty, Vec::new(), false, None),
-            Term::Unsafe(_, t) => self.child(t, Vec::new(), computes, expected),
+            Term::Hole(ty) => self.child(0, ty, Vec::new(), false, None),
+            Term::Unsafe(_, t) => self.child(0, t, Vec::new(), computes, expected),
             Term::Nominal(_)
             | Term::Type(_)
             | Term::Prop
@@ -607,17 +694,21 @@ impl<'t> Walk<'t> {
     fn application(&mut self, t: &'t Term, computes: bool) {
         let mut head = t;
         let mut groups = Vec::new();
+        // The place of `head` as it goes down.
+        let outer = self.here;
+        let mut down = outer;
         loop {
             match head {
                 Term::App(h, args) => {
-                    groups.push(args);
+                    groups.push((down, args));
                     head = h;
                 }
                 Term::Unsafe(_, t) => head = t,
                 _ => break,
             }
+            down = self.step(down, 0);
         }
-        self.child(head, Vec::new(), computes, None);
+        self.queue(down, head, Vec::new(), computes, None);
         // The arguments of a type have no content at run time.
         let is_type = match head {
             Term::Ref(d) => self.is_data(d),
@@ -641,7 +732,7 @@ impl<'t> Walk<'t> {
             Term::Lam { .. } => (Some(Spine::Value(head)), None),
             _ => (None, None),
         };
-        let given = groups.iter().map(|g| g.len()).sum();
+        let given = groups.iter().map(|g| g.1.len()).sum();
         // `Point(1, 2)`; in a type, `Point(A)` would be something else.
         let made = match head {
             Term::Con { ty, .. } => Some(ty.as_ref()),
@@ -668,12 +759,22 @@ impl<'t> Walk<'t> {
             }
         }
         let mut rest = ty;
-        for arg in groups.into_iter().rev().flatten() {
-            let p = rest.and_then(Spine::step);
-            rest = p.map(|p| p.2);
-            let erased = is_type || p.is_some_and(|p| p.0.usage == Usage::Zero);
-            self.child(arg, Vec::new(), computes && !erased, p.and_then(|p| p.1));
+        for (at, args) in groups.into_iter().rev() {
+            for (i, arg) in args.iter().enumerate() {
+                let p = rest.and_then(Spine::step);
+                rest = p.map(|p| p.2);
+                let erased = is_type || p.is_some_and(|p| p.0.usage == Usage::Zero);
+                self.here = at;
+                self.child(
+                    i + 1,
+                    arg,
+                    Vec::new(),
+                    computes && !erased,
+                    p.and_then(|p| p.1),
+                );
+            }
         }
+        self.here = outer;
     }
 
     /// How many arguments a function of this type takes, and whether it is

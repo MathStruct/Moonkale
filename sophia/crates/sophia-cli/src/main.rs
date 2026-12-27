@@ -260,6 +260,9 @@ fn build<B: Backend>(plan: &sophia_build::Plan, store: &Store<B>) -> AnyResult<(
     for e in &plan.remarks {
         println!("warning: {}:{}:{}: {}", e.file, e.line, e.column, e.message);
     }
+    for e in &plan.undecided {
+        println!("types not decided: {e}");
+    }
     for p in &plan.incomplete {
         println!("incomplete: {p}");
     }

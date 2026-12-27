@@ -12,9 +12,9 @@ pub trait Definitions {
     /// canonical order (only itself when it is not recursive with others).
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)>;
 
-    /// The `layout` definition of a struct, when it is known. A struct is
-    /// nominal: its layout joins it as a member.
-    fn layout(&self, _: &NominalId) -> Option<Digest> {
+    /// The definition that declares a nominal entity, when it is known: a
+    /// struct's `layout`, a relation's signature. It joins it as a member.
+    fn declaration(&self, _: &NominalId) -> Option<Digest> {
         None
     }
 }
@@ -42,7 +42,7 @@ fn whole(record: &Record, group: &[(u32, Digest)]) -> Option<(Definition, Vec<Di
 pub struct Records {
     by_id: HashMap<Digest, Record>,
     groups: HashMap<Digest, Vec<(u32, Digest)>>,
-    layouts: HashMap<NominalId, Digest>,
+    declarations: HashMap<NominalId, Digest>,
 }
 
 impl Records {
@@ -60,9 +60,12 @@ impl Records {
         out
     }
 
-    /// With these structs' layouts.
-    pub fn with_layouts(self, layouts: HashMap<NominalId, Digest>) -> Records {
-        Records { layouts, ..self }
+    /// With what declares these nominal entities.
+    pub fn with_declarations(self, declarations: HashMap<NominalId, Digest>) -> Records {
+        Records {
+            declarations,
+            ..self
+        }
     }
 }
 
@@ -72,7 +75,7 @@ impl Definitions for Records {
         whole(r, self.groups.get(&r.component)?)
     }
 
-    fn layout(&self, id: &NominalId) -> Option<Digest> {
-        self.layouts.get(id).copied()
+    fn declaration(&self, id: &NominalId) -> Option<Digest> {
+        self.declarations.get(id).copied()
     }
 }

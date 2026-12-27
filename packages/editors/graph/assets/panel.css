@@ -61,3 +61,11 @@
 .mk-shared-pointer[data-color="3"] { --mk-peer-color:var(--mk-danger, var(--mk-accent)); }
 .mk-shared-arrow { display:inline-block; transform:rotate(-135deg); }
 .mk-shared-pointer-name { font-size:11px; background:var(--mk-canvas); padding:2px; }
+.mk-graph-annotations {
+  position: absolute; top: 8px; right: 8px; z-index: 4; width: 260px; max-height: calc(100% - 16px); overflow: auto;
+  padding: 6px 10px; border-radius: 6px; background: var(--mk-surface); border: 1px solid var(--mk-line); box-shadow: var(--mk-shadow); font-size: 12px; overflow-wrap: anywhere;
+}
+.mk-graph-annotation { margin-top: 6px; }
+.mk-graph-annotation-head { color: var(--mk-ink); }
+.mk-graph-annotation-line { color: var(--mk-ink-soft); font-size: 11px; }
+.mk-graph-annotations-title { color: var(--mk-ink); font-weight: 600; }
