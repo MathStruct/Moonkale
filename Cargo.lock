@@ -11359,6 +11359,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "sophia-datalog"
+version = "0.1.0"
+dependencies = [
+ "sophia-hash",
+ "thiserror 2.0.20",
+]
+
+[[package]]
 name = "sophia-hash"
 version = "0.1.12"
 dependencies = [
@@ -11415,10 +11423,11 @@ dependencies = [
 
 [[package]]
 name = "sophia-query"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "libc",
  "proptest",
+ "sophia-datalog",
  "sophia-hash",
  "sophia-store",
  "sophialang-core",
