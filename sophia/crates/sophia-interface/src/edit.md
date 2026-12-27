@@ -11,7 +11,7 @@
 3. Check the version, then create nominal entities for new relations and structs.
 4. Normalise all items as one batch, so that recursive groups re-hash together.
 5. Add new names and update existing ones. A save that changes nothing is a no-op.
-6. Attach relation signatures and struct layouts (each replacing the old one) and rules (by their head's relation, never a struct or a generic function; an edited rule replaces its old version) to their relations, and methods to their generic functions ([[methods]]).
+6. Attach relation signatures and struct layouts (each replacing the old one) and rules (by their head's relation, never a struct or a generic function; an edited rule replaces its old version) to their relations, and methods to their generic functions ([[generic_text]]).
 7. Report warnings and the definitions still using replaced content.
 
 **One transaction (B-098, 2026-12-26).** `apply` reads the log position, plans every write, and hands them to `Store::apply_batch` ([[batch]]), which writes all of them or, if anything was logged since, none. `write_text` and `create_text` then plan again (`planned`, 8 tries), and `write_text` checks the token again, so an edit of a covered name made at any point before the write is a `Conflict` with nothing of the save written. A test-only hook (`BEFORE_WRITES`) runs another client's edit just before the write: `a_group_edit_after_the_checks_conflicts_and_writes_nothing`, which failed before.

@@ -14,7 +14,7 @@ use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
 use crate::edit::comment_sets;
 use crate::edit::{Normalised, abs, head_relation, new_entity, normalise_items, planned};
-use crate::methods::{self, MethodError};
+use crate::generic_text::{self as methods, MethodError};
 use crate::{EditError, ExportedFile, Interface, Result, StoreEnv, Written};
 use sophialang_core::Term;
 

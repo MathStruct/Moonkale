@@ -1,8 +1,8 @@
 #design
 
-> The methods a text gives generic functions, and what saving them changes in their relations (B-123). Source: `methods.rs`.
+> The methods a text gives generic functions, and what saving them changes in their relations (B-123). Source: `generic_text.rs`.
 
-> Sources: [[Generic Functions and Structs]] §3, §4. code: `methods.rs`, [[edit]], [[propose]]
+> Sources: [[Generic Functions and Structs]] §3, §4. code: `generic_text.rs`, [[edit]], [[propose]]
 
 A method is a content record of kind `method` without a name; a generic function is a nominal entity of kind `generic` whose relation holds its methods. `memberships` compares what a text gives with what the store holds, for a save ([[edit]]) and a proposal ([[propose]]) alike.
 

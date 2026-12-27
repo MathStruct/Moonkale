@@ -1,5 +1,5 @@
 //! The methods a text gives generic functions, and what saving them changes
-//! in their relations (B-123). See `methods.md`.
+//! in their relations (B-123). See `generic_text.md`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

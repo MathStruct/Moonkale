@@ -8,7 +8,7 @@
 //! `Key::Derived(s)` → `NodeId::derive(source, s)`.
 
 mod edit;
-mod methods;
+mod generic_text;
 pub mod profiles;
 mod propose;
 mod text_comments;

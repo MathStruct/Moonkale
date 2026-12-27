@@ -10,7 +10,7 @@ use sophialang_core::{Body, Definition, NominalKind, Term};
 use sophialang_syntax::comments::unkept;
 use sophialang_syntax::{Diagnostic, Item, Limits};
 
-use crate::methods::{self, MethodError};
+use crate::generic_text::{self as methods, MethodError};
 use crate::{Interface, Key, StoreEnv, last_segment, parent_ns, path_from_moonkale, profiles};
 
 #[derive(Debug, thiserror::Error)]

@@ -56,8 +56,8 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophialang-check` | `sophialang_check.rs`, `check.rs`, `types.rs`, `code.rs` | [[sophialang_check]] | the simple type checker: typed, wrong or not decided; optional |
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
-| | `methods.rs` | [[methods]] | what a text's methods change in their generic functions (B-123) |
-| | `tests/generic.rs` | [[methods]] | `generic` and `method` through the interface |
+| | `generic_text.rs` | [[generic_text]] | what a text's methods change in their generic functions (B-123) |
+| | `tests/generic.rs` | [[generic_text]] | `generic` and `method` through the interface |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
 | | `text_comments.rs` | [[text_comments]] | comments between a text and the store |
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
