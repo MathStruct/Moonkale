@@ -1174,3 +1174,84 @@ fn duckdb_stops_at_the_deadline() {
     let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
     stops_at_the_deadline(Store::new(db));
 }
+
+/// B-133: SQLite reports the read of a view that uses no column (`count(*)`)
+/// as a read of the table under it, without the view's name.
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_counts_over_views_without_opening_tables() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap());
+    populated(&s);
+    let db = s.backend();
+    for view in query::VIEWS {
+        for sql in [
+            format!("SELECT count(*) FROM {view}"),
+            format!("SELECT count(*) FROM {view} a, {view} b"),
+            format!("SELECT EXISTS(SELECT 1 FROM {view})"),
+            format!("SELECT count(*) FROM (SELECT * FROM {view})"),
+        ] {
+            let got = db.query_readonly(&sql, Default::default());
+            assert!(got.is_ok(), "{sql}: {got:?}");
+        }
+    }
+    for bad in [
+        "SELECT count(*) FROM t_name",
+        "SELECT count(*) FROM T_NAME",
+        "SELECT count(*) FROM \"t_name\"",
+        "SELECT count(*) FROM main.t_definition",
+        "SELECT 1 FROM t_meta",
+        "SELECT EXISTS(SELECT 1 FROM [t_relation])",
+        "SELECT count(*) FROM names, t_name",
+        "SELECT count(*) FROM names WHERE EXISTS(SELECT 1 FROM t_meta)",
+        "WITH x AS (SELECT 1 FROM t_name) SELECT count(*) FROM x",
+        "SELECT path FROM t_name",
+        "SELECT count(*) FROM sqlite_master",
+        "SELECT count(*) FROM sqlite_schema",
+        "SELECT count(*) FROM pragma_table_info('t_name')",
+        "PRAGMA table_info(t_name)",
+    ] {
+        let got = db.query_readonly(bad, Default::default());
+        assert!(
+            matches!(got, Err(StoreError::QueryRefused(_))),
+            "{bad}: {got:?}"
+        );
+    }
+}
+
+/// B-133: over the step budget is its own error, not a refusal.
+#[cfg(any(feature = "sqlite", feature = "duckdb"))]
+fn reports_the_step_budget<B: Backend + query::ReadOnlyQuery>(store: Store<B>) {
+    let records: Vec<Record> = (0..300).map(add_one_more).collect();
+    let named: Vec<(String, usize, Visibility)> = (0..300)
+        .map(|i| (format!("m.n{i}"), i, Visibility::Public))
+        .collect();
+    store.add(&records, &named).unwrap();
+    let limits = query::QueryLimits {
+        max_steps_k: 50,
+        ..Default::default()
+    };
+    let endless = "SELECT count(a.path) FROM names a, names b, names c, names d \
+                   WHERE a.path || b.path || c.path || d.path = ''";
+    let got = store.backend().query_readonly(endless, limits);
+    assert!(
+        matches!(got, Err(StoreError::OverBudget { steps_k: 50 })),
+        "{got:?}"
+    );
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_reports_the_step_budget() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap();
+    reports_the_step_budget(Store::new(db));
+}
+
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_reports_the_step_budget() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
+    reports_the_step_budget(Store::new(db));
+}
