@@ -106,3 +106,21 @@ graph-tier-detailed = 详细
 graph-tier-reload = 重新加载
 graph-coarse-collapse = 折叠区域
 graph-coarse-error = 无法展开此区域
+
+# Annotations (WP-19)
+graph-layer-proofs = 证明
+graph-layer-checks = 检查
+graph-layer-tests = 测试
+graph-layer-other = 其他声明
+graph-annotations = 注解
+graph-annotations-cut = 未显示全部注解
+graph-annotation-checked = 已检查
+graph-annotation-tested = 已测试
+graph-annotation-asserted = 仅声明,未检查
+graph-annotation-failed = 未通过
+graph-annotation-unknown = 状态未知
+graph-annotation-checker = 检查器:{ $who }
+graph-annotation-claimed-by = 声明者:{ $who }
+graph-annotation-about = 关于:{ $what }
+graph-annotation-earlier = 关于 { $name } 的较早版本
+graph-annotation-earlier-unnamed = 关于较早版本

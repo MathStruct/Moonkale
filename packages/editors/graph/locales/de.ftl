@@ -106,3 +106,21 @@ graph-tier-detailed = Detailliert
 graph-tier-reload = Neu laden
 graph-coarse-collapse = Bereich einklappen
 graph-coarse-error = Dieser Bereich konnte nicht aufgeklappt werden
+
+# Annotations (WP-19)
+graph-layer-proofs = Beweise
+graph-layer-checks = Prüfungen
+graph-layer-tests = Tests
+graph-layer-other = Andere Aussagen
+graph-annotations = Annotationen
+graph-annotations-cut = Nicht alle Annotationen werden gezeigt
+graph-annotation-checked = geprüft
+graph-annotation-tested = getestet
+graph-annotation-asserted = behauptet, nicht geprüft
+graph-annotation-failed = fehlgeschlagen
+graph-annotation-unknown = Status unbekannt
+graph-annotation-checker = Prüfer: { $who }
+graph-annotation-claimed-by = Behauptet von { $who }
+graph-annotation-about = Über: { $what }
+graph-annotation-earlier = Über eine frühere Fassung von { $name }
+graph-annotation-earlier-unnamed = Über eine frühere Fassung
