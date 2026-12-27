@@ -16,6 +16,12 @@ fn the_committed_source_builds() {
         .and_then(|t| t.plan())
         .unwrap_or_else(|e| panic!("{e}"));
     let ids = plan.ids();
+    // Types are checked; the hole of the sample is the one open question.
+    let open: Vec<String> = plan.undecided.iter().map(|e| e.to_string()).collect();
+    assert!(
+        matches!(&open[..], [e] if e.ends_with("`sample.todo`: a hole")),
+        "{open:#?}"
+    );
 
     // The sample is the Rust one. Relations get their ids from their full
     // names here, so `parent` and `ancestor`, and what mentions them, differ.

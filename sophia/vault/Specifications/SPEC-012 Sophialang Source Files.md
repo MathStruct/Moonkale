@@ -39,7 +39,7 @@ end
 
 ## 3. The configuration
 
-One file, `sophialang.toml`, at the root of the tree. It has two parts, because they differ in what a change costs.
+One file, `sophialang.toml`, at the root of the tree. `[identity]` and `[syntax]` are apart because they differ in what a change costs.
 
 ```toml
 format = 1
@@ -56,12 +56,16 @@ function = "function"
 blocks = "end"
 annotation = "::"
 operators = { "+" = "sum", "*" = "product", "==" = "comparison" }   # name = precedence group
+
+[checks]                       # optional; a change here changes no id
+types = "simple"
 ```
 
 - **The configuration selects and declares; it does not implement.** A keyword's grammar, a primitive's meaning and the normaliser are Rust code. A build compares `[identity]` with what the program supports and refuses on any difference, naming the entry. So the file states which language a tree is written in, and an old program cannot misread a new tree.
 - `prims` gives each primitive its type. Its meaning, and the comparison with Julia, is B-113.
 - **As built (B-120):** the lists `types`, `functions` and `operators` must be exactly the program's. The program has no table of primitives yet, so there is nothing to compare `prims` with: a build checks that each type can be read, and refuses a file that uses a primitive the table lacks. The `[syntax]` settings must be the `julia` profile's, the only ones supported.
 - `[syntax]` takes over the settings of SPEC-005 §3 for committed files. A reader's own settings stay in the database (SR-28).
+- **`[checks]`** asks for checks besides the mandatory ones ([[SPEC-003 Sophialang Core v0]] §7). `types = "simple"` runs [[sophialang_check]]: a wrong type refuses the build, and what it does not decide is listed. Without the entry no types are checked. An unknown name is an error, so a misspelt one cannot switch the check off.
 - Growing the language: add the Rust code, then the entry. As more of the language is defined in sophialang (M6), entries move from this file into `.sph` files. The file should shrink.
 
 ## 4. Building a store
@@ -137,7 +141,7 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
 
-**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Nothing checks types yet (B-130). Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Since B-130 a build of it also checks types. Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
 
 A `struct` has a text since 2026-12-27 (B-123, step a) and is nominal as a relation is, by its full name. Text has no form yet for a generic function's methods; they need syntax before `std` can use dispatch (B-039). See [[Generic Functions and Structs]].
 

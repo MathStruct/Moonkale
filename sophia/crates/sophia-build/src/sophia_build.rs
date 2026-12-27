@@ -236,8 +236,8 @@ impl Tree {
         // they cannot change an id.
         let defs = plan.definitions();
         let mut checker = Checker::new(&defs);
-        for (it, k) in items.iter().zip(records) {
-            let faults = checker.check(&plan.build.records[k].id);
+        for (it, k) in items.iter().zip(&records) {
+            let faults = checker.check(&plan.build.records[*k].id);
             errors.extend(faults.iter().map(|f| {
                 let message = format!("`{}`: {}", it.path, f.message(&|d| plan.name_of(d)));
                 locate(it.file, &Diagnostic::error(it.name_span, message))
@@ -246,7 +246,30 @@ impl Tree {
         if !errors.is_empty() {
             return Err(BuildError::Sources(errors));
         }
+        let mut undecided = Vec::new();
+        if config.checks.types.is_some() {
+            let prims = config.prim_types();
+            let checker = sophialang_check::Checker {
+                defs: &defs,
+                prims: &prims,
+                names: &|d| plan.name_of(d),
+                steps: sophialang_check::STEPS,
+            };
+            for (it, k) in items.iter().zip(&records) {
+                let verdict = checker.check(&plan.build.records[*k].id);
+                let at = |p: &sophialang_check::Problem| {
+                    let message = format!("`{}`: {}", it.path, p.message);
+                    locate(it.file, &Diagnostic::error(it.name_span, message))
+                };
+                errors.extend(verdict.wrong.iter().map(at));
+                undecided.extend(verdict.undecided.iter().map(at));
+            }
+        }
+        if !errors.is_empty() {
+            return Err(BuildError::Sources(errors));
+        }
         plan.remarks = remarks;
+        plan.undecided = undecided;
         Ok(plan)
     }
 }
@@ -281,6 +304,8 @@ pub struct Plan {
     pub incomplete: Vec<String>,
     /// `#!` lines of the files, which are not kept: the prefix is Sophia's.
     pub remarks: Vec<SourceError>,
+    /// What the type checker of `sophialang.toml` does not decide.
+    pub undecided: Vec<SourceError>,
     /// Per full name, the paths its definition was resolved with.
     uses: BTreeMap<String, Vec<Use>>,
 }
@@ -418,6 +443,7 @@ fn hash(items: &[TreeItem], mut comments: HashMap<String, Comments>) -> Result<(
         },
         incomplete,
         remarks: Vec::new(),
+        undecided: Vec::new(),
         uses,
     };
     Ok((plan, places))
@@ -459,18 +485,20 @@ impl Plan {
         found
             .map(|(p, _)| p.clone())
             .or_else(|| nominal().map(|r| r.path.clone()))
+            .or_else(|| b.built_ins.iter().find(|n| n.0 == *id).map(|n| n.3.clone()))
             .unwrap_or_else(|| id.short(12))
     }
 
     /// The definitions, for the checks and the interpreter.
     fn definitions(&self) -> Records {
         let b = &self.build;
-        let layouts = b.relations.iter().filter_map(|r| {
+        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
+        let declarations = b.relations.iter().filter_map(|r| {
             let mut members = r.members.iter().map(|k| &b.records[*k]);
-            let layout = members.find(|m| m.kind == Kind::Layout.as_str())?;
-            Some((r.id, layout.id))
+            let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;
+            Some((r.id, one.id))
         });
-        Records::new(&b.records).with_layouts(layouts.collect())
+        Records::new(&b.records).with_declarations(declarations.collect())
     }
 
     /// Runs every `test` definition, in the order of their names.

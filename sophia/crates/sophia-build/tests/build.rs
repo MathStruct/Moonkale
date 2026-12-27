@@ -326,6 +326,16 @@ fn a_configuration_this_program_does_not_implement_is_refused() {
         ("\"+\" = \"sum\"", "", "`+`"),
         ("\"+\" = \"sum\"", "\"+\" = \"sum\"\n\"%\" = \"sum\"", "`%`"),
         ("[syntax]", "[syntax]\ncolour = 1", "colour"),
+        (
+            "[syntax]",
+            "[checks]\ntypes = \"simpel\"\n[syntax]",
+            "`checks.types`",
+        ),
+        (
+            "[syntax]",
+            "[checks]\ntype = \"simple\"\n[syntax]",
+            "`type`",
+        ),
     ] {
         let e = with(from, to);
         assert!(e.starts_with("sophialang.toml: "), "{e}");
@@ -607,6 +617,49 @@ x.sph:3:7: `x.b`: `std.parity.even` gets 2 arguments, and takes 1"
     // A struct has the fields of its layout.
     let e = with("struct P\n    a::Int64\nend\nconst p::P = P(1, 2)\n");
     assert_eq!(e, "x.sph:5:7: `x.p`: `x.P` gets 2 arguments, and takes 1");
+}
+
+/// The type checker runs where the configuration asks for it (B-130).
+#[test]
+fn types_are_checked_on_request() {
+    let with = |checks: &str, text: &str| {
+        let mut t = all();
+        t.config += checks;
+        t.files
+            .insert("x.sph".into(), format!("namespace x\n{text}"));
+        t
+    };
+    let simple = "\n[checks]\ntypes = \"simple\"\n";
+    let bad = "struct P\n    a::Int64\nend\nconst p::P = P(true)\nconst q::Int64 = @prim(add_int)(1, p)\n";
+    assert_eq!(
+        refusal(&with(simple, bad)),
+        "x.sph:5:7: `x.p`: `true` has type `Bool`, where `Int64` is expected
+x.sph:6:7: `x.q`: `x.p` has type `x.P`, where `Int64` is expected"
+    );
+    let ids = with("", bad).plan().unwrap().ids();
+    assert!(ids.contains_key("x.p"));
+
+    let good = "struct P
+    a::Int64
+end
+const p::P = P(3)
+function a_of(p::P)::Int64
+    match p :: P
+        P(a) => a
+    end
+end
+const q::Int64 = @prim(add_int)(1, a_of(p))
+relation near :: P --> P --> Prop
+rule far(X, Y, Z) = near(X, Z) :- near(X, Y), near(Y, Z)
+const n::Int64 = length(\"ab\")
+";
+    let (typed, plain) = (with(simple, good).plan().unwrap(), with("", good).plan());
+    let plain = plain.unwrap();
+    // The checker changes no id.
+    assert_eq!(typed.ids(), plain.ids());
+    assert_eq!(plain.undecided, []);
+    let open: Vec<String> = typed.undecided.iter().map(|e| e.to_string()).collect();
+    assert_eq!(open, ["x.sph:14:7: `x.n`: `length` needs dispatch (B-131)"]);
 }
 
 /// A store may hold what an older version, or another writer, let in.
