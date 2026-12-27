@@ -1106,7 +1106,7 @@ impl<B: Backend + Sync> Interface<B> {
                         index: *index,
                         // A signature under a name of its own prints, and
                         // reads, as a relation.
-                        relation: def.kind == sophialang_core::Kind::Relation,
+                        nominal: def.kind == sophialang_core::Kind::Relation,
                     })
                     .collect();
                 let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
@@ -1144,7 +1144,7 @@ impl<B: Backend + Sync> Interface<B> {
                                 def: &def,
                                 id: None,
                                 index: 0,
-                                relation: true,
+                                nominal: true,
                             }];
                             let mut c =
                                 sophialang_syntax::print_checked(&env, ns, &profile, &items);

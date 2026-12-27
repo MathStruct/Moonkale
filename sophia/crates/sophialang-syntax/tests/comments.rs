@@ -60,7 +60,7 @@ fn printed(text: &str, profile: &Profile) -> String {
                 def: item.definition(),
                 id: Some(records[i].id),
                 index: i as u32,
-                relation: matches!(item, Item::Relation { .. }),
+                nominal: item.nominal_kind().is_some(),
             };
             print(&EmptyEnv, "", profile, &[one])
         })

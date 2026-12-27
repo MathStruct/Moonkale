@@ -97,7 +97,7 @@ fn print_and_parse_at_depth_100_000() {
                     def: &def,
                     id: Some(id),
                     index: 0,
-                    relation: false,
+                    nominal: false,
                 }],
             );
             let (items, _) =
@@ -138,7 +138,7 @@ fn probe_print_parse_costs() {
                     def: &def,
                     id: Some(id),
                     index: 0,
-                    relation: false,
+                    nominal: false,
                 }],
             );
             let t1 = t0.elapsed();

@@ -77,7 +77,7 @@ fn check(env: &SampleEnv, profile: &Profile, group: &[(&str, &Record)]) -> Strin
             def: d,
             id: Some(r.id),
             index: r.index,
-            relation: false,
+            nominal: false,
         })
         .collect();
     let text = print(env, "sample", profile, &items);
@@ -102,7 +102,7 @@ fn check(env: &SampleEnv, profile: &Profile, group: &[(&str, &Record)]) -> Strin
             def: d,
             id: Some(h.id),
             index: h.index,
-            relation: false,
+            nominal: false,
         })
         .collect();
     assert_eq!(
@@ -204,7 +204,7 @@ fn relations_print_from_their_signature() {
             def: &sig,
             id: None,
             index: 0,
-            relation: true,
+            nominal: true,
         }],
     );
     assert_eq!(text, "relation parent::Nat --> Nat --> Prop\n");
@@ -458,7 +458,7 @@ proptest! {
         let profile = if rust { Profile::built_in("rust").unwrap() } else { Profile::julia() };
         for def in [Definition::test(close(body.clone(), 0)), Definition::method(close(ty, 0), close(body, 0))] {
             let id = normalise_one(&def).unwrap().id;
-            let items = [ToPrint { name: "t", def: &def, id: Some(id), index: 0, relation: false }];
+            let items = [ToPrint { name: "t", def: &def, id: Some(id), index: 0, nominal: false }];
             let text = print(&EmptyEnv, "", &profile, &items);
             // Rust's blocks are braces all the way down: `let` and `match` too.
             prop_assert!(!rust || !text.lines().any(|l| l.trim() == "end" || l.trim_start().starts_with("end)")), "{}", text);
@@ -472,7 +472,7 @@ proptest! {
             let checked = print_checked(&EmptyEnv, "", &profile, &items);
             prop_assert_eq!(checked.mismatch, None);
             prop_assert_eq!(&checked.text, &text);
-            let again = print(&EmptyEnv, "", &profile, &[ToPrint { name: "t", def: &def2, id: Some(id2), index: 0, relation: false }]);
+            let again = print(&EmptyEnv, "", &profile, &[ToPrint { name: "t", def: &def2, id: Some(id2), index: 0, nominal: false }]);
             prop_assert_eq!(again, text);
         }
     }

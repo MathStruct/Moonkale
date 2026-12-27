@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
-    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, Term,
+    Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
 };
 
 use crate::ast::*;
@@ -28,12 +28,16 @@ pub enum Item {
         name: String,
         signature: Definition,
     },
+    /// A struct is nominal too: its layout joins the entity.
+    Struct { name: String, layout: Definition },
 }
 
 impl Item {
     pub fn name(&self) -> &str {
         match self {
-            Item::Definition { name, .. } | Item::Relation { name, .. } => name,
+            Item::Definition { name, .. }
+            | Item::Relation { name, .. }
+            | Item::Struct { name, .. } => name,
         }
     }
 
@@ -41,6 +45,17 @@ impl Item {
         match self {
             Item::Definition { def, .. } => def,
             Item::Relation { signature, .. } => signature,
+            Item::Struct { layout, .. } => layout,
+        }
+    }
+
+    /// The kind of nominal entity the name stands for, with [`Item::definition`]
+    /// as the entity's member. `None`: the name is the definition itself.
+    pub fn nominal_kind(&self) -> Option<NominalKind> {
+        match self {
+            Item::Definition { .. } => None,
+            Item::Relation { .. } => Some(NominalKind::Relation),
+            Item::Struct { .. } => Some(NominalKind::Struct),
         }
     }
 }
@@ -250,6 +265,28 @@ impl Elab<'_> {
                         .collect::<R<_>>()?,
                 ),
             },
+            SBody::Struct { fields } => {
+                let mut seen = std::collections::HashSet::new();
+                let mut out = Vec::new();
+                for (n, t) in fields {
+                    if !seen.insert(n) {
+                        return Err(Diagnostic::error(
+                            t.span,
+                            format!("`{name}` has two fields named `{n}`"),
+                        ));
+                    }
+                    out.push(Field {
+                        name: n.clone(),
+                        ty: self.expr(t)?,
+                    });
+                }
+                let layout = Definition {
+                    kind: Kind::Layout,
+                    ty: None,
+                    body: Body::Fields(out),
+                };
+                return Ok(Item::Struct { name, layout });
+            }
             SBody::Relation { ty } => {
                 let signature = Definition {
                     kind: Kind::Relation,
@@ -332,6 +369,23 @@ impl Elab<'_> {
                 _ => None,
             },
             Term::Ref(d) => self.env.constructors(d),
+            _ => None,
+        }
+    }
+
+    /// The names a `match` on a struct may give its one case: the struct's
+    /// own.
+    fn struct_case(&self, ty: &Term) -> Option<Vec<String>> {
+        let last = |p: &str| p.rsplit('.').next().unwrap_or(p).to_string();
+        match ty {
+            Term::Draft(i) => {
+                let it = self.items.get(*i as usize)?;
+                matches!(it.body, SBody::Struct { .. }).then(|| vec![last(&it.name)])
+            }
+            Term::Nominal(id) => {
+                self.env.struct_fields(id)?;
+                Some(self.env.names_of(id).iter().map(|p| last(p)).collect())
+            }
             _ => None,
         }
     }
@@ -545,11 +599,18 @@ impl Elab<'_> {
         } else {
             None
         };
+        // A struct's one case goes by the struct's name, any of them.
+        let of_struct = data.is_some().then(|| {
+            let below = usize::from(motive.is_some());
+            vals.iter().nth_back(below).and_then(|d| self.struct_case(d))
+        });
+        let of_struct = of_struct.flatten().unwrap_or_default();
         let mut seq: Vec<Step<'e>> = Vec::new();
         let mut meta = Vec::new();
         for c in cases {
             let constructor = match &c.pattern {
                 Pattern::Index(j) => *j,
+                Pattern::Name(n) if of_struct.contains(n) => 0,
                 Pattern::Name(n) => names
                     .as_ref()
                     .and_then(|ns| ns.iter().position(|x| x == n))

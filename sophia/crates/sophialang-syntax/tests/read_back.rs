@@ -18,7 +18,7 @@ fn item<'a>(name: &'a str, def: &'a Definition) -> ToPrint<'a> {
         def,
         id: Some(normalise_one(def).unwrap().id),
         index: 0,
-        relation: false,
+        nominal: false,
     }
 }
 
@@ -198,7 +198,7 @@ fn a_group_needs_its_ids_and_a_relation_does_not() {
                     def,
                     id: with_ids.then_some(r.id),
                     index: r.index,
-                    relation: false,
+                    nominal: false,
                 })
                 .collect();
             let c = print_checked(&EmptyEnv, "sample", &Profile::julia(), &items);
@@ -221,7 +221,7 @@ fn a_group_needs_its_ids_and_a_relation_does_not() {
             def: &signature,
             id: None,
             index: 0,
-            relation: true,
+            nominal: true,
         }],
     );
     assert_eq!(c.mismatch, None, "{}", c.text);

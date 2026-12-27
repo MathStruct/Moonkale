@@ -23,8 +23,10 @@ pub struct ToPrint<'a> {
     pub def: &'a Definition,
     pub id: Option<Digest>,
     pub index: u32,
-    /// A relation's signature prints as `relation NAME :: T` (S-ADR-0009).
-    pub relation: bool,
+    /// The definition is the member of the nominal entity of this name: a
+    /// relation's signature prints as `relation NAME :: T` (S-ADR-0009), a
+    /// struct's layout as `struct NAME`.
+    pub nominal: bool,
 }
 
 pub struct Printer<'a> {
@@ -506,6 +508,17 @@ impl Printer<'_> {
         }
     }
 
+    /// A struct's one case is named as the struct is; the parser takes any
+    /// of its names.
+    fn struct_case(&self, ty: &Term) -> Option<Vec<String>> {
+        let Term::Nominal(id) = ty else {
+            return None;
+        };
+        self.env.struct_fields(id)?;
+        let name = self.env.names_of(id).into_iter().min()?;
+        Some(vec![crate::split_path(&name).pop()?.to_string()])
+    }
+
     /// A constructor's text from its type's text: `T.name` when that
     /// spelling is unique and resolves back, else `@con(T, j)`.
     fn con_text(&self, t: &str, names: Option<Vec<String>>, j: u32) -> String {
@@ -892,7 +905,9 @@ impl Printer<'_> {
                 motive,
                 cases,
             } => {
-                let names = data.as_ref().and_then(|d| self.ctor_names(d));
+                let names = data.as_ref().and_then(|d| {
+                    self.ctor_names(d).or_else(|| self.struct_case(d))
+                });
                 let is_bool = data.as_ref().is_some_and(|d| is_bool(d));
                 seq.push(Step::Eval(scrutinee, 1));
                 let mut pieces = vec![Piece::Text("match ".into()), Piece::Child(0)];
@@ -1094,7 +1109,7 @@ impl Printer<'_> {
         } else {
             ""
         };
-        if it.relation {
+        if it.nominal && d.kind != Kind::Layout {
             let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
             return format!("relation {name}{}{t}{semi}", self.p.ann());
         }
@@ -1168,7 +1183,8 @@ impl Printer<'_> {
             }
             (Kind::Layout, Body::Fields(fs)) => {
                 let rows = fs.iter().map(|f| (label(&f.name), &f.ty)).collect();
-                format!("layout {name}{}", self.decls(rows))
+                let kw = if it.nominal { "struct" } else { "layout" };
+                format!("{kw} {name}{}", self.decls(rows))
             }
             (Kind::Relation, _) => {
                 let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
