@@ -261,7 +261,7 @@ fn structs_have_the_fields_of_their_layout() {
         let records = normalise_batch(&defs, &mut Default::default()).unwrap();
         let mut all = Records::new(&records);
         if known {
-            all = all.with_layouts([(point, records[0].id)].into());
+            all = all.with_declarations([(point, records[0].id)].into());
         }
         Checker::new(&all).check(&records[1].id)
     };

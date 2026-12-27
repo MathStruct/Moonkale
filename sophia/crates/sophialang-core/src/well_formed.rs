@@ -241,7 +241,7 @@ impl<'d> Checker<'d> {
         if let Some(n) = self.structs.get(id) {
             return *n;
         }
-        let layout = self.defs.layout(id).and_then(|l| self.defs.load(&l));
+        let layout = self.defs.declaration(id).and_then(|l| self.defs.load(&l));
         let n = match layout.map(|(def, _)| def.body) {
             Some(Body::Fields(fs)) => Some(fs.len()),
             _ => None,
