@@ -98,6 +98,7 @@ Counted from syntax on `LenticulumCore` at `cf39398` ([[julia_lowering]]): of 48
 Apart from these, 70 methods name a `Vector` or a `Matrix`. In Julia that is one type with the number of dimensions as an argument. In sophialang they are two types, or a type that keeps a number, which a method cannot name yet.
 
 **Still open**
+- **A mistake, found 2026-12-27, fix to follow:** a type parameter used for a value and as a type argument too, `f({A::Type}, x::A, xs::Array(A))`, is read as "`x` has exactly the type `A`". With `1` and an `Array(Any)` the method does not fit, and a wider one is chosen without a word. In Julia it fits. One of `LenticulumCore`'s methods has this form (`_row_qr`), nothing in the repository does.
 - **A method for one type as an argument:** `zero(::Type{Float64})`. A parameter `A::Type` takes every type.
 - **A number as a type argument** (`Vec(Float64, 3)`): kept values say it, dispatch does not look at it.
 - **Speed:** what passing types costs the interpreter was not measured.
