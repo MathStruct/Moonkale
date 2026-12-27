@@ -91,14 +91,24 @@ struct TreeNames<'a> {
     uses: std::cell::RefCell<Vec<String>>,
 }
 
-/// Elaborates the `k`-th of a source tree's items, written in `ns`: the item,
-/// its warnings, and the non-local paths it was resolved with.
+/// What elaborating one item of a source tree gives.
+pub(crate) struct InTree {
+    pub item: Item,
+    pub places: Places,
+    pub warnings: Vec<Diagnostic>,
+    /// The non-local paths it was resolved with, sorted.
+    pub uses: Vec<String>,
+    /// Whether it writes `@index`.
+    pub indexed: bool,
+}
+
+/// Elaborates the `k`-th of a source tree's items, written in `ns`.
 pub(crate) fn elaborate_in_tree(
     items: &[SItem],
     by_name: &HashMap<String, u32>,
     ns: &str,
     k: usize,
-) -> R<(Item, Places, Vec<Diagnostic>, Vec<String>, bool)> {
+) -> R<InTree> {
     let mut e = Elab {
         env: &crate::resolve::EmptyEnv,
         ns,
@@ -117,7 +127,13 @@ pub(crate) fn elaborate_in_tree(
     let mut uses = e.tree.map(|t| t.uses.into_inner()).unwrap_or_default();
     uses.sort();
     uses.dedup();
-    Ok((item, e.places, e.warnings, uses, e.indexed))
+    Ok(InTree {
+        item,
+        places: e.places,
+        warnings: e.warnings,
+        uses,
+        indexed: e.indexed,
+    })
 }
 
 /// Names in scope, innermost last, indexed by name, so a variable's de

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::ast::SItem;
 use crate::diagnostic::{Diagnostic, Span};
-use crate::elab::{Item, elaborate_in_tree};
+use crate::elab::{InTree, Item, elaborate_in_tree};
 use crate::lexer::Limits;
 use crate::places::Places;
 
@@ -92,7 +92,13 @@ pub fn elaborate_files(files: Vec<SourceFile>) -> Result<Vec<TreeItem>, Vec<File
             other: None,
         };
         match elaborate_in_tree(&items, &by_name, ns, k) {
-            Ok((item, places, warnings, uses, indexed)) => {
+            Ok(InTree {
+                item,
+                places,
+                warnings,
+                uses,
+                indexed,
+            }) => {
                 // The only warnings are names that do not resolve.
                 errors.extend(warnings.into_iter().map(|w| {
                     error(Diagnostic::error(
