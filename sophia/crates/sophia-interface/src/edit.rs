@@ -413,7 +413,6 @@ impl<B: Backend + Sync> Interface<B> {
         })
     }
 
-    /// The relation a stored rule's head names; `None` for anything else.
     /// Whether a rule with `head` joins it: every nominal entity but a
     /// struct, whose head is a constructor call.
     pub(crate) fn takes_rules(
@@ -431,6 +430,7 @@ impl<B: Backend + Sync> Interface<B> {
             .is_some_and(|n| n.kind != "struct"))
     }
 
+    /// The relation a stored rule's head names; `None` for anything else.
     pub(crate) fn rule_relation(&self, id: &Digest) -> Result<Option<Digest>, StoreError> {
         let Some(r) = self.store.record(id)? else {
             return Ok(None);
