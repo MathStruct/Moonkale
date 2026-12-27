@@ -14,7 +14,7 @@
 
 **The mandatory checks** ([[well_formed]], B-129) run at the end of `Tree::plan`, on the hashed definitions. A tree with an ill-formed definition is refused, each fault at the definition's name; terms keep no positions. `check_store` (`check.rs`) runs the same checks over a store and only reports.
 
-**`Plan::run_tests`** runs the tree's `test` definitions with [[sophialang_eval]], without a store, and says why one did not pass.
+**`Plan::run_tests`** and **`test_store`** run `test` definitions ([[test_results]]).
 
 **Not here:** a generic function's methods (no text for them yet, B-123), running a test that constructs or reads a struct (reported as not runnable yet), freezing (B-122), writing files back (B-041).
 

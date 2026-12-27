@@ -18,12 +18,24 @@ pub struct IllFormed {
 }
 
 /// A store's definitions. An error of the store is kept for the caller.
-struct Stored<'t> {
+pub(crate) struct Stored<'t> {
     tx: &'t dyn ReadTx,
     error: RefCell<Option<StoreError>>,
 }
 
-impl Stored<'_> {
+impl<'t> Stored<'t> {
+    pub(crate) fn new(tx: &'t dyn ReadTx) -> Self {
+        Stored {
+            tx,
+            error: RefCell::new(None),
+        }
+    }
+
+    /// The first error since the last call.
+    pub(crate) fn result(&self) -> Result<(), StoreError> {
+        self.error.take().map_or(Ok(()), Err)
+    }
+
     fn read(&self, id: &Digest) -> Result<Option<(Definition, Vec<Digest>)>, StoreError> {
         let Some(r) = self.tx.record(id)?.filter(|r| r.lang == LANG) else {
             return Ok(None);
@@ -77,10 +89,7 @@ pub fn check_store<B: Backend>(store: &Store<B>) -> Result<Vec<IllFormed>, Store
         names.values_mut().for_each(|n| n.sort());
         let mut ids = tx.records_of_kind(None, usize::MAX)?;
         ids.sort();
-        let defs = Stored {
-            tx,
-            error: RefCell::new(None),
-        };
+        let defs = Stored::new(tx);
         let mut checker = Checker::new(&defs);
         let mut out = Vec::new();
         for id in ids {
@@ -88,9 +97,7 @@ pub fn check_store<B: Backend>(store: &Store<B>) -> Result<Vec<IllFormed>, Store
                 continue;
             }
             let faults = checker.check(&id);
-            if let Some(e) = defs.error.take() {
-                return Err(e);
-            }
+            defs.result()?;
             if faults.is_empty() {
                 continue;
             }

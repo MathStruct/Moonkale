@@ -85,4 +85,17 @@ FAILED a.wrong: it is false, for 2 and 3
 "
     );
     assert!(!store.exists());
+
+    // On a store, results are kept.
+    out(&sophia(&store, &["build", folder]));
+    for kept in ["", ", 3 known from before"] {
+        let o = sophia(&store, &["test"]);
+        assert!(!o.status.success());
+        let said = String::from_utf8(o.stdout).unwrap();
+        assert!(
+            said.ends_with(&format!("\n3 tests, 2 failed{kept}\n")),
+            "{said}"
+        );
+        assert!(said.contains("it reached a hole (in a.open)"), "{said}");
+    }
 }
