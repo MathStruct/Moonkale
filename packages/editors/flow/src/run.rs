@@ -13,6 +13,7 @@ use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role, Wire};
 use moonkale_ext_api::{t, Workspace};
 use moonkale_live::{head, Live, LiveRuns, Number, Past, RunKey, Slot, State, Values};
 use moonkale_state::runs::{differences, Difference, Output, Run, RunStatus};
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -255,6 +256,34 @@ fn messages(
     (of(run, at).unwrap_or_default(), other)
 }
 
+/// What the messages need of a flow and its open scope: the ways through the
+/// wires, and where each wire is drawn.
+struct Built {
+    wiring: Wiring,
+    ends: BTreeMap<String, [[f32; 2]; 2]>,
+}
+
+/// [`Built`] for the flow as it is. The panel makes a new one when the flow,
+/// the libraries or the open scope change; it is built when a run first has a
+/// message, and then serves every step.
+#[derive(Clone, Default)]
+pub(crate) struct Layout(Rc<OnceCell<Built>>);
+
+impl PartialEq for Layout {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Layout {
+    fn built(&self, flow: &Flow, libs: &[FlowLibrary], inside: &[String]) -> &Built {
+        self.0.get_or_init(|| Built {
+            wiring: Wiring::new(flow),
+            ends: crate::panel::wire_ends(flow, libs, inside),
+        })
+    }
+}
+
 /// The wires of the scope that is open: `inside` names the blocks entered.
 fn scope_wires<'a>(flow: &'a Flow, inside: &[String]) -> &'a [Wire] {
     let Some((block, outer)) = inside.split_last() else {
@@ -330,7 +359,7 @@ fn wire_marks(drawn: &Drawn<'_>, ends: &BTreeMap<String, [[f32; 2]; 2]>) -> Vec<
                 wire: wire.into(),
                 x: f64::from(from[0] + to[0]) / 2.0,
                 y: f64::from(from[1] + to[1]) / 2.0,
-                bad: drawn.bad.contains(&wire),
+                bad: drawn.bad.binary_search(&wire).is_ok(),
                 lines,
                 more: label.map_or(0, |l| l.more),
             })
@@ -508,6 +537,7 @@ pub(crate) fn RunBar(
     /// The subsystem blocks entered, and the selected blocks and wires.
     inside: Vec<String>,
     selected: (Vec<String>, Vec<String>),
+    layout: Layout,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
@@ -532,8 +562,9 @@ pub(crate) fn RunBar(
     let said = messages(&runs, &flow, &chosen, at);
     let has_messages = !said.0.is_empty() || said.1.as_ref().is_some_and(|o| !o.is_empty());
     let (left_out, ambiguous) = if has_messages {
-        let wiring = Wiring::new(&flow);
-        let drawn = on_wires(&wiring, &flow, &said, &inside, &selected, view().messages);
+        let libs = ws.contrib.flow_libraries.read();
+        let wiring = &layout.built(&flow, &libs, &inside).wiring;
+        let drawn = on_wires(wiring, &flow, &said, &inside, &selected, view().messages);
         (drawn.left_out, drawn.ambiguous)
     } else {
         (0, 0)
@@ -798,6 +829,7 @@ pub(crate) fn RunValues(
     inside: Vec<String>,
     /// The selected blocks and wires.
     selected: (Vec<String>, Vec<String>),
+    layout: Layout,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
@@ -809,13 +841,16 @@ pub(crate) fn RunValues(
     let marks = if said.0.is_empty() && said.1.is_none() {
         Vec::new()
     } else {
-        let wiring = Wiring::new(&flow);
-        let drawn = on_wires(&wiring, &flow, &said, &inside, &selected, view().messages);
-        if drawn.labels.is_empty() && drawn.bad.is_empty() {
-            Vec::new()
-        } else {
-            wire_marks(&drawn, &crate::panel::wire_ends(&flow, &libs, &inside))
-        }
+        let built = layout.built(&flow, &libs, &inside);
+        let drawn = on_wires(
+            &built.wiring,
+            &flow,
+            &said,
+            &inside,
+            &selected,
+            view().messages,
+        );
+        wire_marks(&drawn, &built.ends)
     };
     rsx! {
         for mark in marks {
@@ -852,7 +887,7 @@ pub(crate) fn RunValues(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use moonkale_ext_api::flow::Subflow;
+    use moonkale_ext_api::flow::{BlockKind, Port, PortType, Subflow};
     use moonkale_state::runs::{RunId, Series};
 
     fn flow(ids: &[&str]) -> Flow {
@@ -1021,6 +1056,75 @@ mod tests {
         assert!(shown(&[]).is_empty(), "a closed subsystem shows nothing");
         assert!(shown(&["sub"]).is_empty());
         assert_eq!(shown(&["sub", "deeper"]), ["sub/deeper/y"]);
+    }
+
+    /// One step on a flow of 1,000 wires, both ways on each, every label on.
+    /// `cargo test --release -p moonkale-editor-flow -- --ignored --nocapture thousand`
+    #[test]
+    #[ignore = "a measurement"]
+    fn a_step_on_a_thousand_wires() {
+        let (flow, libs, said) = thousand();
+        let inside = Vec::new();
+        let selected = Default::default();
+        let layout = Layout::default();
+        let started = std::time::Instant::now();
+        let built = layout.built(&flow, &libs, &inside);
+        println!("built once per change of the flow: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        for _ in 0..10 {
+            // The bar, then the labels.
+            let bar = on_wires(&built.wiring, &flow, &said, &inside, &selected, true);
+            let drawn = on_wires(&built.wiring, &flow, &said, &inside, &selected, true);
+            let marks = wire_marks(&drawn, &built.ends);
+            assert_eq!((bar.left_out, marks.len()), (900, 100));
+        }
+        println!("one step: {:?}", started.elapsed() / 10);
+    }
+
+    fn thousand() -> (Flow, Vec<FlowLibrary>, (Messages, Option<Messages>)) {
+        let port = |name: &str| Port {
+            name: name.into(),
+            ty: PortType::Any,
+            required: false,
+        };
+        let libs = vec![FlowLibrary {
+            id: "t",
+            name: "Test",
+            language: "none",
+            codegen: None,
+            blocks: vec![BlockKind {
+                id: "n".into(),
+                name: "Node".into(),
+                inputs: vec![port("in")],
+                outputs: vec![port("out")],
+                ..Default::default()
+            }],
+        }];
+        let mut flow = Flow::default();
+        for i in 0..=1000 {
+            flow.blocks.push(Block {
+                id: format!("n{i}"),
+                kind: "t/n".into(),
+                x: f64::from(i % 40) * 120.0,
+                y: f64::from(i / 40) * 100.0,
+                ..Default::default()
+            });
+        }
+        let mut said = Messages::new();
+        for i in 0..1000 {
+            let (a, b) = (format!("n{i}"), format!("n{}", i + 1));
+            flow.wires.push(Wire {
+                id: format!("w{i}"),
+                from_block: a.clone(),
+                from_port: "out".into(),
+                to_block: b.clone(),
+                to_port: "in".into(),
+            });
+            for key in [format!("{a}>{b}"), format!("{b}>{a}")] {
+                said.insert(key, [("mean".to_string(), Number(1.0))].into());
+            }
+        }
+        (flow, libs, (said, None))
     }
 
     #[test]
