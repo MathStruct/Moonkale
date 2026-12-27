@@ -92,7 +92,8 @@ impl IndexGraph {
             .filter(|(_, n)| n.kind == NodeKind::File)
             .map(|(id, n)| (*id, n.clone()))
             .collect();
-        for (origin, d) in crate::cross_file::resolve(&files, &self.base) {
+        let roots = crate::cross_file::conventional_roots(&files, &self.base);
+        for (origin, d) in crate::cross_file::resolve(&files, &self.base, &roots) {
             let ids: Vec<_> = d.nodes.iter().map(|n| n.id).collect();
             if self.edges_by_origin.get(&origin) == Some(&d.edges)
                 && self.derived_by_origin.get(&origin) == Some(&ids)

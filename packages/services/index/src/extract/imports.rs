@@ -95,7 +95,15 @@ pub(super) fn collect(root: Node, text: &str, lang: &str) -> Vec<Import> {
         } else {
             None
         };
-        if let Some(mut binding) = binding.filter(|_| straight) {
+        // `self::` and `super::` mean the module of the file, which only the
+        // module tree knows: inside an inline `mod` they mean that module, so
+        // such an import is refused rather than guessed.
+        let relative = lang == "rust"
+            && scope != (root.start_byte(), root.end_byte())
+            && binding
+                .as_ref()
+                .is_some_and(|b| b.target.starts_with("self::") || b.target.starts_with("super::"));
+        if let Some(mut binding) = binding.filter(|_| straight && !relative) {
             binding.scope = scope;
             out.push(binding);
         } else {
