@@ -17,6 +17,11 @@ pub trait Definitions {
     fn declaration(&self, _: &NominalId) -> Option<Digest> {
         None
     }
+
+    /// A full name of a nominal entity, for messages.
+    fn name(&self, _: &NominalId) -> Option<String> {
+        None
+    }
 }
 
 /// What [`Definitions::load`] gives for a record and its whole component, in
@@ -43,6 +48,7 @@ pub struct Records {
     by_id: HashMap<Digest, Record>,
     groups: HashMap<Digest, Vec<(u32, Digest)>>,
     declarations: HashMap<NominalId, Digest>,
+    names: HashMap<NominalId, String>,
 }
 
 impl Records {
@@ -67,6 +73,11 @@ impl Records {
             ..self
         }
     }
+
+    /// With names of nominal entities.
+    pub fn with_names(self, names: HashMap<NominalId, String>) -> Records {
+        Records { names, ..self }
+    }
 }
 
 impl Definitions for Records {
@@ -77,5 +88,9 @@ impl Definitions for Records {
 
     fn declaration(&self, id: &NominalId) -> Option<Digest> {
         self.declarations.get(id).copied()
+    }
+
+    fn name(&self, id: &NominalId) -> Option<String> {
+        self.names.get(id).cloned()
     }
 }

@@ -1023,8 +1023,9 @@ impl Machine<'_, '_> {
             _ if m.is_open(w) => None,
             Head::Nominal(d) if numbers.contains(&d) => Some(true),
             Head::Nominal(d) if ordered.contains(&d) => Some(is_comparison),
-            Head::Ref(d) if m.t.kinds.get(&d) == Some(&Kind::Data) => Some(equality),
-            // A struct, or a type that is a parameter: a method may take it.
+            // Its structure is compared. A method may take it for another
+            // operator, and a struct, or a type that is a parameter.
+            Head::Ref(d) if m.t.kinds.get(&d) == Some(&Kind::Data) => equality.then_some(true),
             Head::Nominal(_) | Head::Local(_) => None,
             _ => Some(false),
         };

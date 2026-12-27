@@ -47,11 +47,14 @@ Rules:
 A **world** is an immutable, content-addressed snapshot of every nominal entity's member set:
 
 ```
-world = BLAKE3( field("sophia","world-v0") ‖ for each nominal N in id order: field("nominal", id(N) ‖ sorted member ids) )
+world = BLAKE3( field("sophia","world-v1") ‖ for each nominal N with members, in id order: field("nominal", id(N) ‖ sorted member ids) )
 ```
 
 - **Implemented** (2026-10-20): `Store::snapshot_world()` returns the id and stores the snapshot. `Store::world_members(world, N)` reads it back.
+- **`world-v1`** (2026-12-27, B-131) leaves out an entity without members. A removed one leaves an empty row in a store built from files, so `world-v0` gave two stores of the same files different worlds. No content id depends on a world's id. A `world-v0` snapshot stays in its store, reads as before and can still be run by its id; the same tables get a new id at the next snapshot.
 - The id depends only on the member sets, so two stores with the same tables get the same world, and returning to an earlier table gives the earlier world back. A conformance test checks this on both backends.
+- **Used** (2026-12-27): `sophia test` runs in one snapshot, or in an earlier one with `--world ID` ([[test_results]]).
+- **How long a world can run:** as long as the store holds its members. A store that is the truth drops nothing. One built from files drops old versions (SR-146); the older files, built again, give the same world.
 - **What cites a world:** every build, test run, proof check and dispatch resolution records the world it ran in. Running "the program `f` in world `w`" is reproducible even after methods are added. This is Julia's world age, made persistent and shareable.
 - **What a world does not capture:** names. Programs refer to definitions and nominal entities by id, not by name, so names are not needed to run.
 - **Per-environment worlds** (CLOSOS's multiple environments, [[Operating Systems and Sophia]]): a user's extra method lives in their own world. That is later work.

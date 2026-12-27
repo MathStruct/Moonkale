@@ -63,7 +63,7 @@ From Daniel's message of 2026-10-20, which answers SPEC-001 Q2 and adds the lang
 | SR-51 | **Autoresolve, unsafe, safe.** What is left unspecified is resolved automatically. Explicit control goes as far as letting you shoot yourself in the foot (unsafe). An unsafe section is then made safe, or mostly safe, by a proof written in a DSL. | D 10-20 | design now | specified (SPEC-002 §2) |
 | SR-52 | No element of sophialang makes compiled code inherently slower than C++, Rust or Julia. | D 10-20 | design now | specified (SPEC-002 §3) |
 | SR-53 | Dependent types can be swapped for another type system when compiling. Correctness and other results are stored in the graph and do not affect the performance of the compiled program. | D 10-20 | design now | specified (SPEC-002 §3, §4) |
-| SR-54 | A test is not re-run when the changes since its last run verifiably do not influence it. | D 10-20 | v0 (by content id); later (finer) | built for tests without dispatch ([[test_results]]; SPEC-001 §8; SPEC-002 §8) |
+| SR-54 | A test is not re-run when the changes since its last run verifiably do not influence it. | D 10-20 | v0 (by content id); later (finer) | built ([[test_results]]; SPEC-001 §8; SPEC-002 §8) |
 | SR-55 | Sophialang is written in sophialang as soon as possible (self-hosting). | D 10-20 | after the core runs | planned ([[Milestones]]) |
 | SR-56 | Memory: a garbage collector when nothing is specified, preferably running on another core without disturbing the main thread; explicit management like C++ when asked; and a proof DSL showing the explicit management is correct (like Rust's borrow checker, but accepting more cases). | D 10-20 | design now; build later | specified (SPEC-002 §5) |
 | SR-57 | Concurrency: resolved automatically when unspecified; an explicit way; concurrency proofs. | D 10-20 | design now; build later | specified (SPEC-002 §6) |
@@ -97,7 +97,7 @@ An external review (ChatGPT) of commit `27cb3a7`, passed on by Daniel, who asked
 | # | Requirement | Origin | When | Status |
 |---|---|---|---|---|
 | SR-75 | A recursive group with structurally symmetric members is stored, reloaded and verified without loss, stable under renaming and member permutation, on every backend. | Rev §2, demonstration 1 | v0 | done (quotient; `tests/symmetric.rs`) |
-| SR-76 | Builds, tests, proofs and dispatch resolutions are evaluated against an **immutable, content-addressed world snapshot**, not the current mutable world. | Rev §3, demonstration 3 | v0 (store); M4 (use) | done in the store; use specified (SPEC-006 §2) |
+| SR-76 | Builds, tests, proofs and dispatch resolutions are evaluated against an **immutable, content-addressed world snapshot**, not the current mutable world. | Rev §3, demonstration 3 | v0 (store); M4 (use) | done in the store, and for tests ([[test_results]]); builds and proofs open (SPEC-006 §2) |
 | SR-77 | An editable text carries a token covering everything its save would change. Two views cannot silently overwrite each other's work or an unintended alias. When a bare definition is opened for editing, the editor keeps the navigation context or asks which name to edit. | Rev §1, demonstration 2 | v0 | done on Sophia's side (SPEC-004 §3b); Moonkale's side open |
 | SR-78 | SophiaLang has a **mandatory** well-formedness and execution semantics independent of optional checkers, and a representation contract no optional type system may contradict. | Rev §4, §5.1 | v0 (spec) | built for the well-formedness rules and for execution without dispatch ([[well_formed]], [[sophialang_eval]]; SPEC-002 §3a, SPEC-003 §7); the first optional checker is [[sophialang_check]] |
 | SR-79 | Proofs never change a program's semantic identity, but may change **artifact identity**. The artifact records the evidence the compiler used. | Rev §4 | M5 | specified (SPEC-006 §3) |
@@ -106,11 +106,11 @@ An external review (ChatGPT) of commit `27cb3a7`, passed on by Daniel, who asked
 | SR-82 | Proof trust is recorded per proof: checker, trusted kernel, assumptions, certificate, versions, world. Policies say which checkers they trust. | Rev §8.4 | M4/M6 | specified (SPEC-006 §5) |
 | SR-83 | Benchmarks include real repositories and Moonkale's **edit-to-updated-graph latency**, with cold and warm caches, allocations, resident memory and latency distributions. | Rev §7 | M2/M3 | planned (B-15, B-16) |
 | SR-84 | Cross-system and cross-language claims go through explicit interpretations that state which properties they preserve, with proof obligations. | Rev §6 | later | specified ([[Computational Trinitarianism]] §0) |
-| SR-85 | Invalidation after a method-table change is minimal, by signature overlap, not "any change invalidates all". | Rev §3 | M4 | dispatch resolutions, measured on Julia's recordings (B-039); other facts open (SP-006) |
+| SR-85 | Invalidation after a method-table change is minimal, by signature overlap, not "any change invalidates all". | Rev §3 | M4 | dispatch resolutions, measured on Julia's recordings (B-039), and kept test results (B-131); other facts open (SP-006) |
 | SR-86 | Macro hygiene, phases and quotation are specified, not assumed from de Bruijn indices. | Rev §8.1 | with macros | open |
 | SR-87 | A closed-world contract governs standalone binaries: reflection, dynamic loading, foreign calls and generated code. | Rev §8.2 | M5 | specified (SPEC-006 §3) |
 | SR-88 | Migrations separate canonical identity (normaliser, hash) from physical encoding. | Rev §8.7 | later | specified (SPEC-006 §6) |
-| SR-89 | **P0 gate:** foundational invariants count as settled only after the three acceptance demonstrations pass: symmetric recursion, two-view editing, reproducible dispatch. | Rev §9, §10 | now | demonstrations 1 and 2 pass (2 through Moonkale's `Source` with two clients, Moonkale `46a06b65`, [[Milestones]]); 3 passes at the store level, end to end waits for M4 (B-131) |
+| SR-89 | **P0 gate:** foundational invariants count as settled only after the three acceptance demonstrations pass: symmetric recursion, two-view editing, reproducible dispatch. | Rev §9, §10 | now | demonstrations 1 and 2 pass (2 through Moonkale's `Source` with two clients, Moonkale `46a06b65`, [[Milestones]]); 3 passes at the store level and end to end (B-131, 2026-12-27) |
 
 ## From Daniel's query-language proposal, 2026-10-20
 

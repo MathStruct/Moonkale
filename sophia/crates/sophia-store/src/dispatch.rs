@@ -32,6 +32,29 @@ pub struct Signature {
     pub types: Vec<TypeDecl>,
 }
 
+impl Signature {
+    /// A signature whose named types are all concrete, as sophialang's are.
+    pub fn concrete(ty: Ty) -> Signature {
+        let mut names = BTreeSet::new();
+        if let Ty::Tuple(xs) = &ty {
+            for x in xs {
+                if let Ty::Named { name, .. } = x {
+                    names.insert(name.clone());
+                }
+            }
+        }
+        let types = names.into_iter().map(|name| TypeDecl {
+            name,
+            abstract_: false,
+            supers: Vec::new(),
+        });
+        Signature {
+            types: types.collect(),
+            ty,
+        }
+    }
+}
+
 /// One call to resolve: `caller` calls `generic` with arguments of `sig`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Call {
@@ -249,13 +272,19 @@ impl<B: Backend> Store<B> {
     /// Returns the world and the facts, in the order of `calls`.
     pub fn record_dispatch(&self, calls: &[Call]) -> Result<(Digest, Vec<Fact>)> {
         let world = self.snapshot_world()?;
+        Ok((world, self.record_dispatch_in(&world, calls)?))
+    }
+
+    /// Resolves each call in a world that was snapshot before, and records it
+    /// as a fact. Returns the facts, in the order of `calls`.
+    pub fn record_dispatch_in(&self, world: &Digest, calls: &[Call]) -> Result<Vec<Fact>> {
         let at = now();
         type Table = Vec<(Digest, Option<Signature>)>;
         let mut tables: HashMap<NominalId, (u64, Table)> = HashMap::new();
         let mut facts = Vec::new();
         for call in calls {
             if let Entry::Vacant(slot) = tables.entry(call.generic) {
-                let members = self.world_members(&world, &call.generic)?;
+                let members = self.world_members(world, &call.generic)?;
                 let table = self.backend().read(|tx| {
                     let version = tx
                         .nominal(&call.generic)?
@@ -298,6 +327,6 @@ impl<B: Backend> Store<B> {
             facts.push(Fact::new(DISPATCH, call.caller, w.finish(), BY, inputs, at));
         }
         self.record_facts(&facts)?;
-        Ok((world, facts))
+        Ok(facts)
     }
 }

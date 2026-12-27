@@ -93,12 +93,14 @@ fn program(text: &str) -> Program {
         .collect();
     let records: Vec<Record> = normalise_batch(&defs, &mut Default::default()).unwrap();
     let mut ids = HashMap::new();
+    let mut names: HashMap<_, _> = generics.iter().map(|g| (id_of(g), g.clone())).collect();
     let mut declared = HashMap::new();
     let mut world: HashMap<NominalId, Vec<Digest>> =
         generics.iter().map(|g| (id_of(g), Vec::new())).collect();
     for (i, r) in items.iter().zip(&records) {
         if i.nominal_kind() == Some(NominalKind::Struct) {
             declared.insert(sample_nominal(i.name()), r.id);
+            names.insert(sample_nominal(i.name()), format!("geo.{}", i.name()));
         }
         if let Some((g, _)) = i.name().split_once("__") {
             world.get_mut(&id_of(g)).unwrap().push(r.id);
@@ -106,7 +108,9 @@ fn program(text: &str) -> Program {
         ids.insert(i.name().to_string(), r.id);
     }
     Program {
-        records: Records::new(&records).with_declarations(declared),
+        records: Records::new(&records)
+            .with_declarations(declared)
+            .with_names(names),
         ids,
         world,
     }
@@ -178,7 +182,7 @@ end
 #[test]
 fn a_call_runs_the_method_for_its_arguments() {
     assert_eq!(value(AREA, "total(Circle(1.0), Square(2.0))"), "7.0");
-    assert_eq!(value(AREA, "Circle(1.0)"), "struct(1.0)");
+    assert_eq!(value(AREA, "Circle(1.0)"), "Circle(1.0)");
     assert_eq!(value(AREA, "Circle(1.0) == Circle(1.0)"), "true");
     for (call, v) in [
         ("kind(3)", "1"),
@@ -251,7 +255,7 @@ fn what_cannot_run_says_why() {
     assert!(gone("area(Circle(1.0), Circle(1.0))"));
     assert!(gone("empty(1)"));
     let e = it(AREA, "area(3)").unwrap_err();
-    assert!(e.to_string().ends_with("(3)"), "{e}");
+    assert_eq!(e.to_string(), "no method for `area`(3)");
     assert!(!e.is_settled(), "another world may have a method");
 
     let two = "
@@ -304,7 +308,7 @@ function plus__2(a::Any, b::Any)::Int64
     0
 end
 ";
-    assert_eq!(value(text, "Circle(1.0) + Circle(2.0)"), "struct(1.0)");
+    assert_eq!(value(text, "Circle(1.0) + Circle(2.0)"), "Circle(1.0)");
     assert_eq!(value(text, "1 + 2"), "3", "its own come first");
     assert_eq!(value(text, "1 + 2.0"), "0");
     let e = it("", "Circle(1.0) + Circle(2.0)").unwrap_err();
@@ -334,7 +338,7 @@ fn the_trace_says_what_was_read() {
 
     // A world from before the generic function.
     let (r, t) = p.traced(&NoMethods);
-    assert_eq!(r, Err(EvalError::NoGeneric(sample_nominal("area"))));
+    assert_eq!(r, Err(EvalError::NoGeneric("area".into())));
     assert_eq!(t.absent, [sample_nominal("area")].into());
 
     let p = program("test plain = 1 + 1 == 2\n");

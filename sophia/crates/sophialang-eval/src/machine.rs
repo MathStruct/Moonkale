@@ -570,10 +570,16 @@ impl<'d> Machine<'d> {
                 let Global::Data(cs) = self.load(ty)? else {
                     return Err(EvalError::Malformed("a constructor of no data type"));
                 };
-                let c = cs
+                let mut c = cs
                     .get(index as usize)
                     .ok_or(EvalError::Malformed("a constructor that does not exist"))?
                     .clone();
+                // A struct's is called as the struct.
+                if self.tables.trace.structs.contains(&ty)
+                    && let Some(name) = self.defs.name(&ty)
+                {
+                    c.name = name.rsplit('.').next().unwrap_or(&name).to_string();
+                }
                 let id = self.constructors.len() as u32;
                 self.constructors.push((ty, index, c));
                 self.constructor_ids.insert((ty, index), id);
@@ -601,8 +607,11 @@ impl<'d> Machine<'d> {
         let caller = self.code.owner(self.at);
         let choice = match self.tables.choose(caller, generic, classes) {
             Ok(c) => c,
-            Err(Refused::NoGeneric) => return Err(EvalError::NoGeneric(generic)),
-            Err(Refused::Missing(m)) => return Err(EvalError::Missing(m)),
+            Err(Refused::NoGeneric) => return Err(EvalError::NoGeneric(self.name(generic))),
+            Err(Refused::Missing(method)) => {
+                let generic = self.name(generic);
+                return Err(EvalError::Gone { generic, method });
+            }
         };
         let method = match choice {
             Choice::One(m) => m,
@@ -620,14 +629,19 @@ impl<'d> Machine<'d> {
 
     fn no_method(&self, generic: Digest, args: &[Value], choice: Choice) -> EvalError {
         let shown: Vec<String> = args.iter().map(|v| self.show(*v)).collect();
-        let op = Op::ALL.iter().find(|op| builtin(op.name()) == generic);
-        let name = op.map_or_else(|| generic.short(12), |op| format!("`{}`", op.name()));
-        let call = format!("{name}({})", shown.join(", "));
+        let call = format!("`{}`({})", self.name(generic), shown.join(", "));
         match choice {
             Choice::Ambiguous(methods) => EvalError::Ambiguous { call, methods },
             Choice::Unseen(method, why) => EvalError::Unseen { call, method, why },
             Choice::One(_) | Choice::NoMethod => EvalError::NoMethod { call },
         }
+    }
+
+    fn name(&self, generic: Digest) -> String {
+        let op = Op::ALL.iter().find(|op| builtin(op.name()) == generic);
+        op.map(|op| op.name().to_string())
+            .or_else(|| self.defs.name(&generic))
+            .unwrap_or_else(|| generic.short(12))
     }
 
     fn class(&self, v: Value) -> R<Class> {
@@ -761,7 +775,10 @@ impl<'d> Machine<'d> {
         match self.tables.choose(caller, builtin(op.name()), classes) {
             Ok(Choice::NoMethod) | Err(Refused::NoGeneric) => Ok(()),
             Ok(_) => Err(EvalError::NotYet(format!("a method of `{}`", op.name()))),
-            Err(Refused::Missing(m)) => Err(EvalError::Missing(m)),
+            Err(Refused::Missing(method)) => {
+                let generic = op.name().to_string();
+                Err(EvalError::Gone { generic, method })
+            }
         }
     }
 

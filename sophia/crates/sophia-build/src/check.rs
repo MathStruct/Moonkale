@@ -2,7 +2,7 @@
 //! `sophia_build.md`.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{Backend, ReadTx, Store, StoreError};
@@ -20,6 +20,8 @@ pub struct IllFormed {
 /// A store's definitions. An error of the store is kept for the caller.
 pub(crate) struct Stored<'t> {
     tx: &'t dyn ReadTx,
+    /// The members of the nominal entities, when it is not the current ones.
+    world: Option<&'t BTreeMap<NominalId, Vec<Digest>>>,
     error: RefCell<Option<StoreError>>,
 }
 
@@ -27,7 +29,19 @@ impl<'t> Stored<'t> {
     pub(crate) fn new(tx: &'t dyn ReadTx) -> Self {
         Stored {
             tx,
+            world: None,
             error: RefCell::new(None),
+        }
+    }
+
+    /// With the members that a world has.
+    pub(crate) fn in_world(
+        tx: &'t dyn ReadTx,
+        world: &'t BTreeMap<NominalId, Vec<Digest>>,
+    ) -> Self {
+        Stored {
+            world: Some(world),
+            ..Stored::new(tx)
         }
     }
 
@@ -50,10 +64,17 @@ impl<'t> Stored<'t> {
     fn read_declaration(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
         let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
         let mut found = Vec::new();
-        for m in self.tx.relation(id)? {
-            let record = self.tx.record(&m.member)?;
+        let members = match self.world {
+            Some(w) => w.get(id).cloned().unwrap_or_default(),
+            None => {
+                let now = self.tx.relation(id)?;
+                now.into_iter().map(|m| m.member).collect()
+            }
+        };
+        for m in members {
+            let record = self.tx.record(&m)?;
             if record.is_some_and(|r| kinds.contains(&r.kind.as_str())) {
-                found.push(m.member);
+                found.push(m);
             }
         }
         Ok(match found[..] {
@@ -76,6 +97,14 @@ impl Definitions for Stored<'_> {
             self.error.borrow_mut().get_or_insert(e);
             None
         })
+    }
+
+    fn name(&self, id: &NominalId) -> Option<String> {
+        let names = self.tx.names_of(id).unwrap_or_else(|e| {
+            self.error.borrow_mut().get_or_insert(e);
+            Vec::new()
+        });
+        names.into_iter().map(|n| n.path).min()
     }
 }
 
