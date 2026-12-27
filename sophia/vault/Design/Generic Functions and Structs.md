@@ -144,7 +144,7 @@ a. `struct`: parser, elaborator, printers, build, the interface's text. b. `gene
 
 ## Left out
 
-Abstract types and `<:`, type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
+Abstract types and `<:` ([[Abstract Types]]), type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
 
 ## As built: step a (2026-12-27)
 
