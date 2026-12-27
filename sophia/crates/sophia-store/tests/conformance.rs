@@ -598,6 +598,84 @@ fn an_update_leaves_a_nominal_name<B: Backend>(s: Store<B>) {
     );
 }
 
+/// SPEC-010 §8: a batch is written whole or not at all, and only if the log
+/// is where it was planned from.
+fn a_batch_is_all_or_nothing<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let taken = s.resolve("sample.add").unwrap().unwrap();
+    let new = add_one_more(7);
+    let mut batch = Batch {
+        records: vec![new.clone()],
+        removes: vec!["sample.double".into()],
+        adds: vec![("p.seven".into(), new.id, Visibility::Public)],
+        ..Batch::default()
+    };
+    let at = s.last_seq().unwrap();
+    assert!(matches!(
+        s.apply_batch(at - 1, &batch),
+        Err(StoreError::LogMoved { .. })
+    ));
+    // The last step fails: nothing before it stays.
+    batch
+        .adds
+        .push(("sample.add".into(), records[0].id, Visibility::Public));
+    assert!(matches!(
+        s.apply_batch(at, &batch),
+        Err(StoreError::NameExists(_))
+    ));
+    assert_eq!(s.last_seq().unwrap(), at);
+    assert!(s.record(&new.id).unwrap().is_none());
+    assert!(s.resolve("p.seven").unwrap().is_none());
+    assert!(s.resolve("sample.double").unwrap().is_some());
+
+    batch.adds.pop();
+    batch.renames = vec![("sample.add".into(), "p.add".into())];
+    s.apply_batch(at, &batch).unwrap();
+    assert!(s.resolve("sample.double").unwrap().is_none());
+    assert_eq!(s.resolve("p.add").unwrap().unwrap().target, taken.target);
+    assert_eq!(
+        s.resolve("p.seven").unwrap().unwrap().target,
+        Target::Content(new.id)
+    );
+}
+
+/// B-041: comment sets are bounded, newest wins, and an annotation that is
+/// not a set is left alone.
+fn comment_sets_are_bounded_and_checked<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let target = records[0].id;
+    let put = |comments: Comments| {
+        let batch = Batch {
+            comments: vec![CommentSet {
+                name: "sample.add".into(),
+                target,
+                comments,
+            }],
+            ..Batch::default()
+        };
+        s.apply_batch(s.last_seq().unwrap(), &batch).map(|_| ())
+    };
+    let seq = s.last_seq().unwrap();
+    let long = vec![("def".to_string(), vec!["x".repeat(70_000)])];
+    assert!(matches!(put(long), Err(StoreError::CommentsTooLarge(_))));
+    assert_eq!(s.last_seq().unwrap(), seq);
+    s.annotate(&Annotation::new(
+        COMMENTS,
+        vec![target],
+        vec![0xff; 40],
+        None,
+    ))
+    .unwrap();
+    assert!(s.comments("sample.add", &target).unwrap().is_empty());
+    let one = vec![("def".to_string(), vec![" one".to_string()])];
+    for set in [one.clone(), Vec::new(), one.clone()] {
+        put(set.clone()).unwrap();
+        assert_eq!(s.comments("sample.add", &target).unwrap(), set);
+    }
+    // Another name of the same content reads them until it has its own.
+    assert_eq!(s.comments("sample.other", &target).unwrap(), one);
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -616,7 +694,7 @@ macro_rules! suite {
                 failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
                 components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,
                 a_limit_of_zero_names_nothing, an_empty_checker_is_no_checker, a_kind_holds_no_nul,
-                refs_are_listed_as_a_set, a_fact_is_logged_once, an_update_leaves_a_nominal_name);
+                refs_are_listed_as_a_set, a_fact_is_logged_once, comment_sets_are_bounded_and_checked, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name);
         }
     };
     (@tests $($t:ident),*) => {
@@ -1085,4 +1163,51 @@ fn duckdb_a_semicolon_in_a_string_is_one_statement() {
         );
     }
     assert!(!s.read(|tx| tx.names_under("", 1)).unwrap().is_empty());
+}
+
+/// B-099: a query that would run for hours stops at its deadline, with the
+/// step budget out of the way.
+#[cfg(any(feature = "sqlite", feature = "duckdb"))]
+fn stops_at_the_deadline<B: Backend + query::ReadOnlyQuery>(store: Store<B>) {
+    let records: Vec<Record> = (0..300).map(add_one_more).collect();
+    let named: Vec<(String, usize, Visibility)> = (0..300)
+        .map(|i| (format!("m.n{i}"), i, Visibility::Public))
+        .collect();
+    store.add(&records, &named).unwrap();
+    let after = std::time::Duration::from_millis(100);
+    let limits = query::QueryLimits {
+        max_steps_k: u32::MAX,
+        deadline: Some(after),
+        ..Default::default()
+    };
+    // 300⁴ = 8.1e9 rows to look at, none of them kept.
+    let endless = "SELECT count(a.path) FROM names a, names b, names c, names d \
+                   WHERE a.path || b.path || c.path || d.path = ''";
+    let got = store.backend().query_readonly(endless, limits);
+    assert!(
+        matches!(got, Err(StoreError::Deadline { after: a }) if a == after),
+        "{got:?}"
+    );
+    // The connection is usable again.
+    let again = store.backend().query_readonly(
+        "SELECT count(path) FROM names",
+        query::QueryLimits::default(),
+    );
+    assert!(again.is_ok(), "{again:?}");
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_stops_at_the_deadline() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap();
+    stops_at_the_deadline(Store::new(db));
+}
+
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_stops_at_the_deadline() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
+    stops_at_the_deadline(Store::new(db));
 }

@@ -3,7 +3,7 @@
 //! thing. See `resolve.md`.
 
 use sophia_hash::{Digest, NominalId};
-use sophialang_core::samples::builtin;
+use sophialang_core::{Term, samples::builtin};
 
 use crate::lexer::is_ident;
 
@@ -62,6 +62,16 @@ pub fn builtin_named(name: &str) -> Option<NominalId> {
 
 pub fn builtin_name(id: &NominalId) -> Option<&'static str> {
     BUILTINS.iter().copied().find(|n| builtin(n) == *id)
+}
+
+/// The constructors a `match` on the built-in `Bool` names, by number. The
+/// numbers are hashed, so they never change (B-125).
+pub const BOOL_CASES: [&str; 2] = ["false", "true"];
+
+/// Whether a matched type is the built-in `Bool`. Its values are the literals
+/// `true` and `false`, never `Con`, so only a `match` has these names.
+pub fn is_bool(ty: &Term) -> bool {
+    matches!(ty, Term::Nominal(id) if *id == builtin("Bool"))
 }
 
 /// The candidate absolute paths for `path` written inside namespace `ns`:

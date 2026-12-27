@@ -79,7 +79,13 @@ impl Default for Limits {
 }
 
 pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
+    lex_with_comments(src).map(|(tokens, _)| tokens)
+}
+
+/// [`lex`], with the spans of the comments it skips, markers included.
+pub fn lex_with_comments(src: &str) -> Result<(Vec<Token>, Vec<Span>), Diagnostic> {
     let mut out = Vec::new();
+    let mut comments = Vec::new();
     let b = src.as_bytes();
     let mut i = 0;
     while i < b.len() {
@@ -113,12 +119,14 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
             while i < b.len() && b[i] != b'\n' {
                 i += 1;
             }
+            comments.push(Span::new(start, i));
             continue;
         }
         if src[i..].starts_with("//") {
             while i < b.len() && b[i] != b'\n' {
                 i += 1;
             }
+            comments.push(Span::new(start, i));
             continue;
         }
         if src[i..].starts_with("##") && is_hex_run(&src[i + 2..], 64) {
@@ -247,7 +255,7 @@ pub fn lex(src: &str) -> Result<Vec<Token>, Diagnostic> {
         tok: Tok::Eof,
         span: Span::new(b.len(), b.len()),
     });
-    Ok(out)
+    Ok((out, comments))
 }
 
 pub fn is_ident_start(c: char) -> bool {

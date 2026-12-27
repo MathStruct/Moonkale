@@ -10,6 +10,7 @@
 mod edit;
 pub mod profiles;
 mod propose;
+mod text_comments;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -64,6 +65,35 @@ pub struct ExportedFile {
     /// recursive group's member, which the text cannot define again
     /// (sophialang has no alias syntax). Moonkale keeps it with the marker.
     pub aliases: Vec<(String, String)>,
+    /// Sophialang names of the namespace that `text` does not define, and
+    /// why, in name order. Names that a file lays out and foreign records are
+    /// not listed: other files hold them.
+    pub left_out: Vec<(String, LeftOut)>,
+}
+
+/// Why an export does not define a name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LeftOut {
+    /// A nominal entity without a signature: sophialang has no text for it.
+    NoText,
+    /// Its recursive group has members without a name in the namespace, or
+    /// with a name a file lays out.
+    SplitGroup,
+    /// Its printed text would not read back as the same definition, for the
+    /// given reason. The text shows its core form in comments.
+    NotReadBack(String),
+}
+
+impl std::fmt::Display for LeftOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LeftOut::NoText => f.write_str("it has no signature, so it has no text"),
+            LeftOut::SplitGroup => {
+                f.write_str("its recursive group is not wholly in this namespace")
+            }
+            LeftOut::NotReadBack(why) => write!(f, "its text would not read back: {why}"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -563,7 +593,7 @@ impl<B: Backend + Sync> Interface<B> {
                         for n in tx.names_of(d)? {
                             v.push(e(Key::name(&n.path), key.clone(), "Names"));
                         }
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
@@ -574,12 +604,12 @@ impl<B: Backend + Sync> Interface<B> {
                         }
                     }
                     if inc {
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
                 } else if inc && tx.nominal(d)?.is_some() {
-                    for a in tx.annotations_of(d)? {
+                    for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                         v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                     }
                     for src in tx.nominal_dependants(d)? {
@@ -707,6 +737,9 @@ impl<B: Backend + Sync> Interface<B> {
             // all once the cap is passed.
             if keys.len() <= limit {
                 for d in tx.annotation_ids()? {
+                    if tx.annotation(&d)?.is_some_and(|a| !shown(&a)) {
+                        continue;
+                    }
                     push(Key::Content(d), &mut keys);
                 }
             }
@@ -826,10 +859,22 @@ impl<B: Backend + Sync> Interface<B> {
         // reference, the profile). Export again until nothing at all was
         // written while printing: the log position is unchanged.
         for _ in 0..8 {
-            let (names, signatures, token, seq) = self.export_snapshot(namespace)?;
+            let (names, signatures, left_out, token, seq) = self.export_snapshot(namespace)?;
             let mut file = self.export_names(namespace, names, token)?;
-            file.aliases.extend(signatures);
+            for (name, relation) in signatures {
+                // Without its relation in the text, the signature is not
+                // there either.
+                match file.left_out.iter().find(|(n, _)| *n == relation) {
+                    Some((_, why)) => {
+                        let why = why.clone();
+                        file.left_out.push((name, why));
+                    }
+                    None => file.aliases.push((name, relation)),
+                }
+            }
             file.aliases.sort();
+            file.left_out.extend(left_out);
+            file.left_out.sort_by(|a, b| a.0.cmp(&b.0));
             if self.store.last_seq()? == seq {
                 return Ok(file);
             }
@@ -853,6 +898,7 @@ impl<B: Backend + Sync> Interface<B> {
             names.sort_by(|a, b| a.path.cmp(&b.path));
             let mut out = Vec::new();
             let mut signatures = Vec::new();
+            let mut left_out = Vec::new();
             let mut h = blake3::Hasher::new();
             h.update(b"sophia-export-token-v1");
             for n in names {
@@ -871,6 +917,13 @@ impl<B: Backend + Sync> Interface<B> {
                         Some(x) if x.kind == "relation" && has_signature(tx, &id)? => {
                             Some((x.lang, None, false))
                         }
+                        Some(x)
+                            if x.lang == sophialang_core::normalise::LANG
+                                && sophia_store::folder::laid_out_in(tx, &n.path)?.is_none() =>
+                        {
+                            left_out.push((n.path, LeftOut::NoText));
+                            continue;
+                        }
                         _ => None,
                     },
                 };
@@ -879,11 +932,13 @@ impl<B: Backend + Sync> Interface<B> {
                 };
                 if lang != sophialang_core::normalise::LANG
                     || sophia_store::folder::laid_out_in(tx, &n.path)?.is_some()
-                    || match component {
-                        Some(c) => !group_is_in(tx, &c, namespace)?,
-                        None => false,
-                    }
                 {
+                    continue;
+                }
+                if let Some(c) = component
+                    && !group_is_in(tx, &c, namespace)?
+                {
+                    left_out.push((n.path, LeftOut::SplitGroup));
                     continue;
                 }
                 h.update(n.path.as_bytes());
@@ -911,7 +966,7 @@ impl<B: Backend + Sync> Interface<B> {
             }
             let token =
                 u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
-            Ok((out, signatures, token, seq))
+            Ok((out, signatures, left_out, token, seq))
         })
     }
 
@@ -924,13 +979,18 @@ impl<B: Backend + Sync> Interface<B> {
         let mut text = String::new();
         let mut spans = Vec::new();
         let mut aliases = Vec::new();
+        let mut left_out = Vec::new();
         // A recursive group prints once: its span, and the name each member
         // was printed under. Two names of one record outside a group (the
         // same content) each print under their own name.
         let mut printed: HashMap<Digest, PrintedGroup> = HashMap::new();
         for (n, component) in names {
-            if let Some((span, named)) = component.and_then(|c| printed.get(&c)) {
-                match named.get(&n.target.digest()) {
+            if let Some((span, group)) = component.and_then(|c| printed.get(&c)) {
+                if let Some(why) = &group.mismatch {
+                    left_out.push((n.path, LeftOut::NotReadBack(why.clone())));
+                    continue;
+                }
+                match group.names.get(&n.target.digest()) {
                     Some(p) if *p == n.path => spans.push((n.path.clone(), span.0, span.1)),
                     Some(p) => aliases.push((n.path.clone(), p.clone())),
                     None => {}
@@ -941,13 +1001,16 @@ impl<B: Backend + Sync> Interface<B> {
                 text.push('\n');
             }
             let start = text.len() as u32;
-            let (t, named) = self.print_target_named(n.target, &n.path)?;
-            text.push_str(&t);
+            let group = self.print_target_named(n.target, &n.path)?;
+            text.push_str(&group.text);
             let span = (start, text.len() as u32);
-            if let Some(c) = component {
-                printed.insert(c, (span, named));
+            match &group.mismatch {
+                Some(why) => left_out.push((n.path, LeftOut::NotReadBack(why.clone()))),
+                None => spans.push((n.path, span.0, span.1)),
             }
-            spans.push((n.path, span.0, span.1));
+            if let Some(c) = component {
+                printed.insert(c, (span, group));
+            }
         }
         Ok(ExportedFile {
             namespace: namespace.to_string(),
@@ -955,6 +1018,7 @@ impl<B: Backend + Sync> Interface<B> {
             spans,
             token,
             aliases,
+            left_out,
         })
     }
 
@@ -979,17 +1043,13 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     fn print_target(&self, target: Target, path: &str) -> Result<String> {
-        Ok(self.print_target_named(target, path)?.0)
+        Ok(self.print_target_named(target, path)?.text)
     }
 
     /// `print_target`, and for a sophialang group the name each member was
     /// printed under: `path` for the target, and for the other members a
     /// name in the same namespace when they have one (the smallest).
-    fn print_target_named(
-        &self,
-        target: Target,
-        path: &str,
-    ) -> Result<(String, HashMap<Digest, String>)> {
+    fn print_target_named(&self, target: Target, path: &str) -> Result<Printed> {
         let ns = parent_ns(path);
         let env = StoreEnv { store: &self.store };
         match target {
@@ -1002,7 +1062,7 @@ impl<B: Backend + Sync> Interface<B> {
                     // A stored query (SPEC-007 §8) prints in the query syntax.
                     let p = sophia_query::Prepared::from_record(&r)
                         .map_err(|e| StoreError::Codec(e.to_string()))?;
-                    return Ok((p.print(sophia_query::Profile::Julia), HashMap::new()));
+                    return Ok(Printed::plain(p.print(sophia_query::Profile::Julia)));
                 }
                 let members: Vec<Record> = if r.component_size > 1 {
                     self.store.read(|tx| tx.component(&r.component))?
@@ -1010,7 +1070,7 @@ impl<B: Backend + Sync> Interface<B> {
                     vec![r.clone()]
                 };
                 if r.lang != sophialang_core::normalise::LANG {
-                    return Ok((self.foreign_text(&members, &d, path)?, HashMap::new()));
+                    return Ok(Printed::plain(self.foreign_text(&members, &d, path)?));
                 }
                 let profile = self.profile_for(ns, &r.lang)?;
                 let mut named = Vec::new();
@@ -1044,10 +1104,24 @@ impl<B: Backend + Sync> Interface<B> {
                         def,
                         id: Some(*id),
                         index: *index,
-                        relation: false,
+                        // A signature under a name of its own prints, and
+                        // reads, as a relation.
+                        relation: def.kind == sophialang_core::Kind::Relation,
                     })
                     .collect();
-                Ok((sophialang_syntax::print(&env, ns, &profile, &items), paths))
+                let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                if c.mismatch.is_none() {
+                    let defined: Vec<(&str, &str, Digest)> = named
+                        .iter()
+                        .filter_map(|(n, _, id, _)| {
+                            Some((n.as_str(), paths.get(id)?.as_str(), *id))
+                        })
+                        .collect();
+                    c.text = self
+                        .store
+                        .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                }
+                Ok(Printed::checked(c, paths))
             }
             Target::Nominal(id) => {
                 let n = self
@@ -1072,25 +1146,30 @@ impl<B: Backend + Sync> Interface<B> {
                                 index: 0,
                                 relation: true,
                             }];
-                            return Ok((
-                                sophialang_syntax::print(&env, ns, &profile, &items),
-                                HashMap::new(),
-                            ));
+                            let mut c =
+                                sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                            if c.mismatch.is_none() {
+                                let defined = [(last_segment(path), path, r.id)];
+                                c.text = self
+                                    .store
+                                    .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                            }
+                            return Ok(Printed::checked(c, HashMap::new()));
                         }
                     }
                 }
-                let mut s = format!("# {} {} (nominal, version {})\n", n.kind, path, n.version);
+                let mut s = format!("#! {} {} (nominal, version {})\n", n.kind, path, n.version);
                 for m in members {
                     let names = self.store.read(|tx| tx.names_of(&m))?;
                     s.push_str(&format!(
-                        "#   member {}\n",
+                        "#!   member {}\n",
                         names
                             .first()
                             .map(|n| n.path.clone())
                             .unwrap_or_else(|| m.short(12))
                     ));
                 }
-                Ok((s, HashMap::new()))
+                Ok(Printed::plain(s))
             }
         }
     }
@@ -1111,7 +1190,7 @@ impl<B: Backend + Sync> Interface<B> {
         let mut s = String::new();
         for m in members {
             let header = format!(
-                "# {} {} {} ({})\n",
+                "#! {} {} {} ({})\n",
                 m.lang,
                 m.kind,
                 m.id.short(12),
@@ -1131,7 +1210,7 @@ impl<B: Backend + Sync> Interface<B> {
             {
                 s.push_str(&header);
                 s.push_str(&format!(
-                    "# read-only: from {} bytes {}..{}\n",
+                    "#! read-only: from {} bytes {}..{}\n",
                     ts.path, ts.start, ts.end
                 ));
                 s.push_str(&String::from_utf8_lossy(t));
@@ -1174,7 +1253,7 @@ impl<B: Backend + Sync> Interface<B> {
                 Some((file, sp, t)) => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "# read-only: the source it was read from, {file} bytes {}..{}\n",
+                        "#! read-only: the source it was read from, {file} bytes {}..{}\n",
                         sp.start, sp.end
                     ));
                     s.push_str(&t);
@@ -1183,11 +1262,11 @@ impl<B: Backend + Sync> Interface<B> {
                 None => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "#   display: {}\n",
+                        "#!   display: {}\n",
                         String::from_utf8_lossy(&m.display)
                     ));
                     s.push_str(&format!(
-                        "#   {} bytes, {} references\n",
+                        "#!   {} bytes, {} references\n",
                         m.bytes.len(),
                         m.refs.len()
                     ));
@@ -1202,11 +1281,11 @@ impl<B: Backend + Sync> Interface<B> {
                                 _ => d.short(12),
                             },
                         };
-                        s.push_str(&format!("#   ref {label}\n"));
+                        s.push_str(&format!("#!   ref {label}\n"));
                     }
                     if m.lang == "julia" || m.lang == "rust" || m.lang == "python" {
                         s.push_str(
-                            "#   no stored source span: re-ingest the package to record one\n",
+                            "#!   no stored source span: re-ingest the package to record one\n",
                         );
                     }
                 }
@@ -1466,11 +1545,49 @@ fn group_is_in<T: ReadTx + ?Sized>(tx: &T, component: &Digest, namespace: &str) 
 type ExportName = (NameEntry, Option<Digest>);
 
 /// The names `export` prints, the names of relation signatures it lists as
-/// aliases, the export token and the log position.
-type ExportSnapshot = (Vec<ExportName>, Vec<(String, String)>, u64, u64);
-/// A printed recursive group: its span, and the name each member was
-/// printed under.
-type PrintedGroup = ((u32, u32), HashMap<Digest, String>);
+/// aliases, the names it leaves out, the export token and the log position.
+type ExportSnapshot = (
+    Vec<ExportName>,
+    Vec<(String, String)>,
+    Vec<(String, LeftOut)>,
+    u64,
+    u64,
+);
+/// A printed recursive group and its span.
+type PrintedGroup = ((u32, u32), Printed);
+
+/// What `print_target_named` gives.
+struct Printed {
+    text: String,
+    /// The name each member of a sophialang group was printed under.
+    names: HashMap<Digest, String>,
+    /// Why `text` is a commented core form that defines nothing.
+    mismatch: Option<String>,
+}
+
+impl Printed {
+    /// A text that is not checked: it is not sophialang.
+    fn plain(text: String) -> Self {
+        Printed {
+            text,
+            names: HashMap::new(),
+            mismatch: None,
+        }
+    }
+
+    fn checked(c: sophialang_syntax::Checked, names: HashMap<Digest, String>) -> Self {
+        Printed {
+            text: c.text,
+            names,
+            mismatch: c.mismatch.map(|e| e.to_string()),
+        }
+    }
+}
+
+/// Comment sets are part of the texts, not nodes of the graph.
+fn shown(a: &sophia_store::Annotation) -> bool {
+    a.kind != sophia_store::COMMENTS
+}
 
 /// `Interface::text_token`, inside a read.
 fn text_token_in<T: ReadTx + ?Sized>(tx: &T, path: &str) -> Result<u64> {
@@ -1516,6 +1633,18 @@ pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
         h.update(&[0]);
         h.update(&seq.to_le_bytes());
         h.update(t.as_bytes());
+    }
+    // And the comments of each: they are part of the text.
+    for (p, _, t) in &covered {
+        let target = match &n.target {
+            Target::Nominal(id) if t == id => Target::Nominal(*id),
+            _ => Target::Content(*t),
+        };
+        if let Some(d) = text_comments::kept_on(tx, target)?
+            && let (_, Some(set)) = sophia_store::comments_in(tx, p, &d)?
+        {
+            h.update(set.as_bytes());
+        }
     }
     let b = h.finalize();
     let v = u64::from_le_bytes(b.as_bytes()[..8].try_into().unwrap()) >> 1;

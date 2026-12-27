@@ -18,7 +18,7 @@ The pieces are described where they were built ([[Remote and Server Modes]], [[L
 |---|---|---|---|
 | **Server ↔ browser/desktop client** | whoever holds `MOONKALE_TOKEN` gets every file under `MOONKALE_ROOT` and, unless `MOONKALE_TERMINAL=0`, a shell as the server's user (what is left with it: *Programs a repository names*) | cookie (HttpOnly, SameSite=Strict) or `Authorization: Bearer`; `/login` and failed `/api`·`/mcp` requests rate-limited per client IP (10/min and 60/min, or delayed 1–10 s on consecutive failures when peer address is unknown); non-loopback bind refused without a token (`guard_bind`); TLS built in (`MOONKALE_TLS_CERT`/`_KEY`), plain HTTP off loopback refused unless `MOONKALE_INSECURE_HTTP=1`; Origin check on websocket upgrades; COOP/COEP | `server/src/auth.rs`, `web/src/main.rs` |
 | **External agents (MCP)** | a separate bearer, `MOONKALE_MCP_TOKEN` | `server/src/mcp.rs` | — |
-| **Paths** | everything below `MOONKALE_ROOT` (server) or the opened folder (desktop) | canonicalisation in `moonkale_server::open_any`, relative keys in `project-fs` | symlinks and Windows paths are refused (#5, fixed); a parent folder swapped for a link between check and use is not (#15) |
+| **Paths** | everything below `MOONKALE_ROOT` (server) or the opened folder (desktop) | canonicalisation in `moonkale_server::open_any`, relative keys in `project-fs` | symlinks and Windows paths are refused (#5, fixed); a parent folder swapped for a link between check and use is not (accepted, see [[#Accepted limits of folder writes]]) |
 | **Secrets** | names in settings, values never | resolved from `MOONKALE_SECRET_<NAME>`, the provider's usual variable, or `<config>/moonkale/secrets.json` (mode 600); web clients never see a value | `llm/src/secrets.rs`; an OS keychain (`keyring`) is planned, not built |
 | **The agent** | a model that may propose any tool call | the policy gate: reads allowed, writes ask, destructive always ask; SQL statements classified; every call in the audit log | `llm/src/policy.rs`, `core/src/source/risk.rs` (`Source::classify`, overridable per source since Milestone 18); Cypher is a keyword scan, and LadybugDB runs any statement on its read-only database (#9) |
 | **Extensions (wasm)** | a module with the permissions the user granted | JSON ABI v1: every host call checked against the grant; grants come from the user scope only (a folder cannot grant, Milestone 18 phase 4.5); an id belongs to the file that loaded it first, so a folder's module cannot squat a user-installed module's id and grants | `ext-host`; fuel per call (50 M for the manifest, 5 G per command run) and 256 MB of linear memory per instance, each call in a fresh store (audit #4) |
@@ -90,7 +90,7 @@ The pieces are described where they were built ([[Remote and Server Modes]], [[L
 ## Untrusted content and exploits
 
 Moonkale renders and parses what it opens: Markdown (HTML inside it, KaTeX, Typst, Mermaid, TikZ), images and SVG, notebooks, flow documents, database files, RDF, DBN. **Today:**
-- path jail (#5 fixed; a parent swapped for a link between check and use remains, #15);
+- path jail (#5 fixed; a parent swapped for a link between check and use remains, accepted);
 - link-scheme allow-list (#10);
 - bounded buffers (#14);
 - folder settings without authority.
@@ -102,8 +102,13 @@ Moonkale renders and parses what it opens: Markdown (HTML inside it, KaTeX, Typs
 - **a Content-Security-Policy** for the web client and the webviews;
 - **HTML sanitising** in the Markdown renderers, one allow-list;
 - **SVG sanitising** (no scripts, no external references);
-- **resource limits** for every renderer (Typst compile time, image size, Mermaid in a worker);
-- **#15** (project-fs races: data loss).
+- **resource limits** for every renderer (Typst compile time, image size, Mermaid in a worker).
+
+### Accepted limits of folder writes
+
+Daniel accepted these two on 2026-12-26 and closed #15; everything else in that issue is fixed.
+- **A program that ignores file locks.** File locks on Unix are advisory. Moonkale's own saves lock the file and check its content on the locked handle, but another program can still replace the file between that check and the rename, and its change is then overwritten. File systems have no portable compare-and-replace.
+- **A parent folder swapped for a link** between the path check and its use. It needs someone who can already write inside the opened folder; on a server shared with such people, the write could land outside `MOONKALE_ROOT`.
 
 ## Extensions and the supply chain
 
@@ -153,7 +158,7 @@ Since the review of 2026-11-10 (C-5): entries match by parsed origin (scheme, ho
 | Supply chain and releases | ◐ WP-47: blocking Rust/npm audits with dated baseline exceptions, offline vendored hashes; non-blocking parser fuzz smoke jobs | dependency upgrades, signing, release/SSH server checksums, wasm ABI fuzzing |
 | Data at rest | ○ | redaction, encryption decision |
 
-Legend: ◐ partly, ○ not started. Open GitHub issues on 2026-12-26: #15, #20.
+Legend: ◐ partly, ○ not started. Open GitHub issues on 2026-12-26: #20.
 
 ## Rules for every change (from 2026-10-14)
 

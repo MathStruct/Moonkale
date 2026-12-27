@@ -1,0 +1,64 @@
+# The sample program: one definition of every kind that has a text. It is
+# `sophialang_core::samples` as source, and the definitions that do not name a
+# relation have the same ids there (tests/lang.rs in sophia-build).
+#
+# `norm` of the Rust sample is missing: it calls `math.sqrt`, which does not
+# exist, and a build refuses an unresolved name.
+namespace sample
+
+data Nat :: Type
+    zero :: Nat
+    succ :: Nat --> Nat
+end
+
+function add(a::Nat, b::Nat)::Nat
+    match a :: Nat
+        zero => b
+        succ(k) => Nat.succ(add(k, b))
+    end
+end
+
+const two::Nat = Nat.succ(Nat.succ(Nat.zero))
+
+test add_test = add(Nat.zero, Nat.zero) == Nat.zero
+
+# Mutual recursion: one group, hashed as a whole.
+function even(n::Nat)::Bool
+    match n :: Nat
+        zero => true
+        succ(k) => odd(k)
+    end
+end
+
+function odd(n::Nat)::Bool
+    match n :: Nat
+        zero => false
+        succ(k) => even(k)
+    end
+end
+
+function double(x::Int64)::Int64
+    x + x
+end
+
+layout CircleLayout
+    r::Float64
+end
+
+# `@unsafe` names what it relies on; the primitive is in `sophialang.toml`.
+function peek(p::Ptr)::Int64
+    @unsafe(memory, @prim(load_int64)(p))
+end
+
+# Relations are nominal: their ids come from their full names.
+relation parent :: Nat --> Nat --> Prop
+relation ancestor :: Nat --> Nat --> Prop
+rule ancestor_base(X, Y) = ancestor(X, Y) :- parent(X, Y)
+rule ancestor_step(X, Y, Z) @weight(0.9) = ancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)
+
+postulate sort_spec :: Nat --> Prop
+
+# A hole of type `Nat`: a build lists it as open work.
+function todo(n::Nat)::Nat
+    ?(Nat)
+end

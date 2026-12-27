@@ -9,6 +9,8 @@ tags: [status, moc]
 
 *Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** New today: a model runs from the flow editor (*Run*, WP-10); recorded runs stand on their flow and two are compared (WP-38); `sophia build` makes a store from `.sph` files ([[SPEC-012 Sophialang Source Files]]); most findings of [[Review 2026-12-04 Gemini Carbon (external)]] are fixed. Sophia's content ids changed (`sophialang-core@1`, content-id normaliser 9) and there is no migration (Daniel, [[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
 
+**2026-12-27.** Also new: sophialang's own source with a first `std` is in `sophia/lang/`, and `sophia test` runs its tests (B-121, B-125, B-127); comments inside a definition are kept (B-041); SQL queries honour a deadline (B-099); a plot of a run's values shares its step with the flow (WP-40). The Lenticulum library and edge directions are written but parked until Daniel has created the tags ([[Backlog Deferred]]).
+
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
 **Known, still open:** P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
@@ -24,7 +26,7 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 | **Workbench** (docking, rail, menus, palette, quick open, keybindings, phone shell) | ✅ | [[ADR-0010 dioxus-workbench for layout]]; Simple and Detailed densities, shortcuts shown in place ([[ADR-0027 Simple by default]]); keymap presets and mouse maps ([[Input Layouts]]); [[Languages and Themes\|English, German, Chinese and themes]] (German and Chinese await a native review) |
 | **Sessions, recovery, crash safety** | ✅ | named sessions ([[ADR-0025 Sessions are the outermost state]]), unsaved-buffer recovery ([[ADR-0026 Memory and the store]]), safe mode and per-extension panic guards ([[Crash Safety]]) |
 | **Overview and linked panels** | ✅ | tab cards across windows ([[editors/Overview\|Overview]]), link groups ([[Linked Panels]]); drag-to-dock and other follower kinds are later work |
-| **Folders** (several, watched, file operations, trash, find and replace) | ✅ | content-checked saves; two narrow races remain (#15, [[Security]]) |
+| **Folders** (several, watched, file operations, trash, find and replace) | ✅ | content-checked saves; two narrow races are accepted limits ([[Security]]) |
 | **Remote folders over SSH**, desktop as a server's client | ✅ | |
 | **Projects** (saved sets of sources) | 📝 | [[Projects and Sources]] |
 
@@ -116,7 +118,7 @@ CI runs on `master`: formatting and layering rules, tests, clippy and the wasm c
 
 ## Most important open problems
 
-1. **Security.** #15 (two narrow folder races) and #20 (three low server findings, waiting for accounts). No accounts, no CSP: don't expose a server beyond a trusted network ([[Security]], [[Audit 2026-09-23]]).
+1. **Security.** #20 (three low server findings, waiting for accounts). No accounts, no CSP: don't expose a server beyond a trusted network ([[Security]], [[Audit 2026-09-23]]).
 2. **Desktop, phone and Windows checks** need a person: the frame rate of the Rust editor, the [[Windows check]], Review and Runs outside the browser ([[Backlog Deferred]]).
 3. **`Workspace` is one large facade** (R-37, [[Milestone 18 - Library Refactor]]).
 4. **Nothing syncs internal state** between devices (R-36, [[Internal State]]).

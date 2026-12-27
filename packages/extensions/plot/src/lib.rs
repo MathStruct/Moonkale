@@ -2,6 +2,7 @@
 //! declarative `*.plot.json` specifications (PLT-04), and standalone SVG export.
 mod model;
 mod panel;
+mod run_plot;
 
 /// The folder-relative path a `.plot.json` `source.path` may open, or `None`.
 /// The path is normalized here (as the folder's `path` query does) and that
@@ -51,6 +52,17 @@ pub fn is_plot_file(node: &Node) -> bool {
 #[derive(Clone, Copy)]
 pub(crate) struct PlotCommandSignal(pub Signal<(u64, &'static str)>);
 
+/// The panel of a run's values; open while this says so.
+const RUN_PLOT: &str = "run-plot";
+
+#[derive(Clone, Copy)]
+struct RunPlotOpen(Signal<bool>);
+
+fn run_plot_open(ws: Workspace) -> Signal<bool> {
+    ws.shared_state(|| RunPlotOpen(Signal::new_in_scope(false, ScopeId::ROOT)))
+        .0
+}
+
 pub struct PlotExtension;
 impl Extension for PlotExtension {
     fn manifest(&self) -> Manifest {
@@ -97,6 +109,12 @@ impl Extension for PlotExtension {
                         .closable(true)
                 }),
         );
+        if run_plot_open(ws)() {
+            out.push(
+                PanelContribution::new(RUN_PLOT, t!(ws, L, "plot-run-title"), PanelHome::Main)
+                    .closable(true),
+            );
+        }
         out
     }
     fn commands(&self, ws: Workspace) -> Vec<CommandContribution> {
@@ -104,6 +122,7 @@ impl Extension for PlotExtension {
             CommandContribution::new("plot.result", t!(ws, L, "plot-action")).key("Ctrl+Alt+D"),
             CommandContribution::new("plot.save", t!(ws, L, "plot-save")),
             CommandContribution::new("plot.export_svg", t!(ws, L, "plot-export-svg")),
+            CommandContribution::new("plot.run", t!(ws, L, "plot-run-action")),
         ]
     }
     fn result_commands(&self) -> Vec<&'static str> {
@@ -121,6 +140,11 @@ impl Extension for PlotExtension {
                 .0;
             let next = sig.peek().0 + 1;
             sig.set((next, cmd));
+            return;
+        }
+        if id == "plot.run" {
+            run_plot_open(ws).set(true);
+            ws.show_panel(RUN_PLOT);
             return;
         }
         if id != "plot.result" {
@@ -177,9 +201,16 @@ impl Extension for PlotExtension {
         ws.focus_element(&format!("plot-canvas-{panel}"));
     }
     fn render(&self, panel_id: &str, ws: Workspace) -> Element {
+        if panel_id == RUN_PLOT {
+            return rsx! {run_plot::RunPlot {ws}};
+        }
         rsx! {panel::PlotPanel {ws,panel:panel_id.to_string()}}
     }
     fn on_panel_closed(&self, panel_id: &str, mut ws: Workspace) {
+        if panel_id == RUN_PLOT {
+            run_plot_open(ws).set(false);
+            return;
+        }
         if let Some(node) = panel_id
             .strip_prefix(EDITOR_PREFIX)
             .and_then(|s| s.parse::<NodeId>().ok())

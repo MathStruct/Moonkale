@@ -1,6 +1,6 @@
 #design #definition
 
-> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Steps a to c of the order below are built (B-120, 2026-12-26).** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
+> **Accepted by Daniel on 2026-12-26, with the three recommendations at the end. Steps a to d of the order below are built (B-120, B-121, 2026-12-26).** Drafted the same day (Claude, Sophia). How sophialang code is kept in `.sph` files, what the configuration file beside them holds, how a store is built from them, and how ids are kept later. It carries out [[S-ADR-0013 sophialang source lives in files until the store takes over]] (SR-163).
 >
 > Sources: Daniel's messages of 2026-12-26; Unison's scratch files and codebase ([[Adopting from Unison]], 9, 12); [[SPEC-001 Sophia Store v0]] §4.3, §4.5, §5; [[SPEC-005 Rendering Profiles]]; [[SPEC-010 Store-Truth Folders and Generated Files]]. code: `crates/sophialang-syntax` (`parser.rs`, `resolve.rs`, `elab.rs`), `crates/sophialang-core/src/samples.rs` (`builtin`), `crates/sophia-hash/src/merkle.rs` (`nominal_id`).
 
@@ -34,7 +34,8 @@ end
 2. **Where a file is means nothing.** Moving, splitting or joining files, or reordering definitions, changes no id. Several files may share a namespace. The same full name defined twice is an error that lists both places.
 3. **No ids in a file.** `#…` references and `@member` are errors here. They remain valid in an editor's text.
 4. The syntax is one: the `julia` profile's (SPEC-005 §7), with `@…` markers where the syntax has no better form. A reader's own profile changes what they see in Moonkale, never what is committed.
-5. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
+5. **`#!` is reserved for Sophia's remarks** (2026-12-26, B-041): a line starting so is not a comment of anyone's, and `sophia build`, a save and an accept report one they did not write. Comments above `namespace` or after the last definition belong to the file, and the store does not hold them yet (B-132).
+6. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
 
 ## 3. The configuration
 
@@ -135,6 +136,8 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | d | the sample and a first `std` as `.sph` files, built in CI | c |
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
+
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Nothing checks types yet (B-130). Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
 
 Text has no form yet for a generic function's methods or a `struct`: from text, only relations are nominal today. Both need syntax before `std` can use dispatch (B-039).
 

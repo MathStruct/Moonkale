@@ -108,7 +108,7 @@ fn a_broken_printer_gives_a_marked_core_form() {
     for c in caught {
         assert_eq!(c.mismatch, Some(ReadBackError::Changed("c".into())));
         assert!(
-            c.text.lines().all(|l| l.starts_with("# ")),
+            c.text.lines().all(|l| l.starts_with("#! ")),
             "all of it is comments:\n{}",
             c.text
         );

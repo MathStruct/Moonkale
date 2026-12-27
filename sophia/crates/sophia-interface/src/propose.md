@@ -4,6 +4,18 @@
 >
 > Sources: [[SPEC-010 Store-Truth Folders and Generated Files]] §4, §5, §6.2, acceptance 3. code: `propose.rs`, `edit.rs` (`normalise_items`, the refusals of `apply`), `sophia_interface.rs` (`export`)
 
+## `accept_text(namespace, text, token) -> Written` (B-060, 2026-12-26)
+
+SPEC-010 §8. The comparison that makes the proposal also fills a `sophia_store::Batch` ([[batch]]), so what is shown and what is written come from one place. The accept plans from a log position and applies the batch if nothing was logged since; otherwise it plans again (8 tries), and the token is checked each time. A stale token, a parse error or any refusal writes nothing.
+
+- A removed and an added name that alone share a target are one rename, listed in `TextProposal::renames`.
+- A rule whose last name the text drops leaves its relation; the proposal lists that too.
+- A removed name whose content a named definition still refers to is a warning, and those definitions are in `stale_dependants`.
+- A new relation gets its real id in the accept, so records that refer to it have other ids than the proposal showed.
+- The result's `version` is the new export token.
+
+Tests: `an_accept_applies_the_proposal`, `an_accept_warns_about_a_dangling_name` (`tests/acceptance.rs`, all four backends), for SPEC-010 §8's acceptance 1 to 3. Acceptance 4 (a backend that fails its n-th write) is B-010's test and is not written.
+
 ## `propose_text(namespace, text, token) -> TextProposal`
 
 Moonkale generated `text` from `Interface::export(namespace)` and kept the export token as the file's marker. When the file's text no longer hashes to the marker's source id, someone edited it outside Moonkale, and Moonkale asks what the edit would do.
@@ -31,3 +43,5 @@ In `crates/sophia-interface/tests/acceptance.rs`, on all four backends:
 
 - `an_exported_file_proposes_back`: acceptance 3 (the export proposed back changes nothing). An edit, a removal and an addition are reported, and nothing is written (the log position is unchanged). The proposed ids equal the ids `write_text` and `create_text` then store. A stale token is a conflict and the current one is not. A parse error gives diagnostics and no file. The round trip failed before `export` listed named relation signatures as aliases ([[sophia_interface]]).
 - `a_proposal_refuses_names_outside_the_file`: a query in the namespace is not in the export, and a text defining its name is refused with `NameClaimed`.
+
+**Comments** (B-041): `TextProposal::comments` lists the names whose comments the accept changes; a change of comments only is a change.

@@ -17,3 +17,5 @@ An unchanged build logs nothing.
 **What stays behind:** a relation that is gone keeps its nominal row, without a name or members, as in a folder store. Annotations and facts stay too. SPEC-012 §5 says why nothing recorded about a nominal id may be trusted across builds: a later relation of the same name gets the same id.
 
 It is separate from `replace_files` ([[folder]]): there each file is replaced on its own and the names say which file they came from. Here a definition may depend on any file, so the tree is one unit.
+
+**Comments** (B-041): `SourceBuild::comments` holds the files' sets, and the store holds exactly those afterwards ([[comment_sets]]).

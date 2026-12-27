@@ -46,3 +46,41 @@ fn a_folder_becomes_a_store_and_faults_leave_none() {
     let said = out(&sophia(&store, &["build", folder]));
     assert!(said.starts_with("~ a.x "), "{said}");
 }
+
+#[test]
+fn a_folders_tests_run_without_a_store() {
+    let d = tempfile::tempdir().unwrap();
+    let lang = d.path().join("lang");
+    std::fs::create_dir(&lang).unwrap();
+    let folder = lang.to_str().unwrap();
+    let store = d.path().join("s.sqlite");
+    let config = toml::to_string(&sophia_build::Config::current()).unwrap();
+    std::fs::write(lang.join("sophialang.toml"), config).unwrap();
+    let file = lang.join("a.sph");
+
+    std::fs::write(&file, "namespace a\ntest good = 1 + 1 == 2\n").unwrap();
+    let said = out(&sophia(&store, &["test", folder]));
+    assert_eq!(said, "ok     a.good\n1 tests, 0 failed\n");
+
+    let more = "namespace a
+test good = 1 + 1 == 2
+test wrong = 1 + 1 == 3
+test breaks = open(1) == 1
+function open(x::Int64)::Int64
+    ?(Int64)
+end
+";
+    std::fs::write(&file, more).unwrap();
+    let o = sophia(&store, &["test", folder]);
+    assert!(!o.status.success());
+    let said = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(
+        said,
+        "FAILED a.breaks: it reached a hole (in a.open)
+ok     a.good
+FAILED a.wrong: it is false, for 2 and 3
+3 tests, 2 failed
+"
+    );
+    assert!(!store.exists());
+}

@@ -23,6 +23,8 @@
 - **`changes_since`** pages through the log.
 - **Path rules** (`validate_path`): dotted segments of letters, digits, `_` and `!`, not starting with a digit, or an operator in backquotes.
 
+**Batches of one edit** (2026-12-26): `Store::apply_batch` in [[batch]] runs the same steps as `update`, `rename`, `remove`, `add`, `new_nominal`, `add_method` and `remove_method` in one transaction, through their `_in` helpers here.
+
 ## Edges (2026-12-26, issues #26 and #33)
 
 - **Components** agree on language and normaliser (`MixedComponent`) and on their size (`IncompleteComponent`), against stored members too. `verify` checks `Record::form_component` before it answers for a foreign normaliser, so a broken component is never just "foreign".

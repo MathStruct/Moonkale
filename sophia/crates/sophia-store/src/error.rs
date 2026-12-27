@@ -22,6 +22,11 @@ pub enum StoreError {
     InvalidPath { path: String, segment: String },
     #[error("query refused: {0}")]
     QueryRefused(String),
+    /// A read-only query ran past [`QueryLimits::deadline`].
+    ///
+    /// [`QueryLimits::deadline`]: crate::query::QueryLimits::deadline
+    #[error("query over the deadline of {after:?}")]
+    Deadline { after: std::time::Duration },
     /// A record's kind holds a NUL, which ends a kind in the key-value
     /// backends' index.
     #[error("kind {kind:?} holds a NUL")]
@@ -29,6 +34,13 @@ pub enum StoreError {
     /// `update`: the name is a nominal entity's, which no edit moves.
     #[error("{path:?} names a nominal entity, not a definition")]
     NominalName { path: String },
+    /// A definition's comments are over the bounds of `comment_sets`.
+    #[error("the comments of `{0}` are more than {max_places} places or {max_bytes} bytes",
+        max_places = crate::comment_sets::MAX_PLACES, max_bytes = crate::comment_sets::MAX_BYTES)]
+    CommentsTooLarge(String),
+    /// `apply_batch`: something was written since the batch was planned.
+    #[error("the store changed while the edit was planned (log {expected}, now {found})")]
+    LogMoved { expected: u64, found: u64 },
     /// A stored component's members would disagree on their language or
     /// normaliser, which are part of its digest.
     #[error("component {component} would hold members of different languages or normalisers")]
@@ -96,6 +108,10 @@ pub enum StoreError {
     /// fresh build of the files would not have it (SPEC-010 §3).
     #[error("name {name:?} is in no file: export or remove it first")]
     NotInFiles { name: String },
+    /// `give_truth`: a name the file `path` lists that the store no longer
+    /// has (`Store::remove` while the store was the truth, B-124).
+    #[error("name {name:?} of file {path:?} is not in the store: add it back or edit the file")]
+    RemovedName { name: String, path: String },
     /// `give_truth`: stored annotations that Moonkale did not export to its
     /// jsonl (the first few ids). The files would not hold them (SPEC-010 §7).
     #[error("{} stored annotation(s) not exported, first: {}", ids.len(), ids.iter().map(|d| d.to_hex()).collect::<Vec<_>>().join(", "))]
