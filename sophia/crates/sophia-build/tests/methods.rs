@@ -609,3 +609,41 @@ fn what_a_method_of_a_built_in_may_not_be() {
         ["`m.f` calls `length` with 1 argument, which no method of it takes"]
     );
 }
+
+/// The built-in `getindex` of vectors comes before every method (Array
+/// Values), so a method that takes only what it takes is refused.
+#[test]
+fn a_getindex_that_would_never_be_reached() {
+    let index = include_str!("../../../lang/std/index.sph");
+    let refused = |m: &str| {
+        let text = format!(
+            "namespace v\nstruct M\n    xs::Vector(Float64)\nend\n\
+             const I::Type = std.index.Index\n{m}"
+        );
+        match tree(&[("index.sph", index), ("v.sph", &text)]).plan() {
+            Err(BuildError::Sources(es)) => es.iter().map(|e| e.to_string()).collect(),
+            Err(e) => panic!("{e}"),
+            Ok(_) => Vec::new(),
+        }
+        .join("\n")
+    };
+    for method in [
+        "method getindex(v::Vector(Float64), i::std.index.Index)::Float64\n    1.0\nend",
+        "method getindex(v::Vector, i::I)::Float64\n    1.0\nend",
+        "method getindex(t::Type, m::M)::Float64\n    1.0\nend",
+        "method getindex({A::Type}, m::M, k::Int64)::Float64\n    1.0\nend",
+    ] {
+        let e = refused(method);
+        assert!(e.contains("would never be reached"), "{method}: {e}");
+    }
+    let length = "method length(v::Vector(Float64))::Int64\n    0\nend";
+    assert!(refused(length).contains("is built in"));
+    for method in [
+        "method getindex(m::M, i::std.index.Index)::Float64\n    match m :: M\n        M(xs) => xs[i]\n    end\nend",
+        "method getindex(v::Vector(Float64), m::M)::Float64\n    1.0\nend",
+        "method getindex(v::Vector(Float64), i::std.index.Index, m::M)::Float64\n    1.0\nend",
+        "method getindex(m::M, t::Type)::Float64\n    1.0\nend",
+    ] {
+        assert_eq!(refused(method), "", "{method}");
+    }
+}

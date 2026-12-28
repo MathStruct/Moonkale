@@ -58,6 +58,11 @@ pub fn math_classify(text: &str, marker: Option<moonkale_math::Language>) {
 pub fn math_delimiters(source: &str) {
     math_find(source);
     math_classify(source, None);
+    let protected = moonkale_math::protect(source);
+    moonkale_math::restore(&protected.text);
+    if !source.contains(moonkale_math::MARK) {
+        assert_eq!(moonkale_math::restore(source), source);
+    }
     let mut end = 0;
     for (range, formula) in math::displays(source) {
         assert!(range.start >= end);

@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/syntax]
+---
 #implementation
 
 > The query syntax: a lexer, a Julia-flavoured parser, and printers for the `julia` and `datalog` profiles. Source: `syntax.rs`.

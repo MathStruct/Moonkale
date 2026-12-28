@@ -95,6 +95,14 @@ WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the stru
 
 **09c is built** (`packages/web/tests/e2e/lenticulum.mjs`, opt-in; its entry in the suites' README says how to make the Julia project). It draws the chain, gives the prior's wire a direction, saves, reloads, generates `model.jl`, runs it from *Run* and compares the values at x0 and x1 with a dense solve. Without Julia or Lenticulum everything but the run is checked, and the last line says so. It found one fault: `x` of a Linear-Gaussian, being the first channel, was drawn on the right and `y` on the left, so a chain's wires ran back over each other. The library's symbols now anchor what a factor relates on the left and what it gives on the right.
 
+**09d is built** (2026-12-28). `Moonkale.write_flow(path, g; ps)` writes a Mycelium graph as a `.flow.json` (`julia/README.md` says how). Choices made, each the smaller one:
+
+- A file, written once; no live source and no way back into the Julia code (LT-04's override of an instance stays open).
+- A factor the library cannot draw is a block of an unknown kind, `mycelium/<Type>`, with its wires, and its name and the reason in `params`. The editor marks it, so it is seen there as well as in Julia's warning. No new block kind and no change to the flow model.
+- A `DataFactor` is its variable's `data`, the reverse of what the generator does.
+- A plate that cannot be folded is drawn replica by replica, with the reason.
+- The blocks are placed in columns by distance from a prior, plates below; the editor's *Layout* is there for better.
+
 Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
 
 ### Questions

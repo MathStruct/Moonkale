@@ -39,7 +39,7 @@ pub trait Env: Sync {
 /// this id (B-042): a type of the same name with other contents is another
 /// type. A test over `sophia/lang` says when the constant must change.
 pub const INDEX_TYPE: &str = "std.index.Index";
-pub const INDEX_ID: &str = "e2e972654369c7a11786480493231f5f873227712974fc3f6e26d8aeb3274e23";
+pub use sophialang_core::INDEX_ID;
 
 pub fn is_index_type(id: &Digest) -> bool {
     id.to_hex() == INDEX_ID
@@ -85,9 +85,9 @@ impl Env for EmptyEnv {
 }
 
 /// Built-in nominal entities with intrinsic names (types and operators).
-pub const BUILTINS: [&str; 22] = [
-    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "+", "-", "*",
-    "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map",
+pub const BUILTINS: [&str; 24] = [
+    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "Vector", "+",
+    "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "vect",
 ];
 
 /// Infix operators and their precedence (higher binds tighter).
