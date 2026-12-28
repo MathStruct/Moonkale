@@ -695,6 +695,7 @@ fn dispatch_facts_follow_what_changed<B: Backend>(s: Store<B>) {
                     name: n.into(),
                     abstract_,
                     supers: supers.into_iter().map(String::from).collect(),
+                    parent: None,
                 })
                 .collect(),
         }

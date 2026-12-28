@@ -545,7 +545,9 @@ impl<'d> Machine<'d> {
                 self.push(Frame::Constant(d))?;
                 Ok(State::Eval(node, NIL))
             }
-            Global::Data(_) => Ok(State::Return(Value::Type(self.types.named(d)))),
+            Global::Data(_) | Global::Abstract => {
+                Ok(State::Return(Value::Type(self.types.named(d))))
+            }
             Global::NoValue(kind) => Err(EvalError::NoValue(kind)),
         }
     }
@@ -561,8 +563,10 @@ impl<'d> Machine<'d> {
             });
             return Ok(Value::Generic(i as u32));
         }
-        if let Global::NoValue(kind) = self.load(d)? {
-            return Err(EvalError::NoValue(kind));
+        match self.load(d)? {
+            Global::NoValue(kind) => return Err(EvalError::NoValue(kind)),
+            Global::Abstract => return Ok(Value::Type(self.types.named(d))),
+            _ => {}
         }
         let head = Head::Con(self.constructor(d, 0)?);
         let i = self.grow(self.partials.len(), 1)?;

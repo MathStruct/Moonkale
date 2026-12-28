@@ -17,7 +17,7 @@ pub use sophialang_core::{Definitions, Records};
 /// The interpreter's version, part of the key of a stored test result. Raise
 /// it with every change after which a program may give another result, or
 /// take another number of steps.
-pub const VERSION: &str = "4";
+pub const VERSION: &str = "7";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

@@ -436,7 +436,7 @@ fn dispatch_faults(
     }
     for table in tables.into_values() {
         let (items, types): (Vec<_>, Vec<_>) = table.into_iter().unzip();
-        for fault in table_faults(&types) {
+        for fault in table_faults(defs, &types) {
             let (i, message) = match fault {
                 Fault::Unseen(i, u) => {
                     let name = u.erased_by.and_then(|t| {
@@ -725,7 +725,7 @@ impl Plan {
     /// The definitions, for the checks and the interpreter.
     fn definitions(&self) -> Records {
         let b = &self.build;
-        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
+        let kinds = [Kind::Layout, Kind::Abstract, Kind::Relation].map(Kind::as_str);
         let declarations = b.relations.iter().filter_map(|r| {
             let mut members = r.members.iter().map(|k| &b.records[*k]);
             let one = members.find(|m| kinds.contains(&m.kind.as_str()))?;

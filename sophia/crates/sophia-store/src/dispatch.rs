@@ -13,6 +13,7 @@ use crate::error::StoreError;
 use crate::logic::{Store, now};
 use crate::types::{Fact, Input};
 
+use sophialang_core::methods::Declared;
 pub use sophialang_core::methods::{Lattice, Ty, TypeError, may_change, reaches};
 
 /// A type the signatures name: whether it is abstract and its supertypes up
@@ -22,6 +23,9 @@ pub struct TypeDecl {
     pub name: String,
     pub abstract_: bool,
     pub supers: Vec<String>,
+    /// For a sophialang type, the type it is directly within; `Any` when it
+    /// has no parent.
+    pub parent: Option<Ty>,
 }
 
 /// The signature of a method or of a call: a tuple type, and what is known of
@@ -33,18 +37,22 @@ pub struct Signature {
 }
 
 impl Signature {
-    /// A signature whose named types are all concrete, as sophialang's are.
-    pub fn concrete(ty: Ty) -> Signature {
-        let names: BTreeSet<String> = ty.parameter_names().into_iter().map(Into::into).collect();
-        let types = names.into_iter().map(|name| TypeDecl {
-            name,
-            abstract_: false,
-            supers: Vec::new(),
-        });
-        Signature {
-            types: types.collect(),
-            ty,
-        }
+    /// A signature of sophialang and what is known of its types.
+    pub fn declared<'a>(ty: Ty, types: impl Iterator<Item = (&'a str, &'a Declared)>) -> Self {
+        let mut types: Vec<TypeDecl> = types
+            .map(|(name, d)| TypeDecl {
+                name: name.into(),
+                abstract_: d.abstract_,
+                supers: Vec::new(),
+                parent: match (&d.parent, d.abstract_) {
+                    (Some(p), _) => Some(p.clone()),
+                    (None, true) => Some(Ty::Any),
+                    (None, false) => None,
+                },
+            })
+            .collect();
+        types.sort_by(|a, b| a.name.cmp(&b.name));
+        Signature { ty, types }
     }
 }
 
@@ -103,6 +111,10 @@ fn lattice<'a>(sigs: impl IntoIterator<Item = &'a Signature>) -> Lattice {
     let mut l = Lattice::default();
     for d in sigs.into_iter().flat_map(|s| &s.types) {
         l.insert(&d.name, d.abstract_, d.supers.clone());
+        if let Some(p) = &d.parent {
+            let parent = (*p != Ty::Any).then(|| p.clone());
+            l.declare(&d.name, d.abstract_, parent);
+        }
     }
     l
 }
@@ -120,30 +132,42 @@ fn write_signature(w: &mut Writer, s: &Signature) {
         for sup in &d.supers {
             w.str("super", sup);
         }
+        if let Some(p) = &d.parent {
+            let o = w.open("parent");
+            p.tokens().iter().for_each(|t| w.str("t", t));
+            w.close(o);
+        }
         w.close(o);
     }
 }
 
 fn read_signature(r: &mut Reader<'_>) -> Option<Signature> {
-    let mut sig = r.enter("sig").ok()?;
-    let mut tokens = Vec::new();
-    while !sig.is_empty() {
-        tokens.push(sig.expect_str("t").ok()?);
-    }
-    let ty = Ty::from_tokens(&tokens).ok()?;
+    let read_type = |mut r: Reader<'_>| {
+        let mut tokens = Vec::new();
+        while !r.is_empty() {
+            tokens.push(r.expect_str("t").ok()?);
+        }
+        Ty::from_tokens(&tokens).ok()
+    };
+    let ty = read_type(r.enter("sig").ok()?)?;
     let mut types = Vec::new();
     while !r.is_empty() {
         let mut d = r.enter("type").ok()?;
         let name = d.expect_str("name").ok()?.to_string();
         let abstract_ = d.expect("abstract").ok()? != 0u64.to_le_bytes();
         let mut supers = Vec::new();
-        while !d.is_empty() {
+        while !d.is_empty() && d.peek_tag().ok()? == "super" {
             supers.push(d.expect_str("super").ok()?.to_string());
         }
+        let parent = match d.is_empty() {
+            true => None,
+            false => Some(read_type(d.enter("parent").ok()?)?),
+        };
         types.push(TypeDecl {
             name,
             abstract_,
             supers,
+            parent,
         });
     }
     Some(Signature { ty, types })
@@ -181,20 +205,46 @@ pub fn decode_dispatch(f: &Fact) -> Option<Dispatch> {
     })
 }
 
-/// The signature recorded for a method, if any.
+/// The nominal types among these, at their versions now: a struct or an
+/// abstract type can get another parent.
+fn types_in<T: ReadTx + ?Sized>(tx: &T, s: &Signature) -> Result<Vec<Input>> {
+    let mut out = Vec::new();
+    for d in s.types.iter().filter_map(|d| d.name.parse().ok()) {
+        if let Some(n) = tx.nominal(&d)? {
+            out.push(Input::Relation {
+                nominal: d,
+                version: n.version,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The signature recorded for a method, if any. One whose types have changed
+/// since is none.
 fn signature_in<T: ReadTx + ?Sized>(tx: &T, method: &Digest) -> Result<Option<Signature>> {
     let facts = tx.facts_of(method)?;
     let newest = facts
         .iter()
         .filter(|f| f.kind == SIGNATURE)
         .max_by_key(|f| (f.derived_at, f.id));
-    Ok(newest.and_then(|f| read_signature(&mut Reader::new(&f.value))))
+    let Some(f) = newest else { return Ok(None) };
+    let Some(s) = read_signature(&mut Reader::new(&f.value)) else {
+        return Ok(None);
+    };
+    let holds = types_in(tx, &s)?.iter().all(|i| f.inputs.contains(i));
+    Ok(holds.then_some(s))
 }
 
 /// Whether the table of `d`'s generic function has changed since its world in
 /// a way that can alter what its call reaches: a method it reached is gone, or
 /// a new one [`may_change`] it. `current` are the function's methods now.
-fn stale_in<T: ReadTx + ?Sized>(tx: &T, d: &Dispatch, then: &[Digest]) -> Result<bool> {
+/// Also when one of the call's types may have got another parent.
+fn stale_in<T: ReadTx + ?Sized>(tx: &T, f: &Fact, d: &Dispatch, then: &[Digest]) -> Result<bool> {
+    let types = types_in(tx, &d.call.sig)?;
+    if !types.iter().all(|i| f.inputs.contains(i)) {
+        return Ok(true);
+    }
     let current: BTreeSet<Digest> = tx
         .relation(&d.call.generic)?
         .into_iter()
@@ -230,15 +280,16 @@ impl<B: Backend> Store<B> {
     /// source or asked the language for.
     pub fn record_signatures(&self, signatures: &[(Digest, Signature)]) -> Result<u64> {
         let at = now();
-        let facts: Vec<Fact> = signatures
-            .iter()
-            .map(|(method, s)| {
+        let facts = self.backend().read(|tx| {
+            let fact = |(method, s): &(Digest, Signature)| {
                 let mut w = Writer::new();
                 write_signature(&mut w, s);
-                let inputs = vec![Input::Content(*method)];
-                Fact::new(SIGNATURE, *method, w.finish(), BY, inputs, at)
-            })
-            .collect();
+                let mut inputs = vec![Input::Content(*method)];
+                inputs.extend(types_in(tx, s)?);
+                Ok(Fact::new(SIGNATURE, *method, w.finish(), BY, inputs, at))
+            };
+            signatures.iter().map(fact).collect::<Result<Vec<Fact>>>()
+        })?;
         self.record_facts(&facts)
     }
 
@@ -254,7 +305,7 @@ impl<B: Backend> Store<B> {
             Err(StoreError::NotFound(_)) => return Ok(true),
             Err(e) => return Err(e),
         };
-        self.backend().read(|tx| stale_in(tx, &d, &then))
+        self.backend().read(|tx| stale_in(tx, f, &d, &then))
     }
 
     pub fn signature(&self, method: &Digest) -> Result<Option<Signature>> {
@@ -313,10 +364,11 @@ impl<B: Backend> Store<B> {
             }
             w.close(o);
             write_signature(&mut w, &call.sig);
-            let inputs = vec![Input::Relation {
+            let mut inputs = vec![Input::Relation {
                 nominal: call.generic,
                 version: *version,
             }];
+            inputs.extend(self.backend().read(|tx| types_in(tx, &call.sig))?);
             facts.push(Fact::new(DISPATCH, call.caller, w.finish(), BY, inputs, at));
         }
         self.record_facts(&facts)?;
