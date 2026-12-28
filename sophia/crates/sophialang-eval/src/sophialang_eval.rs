@@ -19,7 +19,7 @@ pub use sophialang_core::{Definitions, Records};
 /// it with every change after which a program may give another result, or
 /// take another number of steps. A primitive's meaning is part of that
 /// (`tests/prims.rs` fails when the table changes and this does not).
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

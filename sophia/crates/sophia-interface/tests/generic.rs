@@ -296,3 +296,16 @@ end
 fn entity_digest(i: &Interface<Sqlite>, name: &str) -> sophia_hash::Digest {
     i.store().resolve(name).unwrap().unwrap().target.digest()
 }
+
+/// A save refuses a `getindex` that the built-in one would always win over.
+#[test]
+fn a_save_refuses_a_getindex_that_would_never_be_reached() {
+    let (_d, i) = open();
+    let text = "struct M\n    a::Int64\nend\n\n\
+                method getindex(t::Type, m::M)::Int64\n    1\nend\n";
+    let e = i.create_text(&Key::ns("geo"), "M", text).unwrap_err();
+    assert!(format!("{e:?}").contains("would never be reached"), "{e:?}");
+    let ok = text.replace("t::Type, m::M", "m::M, t::Type");
+    let e = i.create_text(&Key::ns("geo"), "M", &ok);
+    assert!(e.is_ok(), "{e:?}");
+}

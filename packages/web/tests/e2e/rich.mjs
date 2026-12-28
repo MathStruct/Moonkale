@@ -124,6 +124,44 @@ try {
     const text = fs.readFileSync(`${ROOT}/Math.md`, "utf8");
     if (!text.includes("$\\alpha + \\beta^2$") || !text.includes("\\frac{1}{3}")) throw new Error("math source changed on disk: " + text);
   });
+  await step("P-249: every delimiter form survives open, an edit elsewhere and Save byte for byte", async () => {
+    const forms = [
+      "Paren \\(a\\,b\\) and escaped \\\\(c\\_d\\\\) and ticked $`e_f`$ and $g$ here.",
+      "\\[\n\\frac{1}{2} \\\\\n\\]",
+      "\\\\[\nh\n\\\\]",
+      "\\begin{align}\na &= b \\\\\nc &= d\n\\end{align}",
+      "Inline \\[ i \\] display and $$j$$ here.",
+      "$$k$$",
+      "$$\nl\n$$",
+      "$$typst\nm\n$$",
+      "```math\nn\n```",
+      "```math typst\no\n```",
+      "~~~math\np\n~~~",
+      "> quoted \\(q\\)\n>\n> \\[\n> r\n> \\]",
+    ];
+    const source = "# Forms\n\n" + forms.join("\n\n") + "\n\nLast paragraph.\n";
+    fs.writeFileSync(`${ROOT}/Forms.md`, source);
+    await control(page, 'click', ".mk-explorer-open button[type=submit]");
+    await page.waitForSelector(".mk-tree-file >> text=Forms.md", { timeout: 15000 });
+    await control(page, 'click', ".mk-tree-file >> text=Forms.md");
+    const panel = await sourcePanel("Forms.md", "# Forms");
+    await control(panel.locator(".mk-md-modes button:has-text('Rich')"), 'click');
+    const last = panel.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
+    await last.waitFor({ timeout: 30000 });
+    await page.waitForTimeout(800);
+    if (await page.$(".mk-rich:visible .mk-editor-dirty")) throw new Error("opening Forms.md marked it dirty");
+    if (await page.$(".mk-rich:visible .mk-rich-locked")) throw new Error("Forms.md is locked");
+    await control(last, 'click');
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Edited.");
+    await panel.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
+    await control(panel.locator("button:has-text('Save')"), 'click');
+    await panel.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
+    const saved = fs.readFileSync(`${ROOT}/Forms.md`, "utf8");
+    console.log("\n  saved:", JSON.stringify(saved));
+    if (!saved.includes("Last paragraph. Edited.")) throw new Error("edit lost");
+    for (const form of forms) if (!saved.includes(form)) throw new Error("formula changed: " + JSON.stringify(form));
+  });
   await step("front matter (spec 019): hidden from the rich view, shown as Properties, editable, saved intact", async () => {
     fs.writeFileSync(`${ROOT}/Front.md`, "---\ntitle: \"Front\"\ntags: [demo]\n---\n# Front\n\nBody text.\n");
     await control(page, 'click', ".mk-explorer-open button[type=submit]");

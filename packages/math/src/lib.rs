@@ -12,11 +12,13 @@ mod classify;
 mod classify_tests;
 mod guard;
 mod names;
+mod protect;
 mod scan;
 #[cfg(test)]
 mod tests;
 
 pub use classify::{classify, Choice, Evidence, LatexSignal, Preference, Reason, TypstSignal};
+pub use protect::{protect, restore, Protected, BLOCK_LANGUAGE, MARK};
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use std::borrow::Cow;

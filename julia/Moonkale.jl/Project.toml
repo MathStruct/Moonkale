@@ -5,7 +5,19 @@ version = "0.1.0"
 [deps]
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 
+[weakdeps]
+Lenticulum = "80a378fd-9e01-49e8-9939-ada6559002ad"
+LuxCore = "bb33d45b-7691-41d6-9220-0943567d0623"
+Mycelium = "0a724bc2-760c-4b8c-a26e-202a6d9695cb"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+
+[extensions]
+MoonkaleLenticulumExt = ["Lenticulum", "LuxCore", "Random"]
+MoonkaleMyceliumExt = "Mycelium"
+
 [compat]
+LuxCore = "1"
+Random = "1"
 SHA = "0.7, 1"
 Test = "1"
 julia = "1.10"

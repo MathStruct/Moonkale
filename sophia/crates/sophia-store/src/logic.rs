@@ -667,21 +667,31 @@ impl<B: Backend> Store<B> {
 
     /// Registers a nominal entity with a known id (a built-in). Idempotent.
     pub fn ensure_nominal(&self, id: NominalId, lang: &str, kind: &str, label: &str) -> Result<()> {
-        self.backend.write(|tx| {
-            if tx.nominal(&id)?.is_none() {
-                let seq = self.log(tx, LogOp::NewNominal, label.into(), None, Some(id))?;
-                tx.put_nominal(&Nominal {
-                    id,
-                    lang: lang.into(),
-                    kind: kind.into(),
-                    label: label.into(),
-                    created_seq: seq,
-                    version: seq,
-                })?;
-                tx.set_meta(&format!("nominal-index/{}", id.to_hex()), b"")?;
-            }
-            Ok(())
-        })
+        self.backend
+            .write(|tx| self.ensure_nominal_in(tx, id, lang, kind, label))
+    }
+
+    pub(crate) fn ensure_nominal_in(
+        &self,
+        tx: &mut dyn WriteTx,
+        id: NominalId,
+        lang: &str,
+        kind: &str,
+        label: &str,
+    ) -> Result<()> {
+        if tx.nominal(&id)?.is_none() {
+            let seq = self.log(tx, LogOp::NewNominal, label.into(), None, Some(id))?;
+            tx.put_nominal(&Nominal {
+                id,
+                lang: lang.into(),
+                kind: kind.into(),
+                label: label.into(),
+                created_seq: seq,
+                version: seq,
+            })?;
+            tx.set_meta(&format!("nominal-index/{}", id.to_hex()), b"")?;
+        }
+        Ok(())
     }
 
     pub fn nominal(&self, id: &NominalId) -> Result<Option<Nominal>> {

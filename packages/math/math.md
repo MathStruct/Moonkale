@@ -16,6 +16,10 @@ The one parser for math in Markdown (WP-36). It finds every formula of a documen
 - The parse runs inside a guard: a panic in pulldown discards the partial result and `find` returns no formulas, so callers need not catch anything. Control characters NUL, VT and FF are rejected before the parser, as in `code-view`'s `markdown_guard`; `code-view` keeps its own copy until its editors move onto this crate.
 - Work is linear in the document: escapes are read once per region, every closer kind is searched once per scan, and each line's end is read once. The tests count loop steps, not time.
 
+## Keeping the source through an editor
+
+`protect(source)` wraps each formula a Markdown editor without these delimiters would rewrite (all but `$…$`, a `$$` block and a plain ```` ```math ```` fence) in code marked with U+2063, and `restore` unwraps it (P-249). Inside a line it is a code span holding the raw source, line ends as `␤`; a display formula on lines of its own, between blank lines, is a `math-raw` block without the container prefixes, which `restore` takes from the closing fence. `Protected::faithful` is false when the source cannot be given back exactly: then the editor must not write over it. Line ends come back as `\n`. The pair needs no table, so an edit inside the code is kept.
+
 ## Which renderer
 
 `classify(text, marker, preference)` (and `Formula::classify`) says which renderer to try first, which second, and why. It renders nothing. In this order:

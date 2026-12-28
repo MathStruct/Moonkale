@@ -202,6 +202,27 @@ impl Parser {
         }
     }
 
+    /// An operator where a method is named, `≤` and the like in ASCII.
+    fn operator(&mut self) -> Option<(String, Span)> {
+        const SYMS: [(&str, &str); 13] = [
+            ("+", "+"),
+            ("-", "-"),
+            ("*", "*"),
+            ("/", "/"),
+            ("<", "<"),
+            ("<=", "<="),
+            (">", ">"),
+            (">=", ">="),
+            ("==", "=="),
+            ("!=", "!="),
+            ("≤", "<="),
+            ("≥", ">="),
+            ("≠", "!="),
+        ];
+        let name = SYMS.into_iter().find(|(s, _)| self.sym(s))?.1;
+        Some((name.into(), self.bump().span))
+    }
+
     /// A name that is not a path: also a string, for one no token spells.
     fn label(&mut self) -> R<(String, Span)> {
         match self.tok().clone() {
@@ -258,7 +279,12 @@ impl Parser {
             return self.err("expected a definition");
         };
         self.bump();
-        let (mut name, mut name_span) = self.name()?;
+        // An operator can be given methods: `method +(…)`.
+        let operator = (kw == "method").then(|| self.operator()).flatten();
+        let (mut name, mut name_span) = match operator {
+            Some(o) => o,
+            None => self.name()?,
+        };
         let body = match kw.as_str() {
             "function" | "fn" | "def" => self.function()?,
             "method" => {

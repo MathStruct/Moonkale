@@ -27,10 +27,14 @@ fn the_committed_source_builds() {
          change is meant (existing `@index` text then means the new type)",
         index.to_hex()
     );
-    // Types are checked; the hole of the sample is the one open question.
+    // Types are checked. Open are the hole of the sample, and the calls of
+    // an operator's method, which the checker does not type yet (B-131).
     let open: Vec<String> = plan.undecided.iter().map(|e| e.to_string()).collect();
+    let dispatched =
+        |e: &String| e.starts_with("std/index.sph:") && e.ends_with("needs dispatch (B-131)");
     assert!(
-        matches!(&open[..], [e] if e.ends_with("`sample.todo`: a hole")),
+        matches!(&open[..], [e, rest @ ..] if e.ends_with("`sample.todo`: a hole")
+            && rest.len() == 3 && rest.iter().all(dispatched)),
         "{open:#?}"
     );
 
