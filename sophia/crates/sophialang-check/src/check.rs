@@ -54,6 +54,28 @@ struct Call {
     group: usize,
 }
 
+/// The built-in functions of vectors and matrices whose arguments are all
+/// looked at before the result is known.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ArrayFunction {
+    /// `v[i]` and `m[i, j]`.
+    Index,
+    Length,
+    Size,
+    Reshape,
+}
+
+impl ArrayFunction {
+    fn name(self) -> &'static str {
+        match self {
+            ArrayFunction::Index => "getindex",
+            ArrayFunction::Length => "length",
+            ArrayFunction::Size => "size",
+            ArrayFunction::Reshape => "reshape",
+        }
+    }
+}
+
 /// What waits for a type. `goal` is the expected type of a whole term.
 enum Frame {
     /// An element of `[a, b]`; `first` is the type of the first.
@@ -65,19 +87,16 @@ enum Frame {
     Indexed {
         call: Call,
     },
-    /// The index of `v[i]`, where `v` is a vector of `element`.
-    Index {
-        call: Call,
-        element: Clo,
-    },
     /// An element of `T[a, b]`.
     Elements {
         call: Call,
         element: Clo,
     },
-    /// The argument of `length`.
-    Length {
+    /// An argument of a built-in function of arrays; `types` are those before.
+    ArrayCall {
         call: Call,
+        function: ArrayFunction,
+        types: Vec<Clo>,
     },
     /// The type must fit the goal.
     Fits {
@@ -215,6 +234,8 @@ pub(crate) fn check(c: &Checker<'_>, id: &Digest) -> Verdict {
 
 const COMPARISONS: [&str; 6] = ["==", "!=", "<", "<=", ">", ">="];
 const COMPARED: [&str; 6] = ["Int64", "UInt64", "Float64", "Char", "String", "Bool"];
+/// The built-in types of arrays, each of its elements' type.
+const ARRAYS: [&str; 2] = ["Vector", "Matrix"];
 const OPERATORS: [&str; 10] = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">="];
 
 impl Machine<'_, '_> {
@@ -527,7 +548,7 @@ impl Machine<'_, '_> {
                 }
             }
             // Built in, so there is no declaration to read it from.
-            Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
+            Node::Nominal(id) if ARRAYS.map(builtin).contains(&id) => self.type_of_array(),
             Node::Nominal(id) => match self.nominal(id) {
                 Nominal::Struct(Struct { ty: Some(ty), .. }) => ty,
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
@@ -597,8 +618,8 @@ impl Machine<'_, '_> {
         })
     }
 
-    /// `Vector : Type --> Type`.
-    fn type_of_vector(&mut self) -> Clo {
+    /// `Vector : Type --> Type`, and the same for `Matrix`.
+    fn type_of_array(&mut self) -> Clo {
         let domain = self.t.code.add(Node::Type(0));
         let codomain = self.t.code.add(Node::Type(0));
         let node = self.t.code.add(Node::Pi {
@@ -791,12 +812,13 @@ impl Machine<'_, '_> {
                 State::Infer(first)
             }
             Node::Nominal(id) if id == builtin("length") && call.group == 1 => {
-                let first = Clo {
-                    node: call.args[0],
-                    env: call.env,
-                };
-                self.frames.push(Frame::Length { call });
-                State::Infer(first)
+                self.array_call(call, ArrayFunction::Length, Vec::new())
+            }
+            Node::Nominal(id) if id == builtin("size") && call.group == 2 => {
+                self.array_call(call, ArrayFunction::Size, Vec::new())
+            }
+            Node::Nominal(id) if id == builtin("reshape") && call.group == 3 => {
+                self.array_call(call, ArrayFunction::Reshape, Vec::new())
             }
             Node::Nominal(id) => {
                 let op = OPERATORS.into_iter().find(|n| builtin(n) == id);
@@ -842,7 +864,7 @@ impl Machine<'_, '_> {
             return State::Infer(element);
         }
         let element = first.unwrap_or_else(|| self.t.builtin("Any"));
-        let result = self.vector_of(element);
+        let result = self.array_of("Vector", element);
         self.built_in_gives(call, result)
     }
 
@@ -897,14 +919,11 @@ impl Machine<'_, '_> {
                 let call = Call { next: 1, ..call };
                 self.elements(call, element)
             }
-            Head::Nominal(d) if d == builtin("Vector") && call.group == 2 => {
-                let element = w.args.first().copied().unwrap_or(self.unknown);
-                let index = Clo {
-                    node: call.args[1],
-                    env: call.env,
-                };
-                self.frames.push(Frame::Index { call, element });
-                State::Infer(index)
+            Head::Nominal(d)
+                if d == builtin("Vector") && call.group == 2
+                    || d == builtin("Matrix") && call.group == 3 =>
+            {
+                self.array_call(call, ArrayFunction::Index, vec![ty])
             }
             Head::Unknown => self.built_in_gives(call, self.unknown),
             _ => {
@@ -924,32 +943,71 @@ impl Machine<'_, '_> {
             self.frames.push(Frame::Elements { call, element });
             return State::Check(at, element);
         }
-        let result = self.vector_of(element);
+        let result = self.array_of("Vector", element);
         self.built_in_gives(call, result)
     }
 
-    /// `v[i]`, where `i` has type `ty`.
-    fn index(&mut self, call: Call, element: Clo, ty: Clo) -> State {
-        let w = self.t.whnf(ty);
-        let node = call.args[1];
-        let result = match w.head {
-            Head::Ref(d) if d.to_hex() == INDEX_ID => element,
-            Head::Unknown => self.unknown,
-            Head::Nominal(d) if d == builtin("Int64") || d == builtin("UInt64") => {
-                let ty = self.t.show(ty);
-                let message = format!("a vector is indexed by an `Index`, not by `{ty}`");
-                self.wrong(message, node)
+    /// The next argument of a built-in function of arrays, or its result, when
+    /// the types of all are known.
+    fn array_call(&mut self, call: Call, function: ArrayFunction, types: Vec<Clo>) -> State {
+        if let Some(&node) = call.args[..call.group].get(types.len()) {
+            let arg = Clo {
+                node,
+                env: call.env,
+            };
+            self.frames.push(Frame::ArrayCall {
+                call,
+                function,
+                types,
+            });
+            return State::Infer(arg);
+        }
+        let result = self.array_result(&call, function, &types);
+        self.built_in_gives(call, result)
+    }
+
+    fn array_result(&mut self, call: &Call, function: ArrayFunction, types: &[Clo]) -> Clo {
+        let seen: Vec<Whnf> = types.iter().map(|t| self.t.whnf(*t)).collect();
+        if seen.iter().any(|w| w.head == Head::Unknown) {
+            return self.unknown;
+        }
+        let [vector, matrix, int, uint] = ["Vector", "Matrix", "Int64", "UInt64"].map(builtin);
+        let is = |w: &Whnf, id: Digest| w.head == Head::Nominal(id);
+        let element = seen[0].args.first().copied().unwrap_or(self.unknown);
+        let rest = &seen[1..];
+        let known = match function {
+            ArrayFunction::Length => is(&seen[0], vector) || is(&seen[0], matrix),
+            ArrayFunction::Size => is(&seen[0], matrix) && is(&rest[0], int),
+            ArrayFunction::Reshape => is(&seen[0], vector) && rest.iter().all(|w| is(w, int)),
+            ArrayFunction::Index => {
+                let integer = |w: &Whnf| is(w, int) || is(w, uint);
+                let index = |w: &Whnf| matches!(w.head, Head::Ref(d) if d.to_hex() == INDEX_ID);
+                if let Some(i) = rest.iter().position(integer)
+                    && rest.iter().all(|w| integer(w) || index(w))
+                {
+                    let ty = self.t.show(types[i + 1]);
+                    let message = format!("an array is indexed by an `Index`, not by `{ty}`");
+                    return self.wrong(message, call.args[i + 1]);
+                }
+                rest.iter().all(index)
             }
-            // A method may take it.
-            _ => self.undecided("`getindex` needs dispatch (B-131)", call.node),
         };
-        self.built_in_gives(call, result)
+        match function {
+            // A method may take it.
+            _ if !known => {
+                let name = function.name();
+                self.undecided(format!("`{name}` needs dispatch (B-131)"), call.node)
+            }
+            ArrayFunction::Length | ArrayFunction::Size => self.t.builtin("Int64"),
+            ArrayFunction::Reshape => self.array_of("Matrix", element),
+            ArrayFunction::Index => element,
+        }
     }
 
-    /// `Vector(element)`.
-    fn vector_of(&mut self, element: Clo) -> Clo {
+    /// `Vector(element)`, or `Matrix(element)`.
+    fn array_of(&mut self, name: &str, element: Clo) -> Clo {
         let env = self.t.bind(NIL, Value::Is(element), None);
-        let head = self.t.code.add(Node::Nominal(builtin("Vector")));
+        let head = self.t.code.add(Node::Nominal(builtin(name)));
         let arg = self.t.code.add(Node::Var(0));
         let node = self.t.code.add(Node::App {
             head,
@@ -1212,7 +1270,6 @@ impl Machine<'_, '_> {
                 self.literal(call, Some(first))
             }
             Frame::Indexed { call } => self.indexed(call, ty),
-            Frame::Index { call, element } => self.index(call, element, ty),
             Frame::Elements { call, element } => {
                 let call = Call {
                     next: call.next + 1,
@@ -1220,14 +1277,13 @@ impl Machine<'_, '_> {
                 };
                 self.elements(call, element)
             }
-            Frame::Length { call } => {
-                let w = self.t.whnf(ty);
-                let result = match w.head {
-                    Head::Nominal(d) if d == builtin("Vector") => self.t.builtin("Int64"),
-                    Head::Unknown => self.unknown,
-                    _ => self.undecided("`length` needs dispatch (B-131)", call.node),
-                };
-                self.built_in_gives(call, result)
+            Frame::ArrayCall {
+                call,
+                function,
+                mut types,
+            } => {
+                types.push(ty);
+                self.array_call(call, function, types)
             }
             Frame::Scrutinee { at, goal } => self.scrutinee(at, goal, ty),
             Frame::Case(c) => self.next_case(c, ty),
@@ -1297,7 +1353,7 @@ impl Machine<'_, '_> {
             Head::Nominal(d) if numbers.contains(&d) => Some(true),
             Head::Nominal(d) if ordered.contains(&d) => Some(is_comparison),
             // Element by element; a method may take it for another operator.
-            Head::Nominal(d) if d == builtin("Vector") => equality.then_some(true),
+            Head::Nominal(d) if ARRAYS.map(builtin).contains(&d) => equality.then_some(true),
             // Its structure is compared. A method may take it for another
             // operator, and a struct, or a type that is a parameter.
             Head::Ref(d) if m.t.kinds.get(&d) == Some(&Kind::Data) => equality.then_some(true),
@@ -1338,7 +1394,7 @@ impl Machine<'_, '_> {
             }
             match w.head {
                 Head::Nominal(d) if COMPARED.map(builtin).contains(&d) => {}
-                Head::Nominal(d) if d == builtin("Vector") => work.extend(w.args),
+                Head::Nominal(d) if ARRAYS.map(builtin).contains(&d) => work.extend(w.args),
                 Head::Ref(d) if self.t.kinds.get(&d) == Some(&Kind::Data) => {
                     work.extend(w.args);
                     if !seen.insert(d) {

@@ -84,9 +84,10 @@ impl Types {
         }
     }
 
-    /// `Vector(element)`.
-    pub fn vector(&mut self, element: TypeId) -> TypeId {
-        self.intern(builtin("Vector"), vec![element])
+    /// `Vector(element)`, or `Matrix(element)`.
+    pub fn array(&mut self, element: TypeId, matrix: bool) -> TypeId {
+        let name = if matrix { "Matrix" } else { "Vector" };
+        self.intern(builtin(name), vec![element])
     }
 
     /// Whether a value whose type is seen as `seen` may be of the type

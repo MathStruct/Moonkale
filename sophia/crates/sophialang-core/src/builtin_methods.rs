@@ -13,7 +13,7 @@ use crate::well_formed::is_builtin_type;
 pub const OPERATORS: [&str; 8] = ["+", "-", "*", "/", "<", "<=", ">", ">="];
 
 /// The other built-in functions that may have methods.
-pub const FUNCTIONS: [&str; 3] = ["getindex", "length", "map"];
+pub const FUNCTIONS: [&str; 5] = ["getindex", "length", "map", "reshape", "size"];
 
 /// The name of the built-in operator or function `id`, if it may have methods.
 pub fn extensible(id: &NominalId) -> Option<&'static str> {
@@ -74,14 +74,17 @@ pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
     }
     (name == "getindex" && built_in_wins(method)).then(|| {
         "`getindex` already means this, so the method would never be reached: \
-         `T[…]` with a type first makes a vector, and `v[i]` reads a `Vector` at an `Index`"
+         `T[…]` with a type first makes a vector, `v[i]` reads a `Vector` at an `Index`, \
+         and `m[i, j]` a `Matrix` at two"
             .into()
     })
 }
 
 /// Whether the built-in `getindex` takes every call that this method would
-/// (Array Values): a type first, or a vector and an index. `length` of a vector
-/// needs no such case: it has no parameter of the tree.
+/// (Array Values): a type first, a vector and an index, or a matrix and two. An
+/// integer in the place of an index is the built-in's too, which refuses it.
+/// `length`, `size` and `reshape` need no such case: what the built-in takes
+/// has no type of the tree.
 fn built_in_wins(method: &MethodType) -> bool {
     let (params, bounds) = parts(&method.ty);
     let within = |t: &'_ Ty| match t {
@@ -93,13 +96,19 @@ fn built_in_wins(method: &MethodType) -> bool {
     if matches!(params.first(), Some(Some(t)) if is_type(t)) {
         return true;
     }
-    let [Some(first), Some(second)] = &params[..] else {
-        return false;
+    let of = |t: &Ty, built_in: &str| {
+        let id = builtin(built_in).to_hex();
+        matches!(t, Ty::Named { name, .. } | Ty::Applied { name, .. } if *name == id)
     };
-    let vector = builtin("Vector").to_hex();
     let index = INDEX_ID.parse().ok();
-    matches!(first, Ty::Named { name, .. } | Ty::Applied { name, .. } if *name == vector)
-        && index.is_some_and(|id| *second == Ty::values_of(&id))
+    let position = |t: &Ty| {
+        of(t, "Int64") || of(t, "UInt64") || index.is_some_and(|id| *t == Ty::values_of(&id))
+    };
+    match &params[..] {
+        [Some(v), Some(i)] => of(v, "Vector") && position(i),
+        [Some(m), Some(i), Some(j)] => of(m, "Matrix") && position(i) && position(j),
+        _ => false,
+    }
 }
 
 #[cfg(test)]

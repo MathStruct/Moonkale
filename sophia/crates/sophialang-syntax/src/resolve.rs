@@ -86,7 +86,7 @@ impl Env for EmptyEnv {
 }
 
 /// Built-in nominal entities with intrinsic names (types and operators).
-pub const BUILTINS: [&str; 28] = [
+pub const BUILTINS: [&str; 31] = [
     "Int64",
     "UInt64",
     "Float64",
@@ -97,6 +97,7 @@ pub const BUILTINS: [&str; 28] = [
     "Any",
     "Nothing",
     "Vector",
+    "Matrix",
     "Number",
     "Real",
     "Integer",
@@ -114,6 +115,8 @@ pub const BUILTINS: [&str; 28] = [
     "getindex",
     "length",
     "map",
+    "reshape",
+    "size",
     "vect",
 ];
 

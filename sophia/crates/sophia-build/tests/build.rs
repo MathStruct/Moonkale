@@ -16,8 +16,8 @@ stage = "growing"
 
 [identity]
 normaliser = "sophialang-core@1"
-types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Nothing", "Number", "Ptr", "Real", "String", "UInt64", "Vector"]
-functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "vect"]
+types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Matrix", "Nothing", "Number", "Ptr", "Real", "String", "UInt64", "Vector"]
+functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "reshape", "size", "vect"]
 prims = { add_int = "Int64 --> Int64 --> Int64" }
 
 [syntax]
@@ -1075,6 +1075,54 @@ end
         plan.unmatched,
         ["`geo.total` calls `geo.area` with 2 arguments, which no method of it takes"]
     );
+}
+
+/// A method can ask for a matrix of one element type; `size` can have methods;
+/// the calls that a matrix takes are not listed as without a method.
+#[test]
+fn matrices_from_files() {
+    let index = include_str!("../../../lang/std/index.sph");
+    let text = "namespace m
+const a::Matrix(Float64) = reshape([1.0, 2.0, 3.0, 4.0], 2, 2)
+const b::Matrix(Int64) = reshape(Int64[], 0, 0)
+generic kind
+method kind(x::Matrix(Float64))::Int64
+    1
+end
+method kind(x::Matrix(Int64))::Int64
+    2
+end
+method kind(x::Vector(Float64))::Int64
+    3
+end
+struct Wide
+    of::Matrix(Float64)
+end
+method size(w::Wide, d::Int64)::Int64
+    match w :: Wide
+        Wide(m) => 10 * size(m, d)
+    end
+end
+test floats = kind(a) == 1
+test empty_ints = kind(b) == 2
+test vector = kind([1.0]) == 3
+test own_size = size(Wide(a), 2) == 20
+test reads = a[@index(1), @index(2)] == 3.0
+";
+    let plan = tree(&[("index.sph", index), ("m.sph", text)])
+        .plan()
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(plan.unmatched.is_empty(), "{:?}", plan.unmatched);
+    let tests = plan.run_tests(Default::default());
+    assert_eq!(tests.iter().filter(|t| t.name.starts_with("m.")).count(), 5);
+    for t in tests {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+    let odd = format!("{text}const odd::Any = reshape([1.0], 1)\nconst one::Any = size(a)\n");
+    let plan = tree(&[("index.sph", index), ("m.sph", &odd)])
+        .plan()
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(plan.unmatched.len(), 2, "{:?}", plan.unmatched);
 }
 
 /// Vectors from files, with the type checker on (Array Values): they run, the

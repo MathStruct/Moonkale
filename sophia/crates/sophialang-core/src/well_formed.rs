@@ -16,7 +16,7 @@ use crate::term::{Binder, Lit, Term, Usage};
 pub const MAX_FAULTS: usize = 20;
 
 /// The built-in types.
-pub const TYPES: [&str; 14] = [
+pub const TYPES: [&str; 15] = [
     "Any",
     "Bool",
     "Char",
@@ -27,6 +27,7 @@ pub const TYPES: [&str; 14] = [
     "String",
     "UInt64",
     "Vector",
+    "Matrix",
     "Number",
     "Real",
     "Integer",

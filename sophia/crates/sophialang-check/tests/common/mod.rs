@@ -43,7 +43,7 @@ impl Program {
         let mut named: HashMap<Digest, String> = ids.zip(self.names.iter().cloned()).collect();
         for t in sophialang_core::well_formed::TYPES
             .iter()
-            .chain(&["vect", "getindex"])
+            .chain(&["vect", "getindex", "size", "reshape"])
         {
             named.insert(sophialang_core::samples::builtin(t), t.to_string());
         }

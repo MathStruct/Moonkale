@@ -76,6 +76,9 @@ fn brackets_print_back() {
         "a + v[i] * 2",
         "(y -> y)[1]",
         "(-1)[1]",
+        "v[i, x]",
+        "reshape([1.0, 2.0], 1, 2)[i, i]",
+        "Matrix(Float64)[size(v, 1)]",
     ] {
         let text = format!("const c::Any = a -> b -> f -> i -> v -> x -> {expr}");
         let def = read(&text).unwrap();

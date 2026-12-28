@@ -896,17 +896,26 @@ fn a_getindex_that_would_never_be_reached() {
         "method getindex(t::Type, m::M)::Float64\n    1.0\nend",
         "method getindex(T<:Real, m::M)::Float64\n    1.0\nend",
         "method getindex({A::Type}, m::M, k::Int64)::Float64\n    1.0\nend",
+        "method getindex(a::Matrix(Float64), i::I, j::I)::Float64\n    1.0\nend",
+        "method getindex(a::Matrix, i::Int64, j::I)::Float64\n    1.0\nend",
+        "method getindex(a::Matrix, i::I, j::UInt64)::Float64\n    1.0\nend",
     ] {
         let e = refused(method);
         assert!(e.contains("would never be reached"), "{method}: {e}");
     }
     let length = "method length(v::Vector(Float64))::Int64\n    0\nend";
     assert!(refused(length).contains("is built in"));
+    let size = "method size(a::Matrix(Float64), d::Int64)::Int64\n    0\nend";
+    assert!(refused(size).contains("is built in"));
     for method in [
         "method getindex(m::M, i::std.index.Index)::Float64\n    match m :: M\n        M(xs) => xs[i]\n    end\nend",
         "method getindex(v::Vector(Float64), m::M)::Float64\n    1.0\nend",
         "method getindex(v::Vector(Float64), i::std.index.Index, m::M)::Float64\n    1.0\nend",
         "method getindex(m::M, t::Type)::Float64\n    1.0\nend",
+        "method getindex(a::Matrix(Float64), i::I)::Float64\n    1.0\nend",
+        "method getindex(v::Vector(Float64), i::I, j::I)::Float64\n    1.0\nend",
+        "method getindex(a::Matrix(Float64), i::I, m::M)::Float64\n    1.0\nend",
+        "method size(m::M, d::Int64)::Int64\n    d\nend",
     ] {
         assert_eq!(refused(method), "", "{method}");
     }

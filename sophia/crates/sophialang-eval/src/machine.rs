@@ -58,6 +58,8 @@ pub enum Value {
     Partial(u32),
     #[doc(hidden)]
     Vector(u32),
+    #[doc(hidden)]
+    Matrix(u32),
     /// A generic function.
     #[doc(hidden)]
     Generic(u32),
@@ -197,6 +199,17 @@ struct Partial {
     ty: Option<TypeId>,
 }
 
+/// A vector or a matrix. Its elements are in `Machine::fields`, those of a
+/// matrix column by column.
+#[derive(Clone, Copy)]
+struct Array {
+    element: TypeId,
+    first: u32,
+    length: u32,
+    /// The rows and columns of a matrix. Their product is `length`.
+    shape: Option<(i64, i64)>,
+}
+
 /// What stands for an argument that is dropped.
 fn dropped(e: Erasure) -> Option<Value> {
     match e {
@@ -222,8 +235,7 @@ struct Machine<'d> {
     /// (constructor, first field, number of fields)
     data: Vec<(u32, u32, u32)>,
     fields: Vec<Value>,
-    /// (element type, first element in `fields`, length)
-    vectors: Vec<(TypeId, u32, u32)>,
+    arrays: Vec<Array>,
     generics: Vec<Digest>,
     types: Types,
     /// What each constructor makes.
@@ -259,7 +271,7 @@ impl<'d> Machine<'d> {
             partials: Vec::new(),
             data: Vec::new(),
             fields: Vec::new(),
-            vectors: Vec::new(),
+            arrays: Vec::new(),
             generics: Vec::new(),
             types: Types::default(),
             makes: Vec::new(),
@@ -327,7 +339,7 @@ impl<'d> Machine<'d> {
     /// Checks that a table may grow by `n`, and gives the next index.
     fn grow(&self, len: usize, n: usize) -> R<u32> {
         let made = self.envs.len() + self.closures.len() + self.partials.len() + self.fields.len();
-        let made = made + self.data.len() + self.vectors.len() + self.types.size;
+        let made = made + self.data.len() + self.arrays.len() + self.types.size;
         if made + n > self.limits.values {
             return Err(EvalError::Memory(self.limits.values));
         }
@@ -695,13 +707,13 @@ impl<'d> Machine<'d> {
         self.global(method)
     }
 
-    /// What `vect`, `getindex` and `length` mean for their own operands:
-    /// vectors, and a type before `[…]`. `None` for any other, which the
-    /// methods of the world may take.
+    /// What `vect`, `getindex`, `length`, `size` and `reshape` mean for their
+    /// own operands: vectors, matrices, and a type before `[…]`. `None` for
+    /// any other, which the methods of the world may take.
     fn built_in(&mut self, function: Digest, args: &[Value]) -> R<Option<Value>> {
-        static IDS: LazyLock<[Digest; 3]> =
-            LazyLock::new(|| ["vect", "getindex", "length"].map(builtin));
-        let [vect, getindex, length] = *IDS;
+        static IDS: LazyLock<[Digest; 5]> =
+            LazyLock::new(|| ["vect", "getindex", "length", "size", "reshape"].map(builtin));
+        let [vect, getindex, length, size, reshape] = *IDS;
         if function == vect {
             return self.literal(args).map(Some);
         }
@@ -709,16 +721,40 @@ impl<'d> Machine<'d> {
             return Ok(None);
         };
         if function == length {
-            let (Value::Vector(v), 1) = (first, args.len()) else {
+            let (Some(a), 1) = (self.array(first), args.len()) else {
                 return Ok(None);
             };
-            return Ok(Some(Value::Int64(i64::from(self.vectors[v as usize].2))));
+            return Ok(Some(Value::Int64(i64::from(a.length))));
+        }
+        if function == size {
+            let (Value::Matrix(_), [_, Value::Int64(d)]) = (first, args) else {
+                return Ok(None);
+            };
+            let shape = self.array(first).and_then(|a| a.shape);
+            let (rows, columns) = shape.unwrap_or_default();
+            return match d {
+                1 => Ok(Some(Value::Int64(rows))),
+                2 => Ok(Some(Value::Int64(columns))),
+                // As in Julia, where a matrix is an array of one layer.
+                3.. => Ok(Some(Value::Int64(1))),
+                _ => Err(EvalError::Dimension(*d)),
+            };
+        }
+        if function == reshape {
+            let (Value::Vector(v), [_, Value::Int64(rows), Value::Int64(columns)]) = (first, args)
+            else {
+                return Ok(None);
+            };
+            return self.reshape(v, *rows, *columns).map(Some);
         }
         if function != getindex {
             return Ok(None);
         }
         if let Some(t) = self.as_type(first) {
             return self.typed(t, &args[1..]).map(Some);
+        }
+        if let (Value::Matrix(m), [_, i, j]) = (first, args) {
+            return self.entry(m, *i, *j);
         }
         let (Value::Vector(v), [_, index]) = (first, args) else {
             return Ok(None);
@@ -729,14 +765,72 @@ impl<'d> Machine<'d> {
         let Some(offset) = self.offset(*index) else {
             return Ok(None);
         };
-        let (_, start, len) = self.vectors[v as usize];
-        match u32::try_from(offset).ok().filter(|i| *i < len) {
-            Some(i) => Ok(Some(self.fields[(start + i) as usize])),
+        let Array { first, length, .. } = self.arrays[v as usize];
+        match u32::try_from(offset).ok().filter(|i| *i < length) {
+            Some(i) => Ok(Some(self.fields[(first + i) as usize])),
             None => Err(EvalError::Bounds {
                 position: offset.saturating_add(1),
-                length: len,
+                length,
             }),
         }
+    }
+
+    fn array(&self, v: Value) -> Option<Array> {
+        match v {
+            Value::Vector(i) | Value::Matrix(i) => Some(self.arrays[i as usize]),
+            _ => None,
+        }
+    }
+
+    /// `m[i, j]`. Each index is checked against its own dimension: `(3, 1)` of
+    /// a 2 × 2 matrix is not its third element.
+    fn entry(&self, m: u32, i: Value, j: Value) -> R<Option<Value>> {
+        let (Some(row), Some(column)) = (self.offset(i), self.offset(j)) else {
+            let integer = |v: &Value| matches!(v, Value::Int64(_) | Value::UInt64(_));
+            // An integer where a position belongs. Anything else is a method's.
+            let all = [i, j]
+                .iter()
+                .all(|v| integer(v) || self.offset(*v).is_some());
+            return match [i, j].into_iter().find(integer) {
+                Some(v) if all => Err(EvalError::NotAnIndex(self.show(v))),
+                _ => Ok(None),
+            };
+        };
+        let Array { first, shape, .. } = self.arrays[m as usize];
+        let (rows, columns) = shape.unwrap_or_default();
+        if !(0..rows).contains(&row) || !(0..columns).contains(&column) {
+            return Err(EvalError::MatrixBounds {
+                row: row.saturating_add(1),
+                column: column.saturating_add(1),
+                rows,
+                columns,
+            });
+        }
+        // Less than `rows * columns`, which is the number of elements.
+        let at = first as usize + (column * rows + row) as usize;
+        Ok(Some(self.fields[at]))
+    }
+
+    /// A matrix of a vector's elements, column by column. No value changes, so
+    /// the two share them.
+    fn reshape(&mut self, v: u32, rows: i64, columns: i64) -> R<Value> {
+        let vector = self.arrays[v as usize];
+        let length = vector.length;
+        // Julia takes no larger size either, also when the other is zero.
+        let sizes = [rows, columns].iter().all(|n| (0..i64::MAX).contains(n));
+        if !sizes || rows.checked_mul(columns) != Some(i64::from(length)) {
+            return Err(EvalError::Shape {
+                length,
+                rows,
+                columns,
+            });
+        }
+        let i = self.grow(self.arrays.len(), 1)?;
+        self.arrays.push(Array {
+            shape: Some((rows, columns)),
+            ..vector
+        });
+        Ok(Value::Matrix(i))
     }
 
     /// The offset that a value of `std.index.Index` holds.
@@ -803,8 +897,13 @@ impl<'d> Machine<'d> {
         let first = self.grow(self.fields.len(), elements.len() + 1)?;
         self.fields.extend_from_slice(elements);
         let length = elements.len() as u32;
-        self.vectors.push((element, first, length));
-        Ok(Value::Vector((self.vectors.len() - 1) as u32))
+        self.arrays.push(Array {
+            element,
+            first,
+            length,
+            shape: None,
+        });
+        Ok(Value::Vector((self.arrays.len() - 1) as u32))
     }
 
     fn no_method(&self, generic: Digest, args: &[Value], choice: Choice) -> EvalError {
@@ -852,8 +951,9 @@ impl<'d> Machine<'d> {
             Value::Bool(_) => 3,
             Value::Char(_) => 4,
             Value::String(_) => 5,
-            Value::Vector(v) => {
-                let t = self.types.vector(self.vectors[v as usize].0);
+            Value::Vector(a) | Value::Matrix(a) => {
+                let Array { element, shape, .. } = self.arrays[a as usize];
+                let t = self.types.array(element, shape.is_some());
                 self.grow(0, 0)?;
                 return Ok(t);
             }
@@ -1164,20 +1264,19 @@ impl<'d> Machine<'d> {
         let mut work = vec![(a, b)];
         while let Some((a, b)) = work.pop() {
             self.tick(1)?;
-            // Elementwise; vectors of two element types cannot be compared.
-            if let (Value::Vector(x), Value::Vector(y)) = (a, b) {
-                let (tx, fx, n) = self.vectors[x as usize];
-                let (ty, fy, m) = self.vectors[y as usize];
-                if tx != ty {
+            // Elementwise; arrays of two element types, or a vector and a
+            // matrix, cannot be compared.
+            if let (Some(x), Some(y)) = (self.array(a), self.array(b)) {
+                if x.element != y.element || x.shape.is_some() != y.shape.is_some() {
                     return Err(self.operands(op, a, b));
                 }
-                if n != m {
+                if (x.length, x.shape) != (y.length, y.shape) {
                     return Ok(false);
                 }
-                self.tick(n as usize)?;
-                for i in (0..n).rev() {
+                self.tick(x.length as usize)?;
+                for i in (0..x.length).rev() {
                     let at = |first: u32| self.fields[(first + i) as usize];
-                    work.push((at(fx), at(fy)));
+                    work.push((at(x.first), at(y.first)));
                 }
                 continue;
             }
@@ -1301,8 +1400,22 @@ impl<'d> Machine<'d> {
                 }
                 Value::Type(t) => work.push(Piece::Type(t)),
                 Value::Erased | Value::ErasedType => out.push('_'),
-                Value::Vector(v) => {
-                    let (element, first, length) = self.vectors[v as usize];
+                Value::Vector(a) | Value::Matrix(a) => {
+                    let Array {
+                        element,
+                        first,
+                        length,
+                        shape,
+                    } = self.arrays[a as usize];
+                    // As it is made, which reads back for every shape.
+                    if let Some((rows, columns)) = shape {
+                        out.push_str("reshape(");
+                        work.push(Piece::Text(")"));
+                        work.push(Piece::Value(Value::Int64(columns)));
+                        work.push(Piece::Text(", "));
+                        work.push(Piece::Value(Value::Int64(rows)));
+                        work.push(Piece::Text(", "));
+                    }
                     let any = self
                         .types
                         .name(element)

@@ -293,6 +293,31 @@ end
     }
 }
 
+/// The same for a matrix, whose positions each profile counts its own way.
+#[test]
+fn a_method_with_matrices_round_trips() {
+    let (_d, i) = open();
+    let n = "function corner(m::Matrix(Float64), i::std.index.Index)::Float64
+    m[i, i] + reshape([1.0, 2.0], size(m, 1), 1)[@index(2), @index(1)]
+end
+";
+    i.create_text(&Key::ns("geo"), "corner", n).unwrap();
+    let key = Key::name("geo.corner");
+    let id = entity_digest(&i, "geo.corner");
+    for (profile, at) in [
+        ("julia", "[@index(2), @index(1)]"),
+        ("rust", "[@index(1), @index(0)]"),
+    ] {
+        profiles::set_reader_profile(i.store(), "daniel", "default", profile).unwrap();
+        let (text, version) = i.fetch_text(&key).unwrap();
+        assert!(!text.contains("#!") && !text.contains("getindex"), "{text}");
+        assert!(text.contains(at) && text.contains("m[i, i]"), "{text}");
+        assert!(text.contains("Matrix(Float64)"), "{text}");
+        i.write_text(&key, version, &text).unwrap();
+        assert_eq!(entity_digest(&i, "geo.corner"), id, "{profile}: {text}");
+    }
+}
+
 fn entity_digest(i: &Interface<Sqlite>, name: &str) -> sophia_hash::Digest {
     i.store().resolve(name).unwrap().unwrap().target.digest()
 }

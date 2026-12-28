@@ -7,8 +7,8 @@ stage = "growing" # ids may still change; frozen from B-122 on
 
 [identity] # a change here can change ids
 normaliser = "sophialang-core@1"
-types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Nothing", "Number", "Ptr", "Real", "String", "UInt64", "Vector"]
-functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "vect"]
+types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Matrix", "Nothing", "Number", "Ptr", "Real", "String", "UInt64", "Vector"]
+functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "reshape", "size", "vect"]
 
 # Each primitive that the files may use, with its type.
 [identity.prims]

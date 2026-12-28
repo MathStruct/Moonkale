@@ -19,7 +19,7 @@ pub use sophialang_core::{Definitions, Records};
 /// it with every change after which a program may give another result, or
 /// take another number of steps. A primitive's meaning is part of that
 /// (`tests/prims.rs` fails when the table changes and this does not).
-pub const VERSION: &str = "10";
+pub const VERSION: &str = "11";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -81,7 +81,25 @@ pub enum EvalError {
     /// Julia's `BoundsError`; the position counted from 1.
     #[error("`@index({position})` of a vector of {length} elements")]
     Bounds { position: i64, length: u32 },
-    #[error("a vector is indexed by an `Index`, not by `{0}`: the first element is `@index(1)`")]
+    /// Both positions counted from 1.
+    #[error("`@index({row}), @index({column})` of a matrix of {rows} rows and {columns} columns")]
+    MatrixBounds {
+        row: i64,
+        column: i64,
+        rows: i64,
+        columns: i64,
+    },
+    /// Julia's `DimensionMismatch`, and its `ArgumentError` for a size that
+    /// is negative or too large.
+    #[error("{length} elements make no matrix of {rows} rows and {columns} columns")]
+    Shape {
+        length: u32,
+        rows: i64,
+        columns: i64,
+    },
+    #[error("a matrix has no dimension {0}: the first is 1")]
+    Dimension(i64),
+    #[error("an array is indexed by an `Index`, not by `{0}`: the first position is `@index(1)`")]
     NotAnIndex(String),
     #[error("a vector of {0}, which are of two types: write `Any[…]`, or the type before `[`")]
     MixedElements(String),
