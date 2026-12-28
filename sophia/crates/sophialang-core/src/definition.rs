@@ -13,7 +13,13 @@ pub enum Kind {
     /// A structural inductive type: equal declarations are one type.
     Data,
     /// The field layout of a nominal struct.
+    /// Its declared type, if any, is `Below(P)`: the struct is within the
+    /// abstract type `P`.
     Layout,
+    /// The parameters and the parent of a nominal abstract type, in its
+    /// declared type: `(A::Type) --> Below(P(A))`, or `Type` at the end when
+    /// it has no parent.
+    Abstract,
     /// The declared type of a relation. The relation itself is nominal
     /// (S-ADR-0009); its signature and its rules join it through the
     /// store's versioned relation, like methods join a generic function.
@@ -25,11 +31,12 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 8] = [
+    pub const ALL: [Kind; 9] = [
         Kind::Method,
         Kind::Constant,
         Kind::Data,
         Kind::Layout,
+        Kind::Abstract,
         Kind::Relation,
         Kind::Rule,
         Kind::Test,
@@ -42,6 +49,7 @@ impl Kind {
             Kind::Constant => "constant",
             Kind::Data => "data",
             Kind::Layout => "layout",
+            Kind::Abstract => "abstract",
             Kind::Relation => "relation",
             Kind::Rule => "rule",
             Kind::Test => "test",

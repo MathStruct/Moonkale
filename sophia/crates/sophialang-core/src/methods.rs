@@ -3,15 +3,15 @@
 //! says, and the interpreter runs by it. See `methods.md`.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-use sophia_hash::Digest;
+use sophia_hash::{Digest, NominalId};
 
 use crate::load::Definitions;
 use crate::samples::builtin;
-pub use crate::signatures::Meet;
-use crate::signatures::{self, Declared};
-use crate::well_formed::is_builtin_type;
+use crate::signatures;
+pub use crate::signatures::{Declared, Meet};
+use crate::well_formed::{ABSTRACT, TYPES, below, builtin_parent, is_builtin_type, is_sort};
 use crate::{Binder, Body, Definition, Kind, Term, Usage};
 
 /// A type's encoding that cannot be read.
@@ -599,31 +599,95 @@ impl Ty {
         }
     }
 
-    /// The names of the types that the parameters of a signature have; not
-    /// those of type arguments, which are compared by name alone.
-    pub fn parameter_names(&self) -> Vec<&str> {
-        let xs = match self {
-            Ty::Tuple(xs) => xs,
-            Ty::Where { of, .. } => return of.parameter_names(),
-            _ => return Vec::new(),
-        };
-        xs.iter()
-            .filter_map(|x| match x {
-                Ty::Named { name, .. } | Ty::Applied { name, .. } => Some(name.as_str()),
-                _ => None,
-            })
-            .collect()
+    /// The names of the types in it.
+    fn names(&self, see: &mut dyn FnMut(&str)) {
+        match self {
+            Ty::Named { name, .. } => see(name),
+            Ty::Applied { name, args } => {
+                see(name);
+                args.iter().for_each(|x| x.names(see));
+            }
+            Ty::Union(xs) | Ty::Tuple(xs) => xs.iter().for_each(|x| x.names(see)),
+            Ty::Type(x) | Ty::Vararg(x) | Ty::Var(x) => x.names(see),
+            Ty::Where { bounds, of } => {
+                bounds.iter().for_each(|b| b.1.names(see));
+                of.names(see);
+            }
+            Ty::Any | Ty::Bottom | Ty::Unknown | Ty::Param(_) | Ty::Within(_) => {}
+        }
     }
 }
 
 impl Lattice {
-    /// Says of every named type in `ty` that it is concrete, as all of
-    /// sophialang's types are until B-115.
-    pub fn insert_concrete(&mut self, ty: &Ty) {
-        for name in ty.parameter_names() {
-            self.insert(name, false, Vec::new());
+    /// Reads what `defs` says of the types that a signature names, and of
+    /// the types that these are within. Gives the nominal ones, which can
+    /// get another parent; one that is not there may be anything.
+    pub fn declare_from(&mut self, defs: &dyn Definitions, ty: &Ty) -> BTreeSet<NominalId> {
+        let mut read = BTreeSet::new();
+        let mut names = Vec::new();
+        ty.names(&mut |n| names.push(n.to_string()));
+        let mut done = HashSet::new();
+        while let Some(name) = names.pop() {
+            if !done.insert(name.clone()) {
+                continue;
+            }
+            let id: Option<Digest> = name.parse().ok();
+            if let Some(id) = id.filter(|id| defs.declaration(id).is_some()) {
+                read.insert(id);
+            }
+            if !self.declared.contains_key(&name) {
+                let found = match id {
+                    Some(id) => declared(defs, &id),
+                    // The types of types and of functions.
+                    None => Some(Declared {
+                        abstract_: false,
+                        parent: None,
+                    }),
+                };
+                let Some(d) = found else { continue };
+                self.types.insert(name.clone(), (d.abstract_, Vec::new()));
+                self.declared.insert(name.clone(), d);
+            }
+            if let Some(p) = &self.declared[&name].parent {
+                p.names(&mut |n| names.push(n.to_string()));
+            }
         }
+        read
     }
+
+    /// What it knows of sophialang's types, by name.
+    pub fn declarations(&self) -> impl Iterator<Item = (&str, &Declared)> {
+        self.declared.iter().map(|(n, d)| (n.as_str(), d))
+    }
+}
+
+/// Whether a type is abstract, and its parent.
+pub fn declared(defs: &dyn Definitions, id: &Digest) -> Option<Declared> {
+    if let Some(name) = TYPES.iter().find(|n| builtin(n) == *id) {
+        return Some(Declared {
+            abstract_: ABSTRACT.contains(name),
+            parent: builtin_parent(name).map(|p| Ty::values_of(&builtin(p))),
+        });
+    }
+    let (def, group) = defs.load(&defs.declaration(id).unwrap_or(*id))?;
+    if !matches!(def.kind, Kind::Data | Kind::Layout | Kind::Abstract) {
+        return None;
+    }
+    let mut takes = 0;
+    let mut last = def.ty.as_ref();
+    while let Some(Term::Pi { codomain, .. }) = last {
+        takes += 1;
+        last = Some(codomain);
+    }
+    let var = |i: u32| (i < takes).then(|| takes - i - 1);
+    let parent = last.and_then(below).map(|p| {
+        let mut r = Reader::new(defs);
+        r.read(p, &group, Some(&var), 0)
+    });
+    Some(Declared {
+        abstract_: def.kind == Kind::Abstract,
+        parent: parent.transpose().ok()?,
+    })
 }
 
 /// What a table of methods may not ask of a call, by the methods' places.
@@ -638,11 +702,12 @@ pub enum Fault {
 
 /// The faults of one generic function's methods, for `sophia build` and for a
 /// save (Generic Functions and Structs §5).
-pub fn table_faults(table: &[MethodType]) -> Vec<Fault> {
+pub fn table_faults(defs: &dyn Definitions, table: &[MethodType]) -> Vec<Fault> {
     let signatures = || table.iter().filter(|m| m.unseen.is_none()).map(|m| &m.ty);
-    // Every type is concrete (B-115).
     let mut lattice = Lattice::default();
-    signatures().for_each(|t| lattice.insert_concrete(t));
+    for t in signatures() {
+        lattice.declare_from(defs, t);
+    }
     let mut faults = Vec::new();
     let mut seen: Vec<(usize, &Ty)> = Vec::new();
     for (i, m) in table.iter().enumerate() {
@@ -709,7 +774,7 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
     let params = parameters(def);
     let read = |k: usize| -> Result<Ty, Unseen> {
         let (binder, domain) = params[k];
-        if matches!(domain, Term::Type(_)) {
+        if is_sort(domain) {
             return Ok(Ty::types());
         }
         if binder.usage == Usage::Zero {
@@ -717,48 +782,105 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
         }
         let var = |i: u32| {
             let p = k.checked_sub(i as usize + 1)?;
-            matches!(params[p].1, Term::Type(_)).then_some(p as u32)
+            is_sort(params[p].1).then_some(p as u32)
         };
         Reader::new(defs).read(domain, group, Some(&var), 0)
     };
     let types: Vec<Result<Ty, Unseen>> = (0..params.len()).map(read).collect();
-    let mut uses = HashMap::<u32, usize>::new();
-    types
-        .iter()
-        .flatten()
-        .for_each(|t| t.params(&mut |k| *uses.entry(k).or_default() += 1));
+    // A type parameter's bound, and what it names.
+    let mut bounds: Vec<(u32, Ty)> = Vec::new();
     let mut unseen = None;
+    for (k, (_, domain)) in params.iter().enumerate() {
+        let Some(b) = below(domain) else { continue };
+        let var = |i: u32| {
+            let p = k.checked_sub(i as usize + 1)?;
+            is_sort(params[p].1).then_some(p as u32)
+        };
+        match Reader::new(defs).read(b, group, Some(&var), 0) {
+            Ok(Ty::Any) => {}
+            Ok(t) => bounds.push((k as u32, t)),
+            Err(why) => drop(unseen.get_or_insert(why)),
+        }
+    }
+    let mut uses = HashMap::<u32, usize>::new();
+    let all = types.iter().flatten().chain(bounds.iter().map(|b| &b.1));
+    all.for_each(|t| t.params(&mut |k| *uses.entry(k).or_default() += 1));
+    // One that is named nowhere else asks for nothing.
+    let free = |x: &Ty| {
+        let bounded = |k: &u32| bounds.iter().any(|b| b.0 == *k);
+        matches!(x, Ty::Param(k) if uses[k] == 1 && !bounded(k))
+    };
+    let seen = |t: Ty| {
+        let Ty::Applied { name, args } = &t else {
+            return Ok(t);
+        };
+        if args.iter().all(free) {
+            return Ok(t);
+        }
+        let id: Option<Digest> = name.parse().ok();
+        // An abstract type asks the type within it, when the call is there.
+        if id
+            .and_then(|id| declared(defs, &id))
+            .is_some_and(|d| d.abstract_)
+        {
+            return Ok(t);
+        }
+        let kept = id.map(|id| keeps(defs, &id)).unwrap_or_default();
+        let mut asked = args.iter().enumerate().filter(|(_, x)| !free(x));
+        if asked.all(|(i, _)| kept.get(i) == Some(&true)) {
+            Ok(t)
+        } else {
+            Err(Unseen {
+                why: "a type argument that its type erases",
+                erased_by: id,
+            })
+        }
+    };
     let mut shown = Vec::new();
     for t in types {
-        let t = t.and_then(|t| {
-            let Ty::Applied { name, args } = &t else {
-                return Ok(t);
-            };
-            // One that is named nowhere else asks for nothing.
-            let free = |x: &Ty| matches!(x, Ty::Param(k) if uses[k] == 1);
-            if args.iter().all(free) {
-                return Ok(t);
-            }
-            let id = name.parse().ok();
-            let kept = id.map(|id| keeps(defs, &id)).unwrap_or_default();
-            let mut asked = args.iter().enumerate().filter(|(_, x)| !free(x));
-            if asked.all(|(i, _)| kept.get(i) == Some(&true)) {
-                Ok(t)
-            } else {
-                Err(Unseen {
-                    why: "a type argument that its type erases",
-                    erased_by: id,
-                })
-            }
-        });
-        shown.push(t.unwrap_or_else(|why| {
+        shown.push(t.and_then(seen).unwrap_or_else(|why| {
             unseen.get_or_insert(why);
             Ty::Unknown
         }));
     }
+    for (_, b) in &bounds {
+        if let Err(why) = seen(b.clone()) {
+            unseen.get_or_insert(why);
+        }
+    }
+    // The type parameters that an argument says something about.
+    let mut told = Vec::new();
+    shown.iter().for_each(|t| t.params(&mut |k| told.push(k)));
+    let mut at = 0;
+    while let Some(k) = told.get(at).copied() {
+        for (_, b) in bounds.iter().filter(|b| b.0 == k) {
+            b.params(&mut |k| {
+                if !told.contains(&k) {
+                    told.push(k);
+                }
+            });
+        }
+        at += 1;
+    }
+    if !bounds.iter().all(|b| told.contains(&b.0)) {
+        unseen.get_or_insert("a bound of a type that no argument shows".into());
+    }
+    let of = Ty::Tuple(shown);
+    let written = match bounds.is_empty() {
+        true => of,
+        false => Ty::Where {
+            bounds,
+            of: Box::new(of),
+        },
+    };
+    let mut lattice = Lattice::default();
+    lattice.declare_from(defs, &written);
+    let ty = signatures::canonical(&lattice.declared, &written);
+    if ty.is_none() {
+        unseen.get_or_insert("types that no call can have".into());
+    }
     MethodType {
-        ty: signatures::canonical(&HashMap::new(), &Ty::Tuple(shown))
-            .unwrap_or_else(|| Ty::Tuple(vec![Ty::Unknown; params.len()])),
+        ty: ty.unwrap_or_else(|| Ty::Tuple(vec![Ty::Unknown; params.len()])),
         unseen,
     }
 }
@@ -803,7 +925,7 @@ pub fn constructed(defs: &dyn Definitions, ty: &Term, group: &[Digest]) -> Ty {
         codomain,
     } = result
     {
-        fields.push(binder.usage != Usage::Zero && matches!(**domain, Term::Type(_)));
+        fields.push(binder.usage != Usage::Zero && is_sort(domain));
         result = codomain;
     }
     let var = |i: u32| {
@@ -871,7 +993,8 @@ impl<'d> Reader<'d> {
                 Term::Nominal(id) => {
                     let layout = || self.defs.declaration(id).and_then(|d| self.defs.load(&d));
                     if !is_builtin_type(id)
-                        && !layout().is_some_and(|(d, _)| d.kind == Kind::Layout)
+                        && !layout()
+                            .is_some_and(|(d, _)| matches!(d.kind, Kind::Layout | Kind::Abstract))
                     {
                         return Err("a type without a layout".into());
                     }

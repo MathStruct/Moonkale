@@ -29,6 +29,12 @@ Types that only Julia's facts have (unions, `Vararg`, `Type{…}`) stay with the
 
 - **What it cannot see** becomes `Ty::Unknown`, with the reason: `List(Int64)` where `List` erases, a function type, a type that is computed, a number as a type argument. `Unknown` overlaps everything and covers nothing, so such a method is reached whenever its other parameters fit, and a caller must then stop.
 
-Every named type is concrete (`insert_concrete`) until there are abstract types (B-115).
+- **A bound on a type that no argument shows,** as in `zero(T<:Float64)`: refused for now (B-115, step 2).
+
+## Where parents and bounds come from
+
+- **A bound** is the type `Below(Real)` of a type parameter, and `method_type` reads it. **A parent** is `Below(P)` at the end of a type's declared type (`declared`, [[definition]]); that of the built-in numbers is in [[well_formed]] (`builtin_parent`): `Int64` and `UInt64` in `Integer`, `Float64` in `AbstractFloat`, both in `Real`, and that in `Number`.
+- **`Lattice::declare_from`** reads what is known of the types a signature names, and of those above them. It gives back the structs and abstract types it read: they can get another parent, so what is concluded from them depends on them. A `data` cannot: with another parent it is another type.
+- A type that is not there counts as abstract: it may be anything.
 
 Tests: `signatures.rs` (two signatures with parents, arguments and bounds, against a count of all calls of a small world by trying every meaning of the type parameters: overlap, subtyping, the meet, the one way to write each, and that a pair that is not ambiguous has one winner); `rule_tests` (Julia's types); `sophialang-eval/tests/dispatch.rs` (random tables against a count by hand); the store's and `sophia-ingest`'s.
