@@ -5,7 +5,7 @@ tags: [spec, markdown, math, typst, katex, planned]
 ---
 **From Daniel (2026-10-14):** Markdown formulas sometimes come in `$`, sometimes `$$`, sometimes `\\(` or `\(` or `\[` or `\\[`, and all this is a pain. The Markdown editor should be robust against these choices, or be able to rewrite a file to one standard. Like the Wypst plugin, it should render in LaTeX formula style or Typst formula style, and only when both fail should it not render and show an error.
 
-Status: **partly built** (WP-36). Built: the shared parser for every delimiter and the classifier of §2 (`packages/math`); in the rich editor, both renderers with the error state, `.moonkale/math.typ`, and every delimiter form kept on save (P-249). Not built: the settings (`order`, `force`), the normaliser (§3), and formulas in diagnostics, index and search. It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
+Status: **partly built** (WP-36). Built: the shared parser for every delimiter and the classifier of §2 (`packages/math`); in the rich editor, both renderers with the error state, `.moonkale/math.typ`, and every delimiter form kept on save (P-249); the settings `order` and `force`; the *Normalise math* command for one document (§3). Not built: the rest of §3 (selection, folder, diff first, marking the language, `normalise_on_save`), and formulas in diagnostics, index and search. It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
 
 ## 1. Delimiters: read them all
 
@@ -50,7 +50,15 @@ Each formula is tried with **both** renderers: KaTeX for LaTeX, and the `typst` 
 ```
 
 - `order` sets the tie-break and the try order.
-- `force: "latex"` or `force: "typst"` switches detection off for a folder or document, which is the old per-folder setting.
+- `force: "latex"` or `force: "typst"` switches detection off for a folder or document, which is the old per-folder setting. A formula's own marker (`$$typst …$$`) still wins.
+
+**As built** (2026-12-28). The layers, later ones winning per field:
+
+1. the settings files (user, then the folder's `.moonkale/settings.json`): the same `"math"` object, set by the two choices in the Markdown extension's settings;
+2. the folder's `.moonkale/markdown.json` (at most 16 KiB; unreadable means ignored, and the status bar says so);
+3. the document's front matter: `math:` with `order:` and `force:`, as block or one-line YAML.
+
+A written `"force": null` (any word but `latex` and `typst`) means detection again, over an earlier layer's `force`; a `force` that is not written inherits. An open Rich view draws its formulas again when a layer changes: the front matter at once, the folder file when it is saved or seen to change. `katex_macros` and `typst_preamble` are not read: the macros are still `.moonkale/katex.json` and the preamble `.moonkale/math.typ`.
 - Macros (spec [[013]]) apply to LaTeX; a Typst preamble (`#let` definitions) applies to Typst.
 - A formula can also say what it is: `$$typst …$$`, or a fence ```` ```math typst ````, overrides detection.
 
@@ -62,6 +70,17 @@ A command, **Normalise math**, for one file, a selection, or a folder:
 - Optionally, it **marks each formula's language**: `$$typst …$$` for formulas detected as Typst, so another tool or another person's setting reads them the same.
 - It always shows a diff first, touches only math (never code or prose), and is one undo step. A folder run lists the changed files and can be reverted as one entry in History.
 - **On save:** a folder setting `"normalise_on_save": true` applies it automatically. It is off by default, since rewriting a file someone else also edits should be a choice.
+
+**As built** (2026-12-28): two commands in the palette, *Normalise math delimiters to `$` and `$$`* and *… to `\( \)` and `\[ \]`*, for the active Markdown document, front matter and code left alone. One undo step, and a second run changes nothing. Only delimiters change, plus the line breaks a `$$` needs: inside a line of text it moves to lines of its own, with the list or quote prefix. A bare environment keeps its `\begin` inside `$$`; ```` ```math typst ```` becomes `$$typst`.
+
+Each rewrite is checked by reading the result again (the same formulas, inline or display, in the same Markdown blocks, still round-tripping through the Rich view) and left out otherwise, so it never changes what a formula means. So these stay as written, and the status bar counts them:
+
+- a ```` ```math latex ```` fence: `$$` has no word for "LaTeX";
+- `` $`a\|b`$ `` in a table: in code `\|` means `|`, in a formula ‖;
+- a display formula inside other text of a heading or table cell (no lines to give it);
+- anything that would read differently: `\(x\)2`, `\(x\)` after a price on the same line, a formula with a blank or list-like line in a fence, or a change that would leave two code spans touching.
+
+Documents over 512 KiB or with more than 4096 changes are refused (the bounds of a reviewed edit).
 
 Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, separate command. Normalising changes delimiters only.
 
@@ -82,13 +101,12 @@ Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, sep
 
 ## 6. For the next slices
 
-What settings, the normaliser and search find in place (2026-12-28):
+What search and the rest of §3 find in place (2026-12-28):
 
-- **One parser, `packages/math`** (no I/O, builds for wasm). `find` gives every formula with its range, body range, delimiter, display flag and forced language; `Formula::text` strips container prefixes; `split_marker` reads a leading `typst `.
-- **Settings** (`order`, `force`): `classify(text, marker, Preference { first, force })` already takes them. The only caller is `plan` in `packages/editors/markdown/src/math.rs`, which passes `Preference::default()`. Answers are cached in the view (`packages/js/milkdown/src/math.ts`) by display, marker and source, so a changed setting has to reach a new view or clear that cache.
-- **Normaliser:** rewrite from the ranges of `find`, last first. Inside a table `|` is written `\|`. An environment (`\begin{align}`) has no `$` form without keeping its `\begin` inside `$$`. `find` leaves code spans and other fences alone.
+- **One parser, `packages/math`** (no I/O, builds for wasm). `find` gives every formula with its range, body range, delimiter, display flag and forced language; `Formula::text` strips container prefixes; `split_marker` reads a leading `typst `. `normalise` gives the replacements of §3 without applying them, which is what a diff view or a folder run needs.
+- **Settings:** `math_settings.rs` in `packages/editors/markdown` merges the layers into the classifier's `Preference`. Answers are cached in the view (`packages/js/milkdown/src/math.ts`) by display, marker and source; `mathRedraw` forgets them.
 - **Search, index, diagnostics:** take formulas from `find`. Render errors exist only in the open view today (the answers of `math.rs`); diagnostics need a place that renders without one. Typst: `moonkale_typst::math`, bounded and cached; on the web `POST /api/typst/math`.
-- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`).
+- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`). One known gap: two backslash formulas with nothing between (`\(a\)\(b\)`) do not round-trip, so Rich mode locks the note.
 - **Not covered:** names defined in `.moonkale/math.typ` are unknown to the classifier; Android has no compiler and shows a note.
 
 Work package: WP-36 in [[Work Packages]].
