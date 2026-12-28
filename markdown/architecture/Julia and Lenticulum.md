@@ -122,6 +122,8 @@ Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching an
 
 The RxInfer program needs RxInfer 6 or later: its callbacks take one event, and the free energy has one (`on_free_energy_update`). Tried with RxInfer 6.4.0 and Julia 1.13.1. It writes the lines itself, like Lenticulum's, and does not load `Moonkale.jl`: one way to send is enough, and the program runs without the package. What that costs: the `start` line says no `environment`, `seed` or `params`, so a run's record does not have them (LT-13).
 
+Seen in the app (2026-12-28): a mean-field flow with two subsystem instances, started with the flow's *Run* button with the real RxInfer, showed the beliefs on the blocks, went back through its 30 iterations with the slider and showed the inner variables inside a subsystem. That check was by hand: the `rxinfer` suite runs the program outside the app.
+
 **Still missing:**
 
 - **Messages on wires** (LT-12, [[Messages on Wires]]): no program sends `edges`. RxInfer 6 reports each message rule it calls (`after_message_rule_call`), but the generator has to say which wire a factor node's interface is, through the plate loops, and choose which of the many messages of an iteration to send. Lenticulum keeps the messages in Mycelium's store, which the program would have to read.
