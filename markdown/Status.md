@@ -30,9 +30,9 @@ Later that day: vectors are values in sophialang, with `[a, b]`, `v[i]` and `len
 
 In the evening:
 
-- **Math:** the rich Markdown editor draws every formula with KaTeX or Typst, whichever it is (WP-36). Settings and the normaliser are next.
-- **Runs:** an RxInfer program shows its values after every iteration while it runs (WP-38; needs RxInfer 6). The Lenticulum library has been run from drawing to values with real Julia (WP-09c).
-- **sophialang:** abstract types and bounds can be written (`abstract`, `<:`; B-115, step 2), and the type checker knows vectors. The first function of Lenticulum runs: `logdet` of a `SmallCholesky`, on its diagonal. A `struct` or a `data` can have type parameters, `struct Dual(T<:Real) <: Real` (B-126).
+- **Math:** the rich Markdown editor draws every formula with KaTeX or Typst, whichever it is (WP-36). Which one comes first is a setting, and *Normalise math* rewrites a note's delimiters.
+- **Runs:** an RxInfer program shows its values after every iteration while it runs (WP-38; needs RxInfer 6). The Lenticulum library has been run from drawing to values with real Julia (WP-09c), and its runs show the messages on the wires and an energy per factor.
+- **sophialang:** abstract types and bounds can be written (`abstract`, `<:`; B-115, step 2), and the type checker knows vectors. The first function of Lenticulum runs: `logdet` of a `SmallCholesky`, which holds a matrix: `Matrix(A)` is a value now, made with `reshape`. A `struct` or a `data` can have type parameters, `struct Dual(T<:Real) <: Real` (B-126).
 - **Queries:** Datalog over any source's graph in the query panel (WP-20).
 
 Test results kept by an older build are not reused; the tests run once more.
