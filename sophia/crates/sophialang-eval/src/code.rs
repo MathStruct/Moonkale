@@ -2,7 +2,7 @@
 //! dropped. See `sophialang_eval.md`.
 
 use sophia_hash::Digest;
-use sophialang_core::methods::{Ty, constructed};
+use sophialang_core::methods::{Ty, bounds, constructed};
 use sophialang_core::prims::{self, Prim};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::{is_builtin_type, is_sort};
@@ -103,6 +103,8 @@ pub(crate) struct Constructor {
     pub erased: Vec<Erasure>,
     /// The type of what it makes, as a value says it.
     pub makes: Ty,
+    /// The bounds of its type parameters, by their places.
+    pub bounds: Vec<(usize, Ty)>,
 }
 
 /// A loaded definition.
@@ -139,6 +141,7 @@ impl Code {
                         params: 0,
                         erased: parameters(&c.ty),
                         makes: constructed(defs, &c.ty, group),
+                        bounds: bounds(defs, &c.ty, group),
                     })
                     .collect(),
             ),
@@ -155,6 +158,7 @@ impl Code {
                     params: def.type_parameters().len(),
                     erased: parameters(&ty),
                     makes: constructed(defs, &ty, group),
+                    bounds: bounds(defs, &ty, group),
                 }])
             }
             (_, Kind::Abstract) => Global::Abstract,

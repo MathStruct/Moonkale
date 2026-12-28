@@ -906,3 +906,120 @@ end
         );
     }
 }
+
+/// `T<:P` is asked when a type is given for `T`, as Julia asks it at
+/// construction: a value says its type, and dispatch believes it.
+#[test]
+fn bounds_hold_at_construction() {
+    let text = "
+abstract Shape
+struct Disc <: Shape
+end
+struct Dual(T<:Real)
+    v::T
+    d::T
+end
+struct Boxed(S<:Shape)
+    s::S
+end
+struct Hides({T<:Real})
+    v::T
+end
+struct Pair(T::Type, S<:Vector(T))
+    s::S
+end
+data Tree :: (T<:Real) --> Type
+    leaf :: (T<:Real) --> T --> Tree(T)
+    tall :: (T<:Integer) --> T --> Tree(T)
+end
+const Yes::Type = Bool
+";
+    for (e, v) in [
+        ("Dual(Float64, 1.0, 2.0)", "Dual(Float64, 1.0, 2.0)"),
+        ("Dual(Real, 1, 2.0)", "Dual(Real, 1, 2.0)"),
+        ("Dual(Int64)", "Dual(Int64)"),
+        ("Boxed(Disc, Disc())", "Boxed(Disc, Disc)"),
+        ("Tree.leaf(Float64, 1.0)", "leaf(Float64, 1.0)"),
+        (
+            "Pair(Int64, Vector(Int64), [1])",
+            "Pair(Int64, Vector(Int64), [1])",
+        ),
+        // Erased, so that a run does not see it: the type checker does.
+        ("Hides(Bool, true)", "Hides(true)"),
+    ] {
+        assert_eq!(value(text, e), v, "{e}");
+    }
+    for (e, says) in [
+        (
+            "Dual(Bool, true, true)",
+            "Bool is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Dual(Bool)",
+            "Bool is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Dual(Yes, true, true)",
+            "Bool is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Dual(Number, 1, 2)",
+            "Number is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Dual(Any, 1, 2)",
+            "Any is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Dual(1, 1, 2)",
+            "1 is not within Real, which `Dual` asks of its type parameter",
+        ),
+        (
+            "Boxed(Int64, 1)",
+            "Int64 is not within Shape, which `Boxed` asks of its type parameter",
+        ),
+        (
+            "Tree(Bool)",
+            "Bool is not within Real, which `Tree` asks of its type parameter",
+        ),
+        (
+            "Tree.leaf(Bool, true)",
+            "Bool is not within Real, which `Tree` asks of its type parameter",
+        ),
+        (
+            "Tree.tall(Float64, 1.0)",
+            "Float64 is not within Integer, which `Tree` asks of its type parameter",
+        ),
+        (
+            "[Tree.leaf(Float64, 1.0), Tree.tall(Float64, 1.0)]",
+            "Float64 is not within Integer, which `Tree` asks of its type parameter",
+        ),
+        (
+            "Pair(Float64, Vector(Int64), [1])",
+            "Vector(Int64) is not within Vector(Float64), which `Pair` asks of its type parameter",
+        ),
+    ] {
+        let found = it(text, e).map_err(|e| e.to_string());
+        assert_eq!(found, Err(says.into()), "{e}");
+    }
+}
+
+/// The parent that settled a bound is part of what a run read.
+#[test]
+fn a_bound_says_what_it_read() {
+    let text = "
+abstract Shape
+struct Disc <: Shape
+end
+struct Boxed(S<:Shape)
+    s::S
+end
+const it::Any = Boxed(Disc)
+";
+    let p = program(text);
+    let (r, trace) = p.traced(&p.world);
+    assert!(r.is_ok());
+    for n in ["Shape", "Disc", "Boxed"] {
+        assert!(trace.structs.contains(&id_of(n)), "{n}");
+    }
+}

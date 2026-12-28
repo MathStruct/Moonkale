@@ -448,56 +448,284 @@ end
         .collect::<Vec<_>>());
 }
 
-/// The rule that a value of `Real` may be an `Int64` is not built (B-115).
-/// Until then the checker calls nothing about abstract types wrong.
-#[test]
-fn abstract_types_are_left_open() {
-    use sophialang_core::samples::builtin;
-    use sophialang_core::{Body, Definition, Kind, Lit, Records, Term, named_nominal};
+const SHAPES: &str = "
+abstract Shape
+abstract Round <: Shape
+abstract Seq::Type --> Type
+abstract Sorted::(A::Type) --> Type <: Seq(A)
+struct Circle <: Round
+    r::Float64
+end
+struct Square <: Shape
+    a::Float64
+end
+struct Line(A::Type) <: Sorted(A)
+    a::A
+end
+struct Whole <: Seq(Int64)
+end
+struct Dual(T<:Real)
+    v::T
+    d::T
+end
+struct Box(S<:Shape)
+    s::S
+end
+data Tree :: (T<:Real) --> Type
+    leaf :: (T<:Real) --> T --> Tree(T)
+end
+struct Pair(T::Type, S<:Seq(T))
+    s::S
+end
+function draw(s::Shape)::Int64
+    1
+end
+function half(x::Real)::Real
+    x
+end
+";
 
-    let id = |n: &str| named_nominal("x", n);
-    let named = |n: &str| Term::Nominal(id(n));
-    let real = || Term::Nominal(builtin("Real"));
-    let below = |t: Term| Term::app(Term::Nominal(builtin("Below")), [t]);
-    let of = |kind, ty, body| Definition { kind, ty, body };
-    let one = || Term::Lit(Lit::Int64(1));
-    let point = || Term::Con {
-        ty: Box::new(named("Point")),
-        index: 0,
-    };
-    let bounded = Term::pi("A", below(real()), Term::arrow(Term::Var(0), Term::Var(1)));
-    let defs = [
-        of(Kind::Abstract, Some(below(real())), Body::None),
-        of(
-            Kind::Layout,
-            Some(below(named("Shape"))),
-            Body::Fields(Vec::new()),
+/// A value of a type is one of each type above it, and nothing else is.
+#[test]
+fn supertypes() {
+    let cases = [
+        ("const c::Real = 1", "typed"),
+        ("const c::Number = 1.5", "typed"),
+        (
+            "const c::Real = true",
+            "wrong: `true` has type `Bool`, where `Real` is expected",
         ),
-        of(
-            Kind::Data,
-            Some(below(named("Shape"))),
-            Body::Constructors(Vec::new()),
+        (
+            "const c::Integer = 1.5",
+            "wrong: `1.5` has type `Float64`, where `Integer` is expected",
         ),
-        Definition::constant(real(), one()),
-        Definition::constant(named("Shape"), point()),
-        of(Kind::Postulate, Some(bounded), Body::None),
-        // Two types that are what they are.
-        Definition::constant(named("Point"), one()),
+        ("const c::Int64 = draw(Circle(1.0))", "typed"),
+        ("const c::Int64 = draw(Square(1.0))", "typed"),
+        (
+            "const c::Round = Square(1.0)",
+            "wrong: `Square(1.0)` has type `Square`, where `Round` is expected",
+        ),
+        (
+            "const c::Int64 = draw(1)",
+            "wrong: `1` has type `Int64`, where `Shape` is expected",
+        ),
+        // The value may be of the narrower type, or cannot.
+        (
+            "function f(x::Real)::Int64\n x\nend",
+            "open: whether it fits: `x` has type `Real`, where `Int64` is expected",
+        ),
+        (
+            "function f(x::Shape)::Round\n x\nend",
+            "open: whether it fits: `x` has type `Shape`, where `Round` is expected",
+        ),
+        (
+            "function f(x::Shape)::Real\n x\nend",
+            "wrong: `x` has type `Shape`, where `Real` is expected",
+        ),
+        (
+            "function f(x::Shape)::Int64\n x\nend",
+            "wrong: `x` has type `Shape`, where `Int64` is expected",
+        ),
+        // The arguments of the types above.
+        ("const c::Seq(Int64) = Line(Int64, 1)", "typed"),
+        ("const c::Sorted(Int64) = Line(Int64, 1)", "typed"),
+        ("const c::Seq(Int64) = Whole()", "typed"),
+        (
+            "const c::Sorted(Int64) = Whole()",
+            "wrong: `Whole()` has type `Whole`, where `Sorted(Int64)` is expected",
+        ),
+        (
+            "const c::Seq(Float64) = Whole()",
+            "wrong: `Whole()` has type `Whole`, where `Seq(Float64)` is expected",
+        ),
+        (
+            "function f({A::Type}, x::Line(A))::Seq(A)\n x\nend",
+            "typed",
+        ),
+        (
+            "function f({A::Type}, {B::Type}, x::Line(A))::Seq(B)\n x\nend",
+            "wrong: `x` has type `Line(A)`, where `Seq(B)` is expected",
+        ),
+        (
+            "function f(x::Seq(Int64))::Line(Int64)\n x\nend",
+            "open: whether it fits: `x` has type `Seq(Int64)`, where `Line(Int64)` is expected",
+        ),
+        (
+            "function f(x::Seq(Int64))::Line(Float64)\n x\nend",
+            "wrong: `x` has type `Seq(Int64)`, where `Line(Float64)` is expected",
+        ),
+        // A type argument is one type.
+        (
+            "const c::Vector(Real) = [1]",
+            "wrong: `vect(1)` has type `Vector(Int64)`, where `Vector(Real)` is expected",
+        ),
+        ("const c::Vector(Real) = Real[1, 2.0]", "typed"),
+        (
+            "const c::Seq(Real) = Line(Int64, 1)",
+            "wrong: `Line(Int64, 1)` has type `Line(Int64)`, where `Seq(Real)` is expected",
+        ),
+        ("const c::Line(Real) = Line(Real, 1)", "typed"),
+        // A function must take what is asked, and may give less.
+        ("const c::(Int64 --> Number) = half", "typed"),
+        (
+            "const c::(Number --> Real) = half",
+            "open: whether it fits: `half` has type `(x::Real) --> Real`, where `Number --> Real` is expected",
+        ),
+        (
+            "const c::(Shape --> Real) = half",
+            "wrong: `half` has type `(x::Real) --> Real`, where `Shape --> Real` is expected",
+        ),
+        ("const c::(Int64 --> Real) = (x::Real) -> x", "typed"),
+        (
+            "const c::Real = half",
+            "wrong: `half` has type `(x::Real) --> Real`, where `Real` is expected",
+        ),
+        (
+            "const c::Real = Int64",
+            "wrong: `Int64` has type `Type`, where `Real` is expected",
+        ),
+        // Methods may take them.
+        (
+            "function f(x::Real)::Real\n x + x\nend",
+            "open: `+` on `Real` and `Real` needs dispatch (B-131)",
+        ),
     ];
-    let records = sophialang_core::normalise_batch(&defs, &mut Default::default()).unwrap();
-    let declared = [(id("Shape"), records[0].id), (id("Point"), records[1].id)];
-    let defs = Records::new(&records).with_declarations(declared.into());
-    let checker = sophialang_check::Checker {
-        defs: &defs,
-        prims: &Default::default(),
-        names: &|d| d.short(8),
-        steps: sophialang_check::STEPS,
+    all(&with_shapes(&cases));
+}
+
+fn with_shapes<'a>(cases: &[(&str, &'a str)]) -> Vec<(&'a str, &'a str)> {
+    let text = |t: &str| &*format!("{SHAPES}\n{t}").leak();
+    cases.iter().map(|(t, s)| (text(t), *s)).collect()
+}
+
+/// `T<:P` holds for the types that are given for `T` (Abstract Types §3).
+#[test]
+fn bounds_hold() {
+    let cases = [
+        ("const c::Dual(Float64) = Dual(Float64, 1.0, 2.0)", "typed"),
+        ("const c::Dual(Real) = Dual(Real, 1.0, 2)", "typed"),
+        (
+            "const c::Any = Dual(Bool, true, true)",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        (
+            "const c::Type = Dual(Bool)",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        (
+            "function f(x::Dual(Bool))::Int64\n 1\nend",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        (
+            "const c::Any = Dual(Number, 1, 2)",
+            "wrong: `Number` is not within `Real`",
+        ),
+        (
+            "const c::Any = Dual(Any, 1, 2)",
+            "wrong: `Any` is not within `Real`",
+        ),
+        (
+            "const c::Any = Dual(3, 1, 2)",
+            "wrong: `3` has type `Int64`, where `Below(Real)` is expected\nwrong: `1` has type `Int64`, where `3` is expected\nwrong: `2` has type `Int64`, where `3` is expected",
+        ),
+        ("const c::Any = Box(Circle, Circle(1.0))", "typed"),
+        (
+            "const c::Any = Box(Int64, 1)",
+            "wrong: `Int64` is not within `Shape`",
+        ),
+        ("const c::Any = Tree.leaf(Int64, 1)", "typed"),
+        (
+            "const c::Any = Tree.leaf(Bool, true)",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        (
+            "const c::Tree(Bool) = c",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        // A bound that names the parameter before it.
+        ("const c::Any = Pair(Int64, Whole, Whole())", "typed"),
+        (
+            "const c::Any = Pair(Int64, Line(Int64), Line(Int64, 1))",
+            "typed",
+        ),
+        (
+            "const c::Any = Pair(Float64, Whole, Whole())",
+            "wrong: `Whole` is not within `Seq(Float64)`",
+        ),
+        (
+            "function g({T<:Real}, x::T)::T\n x\nend\nconst c::Int64 = g",
+            "wrong: `g` has type `{T<:Real} --> (x::T) --> T`, where `Int64` is expected",
+        ),
+        // Through names and calls.
+        (
+            "const N::Type = Int64\nconst c::Dual(N) = Dual(N, 1, 2)",
+            "typed",
+        ),
+        (
+            "const N::Type = Bool\nconst c::Type = Dual(N)",
+            "wrong: `N` is not within `Real`",
+        ),
+        // A parameter stands for what its own bound allows.
+        (
+            "function f({T<:Real}, x::T)::Dual(T)\n Dual(T, x, x)\nend",
+            "typed",
+        ),
+        (
+            "function f({T<:Integer}, x::T)::Dual(T)\n Dual(T, x, x)\nend",
+            "typed",
+        ),
+        ("function f({T<:Integer}, x::T)::Real\n x\nend", "typed"),
+        (
+            "function f({T<:Number}, x::T)::Any\n Dual(T, x, x)\nend",
+            "open: whether `T` is within `Real`",
+        ),
+        (
+            "function f({T::Type}, x::T)::Any\n Dual(T, x, x)\nend",
+            "open: whether `T` is within `Real`",
+        ),
+        (
+            "function f({T<:Shape}, x::T)::Any\n Dual(T, x, x)\nend",
+            "wrong: `T` is not within `Real`",
+        ),
+        (
+            "function f({T<:Real}, x::T)::Int64\n x\nend",
+            "open: whether it fits: `x` has type `T`, where `Int64` is expected",
+        ),
+        (
+            "function f({T<:Real}, x::T)::Shape\n x\nend",
+            "wrong: `x` has type `T`, where `Shape` is expected",
+        ),
+        (
+            "function f({T<:Real}, {S<:Real}, x::T)::S\n x\nend",
+            "wrong: `x` has type `T`, where `S` is expected",
+        ),
+        (
+            "function g({T<:Real}, x::T)::T\n x\nend\nconst c::Bool = g(Bool, true)",
+            "wrong: `Bool` is not within `Real`",
+        ),
+        (
+            "function g({T<:Real}, x::T)::T\n x\nend\nconst c::Int64 = g(Int64, 1)",
+            "typed",
+        ),
+    ];
+    all(&with_shapes(&cases));
+}
+
+/// What a verdict read of the types above others, which can change while no
+/// content id does.
+#[test]
+fn parents_read_are_named() {
+    let p = program(&format!("{SHAPES}\nconst c::Int64 = draw(Circle(1.0))"));
+    let id = |n: &str| {
+        p.declared
+            [&sophialang_core::named_nominal(if n == "Circle" { "struct" } else { "abstract" }, n)]
     };
-    let wrong = records
-        .iter()
-        .map(|r| !checker.check(&r.id).wrong.is_empty());
-    let wrong: Vec<bool> = wrong.collect();
-    assert_eq!(wrong, [false, false, false, false, false, false, true]);
+    let (_, v) = p.verdicts().pop().unwrap();
+    let read: Vec<_> = v.nominals.iter().map(|n| p.declared[n]).collect();
+    for n in ["Circle", "Round", "Shape"] {
+        assert!(read.contains(&id(n)), "{n}");
+    }
+    assert_eq!(read.len(), 3);
 }
 
 /// `[a, b]`, `T[a]`, `v[i]` and `length` (Design/Array Values).
@@ -514,8 +742,9 @@ fn vectors() {
             "typed",
         ),
         (
+            // With `A = Real`, the literal is a `Vector` of what `x` is.
             "function f({A::Type}, x::A)::Vector(A)\n    [x, x]\nend",
-            "typed",
+            "open: whether it is one type: a vector of `A` and `A`",
         ),
         (
             "function f(A::Type, x::A)::Vector(A)\n    A[x]\nend",

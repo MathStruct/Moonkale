@@ -122,7 +122,7 @@ fn a_changed_meaning_needs_a_new_version() {
     });
     assert_eq!(
         (VERSION, digest),
-        ("11", 0x5af6_2588_72de_294a),
+        ("12", 0x5af6_2588_72de_294a),
         "{digest:#x}"
     );
 }

@@ -5,31 +5,12 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
 use sophialang_core::Definitions;
-use sophialang_core::methods::{Declared, Lattice, MethodType, Ty, Unseen, method_type, reaches};
+use sophialang_core::methods::{
+    Declared, Lattice, MethodType, Ty, Unseen, bounds, method_type, reaches,
+};
+pub use sophialang_core::methods::{NoMethods, World};
 
 use crate::types::{TypeId, Types};
-
-/// The methods of generic functions, as one state of the store has them.
-pub trait World {
-    /// `None` when it has no such generic function.
-    fn methods(&self, generic: &NominalId) -> Option<Vec<Digest>>;
-}
-
-/// The world without generic functions.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct NoMethods;
-
-impl World for NoMethods {
-    fn methods(&self, _: &NominalId) -> Option<Vec<Digest>> {
-        None
-    }
-}
-
-impl World for HashMap<NominalId, Vec<Digest>> {
-    fn methods(&self, generic: &NominalId) -> Option<Vec<Digest>> {
-        self.get(generic).cloned()
-    }
-}
 
 /// A call that looked at a table of methods.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -187,6 +168,31 @@ impl<'d> Tables<'d> {
                 .extend(lattice.declare_from(self.defs, t));
         }
         lattice.overlap(&seen, &written)
+    }
+
+    /// Whether the type `t` is within the bound of a type parameter; `None`
+    /// when `t` is not known well enough.
+    pub fn within_bound(&mut self, t: &Ty, bound: &Ty) -> Option<bool> {
+        let mut lattice = Lattice::default();
+        for t in [t, bound] {
+            let read = lattice.declare_from(self.defs, t);
+            self.trace.structs.extend(read);
+        }
+        lattice.within_bound(t, bound)
+    }
+
+    /// The bounds of the type parameters of a `data`, a struct or an abstract
+    /// type.
+    pub fn bounds(&mut self, of: &Digest) -> Vec<(usize, Ty)> {
+        let declaration = self.defs.declaration(of);
+        if declaration.is_some() {
+            self.trace.structs.insert(*of);
+        }
+        match self.defs.load(&declaration.unwrap_or(*of)) {
+            Some((d, group)) => d.ty.map(|ty| bounds(self.defs, &ty, &group)),
+            None => None,
+        }
+        .unwrap_or_default()
     }
 
     fn table(&self, generic: &NominalId) -> Result<Table, Digest> {

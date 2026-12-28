@@ -3,10 +3,12 @@
 //! stack. See `sophialang_eval.md`.
 
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 use sophia_hash::Digest;
+use sophialang_core::methods::Ty;
 use sophialang_core::prims::{self, Prim, PrimValue};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::TYPES;
@@ -240,6 +242,11 @@ struct Machine<'d> {
     types: Types,
     /// What each constructor makes.
     makes: Vec<Made>,
+    /// The bounds of each `data`'s own type parameters, by their places.
+    data_bounds: HashMap<Digest, Rc<Vec<(usize, Ty)>>>,
+    /// The type arguments that were found to be within their bounds: of a
+    /// constructor, by its number, or of the type itself.
+    within: HashSet<(Digest, Option<u32>, Vec<TypeId>)>,
     stack: Vec<Frame>,
     tables: Tables<'d>,
     /// The node that ran last, for a failure's place.
@@ -275,6 +282,8 @@ impl<'d> Machine<'d> {
             generics: Vec::new(),
             types: Types::default(),
             makes: Vec::new(),
+            data_bounds: HashMap::new(),
+            within: HashSet::new(),
             stack: Vec::new(),
             tables: Tables::new(defs, world),
             at: 0,
@@ -1066,6 +1075,11 @@ impl<'d> Machine<'d> {
                 {
                     self.no_own_equality(op, self.envs[args as usize].0, arg)?;
                 }
+                if let Head::Con(c) = head
+                    && !self.constructors[c as usize].2.bounds.is_empty()
+                {
+                    self.constructor_bound(c, count, args, arg)?;
+                }
                 let args = self.bind(args, arg)?;
                 // Without a field it is still the type: `Tag(Int64)()` makes
                 // the value, as `Unit()` does.
@@ -1085,6 +1099,7 @@ impl<'d> Machine<'d> {
             }
             // `List(A)`, in a place that computes.
             Value::Type(t) => {
+                self.data_bound(t, arg)?;
                 let arg = self.as_type(arg).unwrap_or(UNKNOWN);
                 self.tick(self.types.arguments(t))?;
                 let t = self.types.apply(t, arg);
@@ -1093,6 +1108,84 @@ impl<'d> Machine<'d> {
             }
             Value::Erased | Value::ErasedType => Err(EvalError::Erased),
             v => Err(EvalError::NotAFunction(self.show(v))),
+        }
+    }
+
+    /// Whether `arg` is within the bound of the constructor's parameter
+    /// `count`, after the arguments `before`.
+    fn constructor_bound(&mut self, c: u32, count: usize, before: Env, arg: Value) -> R<()> {
+        let (of, index, con) = &self.constructors[c as usize];
+        let Some((_, bound)) = con.bounds.iter().find(|b| b.0 == count) else {
+            return Ok(());
+        };
+        let (of, index, bound) = (*of, *index, bound.clone());
+        let before = self.list(before).into_iter().rev();
+        let before = before.map(|v| self.as_type(v).unwrap_or(UNKNOWN)).collect();
+        self.check_bound(of, Some(index), before, arg, bound)
+    }
+
+    /// The same for one more argument of a `data`, `Ring(Int64)`.
+    fn data_bound(&mut self, t: TypeId, arg: Value) -> R<()> {
+        let Some((of, before)) = self.types.name(t) else {
+            return Ok(());
+        };
+        let before = before.to_vec();
+        let all = match self.data_bounds.get(&of) {
+            Some(all) => all.clone(),
+            None => {
+                let all = Rc::new(self.tables.bounds(&of));
+                self.data_bounds.insert(of, all.clone());
+                all
+            }
+        };
+        match all.iter().find(|b| b.0 == before.len()) {
+            Some((_, bound)) => self.check_bound(of, None, before, arg, bound.clone()),
+            None => Ok(()),
+        }
+    }
+
+    /// A type that is erased, or known in part, is not refused: only the type
+    /// checker sees it.
+    fn check_bound(
+        &mut self,
+        of: Digest,
+        constructor: Option<u32>,
+        mut args: Vec<TypeId>,
+        arg: Value,
+        bound: Ty,
+    ) -> R<()> {
+        if arg == Value::Erased {
+            return Ok(());
+        }
+        let known = self.as_type(arg);
+        args.push(known.unwrap_or(UNKNOWN));
+        let key = (of, constructor, args);
+        if known.is_some() && self.within.contains(&key) {
+            return Ok(());
+        }
+        let bound = bound.renamed(&mut |k| match key.2.get(k as usize) {
+            Some(t) => self.types.ty(*t),
+            None => Ty::Unknown,
+        });
+        let fits = match known {
+            Some(t) => self.tables.within_bound(&self.types.ty(t), &bound),
+            None => Some(false),
+        };
+        if fits != Some(false) {
+            self.within.insert(key);
+            return Ok(());
+        }
+        Err(EvalError::OutOfBound {
+            given: self.show(arg),
+            bound: self.show_bound(&bound),
+            of: self.type_name(of),
+        })
+    }
+
+    fn show_bound(&mut self, bound: &Ty) -> String {
+        match self.types.made(bound) {
+            Made::Is(t) => self.show(Value::Type(t)),
+            _ => "its bound".into(),
         }
     }
 

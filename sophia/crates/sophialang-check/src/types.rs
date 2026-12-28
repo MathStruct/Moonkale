@@ -4,8 +4,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
+use sophialang_core::methods::{Lattice, Rise, Ty};
 use sophialang_core::samples::builtin;
-use sophialang_core::well_formed::{ABSTRACT, TYPES};
+use sophialang_core::well_formed::{ABSTRACT, BELOW, TYPES, is_builtin_type};
 use sophialang_core::{Body, Definition, Definitions, Kind, Lit, Term, Usage};
 
 use crate::code::{Code, Node, NodeId};
@@ -94,6 +95,13 @@ pub(crate) struct Types<'n> {
     pub names: &'n dyn Fn(&Digest) -> String,
     /// Constructor names of a `data`.
     pub constructors: HashMap<Digest, Vec<String>>,
+    /// The abstract types among `rigid`.
+    abstracts: HashSet<Digest>,
+    /// The parents of the types that `declared` names.
+    lattice: Lattice,
+    declared: HashSet<Digest>,
+    /// The structs and abstract types whose parents were asked for.
+    pub nominals: BTreeSet<Digest>,
     pub steps: u64,
     pub limit: u64,
 }
@@ -104,15 +112,20 @@ impl<'n> Types<'n> {
         names: &'n dyn Fn(&Digest) -> String,
         limit: u64,
     ) -> Self {
-        // An abstract type takes values of other types: a difference from
-        // one of these is not yet decided (B-115).
-        let concrete = TYPES.iter().filter(|n| !ABSTRACT.contains(n));
         Types {
             code: Code::default(),
             envs: Vec::new(),
             locals: Vec::new(),
             kinds: HashMap::new(),
-            rigid: concrete.map(|n| builtin(n)).collect(),
+            rigid: TYPES.iter().chain([&BELOW]).map(|n| builtin(n)).collect(),
+            abstracts: ABSTRACT
+                .iter()
+                .chain([&"Any"])
+                .map(|n| builtin(n))
+                .collect(),
+            lattice: Lattice::default(),
+            declared: HashSet::new(),
+            nominals: BTreeSet::new(),
             bodies: HashMap::new(),
             unfolded: BTreeSet::new(),
             defs,
@@ -187,9 +200,10 @@ impl<'n> Types<'n> {
                 if !self.rigid.contains(id)
                     && let Some(d) = self.defs.declaration(id) =>
             {
+                self.rigid.insert(*id);
                 let found = self.defs.load(&d);
-                if found.is_none_or(|(d, _)| d.kind != Kind::Abstract) {
-                    self.rigid.insert(*id);
+                if found.is_some_and(|(d, _)| d.kind == Kind::Abstract) {
+                    self.abstracts.insert(*id);
                 }
             }
             _ => {}
@@ -410,6 +424,193 @@ impl<'n> Types<'n> {
         }
     }
 
+    /// Whether it is an abstract type, `Any` too: a value of it has another
+    /// type.
+    pub fn is_abstract(&self, h: Head) -> bool {
+        matches!(h, Head::Nominal(d) if self.abstracts.contains(&d))
+    }
+
+    /// The bound of `Below(P)`, the types within `P`.
+    pub fn bound(&self, w: &Whnf) -> Option<Clo> {
+        match (w.head, &w.args[..]) {
+            (Head::Nominal(d), [bound]) if d == builtin(BELOW) => Some(*bound),
+            _ => None,
+        }
+    }
+
+    /// What a type is known to be within when it is a variable: its bound,
+    /// which may be another variable's. `None` for a variable without one.
+    fn without_variable(&mut self, mut w: Whnf) -> Option<Whnf> {
+        while let Head::Local(l) = w.head {
+            let ty = self.locals[l as usize].ty?;
+            let ty = self.whnf(ty);
+            let bound = self.bound(&ty)?;
+            if !self.tick(1) {
+                return None;
+            }
+            w = self.whnf(bound);
+        }
+        Some(w)
+    }
+
+    /// Whether a type is the type `y` or below it. Which types are above
+    /// which is the rule that dispatch uses (`methods.rs`); the arguments,
+    /// which must be equal, may be more here than a signature can say.
+    fn is_below(&mut self, x: &Whnf, y: &Whnf, depth: usize) -> Same {
+        let (Head::Nominal(b) | Head::Ref(b)) = y.head else {
+            return Same::No;
+        };
+        let a = match x.head {
+            _ if self.is_soft(x.head) => return Same::Unsure,
+            Head::Nominal(a) | Head::Ref(a) => a,
+            // A function, a universe.
+            _ => return Same::No,
+        };
+        let risen = match a == b {
+            true => x.args.clone(),
+            false => {
+                if self.declared.insert(a) {
+                    let read = self.lattice.declare_from(self.defs, &Ty::values_of(&a));
+                    self.nominals.extend(read);
+                }
+                match self.lattice.rise(&a, x.args.len(), &b) {
+                    Rise::No => return Same::No,
+                    Rise::Unsure => return Same::Unsure,
+                    Rise::To(Ty::Applied { args, .. }) => {
+                        let env = x.args.iter().rev();
+                        let env = env.fold(NIL, |env, a| self.bind(env, Value::Is(*a), None));
+                        let terms = args.iter().map(|t| {
+                            let node = self.written(t, x.args.len())?;
+                            Some(Clo { node, env })
+                        });
+                        match terms.collect::<Option<Vec<Clo>>>() {
+                            Some(args) => args,
+                            None => return Same::Unsure,
+                        }
+                    }
+                    Rise::To(_) => Vec::new(),
+                }
+            }
+        };
+        if risen.len() != y.args.len() {
+            return Same::Unsure;
+        }
+        let mut out = Same::Yes;
+        for (a, b) in risen.into_iter().zip(&y.args) {
+            match self.same_at(a, *b, false, depth + 1) {
+                Same::Yes => {}
+                Same::No => return Same::No,
+                Same::Unsure => out = Same::Unsure,
+            }
+        }
+        out
+    }
+
+    /// A type of a signature as a node, where `Param(i)` is the variable `i`
+    /// of `params`. `None` when it is not a type written with names.
+    pub fn written(&mut self, t: &Ty, params: usize) -> Option<NodeId> {
+        let name = |m: &mut Self, name: &str| {
+            let id: Digest = name.parse().ok()?;
+            let nominal = is_builtin_type(&id) || m.defs.declaration(&id).is_some();
+            let term = if nominal {
+                Term::Nominal(id)
+            } else {
+                Term::Ref(id)
+            };
+            m.see_mentioned(&term, &[]);
+            Some(m.code.compile(&term, &[]))
+        };
+        Some(match t {
+            Ty::Any => self.code.add(Node::Nominal(builtin("Any"))),
+            Ty::Param(i) if (*i as usize) < params => self.code.add(Node::Var(*i)),
+            Ty::Named { name: n, .. } => name(self, n)?,
+            Ty::Applied { name: n, args } => {
+                let head = name(self, n)?;
+                let args = args.iter().map(|a| self.written(a, params));
+                let args = args.collect::<Option<Vec<NodeId>>>()?;
+                self.code.add(Node::App { head, args })
+            }
+            _ => return None,
+        })
+    }
+
+    /// Whether parents and bounds say if a value of `x` is one of `y`. Two
+    /// variables are two types, whatever their bounds.
+    fn goes_by_parents(&mut self, x: &Whnf, y: &Whnf) -> bool {
+        let variable = |h: Head| matches!(h, Head::Local(_));
+        match (variable(x.head), variable(y.head)) {
+            (true, true) => false,
+            (true, false) => self.is_abstract(y.head) || self.without_variable(x.clone()).is_some(),
+            (false, true) => self.is_abstract(x.head) || self.without_variable(y.clone()).is_some(),
+            (false, false) => self.is_abstract(x.head) || self.is_abstract(y.head),
+        }
+    }
+
+    /// Whether every value of the type `x` is one of `y`, when one of them is
+    /// abstract or a variable with a bound: no only when they have none in
+    /// common.
+    fn takes_values(&mut self, x: &Whnf, y: &Whnf, depth: usize) -> Same {
+        let expected_variable = matches!(y.head, Head::Local(_));
+        let (Some(x), Some(y)) = (
+            self.without_variable(x.clone()),
+            self.without_variable(y.clone()),
+        ) else {
+            return Same::Unsure;
+        };
+        match self.is_below(&x, &y, depth) {
+            Same::No => match self.is_below(&y, &x, depth) {
+                Same::No => Same::No,
+                // The value may be of the narrower type.
+                _ => Same::Unsure,
+            },
+            Same::Yes if expected_variable => Same::Unsure,
+            other => other,
+        }
+    }
+
+    /// Whether the type `t` itself is within `bound`, as `T<:bound` asks.
+    pub fn within(&mut self, t: Clo, bound: Clo) -> Same {
+        self.within_at(t, bound, 0)
+    }
+
+    fn within_at(&mut self, t: Clo, bound: Clo, depth: usize) -> Same {
+        if t == bound || self.same_call(t, bound, depth) {
+            return Same::Yes;
+        }
+        let (x, y) = (self.whnf(t), self.whnf(bound));
+        if y.head == Head::Nominal(builtin("Any")) || x.head == Head::Unknown {
+            return Same::Yes;
+        }
+        if x.head == y.head && matches!(x.head, Head::Local(_)) {
+            return self.same_at(t, bound, false, depth + 1);
+        }
+        if self.is_soft(y.head) {
+            return Same::Unsure;
+        }
+        let bound_is_variable = matches!(y.head, Head::Local(_));
+        let is_variable = matches!(x.head, Head::Local(_));
+        let Some(x) = self.without_variable(x) else {
+            return Same::Unsure;
+        };
+        // `S<:T` with a variable `T`: what is above it says nothing, except
+        // that a type outside its bound is outside.
+        let mut same = Same::No;
+        if !bound_is_variable {
+            same = self.is_below(&x, &y, depth);
+        }
+        if same == Same::No && (is_variable || bound_is_variable) {
+            let Some(y) = self.without_variable(y) else {
+                return Same::Unsure;
+            };
+            let below = self.is_below(&x, &y, depth) == Same::No;
+            let above = !is_variable || self.is_below(&y, &x, depth) == Same::No;
+            if !below || !above {
+                same = Same::Unsure;
+            }
+        }
+        same
+    }
+
     /// Whether two terms are the same call, without computing it. The bound
     /// on the depth only means that they are computed then.
     fn same_call(&mut self, a: Clo, b: Clo, depth: usize) -> bool {
@@ -424,8 +625,9 @@ impl<'n> Types<'n> {
                 .all(|(a, b)| self.same_at(a, b, false, depth + 1) == Same::Yes)
     }
 
-    /// Whether two types, or terms in them, are the same. With `fits`, a
-    /// smaller universe is good for a larger one.
+    /// Whether two types, or terms in them, are the same. With `fits`,
+    /// whether a value of the type `a` is one of `b`: a smaller universe is
+    /// good for a larger one, and a type for one that is above it.
     pub fn same(&mut self, a: Clo, b: Clo, fits: bool) -> Same {
         self.same_at(a, b, fits, 0)
     }
@@ -455,6 +657,30 @@ impl<'n> Types<'n> {
                     unsure = true;
                     continue;
                 }
+                // The types within a bound are types, and within a wider one.
+                (_, Head::Type(_)) if fits && self.bound(&x).is_some() => continue,
+                (Head::Type(_), _) if fits && self.bound(&y).is_some() => {
+                    unsure = true;
+                    continue;
+                }
+                _ if fits && let (Some(p), Some(q)) = (self.bound(&x), self.bound(&y)) => {
+                    match self.within_at(p, q, depth) {
+                        Same::Yes => {}
+                        Same::No if counts && self.within_at(q, p, depth) == Same::No => {
+                            return Same::No;
+                        }
+                        _ => unsure = true,
+                    }
+                    continue;
+                }
+                _ if fits && !soft && self.goes_by_parents(&x, &y) => {
+                    match self.takes_values(&x, &y, depth) {
+                        Same::Yes => {}
+                        Same::No if counts => return Same::No,
+                        _ => unsure = true,
+                    }
+                    continue;
+                }
                 (Head::Type(m), Head::Type(n)) => m == n || fits && m < n,
                 (Head::Prop, Head::Type(_)) => fits,
                 (Head::Pi(p), Head::Pi(q)) => {
@@ -480,10 +706,12 @@ impl<'n> Types<'n> {
                     let same = (*u == Usage::Zero) == (*v == Usage::Zero);
                     let name = name.clone();
                     let clo = |node, env| Clo { node, env };
-                    let l = self.local(&name, Some(clo(d, p.env)));
+                    // The argument has the type that the user of the
+                    // function gives it, which the function must take.
+                    let l = self.local(&name, Some(clo(e, q.env)));
                     let (g, h) = (self.bind(p.env, l, None), self.bind(q.env, l, None));
                     work.push((clo(c, g), clo(f, h), fits, counts));
-                    work.push((clo(d, p.env), clo(e, q.env), false, counts));
+                    work.push((clo(e, q.env), clo(d, p.env), fits, counts));
                     same
                 }
                 (Head::Lam(p), Head::Lam(q)) => {
@@ -625,6 +853,7 @@ impl<'n> Types<'n> {
                     None => out.push('?'),
                 }
             }
+            Node::Nominal(d) if *d == builtin(BELOW) => out.push_str(BELOW),
             Node::Ref(d) | Node::Nominal(d) => out.push_str(&(self.names)(d)),
             Node::Con { ty, index } => {
                 let d = self.head(*ty);
@@ -663,8 +892,21 @@ impl<'n> Types<'n> {
                 codomain,
             } => {
                 let arrow = matches!(self.node(*domain), Node::Pi { .. });
+                // `T<:Real`, as it is written.
+                let bound = match self.node(*domain) {
+                    Node::App { head, args } => match (self.node(*head), &args[..]) {
+                        (Node::Nominal(d), [bound]) if *d == builtin(BELOW) => Some(*bound),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                let (domain, sign) = match bound {
+                    Some(bound) => (&{ bound }, "<:"),
+                    None => (domain, "::"),
+                };
                 let (open, close) = match (usage, name.as_str()) {
-                    (Usage::Zero, _) => (format!("{{{name}::"), "}"),
+                    (Usage::Zero, _) => (format!("{{{name}{sign}"), "}"),
+                    _ if bound.is_some() => (format!("({name}<:"), ")"),
                     (_, "_" | "") if arrow => ("(".into(), ")"),
                     (_, "_" | "") => (String::new(), ""),
                     _ => (format!("({name}::"), ")"),

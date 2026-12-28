@@ -137,12 +137,20 @@ pub(crate) fn within(types: &Types, a: &Ty, b: &Ty) -> bool {
 }
 
 /// Whether a type is within a named one.
-enum Lifted {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Rise {
     /// As this instance of it.
     To(Ty),
     No,
     /// A type on the way is not declared.
     Unsure,
+}
+
+/// [`Solver::lift`] for a type with its own arguments below `next`.
+pub(crate) fn rise(types: &Types, t: &Ty, next: u32, name: &str) -> Rise {
+    let mut s = Solver::new(types, true);
+    s.next = next;
+    s.lift(t, name)
 }
 
 struct Solver<'t> {
@@ -394,23 +402,23 @@ impl<'t> Solver<'t> {
     }
 
     /// `t` as an instance of the type `name`, going up.
-    fn lift(&mut self, t: &Ty, name: &str) -> Lifted {
+    fn lift(&mut self, t: &Ty, name: &str) -> Rise {
         let mut t = t.clone();
         for _ in 0..DEEPEST {
             let Some(n) = name_of(&t) else {
-                return Lifted::No;
+                return Rise::No;
             };
             if n == name {
-                return Lifted::To(t);
+                return Rise::To(t);
             }
             if is_function(n) {
-                return Lifted::No;
+                return Rise::No;
             }
             let Some(d) = self.types.get(n) else {
-                return Lifted::Unsure;
+                return Rise::Unsure;
             };
             let Some(parent) = d.parent.clone() else {
-                return Lifted::No;
+                return Rise::No;
             };
             let args: &[Ty] = match &t {
                 Ty::Applied { args, .. } => args,
@@ -427,7 +435,7 @@ impl<'t> Solver<'t> {
             });
             t = rises;
         }
-        Lifted::Unsure
+        Rise::Unsure
     }
 
     fn below_here(&mut self, t: &Ty, u: &Ty) -> Option<()> {
@@ -464,30 +472,30 @@ impl<'t> Solver<'t> {
                     return Some(());
                 };
                 match self.lift(&old, name) {
-                    Lifted::To(x) => return self.instance(&x, u),
-                    Lifted::Unsure => self.unsure = true,
-                    Lifted::No => {}
+                    Rise::To(x) => return self.instance(&x, u),
+                    Rise::Unsure => self.unsure = true,
+                    Rise::No => {}
                 }
                 match self.lift(u, name_of(&old)?) {
-                    Lifted::To(x) => {
+                    Rise::To(x) => {
                         self.up.insert(*i, u.clone());
                         self.instance(&x, &old)
                     }
-                    Lifted::Unsure => {
+                    Rise::Unsure => {
                         self.unsure = true;
                         Some(())
                     }
-                    Lifted::No => self.unsure.then_some(()),
+                    Rise::No => self.unsure.then_some(()),
                 }
             }
             (Ty::Any, _) => None,
             (t, u) => match self.lift(t, name_of(u)?) {
-                Lifted::To(x) => self.instance(&x, u),
-                Lifted::Unsure => {
+                Rise::To(x) => self.instance(&x, u),
+                Rise::Unsure => {
                     self.unsure = true;
                     Some(())
                 }
-                Lifted::No => None,
+                Rise::No => None,
             },
         }
     }
@@ -512,7 +520,7 @@ impl<'t> Solver<'t> {
                     .any(|g| self.may_rise(&Ty::Param(*g), u, depth + 1))
                     || up.is_some_and(|up| self.may_rise(&up, u, depth + 1))
             }
-            t => name_of(u).is_some_and(|n| !matches!(self.lift(&t, n), Lifted::No)),
+            t => name_of(u).is_some_and(|n| !matches!(self.lift(&t, n), Rise::No)),
         }
     }
 

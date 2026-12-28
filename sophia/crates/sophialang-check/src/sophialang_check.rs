@@ -33,6 +33,10 @@ pub struct Verdict {
     /// The definitions whose body this answer depends on, by id: a type was
     /// computed through them. Of all others only the interface counts.
     pub unfolded: Vec<Digest>,
+    /// The nominal entities whose members it depends on: structs and abstract
+    /// types whose parents were asked for, and generic functions whose
+    /// methods were.
+    pub nominals: Vec<Digest>,
 }
 
 impl Verdict {

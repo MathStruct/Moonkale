@@ -10,9 +10,31 @@ use sophia_hash::{Digest, NominalId};
 use crate::load::Definitions;
 use crate::samples::builtin;
 use crate::signatures;
-pub use crate::signatures::{Declared, Meet};
+pub use crate::signatures::{Declared, Meet, Rise};
 use crate::well_formed::{ABSTRACT, TYPES, below, builtin_parent, is_builtin_type, is_sort};
 use crate::{Binder, Body, Definition, Kind, Term, Usage};
+
+/// The methods of generic functions, as one state of the store has them.
+pub trait World {
+    /// `None` when it has no such generic function.
+    fn methods(&self, generic: &NominalId) -> Option<Vec<Digest>>;
+}
+
+/// The world without generic functions.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoMethods;
+
+impl World for NoMethods {
+    fn methods(&self, _: &NominalId) -> Option<Vec<Digest>> {
+        None
+    }
+}
+
+impl World for HashMap<NominalId, Vec<Digest>> {
+    fn methods(&self, generic: &NominalId) -> Option<Vec<Digest>> {
+        self.get(generic).cloned()
+    }
+}
 
 /// A type's encoding that cannot be read.
 #[derive(Debug, thiserror::Error)]
@@ -430,7 +452,7 @@ impl Ty {
     }
 
     /// With other types for its parameters.
-    pub(crate) fn renamed(&self, to: &mut dyn FnMut(u32) -> Ty) -> Ty {
+    pub fn renamed(&self, to: &mut dyn FnMut(u32) -> Ty) -> Ty {
         match self {
             Ty::Param(k) => to(*k),
             Ty::Within(k) => match to(*k) {
@@ -463,6 +485,35 @@ impl Lattice {
     pub fn meet(&self, a: &Ty, b: &Ty) -> Option<Meet> {
         let one = signatures::tuple;
         signatures::meet(&self.declared, &one(a), &one(b))
+    }
+
+    /// The named type `name`, given `takes` type arguments, as an instance of
+    /// the type `above`: `Param(i)` in it is the argument `i`. For a checker,
+    /// whose arguments may be more than a [`Ty`] can say.
+    pub fn rise(&self, name: &Digest, takes: usize, above: &Digest) -> Rise {
+        let from = match takes {
+            0 => Ty::values_of(name),
+            n => Ty::applied(name, (0..n as u32).map(Ty::Param).collect()),
+        };
+        signatures::rise(&self.declared, &from, takes as u32, &above.to_hex())
+    }
+
+    /// Whether the type `t` is within `bound` (both read with
+    /// [`Lattice::declare_from`]), as a type parameter `T<:bound`
+    /// asks: `None` when what is known of `t` does not say.
+    pub fn within_bound(&self, t: &Ty, bound: &Ty) -> Option<bool> {
+        if *bound == Ty::Any {
+            return Some(true);
+        }
+        let given = Ty::Tuple(vec![Ty::type_itself(t.clone())]);
+        let asked = Ty::Where {
+            bounds: vec![(0, bound.clone())],
+            of: Box::new(Ty::Tuple(vec![Ty::type_itself(Ty::Param(0))])),
+        };
+        if self.subtype(&given, &asked) {
+            return Some(true);
+        }
+        (!self.overlap(&given, &asked)).then_some(false)
     }
 
     /// Whether some call may fit two methods of `table`, `a` and `b`, with
@@ -707,6 +758,28 @@ pub fn declared(defs: &dyn Definitions, id: &Digest) -> Option<Declared> {
         abstract_: def.kind == Kind::Abstract,
         parent: parent.transpose().ok()?,
     })
+}
+
+/// The bounds that a declared type or a constructor's type gives its type
+/// parameters, by their places: `Param(i)` in one is the argument `i`. One
+/// that a [`Ty`] cannot say is left out.
+pub fn bounds(defs: &dyn Definitions, mut ty: &Term, group: &[Digest]) -> Vec<(usize, Ty)> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    while let Term::Pi {
+        domain, codomain, ..
+    } = ty
+    {
+        if let Some(b) = below(domain) {
+            let var = |i: u32| (at as u32).checked_sub(i + 1);
+            if let Ok(b) = Reader::new(defs).read(b, group, Some(&var), 0) {
+                out.push((at, b));
+            }
+        }
+        at += 1;
+        ty = codomain;
+    }
+    out
 }
 
 /// What a table of methods may not ask of a call, by the methods' places.

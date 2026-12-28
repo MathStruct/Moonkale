@@ -19,7 +19,7 @@ pub use sophialang_core::{Definitions, Records};
 /// it with every change after which a program may give another result, or
 /// take another number of steps. A primitive's meaning is part of that
 /// (`tests/prims.rs` fails when the table changes and this does not).
-pub const VERSION: &str = "11";
+pub const VERSION: &str = "12";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -109,6 +109,13 @@ pub enum EvalError {
     ElementTypeUnknown,
     #[error("{value} is no {of}")]
     NotAnElement { value: String, of: String },
+    /// Julia's `TypeError` for a type parameter.
+    #[error("{given} is not within {bound}, which `{of}` asks of its type parameter")]
+    OutOfBound {
+        given: String,
+        bound: String,
+        of: String,
+    },
     #[error("a test gives {0} instead of a `Bool`")]
     NotABool(String),
     #[error("the term is malformed: {0}")]

@@ -8,7 +8,7 @@ use std::rc::Rc;
 use sophia_hash::Digest;
 use sophialang_core::methods::keeps;
 use sophialang_core::samples::builtin;
-use sophialang_core::well_formed::is_builtin_type;
+use sophialang_core::well_formed::{BELOW, is_builtin_type};
 use sophialang_core::{Body, INDEX_ID, Kind, Lit, Place, Term, Usage};
 
 use crate::code::{Node, NodeId};
@@ -26,7 +26,8 @@ struct Global {
 enum Nominal {
     Type,
     Struct(Struct),
-    Relation(Clo),
+    /// A relation or an abstract type, with its declared type.
+    Declared(Clo),
     Other,
 }
 
@@ -228,6 +229,7 @@ pub(crate) fn check(c: &Checker<'_>, id: &Digest) -> Verdict {
             place: Place::default(),
         });
     }
+    m.verdict.nominals = std::mem::take(&mut m.t.nominals).into_iter().collect();
     m.verdict.unfolded = std::mem::take(&mut m.t.unfolded).into_iter().collect();
     m.verdict
 }
@@ -391,7 +393,8 @@ impl Machine<'_, '_> {
         let fits = match w.head {
             Head::Prop | Head::Unknown => true,
             Head::Type(_) => kind == Kind::Data,
-            _ => false,
+            // `Below(Shape)`, a parent.
+            _ => kind == Kind::Data && self.t.bound(&w).is_some(),
         };
         if !fits {
             let message = format!("the result of a `{}` is no universe", kind.as_str());
@@ -465,6 +468,7 @@ impl Machine<'_, '_> {
         let declared = self.c.defs.declaration(&id);
         let n = match declared.and_then(|d| self.c.defs.load(&d)) {
             _ if is_builtin_type(&id) => Nominal::Type,
+            Some((def, _)) if def.kind == Kind::Abstract && def.ty.is_none() => Nominal::Type,
             Some((def, group)) => match (&def.body, &def.ty) {
                 (Body::Fields(_), ty) => {
                     let makes = def.struct_constructor(id).unwrap_or_default();
@@ -483,9 +487,9 @@ impl Machine<'_, '_> {
                         params,
                     })
                 }
-                (_, Some(ty)) if def.kind == Kind::Relation => {
+                (_, Some(ty)) if matches!(def.kind, Kind::Relation | Kind::Abstract) => {
                     self.t.see_mentioned(ty, &group);
-                    Nominal::Relation(Clo {
+                    Nominal::Declared(Clo {
                         node: self.t.code.compile(ty, &group),
                         env: NIL,
                     })
@@ -548,11 +552,12 @@ impl Machine<'_, '_> {
                 }
             }
             // Built in, so there is no declaration to read it from.
-            Node::Nominal(id) if ARRAYS.map(builtin).contains(&id) => self.type_of_array(),
+            Node::Nominal(id) if ARRAYS.map(builtin).contains(&id) => self.of_a_type(0),
+            Node::Nominal(id) if id == builtin(BELOW) => self.of_a_type(1),
             Node::Nominal(id) => match self.nominal(id) {
                 Nominal::Struct(Struct { ty: Some(ty), .. }) => ty,
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
-                Nominal::Relation(ty) => ty,
+                Nominal::Declared(ty) => ty,
                 Nominal::Other => self.generic(at),
             },
             Node::Con { ty, index } => {
@@ -618,10 +623,11 @@ impl Machine<'_, '_> {
         })
     }
 
-    /// `Vector : Type --> Type`, and the same for `Matrix`.
-    fn type_of_array(&mut self) -> Clo {
+    /// `Vector : Type --> Type`, the same for `Matrix`, and `Below : Type -->
+    /// Type{1}`, whose values are types.
+    fn of_a_type(&mut self, level: u32) -> Clo {
         let domain = self.t.code.add(Node::Type(0));
-        let codomain = self.t.code.add(Node::Type(0));
+        let codomain = self.t.code.add(Node::Type(level));
         let node = self.t.code.add(Node::Pi {
             name: "A".into(),
             usage: Usage::Many,
@@ -721,7 +727,8 @@ impl Machine<'_, '_> {
         };
         if let Some(d) = domain {
             let d = Clo { node: d, ..at };
-            self.compare(d, d, expected, |found, expected, _| {
+            // It must take what is given to a function of the expected type.
+            self.compare(d, expected, d, |expected, found, _| {
                 format!("the parameter `{name}` has type `{found}`, where `{expected}` is expected")
             });
         }
@@ -877,7 +884,8 @@ impl Machine<'_, '_> {
             return Some(self.built_in_gives(call.clone(), self.unknown));
         }
         // Not the type itself: a value of it says more, or nothing.
-        let open = self.is_open(&w) || matches!(w.head, Head::Pi(_)) || self.erases(&w);
+        let open =
+            self.is_open(&w) || matches!(w.head, Head::Pi(_) | Head::Local(_)) || self.erases(&w);
         let same = match open {
             true => Same::Unsure,
             false => self.t.same(first, ty, false),
@@ -1028,7 +1036,7 @@ impl Machine<'_, '_> {
 
     /// Whether more knowledge could make the type another one.
     fn is_open(&self, w: &Whnf) -> bool {
-        self.t.is_soft(w.head) || self.is_any(w)
+        self.t.is_soft(w.head) || self.t.is_abstract(w.head)
     }
 
     fn is_any(&self, w: &Whnf) -> bool {
@@ -1063,6 +1071,33 @@ impl Machine<'_, '_> {
         };
     }
 
+    /// Whether `goal` is `Below(P)` and `at` a type, of the type `ty`: then
+    /// the type itself must be within `P`. Reports if not.
+    fn in_bound(&mut self, at: Clo, ty: Clo, goal: Clo) -> bool {
+        let w = self.t.whnf(goal);
+        let Some(bound) = self.t.bound(&w) else {
+            return false;
+        };
+        let w = self.t.whnf(ty);
+        if !matches!(w.head, Head::Type(_)) && self.t.bound(&w).is_none() {
+            return false;
+        }
+        let same = self.t.within(at, bound);
+        let (t, bound) = (self.t.show(at), self.t.show(bound));
+        let message = format!("`{t}` is not within `{bound}`");
+        match same {
+            Same::Yes => {}
+            Same::No => {
+                self.wrong(message, at.node);
+            }
+            Same::Unsure => {
+                let message = format!("whether `{t}` is within `{bound}`");
+                self.undecided(message, at.node);
+            }
+        }
+        true
+    }
+
     /// The level of a universe, `None` for `Prop`. Reports anything else.
     fn sort(&mut self, at: Clo, ty: Clo) -> Option<u32> {
         let w = self.t.whnf(ty);
@@ -1071,7 +1106,7 @@ impl Machine<'_, '_> {
             Head::Prop => return None,
             _ => {}
         }
-        if w.head == Head::Unknown {
+        if w.head == Head::Unknown || self.t.bound(&w).is_some() {
             return Some(0);
         }
         let (t, ty) = (self.t.show(at), self.t.show(ty));
@@ -1087,6 +1122,9 @@ impl Machine<'_, '_> {
     fn resume(&mut self, frame: Frame, ty: Clo) -> State {
         match frame {
             Frame::Fits { at, goal } => {
+                if self.in_bound(at, ty, goal) {
+                    return State::Return(goal);
+                }
                 self.compare(at, ty, goal, |f, e, t| {
                     format!("`{t}` has type `{f}`, where `{e}` is expected")
                 });
