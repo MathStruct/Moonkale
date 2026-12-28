@@ -9,6 +9,8 @@ use sophia_hash::Digest;
 
 use crate::load::Definitions;
 use crate::samples::builtin;
+pub use crate::signatures::Meet;
+use crate::signatures::{self, Declared};
 use crate::well_formed::is_builtin_type;
 use crate::{Binder, Body, Definition, Kind, Term, Usage};
 
@@ -53,6 +55,12 @@ pub enum Ty {
     /// type: `x` in `f({A::Type}, x::A, xs::Array(A))`. An `Array(Any)` takes
     /// every `x`.
     Within(u32),
+    /// A signature whose type parameters have bounds: `Param(k)` is within
+    /// the type of its bound.
+    Where {
+        bounds: Vec<(u32, Ty)>,
+        of: Box<Ty>,
+    },
 }
 
 impl Ty {
@@ -127,6 +135,15 @@ impl Ty {
                 out.push("w".into());
                 out.push(k.to_string().into());
             }
+            Ty::Where { bounds, of } => {
+                out.push("wh".into());
+                out.push(bounds.len().to_string().into());
+                for (k, b) in bounds {
+                    out.push(k.to_string().into());
+                    b.write_tokens(out);
+                }
+                of.write_tokens(out);
+            }
         }
     }
 
@@ -135,7 +152,7 @@ impl Ty {
     pub fn ground(&self) -> bool {
         match self {
             Ty::Any | Ty::Bottom => true,
-            Ty::Unknown | Ty::Var(_) | Ty::Param(_) | Ty::Within(_) => false,
+            Ty::Unknown | Ty::Var(_) | Ty::Param(_) | Ty::Within(_) | Ty::Where { .. } => false,
             Ty::Named { exact, .. } => exact.is_some(),
             Ty::Union(xs) | Ty::Tuple(xs) | Ty::Applied { args: xs, .. } => {
                 xs.iter().all(Ty::ground)
@@ -197,6 +214,18 @@ fn parse_at(t: &[&str], at: &mut usize, depth: usize) -> Option<Ty> {
             let args = many(at)?;
             Ty::Applied { name, args }
         }
+        "wh" => {
+            let n: usize = t.get(*at)?.parse().ok()?;
+            *at += 1;
+            let mut bounds = Vec::new();
+            for _ in 0..n {
+                let k = t.get(*at)?.parse().ok()?;
+                *at += 1;
+                bounds.push((k, parse_at(t, at, depth + 1)?));
+            }
+            let of = Box::new(parse_at(t, at, depth + 1)?);
+            Ty::Where { bounds, of }
+        }
         "p" | "w" => {
             let k = t.get(*at)?.parse().ok()?;
             *at += 1;
@@ -215,6 +244,8 @@ fn parse_at(t: &[&str], at: &mut usize, depth: usize) -> Option<Ty> {
 #[derive(Debug, Default)]
 pub struct Lattice {
     types: HashMap<String, (bool, Vec<String>)>,
+    /// sophialang's types, for [`crate::signatures`].
+    declared: signatures::Types,
 }
 
 /// The kinds, the types whose instances are types: what `Type{X}` can overlap.
@@ -228,7 +259,22 @@ const KINDS: [&str; 5] = [
 
 impl Lattice {
     pub fn insert(&mut self, name: &str, abstract_: bool, supers: Vec<String>) {
+        if !abstract_ && supers.is_empty() {
+            self.declare(name, false, None);
+        }
         self.types.insert(name.to_owned(), (abstract_, supers));
+    }
+
+    /// Says of a sophialang type whether it is abstract, and its parent:
+    /// `Param(i)` in it is the type's own argument `i`.
+    pub fn declare(&mut self, name: &str, abstract_: bool, parent: Option<Ty>) {
+        let d = Declared { abstract_, parent };
+        self.declared.insert(name.to_owned(), d);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn declared(&self) -> &signatures::Types {
+        &self.declared
     }
 
     fn is_super(&self, sub: &str, sup: &str) -> Option<bool> {
@@ -238,23 +284,19 @@ impl Lattice {
     /// May some value have both types? Never false when Julia's answer is non-empty.
     pub fn overlap(&self, a: &Ty, b: &Ty) -> bool {
         use Ty::*;
+        if signatures::ours(&self.declared, a, b) {
+            return self.meet(a, b).is_some();
+        }
         match (a, b) {
             (Any | Unknown, _) | (_, Any | Unknown) => true,
             (Bottom, _) | (_, Bottom) => false,
             (Var(ub), x) | (x, Var(ub)) => self.overlap(ub, x),
             (Union(xs), y) | (y, Union(xs)) => xs.iter().any(|x| self.overlap(x, y)),
             (Vararg(x), y) | (y, Vararg(x)) => self.overlap(x, y),
-            (Tuple(xs), Tuple(ys)) => {
-                self.tuple_overlap(xs, ys)
-                    && (!xs.iter().chain(ys).any(Ty::is_applied) || self.meet(xs, ys).is_some())
-            }
-            (Param(_) | Within(_), _) | (_, Param(_) | Within(_)) => true,
-            (Applied { name: x, .. }, Applied { name: y, .. }) if x == y => {
-                let one = std::slice::from_ref;
-                self.meet(one(a), one(b)).is_some()
-            }
-            (Applied { name, .. }, _) => self.overlap(&Ty::concrete(name), b),
-            (_, Applied { name, .. }) => self.overlap(a, &Ty::concrete(name)),
+            (Tuple(xs), Tuple(ys)) => self.tuple_overlap(xs, ys),
+            // Beside a type that only Julia has.
+            (Applied { .. } | Param(_) | Within(_) | Where { .. }, _)
+            | (_, Applied { .. } | Param(_) | Within(_) | Where { .. }) => true,
             // A tuple type spelled as a closed `UnionAll` inside `Type{…}`.
             (Tuple(_), Named { name, .. }) | (Named { name, .. }, Tuple(_))
                 if name == "Core.Tuple" =>
@@ -331,6 +373,10 @@ impl Lattice {
     /// Is every value of `a` a value of `b`? True only when sure.
     pub fn subtype(&self, a: &Ty, b: &Ty) -> bool {
         use Ty::*;
+        if signatures::ours(&self.declared, a, b) {
+            let one = signatures::tuple;
+            return signatures::within(&self.declared, &one(a), &one(b));
+        }
         match (a, b) {
             (_, Any) | (Bottom, _) => true,
             (Unknown, _) | (_, Unknown) => false,
@@ -338,27 +384,6 @@ impl Lattice {
             (_, Union(ys)) => ys.iter().any(|y| self.subtype(a, y)),
             (Var(ub), _) => self.subtype(ub, b),
             (_, Var(_)) => false,
-            (Tuple(xs), Tuple(ys)) if xs.iter().chain(ys).any(Ty::is_applied) => {
-                let mut m = Match::default();
-                let pairs = || xs.iter().zip(ys);
-                xs.len() == ys.len()
-                    && pairs().all(|(x, y)| match (x, y) {
-                        (_, Any | Within(_)) => true,
-                        (Any | Unknown, _) => false,
-                        (_, Param(_)) => m.within(x, y),
-                        (Applied { name: n, .. }, Applied { name, .. }) if n == name => {
-                            m.within(x, y)
-                        }
-                        _ => self.subtype(x, y),
-                    })
-                    // Now the parameters are found.
-                    && pairs().all(|(x, y)| match y {
-                        Within(k) => m.takes(*k, x),
-                        _ => true,
-                    })
-            }
-            (Applied { name, .. }, Named { .. }) => self.subtype(&Ty::concrete(name), b),
-            (Applied { .. }, Applied { .. }) => Match::default().within(a, b),
             (Tuple(xs), Tuple(ys)) => {
                 xs.len() == ys.len()
                     && xs.iter().zip(ys).all(|(x, y)| match (x, y) {
@@ -392,30 +417,26 @@ impl Lattice {
     }
 }
 
-/// How much work two signatures may take. They are data from any client, and
-/// a parameter can stand for a type that holds it again.
-const FUEL: usize = 10_000;
-
 impl Ty {
-    fn is_applied(&self) -> bool {
-        matches!(self, Ty::Applied { .. } | Ty::Param(_) | Ty::Within(_))
-    }
-
     /// Whether it says the whole type of a value, given its parameters. One
     /// function's type is not another's, and a run does not know them.
     fn exact(&self) -> bool {
         match self {
-            Ty::Unknown | Ty::Within(_) => false,
+            Ty::Unknown => false,
             Ty::Named { name, .. } => name != FUNCTION,
             Ty::Applied { args, .. } => args.iter().all(Ty::exact),
             _ => true,
         }
     }
 
-    /// Its parameters, renamed.
-    fn renamed(&self, to: &mut dyn FnMut(u32) -> Ty) -> Ty {
+    /// With other types for its parameters.
+    pub(crate) fn renamed(&self, to: &mut dyn FnMut(u32) -> Ty) -> Ty {
         match self {
             Ty::Param(k) => to(*k),
+            Ty::Within(k) => match to(*k) {
+                Ty::Param(k) => Ty::Within(k),
+                t => t,
+            },
             Ty::Applied { name, args } => Ty::Applied {
                 name: name.clone(),
                 args: args.iter().map(|x| x.renamed(to)).collect(),
@@ -424,297 +445,37 @@ impl Ty {
         }
     }
 
-    fn count_params(&self, uses: &mut HashMap<u32, usize>) {
+    /// Each place where it names a parameter.
+    pub(crate) fn params(&self, see: &mut dyn FnMut(u32)) {
         match self {
-            Ty::Param(k) => *uses.entry(*k).or_default() += 1,
-            Ty::Applied { args, .. } => args.iter().for_each(|x| x.count_params(uses)),
+            Ty::Param(k) | Ty::Within(k) => see(*k),
+            Ty::Applied { args, .. } => args.iter().for_each(|x| x.params(see)),
             _ => {}
-        }
-    }
-}
-
-/// One way to write a list of parameter types. A type parameter that is named
-/// once says nothing. One that is named inside a type is that type, and a value
-/// of it is within it; one that is named for values alone is the type of each.
-/// They are numbered as they come.
-fn canonical_params(types: Vec<Ty>) -> Vec<Ty> {
-    let (mut inside, mut values) = (HashMap::new(), HashMap::new());
-    for t in &types {
-        match t {
-            Ty::Param(k) | Ty::Within(k) => *values.entry(*k).or_default() += 1,
-            t => t.count_params(&mut inside),
-        }
-    }
-    let count = |uses: &HashMap<u32, usize>, k: u32| uses.get(&k).copied().unwrap_or(0);
-    let mut numbers: HashMap<u32, u32> = HashMap::new();
-    let mut number = |k: u32| {
-        let next = numbers.len() as u32;
-        *numbers.entry(k).or_insert(next)
-    };
-    let one = |t: Ty| match t {
-        Ty::Param(k) | Ty::Within(k) if count(&inside, k) > 0 => Ty::Within(number(k)),
-        Ty::Param(k) if count(&values, k) > 1 => Ty::Param(number(k)),
-        Ty::Param(_) | Ty::Within(_) => Ty::Any,
-        t => t.renamed(&mut |k| match count(&inside, k) + count(&values, k) {
-            1 => Ty::Unknown,
-            _ => Ty::Param(number(k)),
-        }),
-    };
-    types.into_iter().map(one).collect()
-}
-
-/// Finds what two types with parameters have in common. Out of fuel it says
-/// that there is something.
-#[derive(Default)]
-struct Merge {
-    names: HashMap<(u32, u32), u32>,
-    params: HashMap<u32, Ty>,
-    used: usize,
-}
-
-impl Merge {
-    /// `t` with parameters of its own: `side` tells the two signatures apart.
-    /// What is not said becomes one too, so that it stays the same type
-    /// wherever it ends up.
-    fn own(&mut self, t: &Ty, side: u32) -> Ty {
-        match t {
-            Ty::Param(k) => {
-                let next = self.names.len() as u32;
-                Ty::Param(*self.names.entry((side, *k)).or_insert(next))
-            }
-            Ty::Applied { name, args } => {
-                let args = args.iter().map(|x| match x {
-                    Ty::Unknown => self.own(&Ty::Param(self.names.len() as u32), 2),
-                    x => self.own(x, side),
-                });
-                Ty::Applied {
-                    name: name.clone(),
-                    args: args.collect(),
-                }
-            }
-            t => t.clone(),
-        }
-    }
-
-    /// The type that a value is within, as [`Merge::own`] names it.
-    fn above(&mut self, t: &Ty, side: u32) -> Option<u32> {
-        match t {
-            Ty::Within(k) => match self.own(&Ty::Param(*k), side) {
-                Ty::Param(k) => Some(k),
-                _ => None,
-            },
-            _ => None,
-        }
-    }
-
-    fn spent(&mut self, depth: usize) -> bool {
-        self.used += 1;
-        self.used > FUEL || depth > 2 * MAX_DEPTH
-    }
-
-    /// The parameter that `k` was found to be.
-    fn root(&self, mut k: u32) -> u32 {
-        while let Some(Ty::Param(next)) = self.params.get(&k) {
-            k = *next;
-        }
-        k
-    }
-
-    fn both(&mut self, a: &Ty, b: &Ty, depth: usize) -> Option<Ty> {
-        if self.spent(depth) {
-            return Some(Ty::Unknown);
-        }
-        Some(match (a, b) {
-            (Ty::Unknown, t) | (t, Ty::Unknown) => t.clone(),
-            (Ty::Param(i), Ty::Param(j)) => {
-                let (i, j) = (self.root(*i), self.root(*j));
-                if i != j {
-                    let with = self.params.insert(j, Ty::Param(i));
-                    if let Some(t) = with {
-                        self.is(i, &t, depth)?;
-                    }
-                }
-                Ty::Param(i)
-            }
-            (Ty::Param(k), t) | (t, Ty::Param(k)) => {
-                let k = self.root(*k);
-                self.is(k, t, depth)?;
-                Ty::Param(k)
-            }
-            (Ty::Applied { name, args }, Ty::Applied { name: n, args: ys }) => {
-                if name != n || args.len() != ys.len() {
-                    return None;
-                }
-                let args = args.iter().zip(ys);
-                Ty::Applied {
-                    name: name.clone(),
-                    args: args
-                        .map(|(x, y)| self.both(x, y, depth + 1))
-                        .collect::<Option<_>>()?,
-                }
-            }
-            (t @ Ty::Applied { name, .. }, Ty::Named { name: n, .. })
-            | (Ty::Named { name: n, .. }, t @ Ty::Applied { name, .. }) => {
-                return (name == n).then(|| t.clone());
-            }
-            (a, b) => return (a == b).then(|| a.clone()),
-        })
-    }
-
-    /// The parameter `k`, which is no other's name, is `t` too.
-    fn is(&mut self, k: u32, t: &Ty, depth: usize) -> Option<()> {
-        if !t.exact() && matches!(t, Ty::Named { .. }) {
-            return Some(());
-        }
-        let now = match self.params.get(&k).cloned() {
-            Some(old) => self.both(&old, t, depth + 1)?,
-            None => t.clone(),
-        };
-        // Comparing the two may have given `k` another name.
-        let k = self.root(k);
-        if now != Ty::Param(k) {
-            self.params.insert(k, now);
-        }
-        Some(())
-    }
-
-    fn resolve(&mut self, t: &Ty, depth: usize) -> Ty {
-        if self.spent(depth) {
-            return Ty::Unknown;
-        }
-        match t {
-            Ty::Param(k) => {
-                let k = self.root(*k);
-                match self.params.get(&k).cloned() {
-                    Some(t) => self.resolve(&t, depth + 1),
-                    None => Ty::Param(k),
-                }
-            }
-            Ty::Applied { name, args } => Ty::Applied {
-                name: name.clone(),
-                args: args.iter().map(|x| self.resolve(x, depth + 1)).collect(),
-            },
-            t => t.clone(),
-        }
-    }
-}
-
-/// Whether one type is within another, whose parameters are found on the way.
-#[derive(Default)]
-struct Match {
-    params: HashMap<u32, Ty>,
-}
-
-impl Match {
-    /// Whether a value of type `t` is within the parameter `k`. No type is
-    /// within another yet, but for `Any`.
-    fn takes(&self, k: u32, t: &Ty) -> bool {
-        match (self.params.get(&k), t) {
-            (Some(Ty::Any), _) => true,
-            (Some(Ty::Param(k)), Ty::Within(j)) => k == j,
-            (Some(ty), t) => ty == t,
-            (None, _) => false,
-        }
-    }
-
-    /// True only when sure. `a`'s own parameters stand for themselves.
-    fn within(&mut self, a: &Ty, b: &Ty) -> bool {
-        match (a, b) {
-            (_, Ty::Unknown) => true,
-            (Ty::Unknown, _) => false,
-            (_, Ty::Param(k)) => {
-                a.exact()
-                    && match self.params.get(k) {
-                        Some(t) => t == a,
-                        None => {
-                            self.params.insert(*k, a.clone());
-                            true
-                        }
-                    }
-            }
-            (Ty::Applied { name, args }, Ty::Applied { name: n, args: ys }) => {
-                let mut pairs = args.iter().zip(ys);
-                name == n && args.len() == ys.len() && pairs.all(|(x, y)| self.within(x, y))
-            }
-            (Ty::Applied { name, .. }, Ty::Named { name: n, .. }) => name == n,
-            (a, b) => a == b,
         }
     }
 }
 
 impl Lattice {
     /// What two methods' parameters both take, written as [`method_type`]
-    /// writes it; `None` when there is nothing. It is too wide where one asks
-    /// for a type and the other for a value within a parameter that stays
-    /// open: that is this type or `Any`, which no signature says.
-    pub fn meet(&self, a: &[Ty], b: &[Ty]) -> Option<Vec<Ty>> {
-        if a.len() != b.len() {
-            return None;
-        }
-        let mut m = Merge::default();
-        let mut both = Vec::new();
-        // Which value is within which parameter.
-        let mut above: Vec<(usize, u32)> = Vec::new();
-        for (i, (x, y)) in a.iter().zip(b).enumerate() {
-            let mut value = |t: &Ty, side| match m.above(t, side) {
-                Some(k) => {
-                    above.push((i, k));
-                    Ty::Any
-                }
-                None => m.own(t, side),
-            };
-            both.push(match (value(x, 0), value(y, 1)) {
-                (Ty::Any | Ty::Unknown, t) | (t, Ty::Any | Ty::Unknown) => t,
-                (x, y) if x.is_applied() || y.is_applied() => m.both(&x, &y, 0)?,
-                (x, y) if self.subtype(&x, &y) => x,
-                (x, y) if self.subtype(&y, &x) => y,
-                (x, y) => self.overlap(&x, &y).then_some(x)?,
-            });
-        }
-        // A parameter that is found says what its values are, and that can
-        // say what another parameter is.
-        loop {
-            let before = above.len();
-            for (i, k) in std::mem::take(&mut above) {
-                match m.resolve(&Ty::Param(k), 0) {
-                    Ty::Param(k) => above.push((i, k)),
-                    Ty::Any | Ty::Unknown => {}
-                    t if both[i] == Ty::Any => both[i] = t,
-                    t => both[i] = m.both(&both[i], &t, 0)?,
-                }
-            }
-            if above.len() == before {
-                break;
-            }
-        }
-        for (i, k) in above {
-            if both[i] == Ty::Any {
-                both[i] = Ty::Within(k);
-            }
-        }
-        let both = both.iter().map(|t| m.resolve(t, 0)).collect();
-        Some(canonical_params(both))
+    /// writes it; `None` when there is nothing. Too wide where no signature
+    /// says it: of a type and a value within a parameter that stays open,
+    /// this is the type or one above it.
+    pub fn meet(&self, a: &Ty, b: &Ty) -> Option<Meet> {
+        let one = signatures::tuple;
+        signatures::meet(&self.declared, &one(a), &one(b))
     }
 
     /// Whether some call may fit two methods of `table`, `a` and `b`, with
     /// neither more specific and no third that takes these calls.
-    pub fn ambiguous<'a>(
-        &self,
-        a: &[Ty],
-        b: &[Ty],
-        table: impl IntoIterator<Item = &'a [Ty]>,
-    ) -> bool {
-        let Some(both) = self.meet(a, b) else {
+    pub fn ambiguous<'a>(&self, a: &Ty, b: &Ty, table: impl IntoIterator<Item = &'a Ty>) -> bool {
+        let Some(Meet { ty: both, .. }) = self.meet(a, b) else {
             return false;
         };
-        let tuple = |t: &[Ty]| Ty::Tuple(t.to_vec());
-        let (ta, tb) = (tuple(a), tuple(b));
         // `meet` may be too wide, so `both == a` does not say this.
-        if strictly(self, &ta, &tb) || strictly(self, &tb, &ta) {
+        if strictly(self, a, b) || strictly(self, b, a) {
             return false;
         }
-        let third = tuple(&both);
-        let decides = strictly(self, &third, &ta) && strictly(self, &third, &tb);
+        let decides = strictly(self, &both, a) && strictly(self, &both, b);
         !(decides && table.into_iter().any(|t| *t == both))
     }
 }
@@ -773,6 +534,10 @@ pub fn reaches(
 
 /// The name of the type of every function: a run does not know more of one.
 const FUNCTION: &str = "Function";
+
+pub(crate) fn is_function(name: &str) -> bool {
+    name == FUNCTION
+}
 
 /// Why a run cannot see what a parameter asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -837,8 +602,10 @@ impl Ty {
     /// The names of the types that the parameters of a signature have; not
     /// those of type arguments, which are compared by name alone.
     pub fn parameter_names(&self) -> Vec<&str> {
-        let Ty::Tuple(xs) = self else {
-            return Vec::new();
+        let xs = match self {
+            Ty::Tuple(xs) => xs,
+            Ty::Where { of, .. } => return of.parameter_names(),
+            _ => return Vec::new(),
         };
         xs.iter()
             .filter_map(|x| match x {
@@ -872,32 +639,23 @@ pub enum Fault {
 /// The faults of one generic function's methods, for `sophia build` and for a
 /// save (Generic Functions and Structs §5).
 pub fn table_faults(table: &[MethodType]) -> Vec<Fault> {
-    fn params(m: &MethodType) -> Option<&[Ty]> {
-        match (&m.unseen, &m.ty) {
-            (None, Ty::Tuple(p)) => Some(p),
-            _ => None,
-        }
-    }
-    let signatures = || table.iter().filter_map(params);
+    let signatures = || table.iter().filter(|m| m.unseen.is_none()).map(|m| &m.ty);
     // Every type is concrete (B-115).
     let mut lattice = Lattice::default();
-    for m in table.iter().filter(|m| params(m).is_some()) {
-        lattice.insert_concrete(&m.ty);
-    }
+    signatures().for_each(|t| lattice.insert_concrete(t));
     let mut faults = Vec::new();
-    let mut seen: Vec<(usize, &[Ty])> = Vec::new();
+    let mut seen: Vec<(usize, &Ty)> = Vec::new();
     for (i, m) in table.iter().enumerate() {
         if let Some(u) = &m.unseen {
             faults.push(Fault::Unseen(i, *u));
             continue;
         }
-        let Some(a) = params(m) else { continue };
         for (first, b) in &seen {
-            if lattice.ambiguous(a, b, signatures()) {
+            if lattice.ambiguous(&m.ty, b, signatures()) {
                 faults.push(Fault::Ambiguous(i, *first));
             }
         }
-        seen.push((i, a));
+        seen.push((i, &m.ty));
     }
     faults
 }
@@ -964,11 +722,11 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
         Reader::new(defs).read(domain, group, Some(&var), 0)
     };
     let types: Vec<Result<Ty, Unseen>> = (0..params.len()).map(read).collect();
-    let mut uses = HashMap::new();
+    let mut uses = HashMap::<u32, usize>::new();
     types
         .iter()
         .flatten()
-        .for_each(|t| t.count_params(&mut uses));
+        .for_each(|t| t.params(&mut |k| *uses.entry(k).or_default() += 1));
     let mut unseen = None;
     let mut shown = Vec::new();
     for t in types {
@@ -999,7 +757,8 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
         }));
     }
     MethodType {
-        ty: Ty::Tuple(canonical_params(shown)),
+        ty: signatures::canonical(&HashMap::new(), &Ty::Tuple(shown))
+            .unwrap_or_else(|| Ty::Tuple(vec![Ty::Unknown; params.len()])),
         unseen,
     }
 }
@@ -1235,153 +994,6 @@ mod rule_tests {
                     }
                 }
             }
-        }
-    }
-
-    /// Types with arguments and parameters, against every pair of types from
-    /// a small world.
-    mod applied {
-        use proptest::prelude::*;
-
-        use super::super::*;
-
-        fn id(n: usize) -> Digest {
-            Digest::of(&n.to_le_bytes())
-        }
-
-        fn n(name: &str) -> Ty {
-            Ty::concrete(name)
-        }
-
-        fn app(name: &str, args: Vec<Ty>) -> Ty {
-            Ty::Applied {
-                name: name.into(),
-                args,
-            }
-        }
-
-        /// `X`, `Y`, `L(_)`, `P(_, _)`, nested once, also of `Any`.
-        fn world() -> Vec<Ty> {
-            let flat = vec![n("X"), n("Y"), Ty::Any, app("L", vec![n("X")])];
-            let mut all = vec![n("X"), n("Y")];
-            for a in &flat {
-                all.push(app("L", vec![a.clone()]));
-                for b in &flat {
-                    all.push(app("P", vec![a.clone(), b.clone()]));
-                }
-            }
-            all
-        }
-
-        /// Whether `t` is `p`, with this meaning of the parameters.
-        fn is(t: &Ty, p: &Ty, params: &mut HashMap<u32, Ty>) -> bool {
-            match (t, p) {
-                (_, Ty::Unknown) => true,
-                (_, Ty::Param(k)) => params.entry(*k).or_insert(t.clone()) == t,
-                (Ty::Applied { name, args }, Ty::Applied { name: n, args: ps }) => {
-                    name == n && args.iter().zip(ps).all(|(t, p)| is(t, p, params))
-                }
-                (Ty::Applied { name, .. }, Ty::Named { name: n, .. }) => name == n,
-                (t, p) => t == p,
-            }
-        }
-
-        fn takes(m: &[Ty], call: &[&Ty]) -> bool {
-            let mut params = HashMap::new();
-            let pairs = || m.iter().zip(call);
-            pairs().all(|(p, t)| matches!(p, Ty::Any | Ty::Within(_)) || is(t, p, &mut params))
-                && pairs().all(|(p, t)| match p {
-                    Ty::Within(k) => params[k] == Ty::Any || params[k] == **t,
-                    _ => true,
-                })
-        }
-
-        fn pattern() -> impl Strategy<Value = Ty> {
-            let leaf = prop_oneof![
-                Just(n("X")),
-                Just(n("Y")),
-                Just(Ty::Any),
-                Just(Ty::Unknown),
-                (0..2u32).prop_map(Ty::Param),
-            ];
-            leaf.prop_recursive(2, 6, 2, |inner| {
-                prop_oneof![
-                    inner.clone().prop_map(|a| app("L", vec![a])),
-                    (inner.clone(), inner).prop_map(|(a, b)| app("P", vec![a, b])),
-                ]
-            })
-        }
-
-        fn method() -> impl Strategy<Value = Vec<Ty>> {
-            let one = prop_oneof![
-                1 => Just(Ty::Any),
-                5 => pattern().prop_map(|t| if t == Ty::Unknown { Ty::Any } else { t }),
-            ];
-            prop::collection::vec(one, 2).prop_map(canonical_params)
-        }
-
-        proptest! {
-            #![proptest_config(ProptestConfig::with_cases(4000))]
-            #[test]
-            fn signatures_agree_with_a_count(a in method(), b in method()) {
-                let mut l = Lattice::default();
-                ["X", "Y", "L", "P"].iter().for_each(|n| l.insert(n, false, Vec::new()));
-                let (ta, tb) = (Ty::Tuple(a.clone()), Ty::Tuple(b.clone()));
-                let back = Ty::from_tokens(&ta.tokens().iter().map(|t| &**t).collect::<Vec<_>>());
-                prop_assert_eq!(back.unwrap(), ta.clone());
-
-                let both = l.meet(&a, &b);
-                prop_assert_eq!(l.overlap(&ta, &tb), both.is_some());
-                let within = l.subtype(&ta, &tb);
-                if within {
-                    prop_assert_eq!(both.as_ref(), Some(&a));
-                }
-                let known = !matches!(&both, Some(m) if *m == a) || within;
-                // Where `meet` says that it is too wide.
-                let wide = a.iter().zip(&b).any(|p| match p {
-                    (Ty::Within(_), t) | (t, Ty::Within(_)) => *t != Ty::Any,
-                    _ => false,
-                });
-                prop_assert!(wide || known);
-                let undecided = l.ambiguous(&a, &b, [&a[..], &b[..]]);
-                let world = world();
-                for x in &world {
-                    for y in &world {
-                        let call = [x, y];
-                        let (in_a, in_b) = (takes(&a, &call), takes(&b, &call));
-                        prop_assert!(!(within && in_a && !in_b), "{x:?} {y:?}");
-                        let in_both = both.as_ref().is_some_and(|m| takes(m, &call));
-                        prop_assert!(in_both || !(in_a && in_b), "{x:?} {y:?}");
-                        if in_a && in_b && !undecided {
-                            let c = Ty::Tuple(vec![x.clone(), y.clone()]);
-                            let table = [(id(1), Some(&ta)), (id(2), Some(&tb))];
-                            prop_assert_eq!(reaches(&l, &c, false, &table).len(), 1);
-                        }
-                        prop_assert!(wide || !in_both || in_a && in_b, "{x:?} {y:?}");
-                        let c = Ty::Tuple(vec![x.clone(), y.clone()]);
-                        prop_assert_eq!(l.subtype(&c, &ta), in_a);
-                        prop_assert_eq!(l.overlap(&c, &ta), in_a);
-                    }
-                }
-            }
-        }
-
-        /// A parameter that would have to hold itself ends.
-        #[test]
-        fn a_type_within_itself_ends() {
-            let l = Lattice::default();
-            let p = |k| Ty::Param(k);
-            let a = [p(0), p(0)];
-            let b = [
-                app("P", vec![p(1), p(0)]),
-                app("P", vec![p(0), app("L", vec![p(1)])]),
-            ];
-            l.meet(&a, &b);
-            let mut deep = vec![p(0), p(0)];
-            for _ in 0..40 {
-                deep = vec![app("P", vec![deep[0].clone(), p(1)]), p(0)];
-            }
-            l.meet(&deep, &b);
         }
     }
 }

@@ -22,7 +22,7 @@ terminal = ["dep:moonkale-editor-terminal"]
 terminal-native = ["dep:moonkale-editor-terminal-native"]
 agent = ["dep:moonkale-editor-agent"]
 flow = ["dep:moonkale-editor-flow"]
-# Lux.jl for the flow editor, from MathStruct/moonkale-julia (phase 6.4): off by default.
+# The Julia libraries for the flow editor, in julia/ (ADR-0039): off by default.
 julia = ["dep:moonkale-ext-lux"]
 git = ["dep:moonkale-ext-git"]
 history = ["dep:moonkale-ext-history"]

@@ -56,7 +56,7 @@ packages/
 │  ├─ git/ (1 390)             Changes/diff/commit/history graph; server half: git_run
 │  ├─ history/ (264)           the History panel
 │  └─ wordcount/ (164)         example wasm module (JSON ABI v1)
-│                              (Lux.jl: MathStruct/moonkale-julia, feature `julia` — phase 6.4)
+│                              (Julia libraries: julia/ at the root, feature `julia` — ADR-0039)
 │
 └─ js/                         TypeScript, one dependency per folder: codemirror/ milkdown/ xterm/ wasm-host/
 
