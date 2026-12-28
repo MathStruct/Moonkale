@@ -17,6 +17,9 @@ pub struct Batch {
     /// New nominal entities with their names: id, language, kind, path. The
     /// caller draws the id, since records may refer to it.
     pub nominals: Vec<(NominalId, String, String, String)>,
+    /// The language's own entities that a membership below needs: id,
+    /// language, kind, label. One that exists is left as it is.
+    pub built_ins: Vec<(NominalId, String, String, String)>,
     /// Names to remove.
     pub removes: Vec<String>,
     /// Names to move, keeping their target: (from, to).
@@ -68,6 +71,9 @@ impl<B: Backend> Store<B> {
             self.check_components(tx, &batch.records)?;
             for (id, lang, kind, path) in &batch.nominals {
                 self.new_nominal_in(tx, *id, lang, kind, path)?;
+            }
+            for (id, lang, kind, label) in &batch.built_ins {
+                self.ensure_nominal_in(tx, *id, lang, kind, label)?;
             }
             for path in &batch.removes {
                 self.remove_in(tx, path, None)?;

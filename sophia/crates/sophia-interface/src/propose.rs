@@ -577,7 +577,9 @@ impl<B: Backend + Sync> Interface<B> {
             &sigs,
             &records,
             &provisional,
+            &old.keys().cloned().collect(),
         )?;
+        batch.built_ins = changes.built_ins;
         for (generic, method, name) in changes.join {
             fp.members_added.push((name, method));
             batch.join.push((generic, method));
