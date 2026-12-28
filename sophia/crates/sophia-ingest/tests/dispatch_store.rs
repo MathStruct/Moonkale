@@ -57,6 +57,7 @@ fn measure(change: &str) -> Measured {
                 name: f[1].into(),
                 abstract_: f[2] == "1",
                 supers: f[3].split_whitespace().map(Into::into).collect(),
+                parent: None,
             })
         })
         .collect();

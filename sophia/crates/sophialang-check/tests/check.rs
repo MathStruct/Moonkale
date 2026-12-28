@@ -367,3 +367,55 @@ fn bounded() {
     };
     small.spawn(run).unwrap().join().unwrap();
 }
+
+/// The rule that a value of `Real` may be an `Int64` is not built (B-115).
+/// Until then the checker calls nothing about abstract types wrong.
+#[test]
+fn abstract_types_are_left_open() {
+    use sophialang_core::samples::builtin;
+    use sophialang_core::{Body, Definition, Kind, Lit, Records, Term, named_nominal};
+
+    let id = |n: &str| named_nominal("x", n);
+    let named = |n: &str| Term::Nominal(id(n));
+    let real = || Term::Nominal(builtin("Real"));
+    let below = |t: Term| Term::app(Term::Nominal(builtin("Below")), [t]);
+    let of = |kind, ty, body| Definition { kind, ty, body };
+    let one = || Term::Lit(Lit::Int64(1));
+    let point = || Term::Con {
+        ty: Box::new(named("Point")),
+        index: 0,
+    };
+    let bounded = Term::pi("A", below(real()), Term::arrow(Term::Var(0), Term::Var(1)));
+    let defs = [
+        of(Kind::Abstract, Some(below(real())), Body::None),
+        of(
+            Kind::Layout,
+            Some(below(named("Shape"))),
+            Body::Fields(Vec::new()),
+        ),
+        of(
+            Kind::Data,
+            Some(below(named("Shape"))),
+            Body::Constructors(Vec::new()),
+        ),
+        Definition::constant(real(), one()),
+        Definition::constant(named("Shape"), point()),
+        of(Kind::Postulate, Some(bounded), Body::None),
+        // Two types that are what they are.
+        Definition::constant(named("Point"), one()),
+    ];
+    let records = sophialang_core::normalise_batch(&defs, &mut Default::default()).unwrap();
+    let declared = [(id("Shape"), records[0].id), (id("Point"), records[1].id)];
+    let defs = Records::new(&records).with_declarations(declared.into());
+    let checker = sophialang_check::Checker {
+        defs: &defs,
+        prims: &Default::default(),
+        names: &|d| d.short(8),
+        steps: sophialang_check::STEPS,
+    };
+    let wrong = records
+        .iter()
+        .map(|r| !checker.check(&r.id).wrong.is_empty());
+    let wrong: Vec<bool> = wrong.collect();
+    assert_eq!(wrong, [false, false, false, false, false, false, true]);
+}

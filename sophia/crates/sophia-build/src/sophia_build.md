@@ -29,3 +29,5 @@ Tests: `tests/build.rs`, `tests/methods.rs`. Same ids on all four backends; a re
 **File comments** (B-132): what a file holds above `namespace` and after its last definition is kept for the namespace ([[comment_sets]]), one block per file, distinct blocks only, sorted by their lines.
 
 **Where a fault is** (B-130b): the range of the fault's place ([[places]]), of the nearest place above it that is written, or the name's.
+
+**Methods of built-ins** (B-123). A method of `+`, `length` and the like joins the built-in's relation (`SourceBuild::built_in_members`). Which it may be is checked once the types are hashed ([[builtin_methods]]); a call of `getindex`, `length` or `map` that no method takes is listed with the unmatched calls.

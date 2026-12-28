@@ -5,8 +5,8 @@ use sophia_hash::Digest;
 use sophialang_core::methods::{Ty, constructed};
 use sophialang_core::prims::{self, Prim};
 use sophialang_core::samples::builtin;
-use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Definition, Definitions, Lit, Term, Usage};
+use sophialang_core::well_formed::{is_builtin_type, is_sort};
+use sophialang_core::{Body, Definition, Definitions, Kind, Lit, Term, Usage};
 
 use crate::ops::Op;
 
@@ -23,7 +23,7 @@ pub(crate) enum Erasure {
 impl Erasure {
     fn of(usage: Usage, ty: Option<&Term>) -> Erasure {
         match (usage, ty) {
-            (Usage::Zero, Some(Term::Type(_))) => Erasure::Type,
+            (Usage::Zero, Some(t)) if is_sort(t) => Erasure::Type,
             (Usage::Zero, _) => Erasure::Other,
             _ => Erasure::Kept,
         }
@@ -108,6 +108,8 @@ pub(crate) enum Global {
     Term(NodeId),
     /// A `data`, or a struct with its one constructor.
     Data(Vec<Constructor>),
+    /// An abstract type: a type, and nothing makes a value of it.
+    Abstract,
     NoValue(&'static str),
 }
 
@@ -147,6 +149,7 @@ impl Code {
                 erased: vec![Erasure::Kept; fs.len()],
                 makes: Ty::values_of(&id),
             }]),
+            (_, Kind::Abstract) => Global::Abstract,
             (_, kind) => Global::NoValue(kind.as_str()),
         }
     }
@@ -272,12 +275,6 @@ fn primitive(name: &str) -> Node {
 fn nominal(id: &Digest) -> Node {
     if let Some(op) = Op::ALL.into_iter().find(|op| builtin(op.name()) == *id) {
         return Node::Op(op);
-    }
-    if let Some(name) = ["getindex", "length", "map"]
-        .into_iter()
-        .find(|n| builtin(n) == *id)
-    {
-        return Node::NotYet(format!("the built-in `{name}`"));
     }
     if is_builtin_type(id) {
         return Node::BuiltIn(*id);
