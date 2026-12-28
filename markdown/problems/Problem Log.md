@@ -399,7 +399,7 @@ its parser does not know.
 
 ## P-250 — Two adjacent backslash formulas lock Rich mode (2026-12-28)
 
-**Status:** open
+**Status:** resolved
 
 A note with `\(a\)\(b\)` (two backslash formulas with nothing between) opens
 locked in Rich mode: its edits are not saved. `moonkale_math::protect` (P-249)
@@ -409,3 +409,12 @@ second merge into one run of two, so Markdown reads something else, `restore`
 does not give the source back and `Protected.faithful` is false. `$a$\(b\)` and
 `\(a\)$b$` are fine. Source mode is not affected, and *Normalise math* refuses
 a rewrite that would create this state.
+
+Fixed: where the backticks of a wrapped formula would touch another code span's,
+`protect` puts an invisible separator (U+2063 U+2060) between them and `restore`
+takes it out, also when one of its characters was deleted; if both are and the
+editor joins the two spans, the second formula's mark is dropped. The same
+happened next to an ordinary code span (`` `c`\(d\) ``), which is covered too.
+*Normalise math* still refuses a rewrite that makes two code spans touch.
+Tests: `packages/math/src/protect.rs`, the P-249 step of `rich.mjs`, the fuzz
+corpus seed `adjacent.md`.
