@@ -12,12 +12,14 @@ mod classify;
 mod classify_tests;
 mod guard;
 mod names;
+mod normalise;
 mod protect;
 mod scan;
 #[cfg(test)]
 mod tests;
 
 pub use classify::{classify, Choice, Evidence, LatexSignal, Preference, Reason, TypstSignal};
+pub use normalise::{normalise, Change, Normalised, Target};
 pub use protect::{protect, restore, unwrap_code, Protected, BLOCK_LANGUAGE, MARK};
 pub use scan::split_marker;
 

@@ -63,6 +63,18 @@ pub fn math_delimiters(source: &str) {
     if !source.contains(moonkale_math::MARK) {
         assert_eq!(moonkale_math::restore(source), source);
     }
+    // Normalising keeps every formula, and a second run changes nothing.
+    for target in [
+        moonkale_math::Target::Dollars,
+        moonkale_math::Target::Backslashes,
+    ] {
+        let out = moonkale_math::normalise(source, target).apply(source);
+        assert_eq!(
+            moonkale_math::find(&out).len(),
+            moonkale_math::find(source).len()
+        );
+        assert!(moonkale_math::normalise(&out, target).changes.is_empty());
+    }
     let mut end = 0;
     for (range, formula) in math::displays(source) {
         assert!(range.start >= end);
