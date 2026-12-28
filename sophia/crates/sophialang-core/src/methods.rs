@@ -598,6 +598,14 @@ impl Ty {
         }
     }
 
+    /// `t` of [`Ty::type_itself`].
+    pub fn type_of_type(&self) -> Option<&Ty> {
+        match self {
+            Ty::Applied { name, args } if name == TYPE_ITSELF => args.first(),
+            _ => None,
+        }
+    }
+
     /// Every function.
     pub fn functions() -> Ty {
         Ty::concrete(FUNCTION)

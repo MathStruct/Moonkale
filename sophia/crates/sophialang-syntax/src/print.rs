@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
+use sophialang_core::builtin_methods::extensible;
 use sophialang_core::well_formed::below;
 use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
@@ -282,7 +283,7 @@ pub fn print_method(
         uses,
         method_of: Some(generic),
     };
-    let name = pr.nominal_name(&generic);
+    let name = pr.method_name(&generic);
     if profile.core {
         return (name.clone(), format!("method {name} = {def:#?}\n"));
     }
@@ -520,6 +521,15 @@ impl Printer<'_> {
             }
         }
         format!("##{}", id.to_hex())
+    }
+
+    /// How a method names its generic function: an operator by itself.
+    fn method_name(&self, id: &Digest) -> String {
+        let name = self.nominal_name(id);
+        match builtin_name(id) {
+            Some(op) if extensible(id) == Some(op) && name == format!("`{op}`") => op.into(),
+            _ => name,
+        }
     }
 
     fn member_name(&self, k: u32) -> String {
@@ -1198,7 +1208,7 @@ impl Printer<'_> {
 
     fn item(&mut self, it: &ToPrint) -> String {
         let (kw, name) = match self.method_of {
-            Some(g) => ("method".to_string(), self.nominal_name(&g)),
+            Some(g) => ("method".to_string(), self.method_name(&g)),
             None => (self.p.kw_function.clone(), Self::name(it)),
         };
         let d = it.def;

@@ -999,6 +999,52 @@ fn abstract_types_are_edited<B: Backend + Sync>(i: Interface<B>) {
     assert!(why.contains("is an abstract type"), "{why}");
 }
 
+/// An operator's method for an abstract type is in that type's text, and
+/// guarded by its token (B-115 with B-123).
+fn abstract_types_have_the_operators_methods<B: Backend + Sync>(i: Interface<B>) {
+    let plus = "method +(a::Shape, b::Shape)::Int64\n    1\nend\n";
+    let itself = "method length(T<:Shape)::Int64\n    3\nend\n";
+    let text = format!("abstract Shape\n\nstruct Dot <: Shape\nend\n\n{plus}\n{itself}");
+    i.create_text(&Key::ns("geo"), "Shape", &text).unwrap();
+    let methods = |f: &str| {
+        i.store()
+            .methods(&sophialang_core::samples::builtin(f))
+            .unwrap()
+    };
+    assert_eq!((methods("+").len(), methods("length").len()), (1, 1));
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    let (shape, token) = of("geo.Shape");
+    assert_eq!(shape, format!("abstract Shape\n\n{plus}\n{itself}"));
+    assert_eq!(of("geo.Dot").0, "struct Dot <: Shape\nend\n");
+
+    // Another body: a new method in the old one's place.
+    let key = Key::name("geo.Shape");
+    let old = methods("+");
+    i.write_text(&key, token.clone(), &shape.replace("    1\n", "    2\n"))
+        .unwrap();
+    assert_ne!(methods("+"), old);
+    assert_eq!(methods("+").len(), 1);
+    // The token names the methods: what was read before is too old now.
+    let late = i.write_text(&key, token, &shape);
+    assert!(late.is_err(), "{late:?}");
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert_eq!(e.text.matches("method +(").count(), 1, "{}", e.text);
+    assert!(
+        i.propose_text("geo", &e.text, e.token)
+            .unwrap()
+            .changes_nothing()
+    );
+
+    // Left out of the text, a method leaves the built-in.
+    let (_, token) = of("geo.Shape");
+    i.write_text(&key, token, &format!("abstract Shape\n\n{itself}"))
+        .unwrap();
+    assert_eq!((methods("+").len(), methods("length").len()), (0, 1));
+    assert_eq!(of("geo.Shape").0, format!("abstract Shape\n\n{itself}"));
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -1846,6 +1892,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 both!(
     a_struct_is_nominal,
     abstract_types_are_edited,
+    abstract_types_have_the_operators_methods,
     annotations_are_nodes_with_their_edges,
     annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,

@@ -121,23 +121,50 @@ pub fn print_generic_checked(
     } else {
         ""
     };
+    let declaration = format!(
+        "generic {}{semi}\n",
+        spell_segment(name).unwrap_or(name.into())
+    );
+    let methods: Vec<(NominalId, &Definition)> = methods.iter().map(|d| (id, *d)).collect();
+    print_methods(env, ns, profile, Some((name, id)), declaration, &methods)
+}
+
+/// Prints methods of built-in operators and functions, each with the
+/// built-in it is of, and reads them back. They follow the text of the type
+/// they belong with.
+pub fn print_built_in_checked(
+    env: &dyn Env,
+    ns: &str,
+    profile: &Profile,
+    methods: &[(NominalId, &Definition)],
+) -> GenericText {
+    print_methods(env, ns, profile, None, String::new(), methods)
+}
+
+/// The methods after `text`, which declares `generic` if there is one.
+fn print_methods(
+    env: &dyn Env,
+    ns: &str,
+    profile: &Profile,
+    generic: Option<(&str, NominalId)>,
+    mut text: String,
+    methods: &[(NominalId, &Definition)],
+) -> GenericText {
     let mut printed: Vec<(String, String, usize)> = methods
         .iter()
         .enumerate()
-        .map(|(k, def)| {
-            let (written, text) = print_method(env, ns, profile, id, def);
+        .map(|(k, (id, def))| {
+            let (written, text) = print_method(env, ns, profile, *id, def);
             (text, written, k)
         })
         .collect();
     printed.sort();
-    let mut text = format!(
-        "generic {}{semi}\n",
-        spell_segment(name).unwrap_or(name.into())
-    );
     let mut labels = Vec::new();
     let mut count: HashMap<String, usize> = HashMap::new();
     for (method, written, k) in printed {
-        text.push('\n');
+        if !text.is_empty() {
+            text.push('\n');
+        }
         text.push_str(&method);
         let n = count.entry(written.replace('`', "")).or_default();
         labels.push((format!("{written}#{n}"), k));
@@ -149,7 +176,7 @@ pub fn print_generic_checked(
             base: profile.index_base,
         };
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            check_generic(&based, ns, name, id, methods, &text)
+            check_methods(&based, ns, generic, methods, &text)
         }))
         .unwrap_or(Err(ReadBackError::Panicked))
         .err()
@@ -157,8 +184,12 @@ pub fn print_generic_checked(
         None
     };
     if let Some(e) = &mismatch {
-        text = format!("#! generic {name}: the text does not read back ({e})\n");
-        for def in methods {
+        let of = match generic {
+            Some((name, _)) => format!("generic {name}"),
+            None => "methods".into(),
+        };
+        text = format!("#! {of}: the text does not read back ({e})\n");
+        for (_, def) in methods {
             text.push_str(&format!("#! {def:?}\n"));
         }
     }
@@ -168,19 +199,20 @@ pub fn print_generic_checked(
     }
 }
 
-fn check_generic(
+fn check_methods(
     env: &dyn Env,
     ns: &str,
-    name: &str,
-    id: NominalId,
-    methods: &[&Definition],
+    generic: Option<(&str, NominalId)>,
+    methods: &[(NominalId, &Definition)],
     text: &str,
 ) -> Result<(), ReadBackError> {
     let surface = crate::parser::parse(text, UNBOUNDED).map_err(ReadBackError::NotRead)?;
     let (parsed, _) = elaborate(env, ns, &surface).map_err(ReadBackError::NotRead)?;
-    if parsed.len() != methods.len() + 1 {
+    // The declaration, if any, is the first item.
+    let first = usize::from(generic.is_some());
+    if parsed.len() != methods.len() + first {
         return Err(ReadBackError::Count {
-            expected: methods.len() + 1,
+            expected: methods.len() + first,
             found: parsed.len(),
         });
     }
@@ -189,32 +221,44 @@ fn check_generic(
     let settle = |d: &Definition| {
         d.clone().map_terms(&mut |t| match &t {
             Term::Unresolved(p) => match resolve_path(env, ns, &surface, p) {
-                Some(Term::Draft(0)) => Term::Nominal(id),
+                Some(Term::Draft(0)) if generic.is_some() => {
+                    Term::Nominal(generic.expect("guarded").1)
+                }
                 Some(now) => now,
                 None => t,
             },
             _ => t,
         })
     };
+    let changed = || ReadBackError::Changed(generic.map_or("method", |g| g.0).into());
     let mut got = Vec::new();
-    for item in &parsed[1..] {
-        if !matches!(item.method_of(), Some(Term::Draft(0))) {
-            return Err(ReadBackError::Kind(name.into()));
-        }
-        let def = item.definition().clone().map_terms(&mut |t| match t {
-            Term::Draft(0) => Term::Nominal(id),
-            t => t,
-        });
-        got.extend(ids(&[settle(&def)])?);
+    for item in &parsed[first..] {
+        let of = match (item.method_of(), generic) {
+            (Some(Term::Draft(0)), Some((_, id))) => id,
+            (Some(Term::Nominal(id)), None) => *id,
+            _ => {
+                return Err(ReadBackError::Kind(
+                    generic.map_or("method", |g| g.0).into(),
+                ));
+            }
+        };
+        let def = item
+            .definition()
+            .clone()
+            .map_terms(&mut |t| match (&t, generic) {
+                (Term::Draft(0), Some((_, id))) => Term::Nominal(id),
+                _ => t,
+            });
+        got.extend(ids(&[settle(&def)])?.into_iter().map(|i| (of, i)));
     }
     let mut want = Vec::new();
-    for def in methods {
-        want.extend(ids(&[settle(def)])?);
+    for (of, def) in methods {
+        want.extend(ids(&[settle(def)])?.into_iter().map(|i| (*of, i)));
     }
     got.sort();
     want.sort();
     if got != want {
-        return Err(ReadBackError::Changed(name.into()));
+        return Err(changed());
     }
     Ok(())
 }

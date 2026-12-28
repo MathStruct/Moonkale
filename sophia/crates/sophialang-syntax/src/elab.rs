@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use crate::places::Places;
 use sophia_hash::Digest;
+use sophialang_core::builtin_methods::extensible;
 use sophialang_core::methods::parameters;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::BELOW;
@@ -646,6 +647,12 @@ impl Elab<'_> {
             ));
         }
         self.scope.clear();
+        if let [op @ ("==" | "!=")] = path.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+            return Err(Diagnostic::error(
+                it.name_span,
+                format!("methods of `{op}` are not supported yet: it compares values by structure"),
+            ));
+        }
         let generic = match self.path(path) {
             Some(Term::Draft(i))
                 if matches!(
@@ -655,6 +662,9 @@ impl Elab<'_> {
             {
                 Term::Draft(i)
             }
+            // An operator or a built-in function. Which parameter types it
+            // may have is checked once the types are known.
+            Some(Term::Nominal(n)) if extensible(&n).is_some() => Term::Nominal(n),
             // The interface asks the store what kind of entity it is.
             Some(Term::Nominal(n)) if self.tree.is_none() && builtin_name(&n).is_none() => {
                 Term::Nominal(n)

@@ -1313,6 +1313,14 @@ impl<B: Backend + Sync> Interface<B> {
                     let def = definition_of(m).map_err(|e| StoreError::Codec(e.to_string()))?;
                     named.push((name, def, m.id, m.index));
                 }
+                // The types this text declares, which have their built-ins'
+                // methods.
+                let types: Vec<(Digest, String)> = named
+                    .iter()
+                    .filter(|(_, def, ..)| def.kind == sophialang_core::Kind::Data)
+                    .filter_map(|(_, _, id, _)| Some((*id, paths.get(id)?.clone())))
+                    .filter(|(_, p)| parent_ns(p) == ns)
+                    .collect();
                 let items: Vec<ToPrint> = named
                     .iter()
                     .map(|(n, def, id, index)| ToPrint {
@@ -1336,6 +1344,7 @@ impl<B: Backend + Sync> Interface<B> {
                     c.text = self
                         .store
                         .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                    self.print_built_in_methods(&env, ns, &profile, &types, &mut c)?;
                 }
                 Ok(Printed::checked(c, paths))
             }
@@ -1368,6 +1377,13 @@ impl<B: Backend + Sync> Interface<B> {
                         c.text = self
                             .store
                             .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                        if matches!(
+                            def.kind,
+                            sophialang_core::Kind::Layout | sophialang_core::Kind::Abstract
+                        ) {
+                            let types = [(id, path.to_string())];
+                            self.print_built_in_methods(&env, ns, &profile, &types, &mut c)?;
+                        }
                     }
                     return Ok(Printed::checked(c, HashMap::new()));
                 }
@@ -1385,6 +1401,56 @@ impl<B: Backend + Sync> Interface<B> {
                 Ok(Printed::plain(s))
             }
         }
+    }
+
+    /// Adds to the text of `types` (each with its name) the methods of
+    /// built-ins that belong with them.
+    fn print_built_in_methods(
+        &self,
+        env: &dyn Env,
+        ns: &str,
+        profile: &Profile,
+        types: &[(Digest, String)],
+        text: &mut sophialang_syntax::Checked,
+    ) -> Result<()> {
+        let mut found = Vec::new();
+        for (ty, path) in types {
+            found.extend(
+                self.store
+                    .read(|tx| generic_text::built_in_methods_in(tx, ty, path))?,
+            );
+        }
+        if found.is_empty() {
+            return Ok(());
+        }
+        let mut defs = Vec::new();
+        for (builtin, _, m) in &found {
+            let r = self
+                .store
+                .record(m)?
+                .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+            let def = definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+            defs.push((*builtin, def));
+        }
+        let all: Vec<_> = defs.iter().map(|(b, d)| (*b, d)).collect();
+        let mut printed = sophialang_syntax::print_built_in_checked(env, ns, profile, &all);
+        if printed.checked.mismatch.is_none() {
+            let defined: Vec<(&str, &str, Digest)> = printed
+                .methods
+                .iter()
+                .map(|(label, k)| (label.as_str(), found[*k].1, found[*k].2))
+                .collect();
+            printed.checked.text = self
+                .store
+                .read(|tx| text_comments::placed(tx, printed.checked.text, &defined))?;
+        }
+        if !text.text.ends_with('\n') {
+            text.text.push('\n');
+        }
+        text.text.push('\n');
+        text.text.push_str(&printed.checked.text);
+        text.mismatch = printed.checked.mismatch;
+        Ok(())
     }
 
     /// A generic function's text: its declaration and its methods.
@@ -1907,6 +1973,15 @@ pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
             && let (_, Some(set)) = sophia_store::comments_in(tx, p, &d)?
         {
             h.update(set.as_bytes());
+        }
+    }
+    // A type has in its text the built-ins' methods that belong with it.
+    for (p, _, t) in &covered {
+        for (_, name, method) in generic_text::built_in_methods_in(tx, t, p)? {
+            h.update(method.as_bytes());
+            if let (_, Some(set)) = sophia_store::comments_in(tx, name, &method)? {
+                h.update(set.as_bytes());
+            }
         }
     }
     // A generic function's methods are in its text, comments and all.

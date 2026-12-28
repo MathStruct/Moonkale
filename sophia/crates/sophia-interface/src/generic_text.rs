@@ -6,8 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sophia_hash::{Digest, NominalId, Record};
 use sophia_store::{Backend, ReadTx, StoreError};
+use sophialang_core::builtin_methods::{self, FUNCTIONS, OPERATORS, extensible};
 use sophialang_core::load::{Definitions, Records, load_record};
-use sophialang_core::methods::{Fault, method_type, table_faults, unseen_message};
+use sophialang_core::methods::{Fault, MethodType, method_type, table_faults, unseen_message};
+use sophialang_core::samples::builtin;
 use sophialang_core::{Definition, Kind, NominalKind, Term, definition_of};
 use sophialang_syntax::{Item, signature};
 
@@ -21,6 +23,8 @@ pub(crate) type Change = (Digest, Digest, String);
 pub(crate) struct Memberships {
     pub join: Vec<Change>,
     pub leave: Vec<Change>,
+    /// The built-ins that `join` adds to, which the store may not have yet.
+    pub built_ins: Vec<(Digest, String, String, String)>,
 }
 
 #[derive(Debug)]
@@ -49,6 +53,10 @@ pub(crate) fn generic_of<B: Backend + Sync>(
         Term::Draft(j) => {
             let j = *j as usize;
             Ok((nominal_of[&j], crate::edit::abs(ns, items[j].name())))
+        }
+        Term::Nominal(id) if extensible(id).is_some() => {
+            let name = extensible(id).expect("guarded");
+            Ok((*id, name.into()))
         }
         Term::Nominal(id) => {
             let names = i.store().read(|tx| tx.names_of(id))?;
@@ -86,6 +94,7 @@ pub(crate) fn memberships<B: Backend + Sync>(
     sigs: &[(usize, Definition)],
     records: &[Record],
     provisional: &BTreeSet<Digest>,
+    covered: &BTreeSet<String>,
 ) -> Result<Memberships, MethodError> {
     // Per generic function: its name, whether the text declares it, and the
     // text's methods.
@@ -123,8 +132,39 @@ pub(crate) fn memberships<B: Backend + Sync>(
         .zip(records)
         .map(|(j, r)| (r.id, crate::edit::abs(ns, items[*j].name())))
         .collect();
+    // A built-in's methods are in the text of the type they belong with:
+    // one that speaks for that type says which of them there are.
+    let owned = owned_types(i, ns, items, nominal_of, def_index, records, covered)?;
+    for (method, home) in built_in_table(i, &new)? {
+        let (builtin, name, _) = method;
+        if home.is_some_and(|h| owned.contains(&h)) {
+            generics
+                .entry(builtin)
+                .or_insert((name.into(), false, Vec::new()));
+        }
+    }
     let mut out = Memberships::default();
     for (id, (name, declared, methods)) in generics {
+        let built_in = extensible(&id);
+        if built_in.is_some() {
+            for m in &methods {
+                let def = decode(m)?;
+                let ty = typed(i, &new, &def, m.id)?;
+                if ty.unseen.is_none()
+                    && let Some(why) = builtin_methods::refusal(&id, &ty)
+                {
+                    return Err(MethodError::Text(why));
+                }
+                if let Some(home) = builtin_methods::home_type(&ty) {
+                    for n in i.store().read(|tx| tx.names_of(&home))? {
+                        if let Some((path, token)) = i.store().laid_out(&n.path)? {
+                            let e = StoreError::LaidOut { path, token };
+                            return Err(MethodError::Store(e));
+                        }
+                    }
+                }
+            }
+        }
         let mut types: Vec<Vec<Term>> = Vec::new();
         for m in &methods {
             let def = decode(m)?;
@@ -155,6 +195,9 @@ pub(crate) fn memberships<B: Backend + Sync>(
                 let def = decode(&record)?;
                 let these: Vec<Term> = signature(&def).into_iter().cloned().collect();
                 types.contains(&these)
+                    || (built_in.is_some()
+                        && builtin_methods::home_type(&typed(i, &new, &def, *old)?)
+                            .is_some_and(|h| owned.contains(&h)))
             };
             if replaced {
                 out.leave.push((id, *old, name.clone()));
@@ -172,11 +215,135 @@ pub(crate) fn memberships<B: Backend + Sync>(
         }
         for m in ours {
             if !now.contains(&m) {
+                if built_in.is_some() {
+                    let kind = "generic".into();
+                    let lang = sophialang_core::LANG.into();
+                    out.built_ins.push((id, lang, kind, name.clone()));
+                }
                 out.join.push((id, m, name.clone()));
             }
         }
     }
     Ok(out)
+}
+
+/// What the stored method `def` (record `id`) takes, with the save's new
+/// definitions.
+fn typed<B: Backend + Sync>(
+    i: &Interface<B>,
+    new: &Records,
+    def: &Definition,
+    id: Digest,
+) -> Result<MethodType, StoreError> {
+    i.store().read(|tx| {
+        let defs = Pending::new(tx, new);
+        let group = defs.load(&id).map(|(_, g)| g).unwrap_or_else(|| vec![id]);
+        let ty = method_type(&defs, def, &group);
+        defs.finish(ty)
+    })
+}
+
+/// The types of the tree whose built-in methods a text speaks for. It speaks
+/// for a type under the type's smallest name alone, which is where its text
+/// has the methods: the type each of its names had, and the one it gives now.
+fn owned_types<B: Backend + Sync>(
+    i: &Interface<B>,
+    ns: &str,
+    items: &[Item],
+    nominal_of: &BTreeMap<usize, Digest>,
+    def_index: &[usize],
+    records: &[Record],
+    covered: &BTreeSet<String>,
+) -> Result<BTreeSet<Digest>, StoreError> {
+    // Each type the text declares, by its full name.
+    let mut now: BTreeMap<String, Digest> = BTreeMap::new();
+    for (&j, id) in nominal_of {
+        if matches!(
+            items[j].nominal_kind(),
+            Some(NominalKind::Struct | NominalKind::Abstract)
+        ) {
+            now.insert(crate::edit::abs(ns, items[j].name()), *id);
+        }
+    }
+    for (&j, r) in def_index.iter().zip(records) {
+        if items[j].definition().kind == Kind::Data {
+            now.insert(crate::edit::abs(ns, items[j].name()), r.id);
+        }
+    }
+    let mut spoken: BTreeSet<String> = covered.clone();
+    spoken.extend(now.keys().cloned());
+    i.store().read(|tx| {
+        let mut ids: BTreeSet<Digest> = now.values().copied().collect();
+        for path in &spoken {
+            if let Some(n) = tx.name(path)? {
+                ids.insert(n.target.digest());
+            }
+        }
+        let mut owned = BTreeSet::new();
+        for id in ids {
+            let names: BTreeSet<String> = tx.names_of(&id)?.into_iter().map(|n| n.path).collect();
+            let declared = now.iter().filter(|(_, t)| **t == id).map(|(p, _)| p);
+            // One the text no longer declares stays while another text has
+            // a name of it.
+            let kept = !now.values().any(|t| *t == id) && !names.is_subset(&spoken);
+            let smallest = names.iter().chain(declared).min();
+            if !kept && smallest.is_some_and(|p| spoken.contains(p)) {
+                owned.insert(id);
+            }
+        }
+        Ok(owned)
+    })
+}
+
+/// A method of a built-in: the built-in, its name and the method's record.
+pub(crate) type BuiltInMethod = (Digest, &'static str, Digest);
+
+/// Every method of a built-in, with the type of the tree it belongs with.
+fn built_in_table_in<T: ReadTx + ?Sized>(
+    tx: &T,
+    new: &Records,
+) -> Result<Vec<(BuiltInMethod, Option<Digest>)>, StoreError> {
+    let defs = Pending::new(tx, new);
+    let mut out = Vec::new();
+    for name in OPERATORS.into_iter().chain(FUNCTIONS) {
+        let id = builtin(name);
+        for e in tx.relation(&id)? {
+            if e.removed_seq.is_some() {
+                continue;
+            }
+            let home = defs.load(&e.member).and_then(|(def, group)| {
+                builtin_methods::home_type(&method_type(&defs, &def, &group))
+            });
+            out.push(((id, name, e.member), home));
+        }
+    }
+    defs.finish(out)
+}
+
+fn built_in_table<B: Backend + Sync>(
+    i: &Interface<B>,
+    new: &Records,
+) -> Result<Vec<(BuiltInMethod, Option<Digest>)>, StoreError> {
+    i.store().read(|tx| built_in_table_in(tx, new))
+}
+
+/// The methods of built-ins that the text of the name `path` has, when that
+/// name is for the type `ty`: none unless it is the type's smallest.
+pub(crate) fn built_in_methods_in<T: ReadTx + ?Sized>(
+    tx: &T,
+    ty: &Digest,
+    path: &str,
+) -> Result<Vec<BuiltInMethod>, StoreError> {
+    let smallest = tx.names_of(ty)?.into_iter().map(|n| n.path).min();
+    if smallest.as_deref() != Some(path) {
+        return Ok(Vec::new());
+    }
+    let table = built_in_table_in(tx, &Records::default())?;
+    Ok(table
+        .into_iter()
+        .filter(|(_, home)| *home == Some(*ty))
+        .map(|(m, _)| m)
+        .collect())
 }
 
 /// What `sophia build` would refuse in a generic function with `methods`.
@@ -187,19 +354,13 @@ fn fault<B: Backend + Sync>(
     named: &BTreeMap<Digest, String>,
 ) -> Result<Option<String>, StoreError> {
     i.store().read(|tx| {
-        let defs = Pending {
-            tx,
-            new,
-            error: RefCell::new(None),
-        };
+        let defs = Pending::new(tx, new);
         let types: Vec<_> = methods
             .iter()
             .filter_map(|id| defs.load(id))
             .map(|(def, group)| method_type(&defs, &def, &group))
             .collect();
-        if let Some(e) = defs.error.take() {
-            return Err(e);
-        }
+        defs.finish(())?;
         let why = match table_faults(&defs, &types).into_iter().next() {
             None => return Ok(None),
             Some(Fault::Unseen(_, u)) => {
@@ -222,14 +383,30 @@ fn fault<B: Backend + Sync>(
 }
 
 /// The store's definitions, and those a save is about to write.
-struct Pending<'a> {
-    tx: &'a dyn ReadTx,
+struct Pending<'a, T: ?Sized> {
+    tx: &'a T,
     new: &'a Records,
     /// The first failure to read, which is not the same as "not there".
     error: RefCell<Option<StoreError>>,
 }
 
-impl Pending<'_> {
+impl<'a, T: ReadTx + ?Sized> Pending<'a, T> {
+    fn new(tx: &'a T, new: &'a Records) -> Self {
+        Pending {
+            tx,
+            new,
+            error: RefCell::new(None),
+        }
+    }
+
+    /// `value`, unless a read on the way to it failed.
+    fn finish<V>(&self, value: V) -> Result<V, StoreError> {
+        match self.error.take() {
+            Some(e) => Err(e),
+            None => Ok(value),
+        }
+    }
+
     fn stored(&self, id: &Digest) -> Result<Option<(Definition, Vec<Digest>)>, StoreError> {
         let Some(r) = self.tx.record(id)? else {
             return Ok(None);
@@ -251,15 +428,15 @@ impl Pending<'_> {
         Ok(None)
     }
 
-    fn or_keep<T: Default>(&self, read: Result<T, StoreError>) -> T {
+    fn or_keep<V: Default>(&self, read: Result<V, StoreError>) -> V {
         read.unwrap_or_else(|e| {
             self.error.borrow_mut().get_or_insert(e);
-            T::default()
+            V::default()
         })
     }
 }
 
-impl Definitions for Pending<'_> {
+impl<T: ReadTx + ?Sized> Definitions for Pending<'_, T> {
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)> {
         self.new.load(id).or_else(|| self.or_keep(self.stored(id)))
     }
