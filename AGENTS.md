@@ -41,7 +41,7 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 
 ## One task per session
 
-One task, one pull request, then a fresh session. For read-only requests leave the vault untouched.
+One task, one pull request, then a fresh session. The orchestrator starts a session for a task and archives it when its pull request is merged and nothing is left unpushed (Daniel, 2026-12-27). What the next session needs to know belongs in the vault, not in a chat. For read-only requests leave the vault untouched.
 
 ## Before you open a pull request: the gates
 
@@ -50,6 +50,7 @@ Keep these local gates. Also inspect `tools/ci-changes.py` and `.github/workflow
 ```sh
 cargo fmt --all --check
 cargo fmt --manifest-path fuzz/Cargo.toml --check   # the fuzz crate is its own workspace
+python3 tools/test-ci-changes.py   # the rules that choose CI jobs name every crate they must
 python3 tools/check-deps.py        # layering rules
 python3 tools/check-colors.py      # no hard-coded colours outside the theme
 python3 tools/check-strings.py     # every UI string in en, de and zh-CN, every id used
@@ -77,7 +78,7 @@ packages/web/tests/e2e/serve.sh stop
 - **Before a fast-forward or merge, check the incoming paths against ignored files in the way.** A checkout once replaced the ignored `.secrets/` with a tracked link (P-163).
 - **Pushing a tag** to `MathStruct/Moonkale` needs Daniel's go-ahead (it starts a release or a library version). Push over https; there is no ssh agent.
 - **The graph engine's wasm is committed** (`packages/graph-assets/assets/graph_render*`). After changing `packages/graph-render`, rebuild it with `bash packages/graph-render/build.sh` and commit the output.
-- **The library crates are versioned by tag** (`ext-api-YYYY-MM-DD`, see `packages/ext-api/CHANGELOG.md`). A change that can break a caller gets a CHANGELOG entry, and the next tag carries it. `MathStruct/moonkale-julia` (Lux, ModelingToolkit and RxInfer flow libraries) depends on such a tag. Moonkale pulls it behind the `julia` feature, by its own tag. While developing both, use uncommitted `[patch]` sections.
+- **The library crates are versioned by tag** (`ext-api-YYYY-MM-DD`, see `packages/ext-api/CHANGELOG.md`). A change that can break a caller gets a CHANGELOG entry, and the next tag carries it. The Julia libraries and `Moonkale.jl` are in `julia/` (ADR-0039) and need no tag; keep that folder self-contained, because it may move out again.
 - **Driving the desktop app:** use your worktree's own headless display (`tools/headless.sh start|run|click|type|key|shot|stop`, see `markdown/testing/How to Write Tests.md` §7) instead of Daniel's screen, and `stop` it when done.
 - **UI strings** live in each crate's `locales/{en,de,zh-CN}.ftl`. Daniel reads German and some Chinese.
 - **Security rules for every change** are at the end of `markdown/architecture/Security.md`: the server decides, no secret values anywhere, content is data, bounded parsers, safe connections, audited dependencies, and the page kept current.
@@ -89,8 +90,8 @@ For Dioxus work read `AGENT-DIOXUS.md` first.
 
 Sophia — the content-addressed code store, Datalog query engine, and `sophialang` — now lives directly inside this repository under `sophia/`:
 
-- `sophia/crates/*` (`sophia-hash`, `sophialang-core`, `sophialang-syntax`, `sophia-store`, `sophia-interface`, `sophia-query`, `sophia-ingest`, `sophia-mcp`, `sophia-bench`, `sophia-build`, `sophia-cli`) are members of the root Cargo workspace, linked by path (no cross-repo git pins).
-- `sophia/lang/` is sophialang's own source (`.sph` files and `sophialang.toml`, SPEC-012). `sophia build sophia/lang` makes a store of it; stores are never committed.
+- `sophia/crates/*` (`sophia-hash`, `sophialang-core`, `sophialang-syntax`, `sophialang-eval`, `sophialang-check`, `sophia-store`, `sophia-interface`, `sophia-datalog`, `sophia-query`, `sophia-ingest`, `sophia-mcp`, `sophia-bench`, `sophia-build`, `sophia-cli`) are members of the root Cargo workspace, linked by path (no cross-repo git pins).
+- `sophia/lang/` is sophialang's own source (`.sph` files and `sophialang.toml`, SPEC-012). `sophia test sophia/lang` runs its tests, `sophia build sophia/lang` makes a store of it; stores are never committed.
 - `sophia/vault/` holds Sophia's specifications, decisions, research, and backlog (`sophia/vault/Sophia Status.md`, `sophia/vault/Backlog/Sophia Backlog.md`), published together with `markdown/` in the shared site (`site/build.sh`).
 - `sophia/experiments/` holds standalone Julia/Lean measurement scripts; `nix develop ./sophia` (or `./sophia#lean`) provides Julia 1.12/1.13, `metamath`, and `elan`.
 - Read `sophia/AGENTS.md` before changing files under `sophia/`.

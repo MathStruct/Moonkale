@@ -62,8 +62,109 @@ Reopen hashes text against manifests and skips unchanged code without parsing
 or ingesting it. Julia uses the shared module/include resolver; its dependants
 are recomputed when needed and only changed manifests are written. Rust uses
 nearest Cargo package names and conventional file modules; Python uses package
-roots. Nonstandard Rust `#[path]` / custom target module trees are not inferred
-by this first writer. Shared naming and content-id limits remain authoritative.
+roots. Rust module paths follow `#[path = "…"] mod` declarations (also inside
+inline modules) and `[lib]` / `[[bin]]` targets with their own `path`, inside
+the crate's folder only: a path that leaves the crate or enters another
+package is not followed, and `mod` cycles and walks are bounded (4,096 files,
+depth 64). A custom `[[bin]]` is named like `src/bin/<name>.rs` with the
+target's name; a file reached from two targets belongs to the lib, then to the
+first binary in the manifest's order. A changed `Cargo.toml` or `mod` line
+renames the affected files on the next refresh, from a stored override record.
+Conventional crates keep their names. Open: store-truth folders keep the names
+of their first write; reference resolution in `extract/` still follows the
+file convention (see WP-85 below for imports). Shared naming and content-id
+limits remain authoritative.
+
+## Rust imports through the module tree (WP-85, implemented 2026-12-27)
+
+Import links in the folder cache follow the same module tree as the names
+(`folder_store/modules.rs`), so there is one source of truth: `cross_file.rs`
+no longer guesses `dir/name.rs`. The tree keeps every way a crate root reaches
+a file (its reaches). A root walks on its own, so a file reached from two roots
+has two reaches, and each reach's children follow from it.
+
+- **Two roots, one crate.** `src/main.rs` beside `src/lib.rs` is a second
+  root. `crate::` in a file means the root it is reached from. Both roots
+  declaring `mod x` would claim one name at the crate root, so when a crate has
+  both, `main.rs`'s modules live under `bin::<package>`. A single-root crate
+  keeps its WP-21 names.
+- **Shared files link only when they agree.** An import in a file reached from
+  several roots links only when every root finds the same single definition.
+  Where the roots disagree, or the name is ambiguous, no link is made.
+- **`#[cfg]` on `mod` is not evaluated.** Every variant is taken, as the tree
+  is built from the source text alone. Two variants that declare one module
+  path give two files one name, so the name is kept only where no other file of
+  the crate holds it; the other file keeps its conventional name (unique by
+  path). An import that reaches the shared name finds two definitions and does
+  not link. A repository `#[cfg]` pair is covered by a test in
+  `packages/services/index/tests/module_links.rs`.
+- **Test, example and bench targets are roots.** `tests/x.rs`,
+  `tests/x/main.rs`, and the same under `examples/` and `benches/` each root
+  their own tree, named as the conventional path gives them (`tests::x`).
+  `tests/x/mod.rs` is not a root. A shared file such as `tests/common/mod.rs`
+  is reached from every target that declares it: its reaches are one per
+  target, so `crate::` in it means the target it was reached from.
+- **`self::` and `super::` are relative to the file's module in each root.**
+  The import `use self::util::f;` in `common/mod.rs` links to `common::util::f`
+  under each target that reaches the file. Imports inside an inline `mod` are
+  refused (the file's import environment is not guessed), because there `self`
+  and `super` mean that inline module.
+- **Bounds and safety.** Paths stay inside the crate's folder, no walk crosses
+  into another package, and a manifest target that points outside its crate is
+  dropped. A walk visits at most 4,096 (file, root) pairs per crate and 64
+  module levels per root. A limit that cuts a crate (any root or module left
+  unwalked) gives the whole crate no reach: its files keep their names, but no
+  import in them or of them links, so a shared file cannot link as if its roots
+  agreed when one was cut off. The cut is not reported in the index; the
+  crate's links are simply absent. The limits are passed to the resolution, so
+  a test can use small ones (`a_crate_cut_by_a_limit_gets_no_reach`,
+  `the_depth_limit_cuts_a_crate_too`).
+- **A `lib.rs` or `main.rs` outside the package's own layout** (a fixture, or a
+  vendored copy inside another package) is a root of its own directory, as the
+  conventional walk treats it. Only a conventional root of a package is walked
+  as that package's.
+- **Incremental.** The layout is rebuilt on each sync from the stored override
+  record. Import links are recomputed for every active importer (unchanged
+  importers included), so a `mod` change moves the links of files that import
+  the affected names in the same batch. Names of moved files come from the
+  override change set (WP-21). The test `a_changed_mod_line_moves_the_link_of_the_importer`
+  checks that a `mod`-line change followed by an incremental sync equals a
+  fresh rebuild (`check` reports no difference).
+- **The in-memory graph.** `IndexGraph::resolve_imports` (`graph.rs`) runs on
+  every in-memory rebuild and refresh batch (`source.rs`), whether or not the
+  folder cache exists. The code graph reads the cache by default
+  (`code_graph.source = auto`); it reads these in-memory links when the setting
+  is `in-memory` or the cache is unavailable. The in-memory side has no file
+  texts, so it keeps the conventional walk (`conventional_roots`). It misses
+  what the cache now follows: `#[path]` modules, custom `[lib]` and `[[bin]]`
+  targets, `main.rs` beside `lib.rs`, `self::`/`super::` imports and
+  test/example/bench targets. This is the open part of WP-85; the in-memory
+  links were not compared with the cache's.
+
+**Measurement on this repository** (a copy of the tracked files, 900 Rust,
+Julia and Python files, native **debug** build on the Linux container, run once
+as temporary tests; not a release measurement).
+
+- *Time.* Full sync 51 s; a `mod`-line change followed by an incremental sync
+  6.8 s; the full-versus-incremental comparison (`check`) reports no
+  difference. These were taken before the test/example/bench roots and the
+  `self::`/`super::` rules were added, so they are not re-measured for them.
+  The import pass re-links every active importer, so the incremental time is
+  dominated by re-linking rather than parsing.
+- *Links.* Resolved import pairs (importing file, definition) in the folder
+  cache, at this head: **19** with the module tree, **17** with the conventional
+  roots (the old guessing walk, run on the same code). Pairs that appear: 2;
+  pairs that vanish: 0, so there are no vanished links to examine. No crate of
+  this repository was cut by a limit. Two appear, both right: `sophia/crates/sophialang-eval/src/ops.rs`
+  (`use crate::machine::Value`) and `sophia/crates/sophialang-syntax/src/places.rs`
+  (`use crate::diagnostic::Span`), whose crate roots are named by
+  `[lib] path` in their manifests and declare the module.
+- *Before.* The `dev` tree cannot sync this repository at all: the vendored
+  `dioxus-code-editor` declares `edit_capture::platform` under two `#[cfg]`
+  variants, and the store rejects the second name (`name … is claimed by`).
+  So there is no `dev` link count to compare with; the conventional-roots run
+  above stands in for the old behaviour. The count on `dev` therefore cannot
+  be made here without changing `dev`'s code.
 
 One watcher debounce window crosses `Source::refresh_batch` and the server
 proxy intact, then becomes one `replace_files` transaction, including both

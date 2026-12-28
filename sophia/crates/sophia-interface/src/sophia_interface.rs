@@ -8,19 +8,24 @@
 //! `Key::Derived(s)` → `NodeId::derive(source, s)`.
 
 mod edit;
+mod generic_text;
 pub mod profiles;
 mod propose;
+mod text_comments;
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use sophia_hash::{Digest, Record};
-use sophia_store::{Backend, NameEntry, ReadTx, Store, StoreError, Target};
+use sophia_store::{Backend, NameEntry, NamespaceComments, ReadTx, Store, StoreError, Target};
 use sophialang_core::{Body, definition_of};
 use sophialang_syntax::{Env, Found, Profile, ToPrint};
 
 pub use edit::{EditError, Written};
 pub use propose::TextProposal;
 pub use sophialang_syntax::{Diagnostic, Severity, Span};
+
+/// A node's kind and label: what `describe` gives, and `node` gives too.
+pub type Head = (String, String);
 
 /// A node's identity, as Moonkale derives it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -219,16 +224,50 @@ impl<B: Backend + Sync> Interface<B> {
 
     // ---- nodes ----
 
+    // Kinds and labels are given by these constants and helpers only, so the
+    // views (`node_in`) and `describe` (`head_in`) cannot drift apart.
+    const KIND_DEFINITION: &'static str = "Definition";
+    const KIND_ANNOTATION: &'static str = "Annotation";
+    const KIND_NAME: &'static str = "Name";
+    const KIND_DIRECTORY: &'static str = "Directory";
+    const KIND_LINEAGE: &'static str = "sophia:Lineage";
+    const KIND_SETTINGS: &'static str = "sophia:Settings";
+    const LABEL_SETTINGS: &'static str = "rendering profile";
+
     fn name_label(path: &str) -> String {
         last_segment(path).to_string()
     }
 
-    fn definition_view(&self, tx: &dyn ReadTx, r: &Record) -> Result<NodeView> {
+    fn namespace_label(path: &str) -> String {
+        if path.is_empty() {
+            "/".to_string()
+        } else {
+            Self::name_label(path)
+        }
+    }
+
+    fn definition_label(tx: &dyn ReadTx, r: &Record) -> Result<String> {
         let names = tx.names_of(&r.id)?;
-        let label = names
+        Ok(names
             .first()
             .map(|n| Self::name_label(&n.path))
-            .unwrap_or_else(|| r.id.short(12));
+            .unwrap_or_else(|| r.id.short(12)))
+    }
+
+    fn nominal_label(tx: &dyn ReadTx, id: &Digest, label: &str) -> Result<String> {
+        let names = tx.names_of(id)?;
+        Ok(names
+            .first()
+            .map(|n| Self::name_label(&n.path))
+            .unwrap_or_else(|| label.to_string()))
+    }
+
+    fn lineage_label(l: &Digest) -> String {
+        format!("lineage {}", l.short(8))
+    }
+
+    fn definition_view(&self, tx: &dyn ReadTx, r: &Record) -> Result<NodeView> {
+        let label = Self::definition_label(tx, r)?;
         let def_kind = match r.kind.as_str() {
             "method" => "function",
             "data" | "layout" => "type",
@@ -236,7 +275,7 @@ impl<B: Backend + Sync> Interface<B> {
         };
         Ok(NodeView {
             key: Key::Content(r.id),
-            kind: "Definition".into(),
+            kind: Self::KIND_DEFINITION.into(),
             label,
             props: vec![
                 ("def_kind".into(), Prop::Text(def_kind.into())),
@@ -263,7 +302,6 @@ impl<B: Backend + Sync> Interface<B> {
         let Some(n) = tx.nominal(id)? else {
             return Ok(None);
         };
-        let names = tx.names_of(id)?;
         let def_kind = match n.kind.as_str() {
             "generic" => "sophialang:GenericFunction",
             "relation" => "sophialang:relation",
@@ -272,11 +310,8 @@ impl<B: Backend + Sync> Interface<B> {
         };
         Ok(Some(NodeView {
             key: Key::Content(*id),
-            kind: "Definition".into(),
-            label: names
-                .first()
-                .map(|n| Self::name_label(&n.path))
-                .unwrap_or_else(|| n.label.clone()),
+            kind: Self::KIND_DEFINITION.into(),
+            label: Self::nominal_label(tx, id, &n.label)?,
             props: vec![
                 ("def_kind".into(), Prop::Text(def_kind.into())),
                 ("nominal".into(), Prop::Bool(true)),
@@ -286,28 +321,136 @@ impl<B: Backend + Sync> Interface<B> {
         }))
     }
 
+    /// The status an annotation shows: its stored word, `unknown` where there
+    /// is none.
+    fn annotation_status(a: &sophia_store::Annotation) -> &str {
+        match a.status.as_str() {
+            "" => "unknown",
+            s => s,
+        }
+    }
+
+    /// The subjects an annotation shows, by name or short id; whether a later
+    /// version replaced one of them; and the names of those later versions.
+    /// `annotation_view` and `annotation_label` both use this, so they agree.
+    fn annotation_subjects(
+        tx: &dyn ReadTx,
+        a: &sophia_store::Annotation,
+    ) -> Result<(Vec<String>, bool, BTreeSet<String>)> {
+        let mut subjects = Vec::new();
+        let mut earlier = BTreeSet::new();
+        let mut superseded = false;
+        for d in a.subjects.iter().take(SUBJECTS) {
+            let names = tx.names_of(d)?;
+            if let Some(n) = names.first() {
+                subjects.push(n.path.clone());
+                continue;
+            }
+            subjects.push(d.short(8));
+            if let Some(later) = Self::later_version(tx, d)? {
+                superseded = true;
+                earlier.extend(later);
+            }
+        }
+        if a.subjects.len() > SUBJECTS {
+            subjects.push(format!("+{}", a.subjects.len() - SUBJECTS));
+        }
+        Ok((subjects, superseded, earlier))
+    }
+
+    /// The label of an annotation: its kind, its status, and its id's short form.
+    fn annotation_text(a: &sophia_store::Annotation, status: &str, superseded: bool) -> String {
+        let later = if superseded { ", earlier version" } else { "" };
+        format!("{} ({status}{later}) {}", a.kind, a.id.short(8))
+    }
+
+    /// The label `node` gives an annotation, without its properties.
+    fn annotation_label(tx: &dyn ReadTx, a: &sophia_store::Annotation) -> Result<String> {
+        let (_, superseded, _) = Self::annotation_subjects(tx, a)?;
+        Ok(Self::annotation_text(
+            a,
+            Self::annotation_status(a),
+            superseded,
+        ))
+    }
+
     /// An annotation (SPEC-004 §2): Moonkale's `Annotation` node, with
-    /// Sophia's kind and status as properties.
-    fn annotation_view(a: &sophia_store::Annotation) -> NodeView {
+    /// Sophia's kind and status as properties. Its payload stays in the store.
+    ///
+    /// - `status` is the stored word, `unknown` where there is none.
+    /// - A status that says a check ran (`checked`, `failed`, `tested`) comes
+    ///   with `checker` and `checker_version`; on any other, the same name is
+    ///   only who claimed it: `asserted_by`.
+    /// - `subjects` are the versions it is about, by name or short id.
+    /// - `superseded` (with `earlier_version_of` where a later version has a
+    ///   name) says one of them has no name now and a later version replaced
+    ///   it. The claim still holds of the version it was made about.
+    fn annotation_view(&self, tx: &dyn ReadTx, a: &sophia_store::Annotation) -> Result<NodeView> {
+        let status = Self::annotation_status(a);
         let mut props = vec![
             ("sophia_kind".into(), Prop::Text(a.kind.clone())),
-            ("status".into(), Prop::Text(a.status.clone())),
+            ("status".into(), Prop::Text(status.into())),
         ];
+        let checked = matches!(status, "checked" | "failed" | "tested");
         if let Some(c) = &a.checker {
-            props.push(("checker".into(), Prop::Text(c.clone())));
+            let key = if checked { "checker" } else { "asserted_by" };
+            props.push((key.into(), Prop::Text(c.clone())));
         }
-        NodeView {
+        if let (true, Some(v)) = (checked, &a.checker_version) {
+            props.push(("checker_version".into(), Prop::Text(v.clone())));
+        }
+        let (subjects, superseded, earlier) = Self::annotation_subjects(tx, a)?;
+        props.push(("subjects".into(), Prop::Text(subjects.join(", "))));
+        if superseded {
+            props.push(("superseded".into(), Prop::Bool(true)));
+            if !earlier.is_empty() {
+                let names = earlier.into_iter().collect::<Vec<_>>().join(", ");
+                props.push(("earlier_version_of".into(), Prop::Text(names)));
+            }
+        }
+        Ok(NodeView {
             key: Key::Content(a.id),
-            kind: "Annotation".into(),
-            label: format!("{} {}", a.kind, a.id.short(8)),
+            kind: Self::KIND_ANNOTATION.into(),
+            label: Self::annotation_text(a, status, superseded),
             props,
+        })
+    }
+
+    /// Whether a later version replaced `d`, and if so the name of the
+    /// nearest later one that has a name. A definition that only lost its
+    /// name was not replaced.
+    fn later_version(tx: &dyn ReadTx, d: &Digest) -> Result<Option<Option<String>>> {
+        let mut superseded = false;
+        for lineage in tx.lineages_of(d)? {
+            let entries = tx.lineage(&lineage)?;
+            let mut next: HashMap<Digest, Vec<Digest>> = HashMap::new();
+            for e in &entries {
+                if let Some(old) = e.supersedes {
+                    next.entry(old).or_default().push(e.id);
+                }
+            }
+            let mut queue = VecDeque::from([*d]);
+            let mut seen = HashSet::from([*d]);
+            while let Some(old) = queue.pop_front() {
+                for new in next.get(&old).into_iter().flatten() {
+                    if !seen.insert(*new) {
+                        continue;
+                    }
+                    superseded = true;
+                    if let Some(n) = tx.names_of(new)?.first() {
+                        return Ok(Some(Some(n.path.clone())));
+                    }
+                    queue.push_back(*new);
+                }
+            }
         }
+        Ok(superseded.then_some(None))
     }
 
     fn name_view(n: &NameEntry) -> NodeView {
         NodeView {
             key: Key::name(&n.path),
-            kind: "Name".into(),
+            kind: Self::KIND_NAME.into(),
             label: Self::name_label(&n.path),
             props: vec![
                 ("path".into(), Prop::Text(n.path.clone())),
@@ -323,12 +466,8 @@ impl<B: Backend + Sync> Interface<B> {
     fn namespace_view(path: &str) -> NodeView {
         NodeView {
             key: Key::ns(path),
-            kind: "Directory".into(),
-            label: if path.is_empty() {
-                "/".to_string()
-            } else {
-                Self::name_label(path)
-            },
+            kind: Self::KIND_DIRECTORY.into(),
+            label: Self::namespace_label(path),
             props: vec![("path".into(), Prop::Text(path.into()))],
         }
     }
@@ -343,6 +482,19 @@ impl<B: Backend + Sync> Interface<B> {
         self.store.read(|tx| self.node_in(tx, key))
     }
 
+    /// The kind and label `node` gives each key, all read in one transaction,
+    /// so they see one state of the store. Each key keeps its own result: a
+    /// failed read of one key does not fail the others. The outer error is
+    /// the transaction's.
+    pub fn describe(&self, keys: &[Key]) -> Result<Vec<Result<Option<Head>>>> {
+        self.store.read(|tx| {
+            Ok(keys
+                .iter()
+                .map(|key| self.head_in(tx, key))
+                .collect::<Vec<_>>())
+        })
+    }
+
     fn node_in(&self, tx: &dyn ReadTx, key: &Key) -> Result<Option<NodeView>> {
         match key {
             Key::Content(d) => {
@@ -350,7 +502,7 @@ impl<B: Backend + Sync> Interface<B> {
                     return Ok(Some(self.definition_view(tx, &r)?));
                 }
                 if let Some(a) = tx.annotation(d)? {
-                    return Ok(Some(Self::annotation_view(&a)));
+                    return Ok(Some(self.annotation_view(tx, &a)?));
                 }
                 self.nominal_view(tx, d)
             }
@@ -374,18 +526,74 @@ impl<B: Backend + Sync> Interface<B> {
                     }
                     return Ok(Some(NodeView {
                         key: key.clone(),
-                        kind: "sophia:Lineage".into(),
-                        label: format!("lineage {}", l.short(8)),
+                        kind: Self::KIND_LINEAGE.into(),
+                        label: Self::lineage_label(&l),
                         props: vec![("length".into(), Prop::Int(entries.len() as i64))],
                     }));
                 }
                 if s == "settings" {
                     return Ok(Some(NodeView {
                         key: key.clone(),
-                        kind: "sophia:Settings".into(),
-                        label: "rendering profile".into(),
+                        kind: Self::KIND_SETTINGS.into(),
+                        label: Self::LABEL_SETTINGS.into(),
                         props: vec![("reader".into(), Prop::Text(self.reader.clone()))],
                     }));
+                }
+                Ok(None)
+            }
+        }
+    }
+
+    /// The kind and label `node_in` gives a node, without building its
+    /// properties. The same branches and helpers as `node_in`.
+    fn head_in(&self, tx: &dyn ReadTx, key: &Key) -> Result<Option<Head>> {
+        match key {
+            Key::Content(d) => {
+                if let Some(r) = tx.record(d)? {
+                    let label = Self::definition_label(tx, &r)?;
+                    return Ok(Some((Self::KIND_DEFINITION.into(), label)));
+                }
+                if let Some(a) = tx.annotation(d)? {
+                    let label = Self::annotation_label(tx, &a)?;
+                    return Ok(Some((Self::KIND_ANNOTATION.into(), label)));
+                }
+                match tx.nominal(d)? {
+                    Some(n) => {
+                        let label = Self::nominal_label(tx, d, &n.label)?;
+                        Ok(Some((Self::KIND_DEFINITION.into(), label)))
+                    }
+                    None => Ok(None),
+                }
+            }
+            Key::Derived(s) => {
+                if let Some(path) = s.strip_prefix("ns:") {
+                    if !self.namespace_exists(tx, path)? {
+                        return Ok(None);
+                    }
+                    return Ok(Some((
+                        Self::KIND_DIRECTORY.into(),
+                        Self::namespace_label(path),
+                    )));
+                }
+                if let Some(path) = s.strip_prefix("name:") {
+                    return Ok(tx
+                        .name(path)?
+                        .map(|n| (Self::KIND_NAME.into(), Self::name_label(&n.path))));
+                }
+                if let Some(hex) = s.strip_prefix("lineage:") {
+                    let Ok(l) = hex.parse::<Digest>() else {
+                        return Ok(None);
+                    };
+                    if tx.lineage(&l)?.is_empty() {
+                        return Ok(None);
+                    }
+                    return Ok(Some((Self::KIND_LINEAGE.into(), Self::lineage_label(&l))));
+                }
+                if s == "settings" {
+                    return Ok(Some((
+                        Self::KIND_SETTINGS.into(),
+                        Self::LABEL_SETTINGS.into(),
+                    )));
                 }
                 Ok(None)
             }
@@ -592,7 +800,7 @@ impl<B: Backend + Sync> Interface<B> {
                         for n in tx.names_of(d)? {
                             v.push(e(Key::name(&n.path), key.clone(), "Names"));
                         }
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
@@ -603,12 +811,12 @@ impl<B: Backend + Sync> Interface<B> {
                         }
                     }
                     if inc {
-                        for a in tx.annotations_of(d)? {
+                        for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                             v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                         }
                     }
                 } else if inc && tx.nominal(d)?.is_some() {
-                    for a in tx.annotations_of(d)? {
+                    for a in tx.annotations_of(d)?.into_iter().filter(shown) {
                         v.push(e(Key::Content(a.id), key.clone(), "Annotates"));
                     }
                     for src in tx.nominal_dependants(d)? {
@@ -736,6 +944,9 @@ impl<B: Backend + Sync> Interface<B> {
             // all once the cap is passed.
             if keys.len() <= limit {
                 for d in tx.annotation_ids()? {
+                    if tx.annotation(&d)?.is_some_and(|a| !shown(&a)) {
+                        continue;
+                    }
                     push(Key::Content(d), &mut keys);
                 }
             }
@@ -855,8 +1066,10 @@ impl<B: Backend + Sync> Interface<B> {
         // reference, the profile). Export again until nothing at all was
         // written while printing: the log position is unchanged.
         for _ in 0..8 {
-            let (names, signatures, left_out, token, seq) = self.export_snapshot(namespace)?;
+            let (names, signatures, left_out, comments, token, seq) =
+                self.export_snapshot(namespace)?;
             let mut file = self.export_names(namespace, names, token)?;
+            text_comments::around(&mut file, &comments);
             for (name, relation) in signatures {
                 // Without its relation in the text, the signature is not
                 // there either.
@@ -906,11 +1119,12 @@ impl<B: Backend + Sync> Interface<B> {
                             r.kind == "relation",
                         )
                     }),
-                    // Only a relation with a signature has text; any other
-                    // nominal entity would print as comments, which a
-                    // proposal reads as the name removed.
+                    // Only a relation with a signature and a struct with a
+                    // layout have text; any other nominal entity would print
+                    // as comments, which a proposal reads as the name removed.
                     Target::Nominal(id) => match tx.nominal(&id)? {
-                        Some(x) if x.kind == "relation" && has_signature(tx, &id)? => {
+                        Some(x) if is_generic(&x) => Some((x.lang, None, false)),
+                        Some(x) if text_comments::member_of(tx, &id)?.is_some() => {
                             Some((x.lang, None, false))
                         }
                         Some(x)
@@ -960,9 +1174,15 @@ impl<B: Backend + Sync> Interface<B> {
                 }
                 out.push((n, component));
             }
+            // The namespace's own comments are part of its text.
+            let (comments, set) = sophia_store::namespace_comments_in(tx, namespace)?;
+            if let Some(set) = set {
+                h.update(b"namespace-comments");
+                h.update(set.as_bytes());
+            }
             let token =
                 u64::from_le_bytes(h.finalize().as_bytes()[..8].try_into().expect("8 bytes"));
-            Ok((out, signatures, left_out, token, seq))
+            Ok((out, signatures, left_out, comments, token, seq))
         })
     }
 
@@ -1102,10 +1322,21 @@ impl<B: Backend + Sync> Interface<B> {
                         index: *index,
                         // A signature under a name of its own prints, and
                         // reads, as a relation.
-                        relation: def.kind == sophialang_core::Kind::Relation,
+                        nominal: def.kind == sophialang_core::Kind::Relation,
                     })
                     .collect();
-                let c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                if c.mismatch.is_none() {
+                    let defined: Vec<(&str, &str, Digest)> = named
+                        .iter()
+                        .filter_map(|(n, _, id, _)| {
+                            Some((n.as_str(), paths.get(id)?.as_str(), *id))
+                        })
+                        .collect();
+                    c.text = self
+                        .store
+                        .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                }
                 Ok(Printed::checked(c, paths))
             }
             Target::Nominal(id) => {
@@ -1115,32 +1346,36 @@ impl<B: Backend + Sync> Interface<B> {
                     .ok_or_else(|| StoreError::NotFound(id.to_hex()))?;
                 let profile = self.profile_for(ns, &n.lang)?;
                 let members = self.store.methods(&id)?;
-                if n.kind == "relation" {
-                    for m in &members {
-                        let r = self
-                            .store
-                            .record(m)?
-                            .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
-                        if r.kind == "relation" {
-                            let def =
-                                definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
-                            let items = [ToPrint {
-                                name: last_segment(path),
-                                def: &def,
-                                id: None,
-                                index: 0,
-                                relation: true,
-                            }];
-                            let c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
-                            return Ok(Printed::checked(c, HashMap::new()));
-                        }
-                    }
+                if is_generic(&n) {
+                    return self.print_generic(&env, ns, &profile, path, id, &members);
                 }
-                let mut s = format!("# {} {} (nominal, version {})\n", n.kind, path, n.version);
+                if let Some(m) = self.store.read(|tx| text_comments::member_of(tx, &id))? {
+                    let r = self
+                        .store
+                        .record(&m)?
+                        .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+                    let def = definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?;
+                    let items = [ToPrint {
+                        name: last_segment(path),
+                        def: &def,
+                        id: None,
+                        index: 0,
+                        nominal: true,
+                    }];
+                    let mut c = sophialang_syntax::print_checked(&env, ns, &profile, &items);
+                    if c.mismatch.is_none() {
+                        let defined = [(last_segment(path), path, r.id)];
+                        c.text = self
+                            .store
+                            .read(|tx| text_comments::placed(tx, c.text, &defined))?;
+                    }
+                    return Ok(Printed::checked(c, HashMap::new()));
+                }
+                let mut s = format!("#! {} {} (nominal, version {})\n", n.kind, path, n.version);
                 for m in members {
                     let names = self.store.read(|tx| tx.names_of(&m))?;
                     s.push_str(&format!(
-                        "#   member {}\n",
+                        "#!   member {}\n",
                         names
                             .first()
                             .map(|n| n.path.clone())
@@ -1150,6 +1385,40 @@ impl<B: Backend + Sync> Interface<B> {
                 Ok(Printed::plain(s))
             }
         }
+    }
+
+    /// A generic function's text: its declaration and its methods.
+    fn print_generic(
+        &self,
+        env: &dyn Env,
+        ns: &str,
+        profile: &Profile,
+        path: &str,
+        id: Digest,
+        members: &[Digest],
+    ) -> Result<Printed> {
+        let mut defs = Vec::new();
+        for m in members {
+            let r = self
+                .store
+                .record(m)?
+                .ok_or_else(|| StoreError::NotFound(m.to_hex()))?;
+            defs.push(definition_of(&r).map_err(|e| StoreError::Codec(e.to_string()))?);
+        }
+        let name = last_segment(path);
+        let all: Vec<&sophialang_core::Definition> = defs.iter().collect();
+        let mut printed =
+            sophialang_syntax::print_generic_checked(env, ns, profile, name, id, &all);
+        if printed.checked.mismatch.is_none() {
+            let mut defined = vec![(name, path, id)];
+            for (label, k) in &printed.methods {
+                defined.push((label.as_str(), path, members[*k]));
+            }
+            printed.checked.text = self
+                .store
+                .read(|tx| text_comments::placed(tx, printed.checked.text, &defined))?;
+        }
+        Ok(Printed::checked(printed.checked, HashMap::new()))
     }
 
     /// The text of records that are not sophialang (SPEC-004 §3): a source
@@ -1168,7 +1437,7 @@ impl<B: Backend + Sync> Interface<B> {
         let mut s = String::new();
         for m in members {
             let header = format!(
-                "# {} {} {} ({})\n",
+                "#! {} {} {} ({})\n",
                 m.lang,
                 m.kind,
                 m.id.short(12),
@@ -1188,7 +1457,7 @@ impl<B: Backend + Sync> Interface<B> {
             {
                 s.push_str(&header);
                 s.push_str(&format!(
-                    "# read-only: from {} bytes {}..{}\n",
+                    "#! read-only: from {} bytes {}..{}\n",
                     ts.path, ts.start, ts.end
                 ));
                 s.push_str(&String::from_utf8_lossy(t));
@@ -1231,7 +1500,7 @@ impl<B: Backend + Sync> Interface<B> {
                 Some((file, sp, t)) => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "# read-only: the source it was read from, {file} bytes {}..{}\n",
+                        "#! read-only: the source it was read from, {file} bytes {}..{}\n",
                         sp.start, sp.end
                     ));
                     s.push_str(&t);
@@ -1240,11 +1509,11 @@ impl<B: Backend + Sync> Interface<B> {
                 None => {
                     s.push_str(&header);
                     s.push_str(&format!(
-                        "#   display: {}\n",
+                        "#!   display: {}\n",
                         String::from_utf8_lossy(&m.display)
                     ));
                     s.push_str(&format!(
-                        "#   {} bytes, {} references\n",
+                        "#!   {} bytes, {} references\n",
                         m.bytes.len(),
                         m.refs.len()
                     ));
@@ -1259,11 +1528,11 @@ impl<B: Backend + Sync> Interface<B> {
                                 _ => d.short(12),
                             },
                         };
-                        s.push_str(&format!("#   ref {label}\n"));
+                        s.push_str(&format!("#!   ref {label}\n"));
                     }
                     if m.lang == "julia" || m.lang == "rust" || m.lang == "python" {
                         s.push_str(
-                            "#   no stored source span: re-ingest the package to record one\n",
+                            "#!   no stored source span: re-ingest the package to record one\n",
                         );
                     }
                 }
@@ -1479,21 +1748,26 @@ impl<B: Backend + Sync> Env for StoreEnv<'_, B> {
         }
     }
 
+    fn struct_fields(&self, id: &Digest) -> Option<usize> {
+        let layout = self.store.read(|tx| {
+            if tx.nominal(id)?.is_none_or(|n| n.kind != "struct") {
+                return Ok(None);
+            }
+            text_comments::member_of(tx, id)
+        });
+        let r = self.store.record(&layout.ok()??).ok()??;
+        match definition_of(&r).ok()?.body {
+            Body::Fields(fs) => Some(fs.len()),
+            _ => None,
+        }
+    }
+
     fn names_of(&self, target: &Digest) -> Vec<String> {
         self.store
             .read(|tx| tx.names_of(target))
             .map(|v| v.into_iter().map(|n| n.path).collect())
             .unwrap_or_default()
     }
-}
-
-fn has_signature<T: ReadTx + ?Sized>(tx: &T, relation: &Digest) -> Result<bool> {
-    for m in tx.relation(relation)? {
-        if tx.record(&m.member)?.is_some_and(|r| r.kind == "relation") {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// Whether `export` can print a recursive group whole: every member has a
@@ -1528,6 +1802,7 @@ type ExportSnapshot = (
     Vec<ExportName>,
     Vec<(String, String)>,
     Vec<(String, LeftOut)>,
+    NamespaceComments,
     u64,
     u64,
 );
@@ -1560,6 +1835,21 @@ impl Printed {
             mismatch: c.mismatch.map(|e| e.to_string()),
         }
     }
+}
+
+/// A generic function of sophialang's, not a built-in operator.
+fn is_generic(n: &sophia_store::Nominal) -> bool {
+    n.kind == "generic"
+        && n.lang == sophialang_core::normalise::LANG
+        && sophialang_syntax::resolve::builtin_name(&n.id).is_none()
+}
+
+/// How many subjects of an annotation are named in its properties.
+const SUBJECTS: usize = 16;
+
+/// Comment sets are part of the texts, not nodes of the graph.
+fn shown(a: &sophia_store::Annotation) -> bool {
+    a.kind != sophia_store::COMMENTS
 }
 
 /// `Interface::text_token`, inside a read.
@@ -1606,6 +1896,30 @@ pub(crate) fn text_snapshot_in<T: ReadTx + ?Sized>(
         h.update(&[0]);
         h.update(&seq.to_le_bytes());
         h.update(t.as_bytes());
+    }
+    // And the comments of each: they are part of the text.
+    for (p, _, t) in &covered {
+        let target = match &n.target {
+            Target::Nominal(id) if t == id => Target::Nominal(*id),
+            _ => Target::Content(*t),
+        };
+        if let Some(d) = text_comments::kept_on(tx, target)?
+            && let (_, Some(set)) = sophia_store::comments_in(tx, p, &d)?
+        {
+            h.update(set.as_bytes());
+        }
+    }
+    // A generic function's methods are in its text, comments and all.
+    if let Target::Nominal(id) = n.target
+        && tx.nominal(&id)?.is_some_and(|x| is_generic(&x))
+    {
+        for e in tx.relation(&id)? {
+            if e.removed_seq.is_none()
+                && let (_, Some(set)) = sophia_store::comments_in(tx, path, &e.member)?
+            {
+                h.update(set.as_bytes());
+            }
+        }
     }
     let b = h.finalize();
     let v = u64::from_le_bytes(b.as_bytes()[..8].try_into().unwrap()) >> 1;

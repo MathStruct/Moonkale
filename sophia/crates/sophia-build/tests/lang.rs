@@ -16,6 +16,23 @@ fn the_committed_source_builds() {
         .and_then(|t| t.plan())
         .unwrap_or_else(|e| panic!("{e}"));
     let ids = plan.ids();
+    // `@index` is written and read only for the pinned type (B-042).
+    let index = ids
+        .get(sophialang_syntax::INDEX_TYPE)
+        .expect("std/index.sph");
+    assert!(
+        sophialang_syntax::is_index_type(index),
+        "`std.index.Index` has another content id than `INDEX_ID` in \
+         sophialang-syntax/src/resolve.rs: set that constant to {} if the \
+         change is meant (existing `@index` text then means the new type)",
+        index.to_hex()
+    );
+    // Types are checked; the hole of the sample is the one open question.
+    let open: Vec<String> = plan.undecided.iter().map(|e| e.to_string()).collect();
+    assert!(
+        matches!(&open[..], [e] if e.ends_with("`sample.todo`: a hole")),
+        "{open:#?}"
+    );
 
     // The sample is the Rust one. Relations get their ids from their full
     // names here, so `parent` and `ancestor`, and what mentions them, differ.
@@ -37,6 +54,12 @@ fn the_committed_source_builds() {
         }
     }
     assert_eq!(same, names.len() - 5);
+
+    // The tests written in sophialang run.
+    let tests = plan.run_tests(Default::default());
+    assert!(tests.iter().any(|t| t.name == "std.bool.not_true"));
+    let bad: Vec<_> = tests.iter().filter(|t| t.problem.is_some()).collect();
+    assert!(bad.is_empty(), "{bad:#?}");
 
     let d = tempfile::tempdir().unwrap();
     let file = d.path().join("s");

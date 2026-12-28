@@ -20,3 +20,8 @@
 .mk-plot-summary,.mk-plot-help {white-space:normal}
 .mk-plot-axis,.mk-plot-line,.mk-plot-tick,.mk-plot-label {pointer-events:none}
 .mk-plot-point>* {vector-effect:non-scaling-stroke}
+
+.mk-run-plot-canvas {cursor:ew-resize}
+.mk-run-plot-canvas>* {pointer-events:none}
+.mk-run-plot-cursor {stroke:var(--mk-ink);stroke-width:1.5;stroke-dasharray:4 3}
+.mk-run-plot-at {font-size:12px}

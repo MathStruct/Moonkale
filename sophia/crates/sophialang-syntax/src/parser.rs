@@ -4,6 +4,8 @@
 
 use sophialang_core::{Aspect, Usage};
 
+use std::collections::HashMap;
+
 use crate::ast::*;
 use crate::diagnostic::{Diagnostic, Span};
 use crate::lexer::{Limits, Tok, Token, lex};
@@ -91,6 +93,16 @@ impl Parser {
             }
             items.push(self.item()?);
             self.skip_separators();
+        }
+        // A method has no name of its own: it is told apart by its place
+        // among those of its generic, `area#0`, `area#1`, which no name is.
+        let mut count: HashMap<String, usize> = HashMap::new();
+        for it in &mut items {
+            if let SBody::Method { .. } = it.body {
+                let n = count.entry(it.name.clone()).or_default();
+                it.name = format!("{}#{n}", it.name);
+                *n += 1;
+            }
         }
         Ok(items)
     }
@@ -246,32 +258,24 @@ impl Parser {
             return self.err("expected a definition");
         };
         self.bump();
-        let (name, name_span) = self.name()?;
+        let (mut name, mut name_span) = self.name()?;
         let body = match kw.as_str() {
-            "function" | "fn" | "def" => {
-                if self.sym("(") {
-                    self.open_paren("(")?;
-                    let mut params = Vec::new();
-                    while !self.sym(")") {
-                        params.push(self.binder(true)?);
-                        if !self.sym(")") {
-                            self.expect_sym(",")?;
-                        }
-                    }
-                    self.close_paren(")")?;
-                    if !(self.sym("::") || self.sym("->") || self.sym(":")) {
-                        return self.err("expected a return type (`::R` or `-> R`)");
-                    }
+            "function" | "fn" | "def" => self.function()?,
+            "method" => {
+                let mut generic = vec![name.clone()];
+                while self.sym(".") {
                     self.bump();
-                    let ret = self.expr()?;
-                    let body = self.block()?;
-                    SBody::Sugar { params, ret, body }
-                } else {
-                    let ty = self.ann()?;
-                    let body = self.block()?;
-                    SBody::Typed { ty, body }
+                    let (segment, span) = self.name()?;
+                    generic.push(segment);
+                    name_span = name_span.to(span);
+                }
+                name = generic.join(".");
+                SBody::Method {
+                    generic,
+                    body: Box::new(self.function()?),
                 }
             }
+            "generic" => SBody::Generic,
             "const" => {
                 let ty = self.ann()?;
                 self.expect_sym("=")?;
@@ -288,6 +292,9 @@ impl Parser {
                 }
             }
             "layout" => SBody::Layout {
+                fields: self.decl_block()?,
+            },
+            "struct" => SBody::Struct {
                 fields: self.decl_block()?,
             },
             "relation" => SBody::Relation { ty: self.ann()? },
@@ -347,6 +354,31 @@ impl Parser {
             body,
             span: start.to(end),
         })
+    }
+
+    /// What follows a function's or a method's name.
+    fn function(&mut self) -> R<SBody> {
+        if !self.sym("(") {
+            let ty = self.ann()?;
+            let body = self.block()?;
+            return Ok(SBody::Typed { ty, body });
+        }
+        self.open_paren("(")?;
+        let mut params = Vec::new();
+        while !self.sym(")") {
+            params.push(self.binder(true)?);
+            if !self.sym(")") {
+                self.expect_sym(",")?;
+            }
+        }
+        self.close_paren(")")?;
+        if !(self.sym("::") || self.sym("->") || self.sym(":")) {
+            return self.err("expected a return type (`::R` or `-> R`)");
+        }
+        self.bump();
+        let ret = self.expr()?;
+        let body = self.block()?;
+        Ok(SBody::Sugar { params, ret, body })
     }
 
     /// A binder in a list: a parameter (`typed`: it may have a type), a
@@ -638,6 +670,15 @@ impl Parser {
                         }
                         let end = self.close_paren(")")?;
                         val(SKind::Unresolved(path), sp.to(end))
+                    }
+                    "index" => {
+                        self.open_paren("(")?;
+                        let Tok::Int(k) = *self.tok() else {
+                            return self.err("expected a position, such as `@index(1)`");
+                        };
+                        self.bump();
+                        let end = self.close_paren(")")?;
+                        val(SKind::Index(k), sp.to(end))
                     }
                     "prim" => {
                         self.open_paren("(")?;

@@ -23,23 +23,24 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 ## The queue
 
-*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-26.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
+*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-27.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
 
-**Ready.** These touch different files, so they can run at the same time.
+**Being worked on.** These touch different files, so they run at the same time.
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09a, then WP-09b | Edge directions in the flow model, for Lenticulum. Then its library and code generation (Daniel agreed to the change in `moonkale-julia` and to the tags `v0.9.0` and `ext-api-…` on 2026-12-26; 09a is merged together with `v0.9.0`) | `ext-api/flow.rs`, `editors/flow`; `moonkale-julia` | S, M | helper 1 |
-| 2 | B-038, split; first B-127 | An evaluator of closed core terms that runs the `test` definitions of `sophia/lang/` | a new crate | M | sophia |
-| 3 | B-133, then B-118 | `count(*)` and the step budget of SQL queries behave as in the native executor. Then the ladder to Lenticulum: what keeps each definition of `LenticulumCore` from being lowered | `sophia-query`, `sophia-store`; `sophia-ingest` | S, M | helper 3 |
-| 4 | B-041 | Comments inside a definition are kept as annotations; the design in [[SP-001 Comments inside a definition body]] is approved | `sophialang-syntax`, `sophia-interface` | M | helper 2 |
-| 5 | WP-40 | The plot's cursor follows a run's step | `extensions/plot` | S | helper 4 |
+| 1 | Julia folder | `moonkale-julia` moves into this repository, as `julia/`, so that no tag is needed (Daniel, 2026-12-27; ADR-0039) | `julia/`, `packages/extensions`, CI | M | helper 1 |
+| 2 | WP-09a to WP-09d | After 1: edge directions and the Lenticulum library together, then the way from the flow to Julia and back | `julia/`, the flow model and editor | L | helper 1 |
+| 3 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser and the choice of LaTeX or Typst are built. Left: the rich editor keeps every delimiter form when it saves (P-249), then renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
+| 4 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). Slice 1 is the engine as a crate of its own; next the graph's facts, then the dialect in the query panel | `sophia-datalog`, a new `graph-query` | M | helper 4 |
+| 5 | The primitives in the interpreter | `@prim` runs the 21 operations of B-113, the first rung of [[The Ladder to Lenticulum]]; then the next rung | `sophialang-eval` | M | helper 3 |
+| 6 | B-115 | Abstract types, in the order of [[Abstract Types]] §8; the core first. Before it, a small fix for a parameter that is a value and a type argument too ([[SP-016 Dispatch on type arguments that are erased]]) | `sophialang-core` | L | sophia |
+| 7 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
 
 **Next, when what they wait for is merged:**
 
-- after 1: WP-09c and WP-09d;
-- after 4: B-123 (text for structs and methods);
-- after 2: B-042 (an `Index` type), then B-039 and the rest of B-038 (dispatch and the interpreter, milestone M4), WP-19 (annotations as layers).
+- after 7: `std` with generic functions, the rest of B-123.
+- after 6, step 2: type parameters of a `struct` (B-126).
 
 ## Sections
 
@@ -69,7 +70,6 @@ graph LR
   WP19 --> WP30[WP-30 rendering<br/>settings]
   WP18[WP-18 Unison source] --> WP30
   WP19 -.-> WP50[WP-50 comments]
-  WP21[WP-21 index in a<br/>Sophia store] -.-> WP54[WP-54 tools<br/>as actors]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   classDef deferred fill:#f3d36b,color:#222;

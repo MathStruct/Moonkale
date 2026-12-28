@@ -4,14 +4,16 @@
 //! found in the terminals, and the recorded ones the Runs panel puts there.
 //! Nothing here changes the document.
 
+use crate::messages::{arrow, drawn, Asked, Drawn, Messages, Wiring};
 use crate::start::Launches;
 use crate::L;
 use dioxus::prelude::*;
 use moonkale_core::NodeId;
-use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role};
+use moonkale_ext_api::flow::{Block, Flow, FlowLibrary, Role, Wire};
 use moonkale_ext_api::{t, Workspace};
-use moonkale_live::{head, Live, LiveRuns, Number, Past, Slot, State, Values};
+use moonkale_live::{head, Live, LiveRuns, Number, Past, RunKey, Slot, State, Values};
 use moonkale_state::runs::{differences, Difference, Output, Run, RunStatus};
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use std::time::Duration;
@@ -70,14 +72,14 @@ pub(crate) struct RunView {
     choice: Choice,
     /// The run compared with.
     against: Option<Pick>,
-    /// The step gone back to; `None` follows the run.
-    at: Option<u64>,
     /// When the records were put that were there when the choice was made: a
     /// later one is shown, whatever was chosen.
     seen: [u64; 2],
     /// The terminal this panel started a program in (WP-10): the first run
     /// found there is the flow's, whatever it sends.
     own: Option<u64>,
+    /// Every wire with a message has its label, not only the selected ones.
+    messages: bool,
 }
 
 /// Where a run's values are.
@@ -97,6 +99,14 @@ struct Source {
 }
 
 impl Source {
+    /// The key of the run's cursor, shared with its plot.
+    fn key(&self) -> RunKey {
+        match &self.data {
+            Data::Live(id) => RunKey::Live(*id),
+            Data::Past(past) => RunKey::Past(past.run.id),
+        }
+    }
+
     fn steps(&self, runs: &LiveRuns) -> Option<(u64, u64)> {
         match &self.data {
             Data::Live(id) => {
@@ -119,8 +129,7 @@ impl Source {
             Data::Past(past) => {
                 let (first, last) = past.steps()?;
                 let n = at.map_or(last, |n| n.clamp(first, last));
-                let is_block = |id: &str| flow.blocks.iter().any(|b| b.id == id);
-                Some(read(&past.values_at(n, is_block)))
+                Some(read(&past.values_at(n, |id| is_block(flow, id))))
             }
         }
     }
@@ -194,10 +203,168 @@ fn live_runs(ws: Workspace) -> LiveRuns {
     ws.shared_state(LiveRuns::default)
 }
 
-/// Does the run have a value for a block of this flow?
+/// Whether a run's node id names a block of this flow: the block's id, or for
+/// a block inside subsystems the ids of the subsystem blocks from the flow down
+/// and its own, joined by `/` (ADR-0035). Block ids, not subflow ids: two
+/// blocks may render the same subflow, and each has its own values.
+fn is_block(flow: &Flow, id: &str) -> bool {
+    if flow.blocks.iter().any(|b| b.id == id) {
+        return true;
+    }
+    let Some((outer, own)) = id.rsplit_once('/') else {
+        return false;
+    };
+    let outer: Vec<&str> = outer.split('/').collect();
+    scope_blocks(flow, &outer).is_some_and(|blocks| blocks.iter().any(|b| b.id == own))
+}
+
+/// The blocks inside the subsystem blocks of `path`, entered one after another;
+/// the flow's own for an empty path.
+fn scope_blocks<'a>(flow: &'a Flow, path: &[impl AsRef<str>]) -> Option<&'a [Block]> {
+    path.iter().try_fold(&flow.blocks[..], |blocks, id| {
+        let block = blocks.iter().find(|b| b.id == id.as_ref())?;
+        Some(&flow.subflow(block.subflow.as_deref()?)?.blocks[..])
+    })
+}
+
+/// Does the run have a value for a block of this flow, or a message between
+/// two of them?
 fn fits(flow: &Flow, live: &Live) -> bool {
-    let nodes = &live.now().nodes;
-    flow.blocks.iter().any(|b| nodes.contains_key(&b.id))
+    let now = live.now();
+    now.nodes.keys().any(|id| is_block(flow, id))
+        || now.edges.keys().any(|key| {
+            moonkale_live::ends(key)
+                .is_some_and(|(a, b)| is_block(flow, a.block) && is_block(flow, b.block))
+        })
+}
+
+/// The messages of the shown run and of the compared one, at the step shown.
+fn messages(
+    runs: &LiveRuns,
+    flow: &Flow,
+    chosen: &Chosen,
+    at: Option<u64>,
+) -> (Messages, Option<Messages>) {
+    let Some(run) = &chosen.main else {
+        return Default::default();
+    };
+    let step = run
+        .steps(runs)
+        .map(|(first, last)| at.map_or(last, |n| n.clamp(first, last)));
+    let of = |run: &Source, at| run.values(runs, flow, at, |values| values.edges.clone());
+    let other = chosen.against.as_ref().and_then(|other| of(other, step));
+    (of(run, at).unwrap_or_default(), other)
+}
+
+/// What the messages need of a flow and its open scope: the ways through the
+/// wires, and where each wire is drawn.
+struct Built {
+    wiring: Wiring,
+    ends: BTreeMap<String, [[f32; 2]; 2]>,
+}
+
+/// [`Built`] for the flow as it is. The panel makes a new one when the flow,
+/// the libraries or the open scope change; it is built when a run first has a
+/// message, and then serves every step.
+#[derive(Clone, Default)]
+pub(crate) struct Layout(Rc<OnceCell<Built>>);
+
+impl PartialEq for Layout {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Layout {
+    fn built(&self, flow: &Flow, libs: &[FlowLibrary], inside: &[String]) -> &Built {
+        self.0.get_or_init(|| Built {
+            wiring: Wiring::new(flow),
+            ends: crate::panel::wire_ends(flow, libs, inside),
+        })
+    }
+}
+
+/// The wires of the scope that is open: `inside` names the blocks entered.
+fn scope_wires<'a>(flow: &'a Flow, inside: &[String]) -> &'a [Wire] {
+    let Some((block, outer)) = inside.split_last() else {
+        return &flow.wires;
+    };
+    scope_blocks(flow, outer)
+        .and_then(|blocks| blocks.iter().find(|b| b.id == *block))
+        .and_then(|b| flow.subflow(b.subflow.as_deref()?))
+        .map_or(&[], |sub| &sub.wires)
+}
+
+/// What of the messages the open scope shows.
+fn on_wires<'a>(
+    wiring: &'a Wiring,
+    flow: &'a Flow,
+    (main, other): &'a (Messages, Option<Messages>),
+    inside: &'a [String],
+    selected: &'a (Vec<String>, Vec<String>),
+    all: bool,
+) -> Drawn<'a> {
+    let asked = Asked {
+        open: inside,
+        wires: scope_wires(flow, inside),
+        blocks: &selected.0,
+        selected: &selected.1,
+        all,
+    };
+    drawn(wiring, main, other.as_ref(), &asked)
+}
+
+/// What stands at one wire.
+#[derive(Clone, Debug, PartialEq)]
+struct WireMark {
+    wire: String,
+    x: f64,
+    y: f64,
+    /// A message here is no number.
+    bad: bool,
+    /// Each message's arrow and values, the compared run's and the difference.
+    lines: Vec<(String, Option<String>, Option<String>)>,
+    more: usize,
+}
+
+/// The labels and marks of the open scope's wires, at their middles.
+fn wire_marks(drawn: &Drawn<'_>, ends: &BTreeMap<String, [[f32; 2]; 2]>) -> Vec<WireMark> {
+    let labelled = drawn.labels.iter().map(|label| (label.wire, Some(label)));
+    let only_bad = drawn
+        .bad
+        .iter()
+        .filter(|wire| drawn.labels.iter().all(|l| l.wire != **wire))
+        .map(|wire| (*wire, None));
+    labelled
+        .chain(only_bad)
+        .filter_map(|(wire, label)| {
+            let [from, to] = *ends.get(wire)?;
+            let lines = label.map_or_else(Vec::new, |label| {
+                let lines = label.lines.iter().map(|line| {
+                    let way = if line.forward {
+                        arrow(from, to)
+                    } else {
+                        arrow(to, from)
+                    };
+                    let main = line.main.map_or_else(|| "–".into(), describe);
+                    (
+                        format!("{way} {main}"),
+                        line.other.map(describe),
+                        line.main.zip(line.other).and_then(|(a, b)| delta(a, b)),
+                    )
+                });
+                lines.collect()
+            });
+            Some(WireMark {
+                wire: wire.into(),
+                x: f64::from(from[0] + to[0]) / 2.0,
+                y: f64::from(from[1] + to[1]) / 2.0,
+                bad: drawn.bad.binary_search(&wire).is_ok(),
+                lines,
+                more: label.map_or(0, |l| l.more),
+            })
+        })
+        .collect()
 }
 
 /// The runs of this flow, the live ones newest first, then the recorded ones;
@@ -229,7 +396,7 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
         let Some((put, past)) = runs.past(slot) else {
             continue;
         };
-        if !flow.blocks.iter().any(|b| past.has_block(&b.id)) {
+        if !past.has_block(|id| is_block(flow, id)) {
             continue;
         }
         new[slot as usize] = put > view.seen[slot as usize];
@@ -274,8 +441,8 @@ fn choose(runs: &LiveRuns, flow: &Flow, view: RunView) -> Chosen {
 /// something.
 pub(crate) fn follow(view: Signal<RunView>, runs: &LiveRuns) {
     keep(view, runs, |v| {
+        // Its run is a new one, so no step of it is gone back to.
         v.choice = Choice::Newest;
-        v.at = None;
     });
 }
 
@@ -304,7 +471,7 @@ fn values_at<R>(live: &Live, at: Option<u64>, read: impl FnOnce(&Values) -> R) -
 
 /// A block's values in one line: a belief as its mean and its standard
 /// deviation, else the first two numbers by their names.
-fn describe(fields: &BTreeMap<String, Number>) -> String {
+pub(crate) fn describe(fields: &BTreeMap<String, Number>) -> String {
     if let (Some(mean), Some(var)) = (fields.get("mean"), fields.get("var")) {
         return format!("{} ± {}", mean.short(), Number(var.0.sqrt()).short());
     }
@@ -367,10 +534,13 @@ pub(crate) fn RunBar(
     view: Signal<RunView>,
     /// The flow's document: the files a run wrote are next to it.
     node: NodeId,
+    /// The subsystem blocks entered, and the selected blocks and wires.
+    inside: Vec<String>,
+    selected: (Vec<String>, Vec<String>),
+    layout: Layout,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
-    let at = view().at;
     let flow = flow.read();
     let Chosen {
         all,
@@ -378,9 +548,33 @@ pub(crate) fn RunBar(
         against,
         waiting,
     } = choose(&runs, &flow, viewed(ws, node, view()));
+    let key = main.as_ref().map(Source::key);
+    let at = key.and_then(|key| runs.cursor(key));
     if all.is_empty() && !waiting {
         return rsx! {};
     }
+    let chosen = Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    };
+    let said = messages(&runs, &flow, &chosen, at);
+    let has_messages = !said.0.is_empty() || said.1.as_ref().is_some_and(|o| !o.is_empty());
+    let (left_out, ambiguous) = if has_messages {
+        let libs = ws.contrib.flow_libraries.read();
+        let wiring = &layout.built(&flow, &libs, &inside).wiring;
+        let drawn = on_wires(wiring, &flow, &said, &inside, &selected, view().messages);
+        (drawn.left_out, drawn.ambiguous)
+    } else {
+        (0, 0)
+    };
+    let Chosen {
+        all,
+        main,
+        against,
+        waiting,
+    } = chosen;
     let outputs = main
         .as_ref()
         .map(|run| run.outputs(&runs))
@@ -439,10 +633,7 @@ pub(crate) fn RunBar(
             select { class: "mk-flow-run-list", title: t!(ws, L, "flow-run-title"), "aria-label": t!(ws, L, "flow-run"),
                 onchange: moonkale_ext_api::crash::event(move |e: FormEvent| {
                     let choice = Pick::parse(&e.value()).map_or(Choice::Nothing, Choice::Run);
-                    keep(view, &for_main, |v| {
-                        v.choice = choice;
-                        v.at = None;
-                    });
+                    keep(view, &for_main, |v| v.choice = choice);
                 }),
                 option { value: "", selected: main.is_none(), {t!(ws, L, "flow-run-none")} }
                 for run in all.iter() {
@@ -469,20 +660,40 @@ pub(crate) fn RunBar(
                     title: t!(ws, L, "flow-run-step-title"), "aria-label": t!(ws, L, "flow-run-step-title"),
                     disabled: first == last,
                     oninput: moonkale_ext_api::crash::event(move |e: FormEvent| {
-                        if let Ok(n) = e.value().parse::<u64>() {
+                        if let (Ok(n), Some(key)) = (e.value().parse::<u64>(), key) {
                             // The end of the slider is the run itself again.
-                            keep(view, &for_step, |v| v.at = (n < last).then_some(n));
+                            for_step.set_cursor(key, (n < last).then_some(n));
                         }
                     }),
                 }
                 span { class: "mk-flow-run-at", {t!(ws, L, "flow-run-step", step = step.to_string(), last = last.to_string())} }
                 if at.is_some() {
                     button { class: "mk-btn mk-flow-run-follow", title: t!(ws, L, "flow-run-follow-title"),
-                        onclick: moonkale_ext_api::crash::event(move |_| keep(view, &for_follow, |v| v.at = None)),
+                        onclick: moonkale_ext_api::crash::event(move |_| if let Some(key) = key { for_follow.set_cursor(key, None) }),
                         {t!(ws, L, "flow-run-follow")}
                     }
                 }
                 for text in scalars { span { key: "{text}", class: "mk-flow-run-scalar", "{text}" } }
+                if has_messages {
+                    label { class: "mk-flow-run-against", title: t!(ws, L, "flow-run-messages-title"),
+                        input { r#type: "checkbox", class: "mk-flow-run-messages", checked: view().messages,
+                            onchange: moonkale_ext_api::crash::event({
+                                let runs = runs.clone();
+                                move |e: FormEvent| {
+                                    let on = e.checked();
+                                    keep(view, &runs, |v| v.messages = on);
+                                }
+                            }),
+                        }
+                        {t!(ws, L, "flow-run-messages")}
+                    }
+                }
+                if left_out > 0 {
+                    span { class: "mk-flow-run-scalar mk-flow-run-left-out", role: "status", {t!(ws, L, "flow-run-messages-left-out", n = left_out.to_string())} }
+                }
+                if ambiguous > 0 {
+                    span { class: "mk-flow-run-scalar mk-flow-run-ambiguous", role: "status", title: t!(ws, L, "flow-run-messages-ambiguous-title"), {t!(ws, L, "flow-run-messages-ambiguous", n = ambiguous.to_string())} }
+                }
                 for d in differ.iter().take(DIFFERENCES) {
                     {
                         let name = what(ws, d);
@@ -557,13 +768,15 @@ struct BlockLabel {
     delta: Option<String>,
 }
 
-/// The labels of the blocks that one of the two runs has a value for.
+/// The labels of the blocks that one of the two runs has a value for, in the
+/// scope that is open: `inside` names the subsystem blocks entered.
 fn labels(
     runs: &LiveRuns,
     flow: &Flow,
     libs: &[FlowLibrary],
     chosen: &Chosen,
     at: Option<u64>,
+    inside: &[String],
 ) -> Vec<BlockLabel> {
     let Some(run) = &chosen.main else {
         return Vec::new();
@@ -576,14 +789,21 @@ fn labels(
         .as_ref()
         .and_then(|other| other.values(runs, flow, step, |values| values.nodes.clone()));
     let labels = run.values(runs, flow, at, |values| {
-        let blocks = flow.blocks.iter().filter_map(|b| {
-            let fields = values.nodes.get(&b.id);
-            let was = other.as_ref().and_then(|o| o.get(&b.id));
+        let open = scope_blocks(flow, inside).unwrap_or_default();
+        let blocks = open.iter().filter_map(|b| {
+            let id = inside
+                .iter()
+                .chain([&b.id])
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("/");
+            let fields = values.nodes.get(&id);
+            let was = other.as_ref().and_then(|o| o.get(&id));
             if fields.is_none() && was.is_none() {
                 return None;
             }
             Some(BlockLabel {
-                id: b.id.clone(),
+                id,
                 x: b.x,
                 y: b.y - above(flow, b, libs) - 4.0,
                 text: fields.map_or_else(|| "–".into(), describe),
@@ -597,7 +817,7 @@ fn labels(
 }
 
 /// The values, above their blocks; for the canvas layer, in its coordinates.
-/// Only the outer flow: a run names blocks by their ids there.
+/// A closed subsystem shows nothing of what is inside it.
 #[component]
 pub(crate) fn RunValues(
     ws: Workspace,
@@ -605,14 +825,52 @@ pub(crate) fn RunValues(
     version: Signal<u64>,
     view: Signal<RunView>,
     node: NodeId,
+    /// The subsystem blocks entered, outermost first.
+    inside: Vec<String>,
+    /// The selected blocks and wires.
+    selected: (Vec<String>, Vec<String>),
+    layout: Layout,
 ) -> Element {
     let _ = version();
     let runs = live_runs(ws);
     let flow = flow.read();
     let chosen = choose(&runs, &flow, viewed(ws, node, view()));
     let libs = ws.contrib.flow_libraries.read();
+    let at = chosen.main.as_ref().and_then(|run| runs.cursor(run.key()));
+    let said = messages(&runs, &flow, &chosen, at);
+    let marks = if said.0.is_empty() && said.1.is_none() {
+        Vec::new()
+    } else {
+        let built = layout.built(&flow, &libs, &inside);
+        let drawn = on_wires(
+            &built.wiring,
+            &flow,
+            &said,
+            &inside,
+            &selected,
+            view().messages,
+        );
+        wire_marks(&drawn, &built.ends)
+    };
     rsx! {
-        for label in labels(&runs, &flow, &libs, &chosen, view().at) {
+        for mark in marks {
+            div { key: "w{mark.wire}", class: "mk-flow-run-wire", "data-wire": "{mark.wire}", "data-bad": "{mark.bad}", style: "left:{mark.x}px;top:{mark.y}px;",
+                title: if mark.bad { t!(ws, L, "flow-run-message-bad") },
+                for (i, (text, other, delta)) in mark.lines.iter().enumerate() {
+                    div { key: "{i}", class: "mk-flow-run-message",
+                        "{text}"
+                        if let Some(other) = other {
+                            div { class: "mk-flow-run-was",
+                                {t!(ws, L, "flow-run-vs", value = other.clone())}
+                                if let Some(delta) = delta { span { class: "mk-flow-run-delta", "{delta}" } }
+                            }
+                        }
+                    }
+                }
+                if mark.more > 0 { div { class: "mk-flow-run-was", "+{mark.more}" } }
+            }
+        }
+        for label in labels(&runs, &flow, &libs, &chosen, at, &inside) {
             div { key: "{label.id}", class: "mk-flow-run-value", "data-block": "{label.id}", style: "left:{label.x}px;top:{label.y}px;",
                 "{label.text}"
                 if let Some(other) = &label.other {
@@ -629,6 +887,7 @@ pub(crate) fn RunValues(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use moonkale_ext_api::flow::{BlockKind, Port, PortType, Subflow};
     use moonkale_state::runs::{RunId, Series};
 
     fn flow(ids: &[&str]) -> Flow {
@@ -715,7 +974,7 @@ mod tests {
             (Some(shown), Some(compared))
         );
         let chosen = choose(&runs, &flow, view(Choice::Newest));
-        let labels = labels(&runs, &flow, &[], &chosen, None);
+        let labels = labels(&runs, &flow, &[], &chosen, None, &[]);
         assert_eq!(labels[0].text, "mean 1.000");
         assert_eq!(labels[0].other.as_deref(), Some("mean 4.000"));
         assert_eq!(labels[0].delta.as_deref(), Some("Δ -3.000"));
@@ -744,6 +1003,128 @@ mod tests {
         run(&runs, "x");
         assert!(!choose(&runs, &flow, chosen).waiting);
         assert_eq!(picks(&runs, &flow, chosen).0, Some(own));
+    }
+
+    /// A flow with a subsystem `sub` that holds `x` and, one level down, `y`.
+    fn nested() -> Flow {
+        let block = |id: &str, subflow: Option<&str>| Block {
+            id: id.into(),
+            subflow: subflow.map(Into::into),
+            ..Default::default()
+        };
+        let sub = |id: &str, blocks| Subflow {
+            id: id.into(),
+            blocks,
+            ..Default::default()
+        };
+        Flow {
+            blocks: vec![block("sub", Some("outer")), block("z", None)],
+            subflows: vec![
+                sub(
+                    "outer",
+                    vec![block("x", None), block("deeper", Some("inner"))],
+                ),
+                sub("inner", vec![block("y", None)]),
+            ],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_block_inside_a_subsystem_is_named_by_the_blocks_down_to_it() {
+        let flow = nested();
+        for id in ["z", "sub", "sub/x", "sub/deeper/y"] {
+            assert!(is_block(&flow, id), "{id}");
+        }
+        // Not by the subflow's id, nor without the way down.
+        for id in ["x", "outer/x", "sub/y", "z/x", "sub/", "/x", ""] {
+            assert!(!is_block(&flow, id), "{id}");
+        }
+    }
+
+    #[test]
+    fn inner_values_stand_on_the_blocks_of_the_open_subsystem() {
+        let flow = nested();
+        let runs = LiveRuns::default();
+        run(&runs, "sub/deeper/y");
+        let chosen = choose(&runs, &flow, RunView::default());
+        let shown = |inside: &[&str]| {
+            let inside: Vec<String> = inside.iter().map(|id| id.to_string()).collect();
+            let labels = labels(&runs, &flow, &[], &chosen, None, &inside);
+            labels.into_iter().map(|l| l.id).collect::<Vec<_>>()
+        };
+        assert!(shown(&[]).is_empty(), "a closed subsystem shows nothing");
+        assert!(shown(&["sub"]).is_empty());
+        assert_eq!(shown(&["sub", "deeper"]), ["sub/deeper/y"]);
+    }
+
+    /// One step on a flow of 1,000 wires, both ways on each, every label on.
+    /// `cargo test --release -p moonkale-editor-flow -- --ignored --nocapture thousand`
+    #[test]
+    #[ignore = "a measurement"]
+    fn a_step_on_a_thousand_wires() {
+        let (flow, libs, said) = thousand();
+        let inside = Vec::new();
+        let selected = Default::default();
+        let layout = Layout::default();
+        let started = std::time::Instant::now();
+        let built = layout.built(&flow, &libs, &inside);
+        println!("built once per change of the flow: {:?}", started.elapsed());
+        let started = std::time::Instant::now();
+        for _ in 0..10 {
+            // The bar, then the labels.
+            let bar = on_wires(&built.wiring, &flow, &said, &inside, &selected, true);
+            let drawn = on_wires(&built.wiring, &flow, &said, &inside, &selected, true);
+            let marks = wire_marks(&drawn, &built.ends);
+            assert_eq!((bar.left_out, marks.len()), (900, 100));
+        }
+        println!("one step: {:?}", started.elapsed() / 10);
+    }
+
+    fn thousand() -> (Flow, Vec<FlowLibrary>, (Messages, Option<Messages>)) {
+        let port = |name: &str| Port {
+            name: name.into(),
+            ty: PortType::Any,
+            required: false,
+        };
+        let libs = vec![FlowLibrary {
+            id: "t",
+            name: "Test",
+            language: "none",
+            codegen: None,
+            blocks: vec![BlockKind {
+                id: "n".into(),
+                name: "Node".into(),
+                inputs: vec![port("in")],
+                outputs: vec![port("out")],
+                ..Default::default()
+            }],
+        }];
+        let mut flow = Flow::default();
+        for i in 0..=1000 {
+            flow.blocks.push(Block {
+                id: format!("n{i}"),
+                kind: "t/n".into(),
+                x: f64::from(i % 40) * 120.0,
+                y: f64::from(i / 40) * 100.0,
+                ..Default::default()
+            });
+        }
+        let mut said = Messages::new();
+        for i in 0..1000 {
+            let (a, b) = (format!("n{i}"), format!("n{}", i + 1));
+            flow.wires.push(Wire {
+                id: format!("w{i}"),
+                from_block: a.clone(),
+                from_port: "out".into(),
+                to_block: b.clone(),
+                to_port: "in".into(),
+            });
+            for key in [format!("{a}>{b}"), format!("{b}>{a}")] {
+                said.insert(key, [("mean".to_string(), Number(1.0))].into());
+            }
+        }
+        (flow, libs, (said, None))
     }
 
     #[test]

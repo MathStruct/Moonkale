@@ -1,0 +1,20 @@
+# The interpreter of sophialang's core terms. See src/sophialang_eval.md and
+# vault/Specifications/SPEC-003 Sophialang Core v0.md §7.
+[package]
+name = "sophialang-eval"
+version = "0.1.12"
+edition = "2024"
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+path = "src/sophialang_eval.rs"
+
+[dependencies]
+sophia-hash.workspace = true
+sophialang-core.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+sophialang-syntax.workspace = true

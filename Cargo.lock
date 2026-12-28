@@ -4104,12 +4104,11 @@ checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
 name = "field-offset"
-version = "0.3.6"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
+checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
- "rustc_version",
 ]
 
 [[package]]
@@ -7537,8 +7536,7 @@ dependencies = [
 
 [[package]]
 name = "moonkale-ext-lux"
-version = "0.8.0"
-source = "git+https://github.com/MathStruct/moonkale-julia?tag=v0.8.0#0b1d30e99e1115073ab4864efa8cedd876462666"
+version = "0.9.0"
 dependencies = [
  "dioxus",
  "moonkale-ext-api",
@@ -7549,8 +7547,10 @@ name = "moonkale-ext-plot"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "futures-timer",
  "moonkale-core",
  "moonkale-ext-api",
+ "moonkale-live",
  "moonkale-project-fs",
  "serde",
  "serde_json",
@@ -7713,6 +7713,13 @@ dependencies = [
  "moonkale-lsp",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "moonkale-math"
+version = "0.1.0"
+dependencies = [
+ "pulldown-cmark",
 ]
 
 [[package]]
@@ -11325,7 +11332,9 @@ dependencies = [
  "sophia-hash",
  "sophia-interface",
  "sophia-store",
+ "sophialang-check",
  "sophialang-core",
+ "sophialang-eval",
  "sophialang-syntax",
  "tempfile",
  "thiserror 2.0.20",
@@ -11346,6 +11355,14 @@ dependencies = [
  "sophialang-core",
  "tempfile",
  "toml 0.8.2",
+]
+
+[[package]]
+name = "sophia-datalog"
+version = "0.1.0"
+dependencies = [
+ "sophia-hash",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -11405,10 +11422,11 @@ dependencies = [
 
 [[package]]
 name = "sophia-query"
-version = "0.1.12"
+version = "0.1.13"
 dependencies = [
  "libc",
  "proptest",
+ "sophia-datalog",
  "sophia-hash",
  "sophia-store",
  "sophialang-core",
@@ -11433,11 +11451,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "sophialang-core"
+name = "sophialang-check"
 version = "0.1.12"
 dependencies = [
  "proptest",
  "sophia-hash",
+ "sophialang-core",
+ "sophialang-eval",
+ "sophialang-syntax",
+]
+
+[[package]]
+name = "sophialang-core"
+version = "0.1.12"
+dependencies = [
+ "libm",
+ "proptest",
+ "sophia-hash",
+ "thiserror 2.0.20",
+]
+
+[[package]]
+name = "sophialang-eval"
+version = "0.1.12"
+dependencies = [
+ "proptest",
+ "sophia-hash",
+ "sophialang-core",
+ "sophialang-syntax",
  "thiserror 2.0.20",
 ]
 

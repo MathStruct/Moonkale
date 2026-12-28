@@ -18,254 +18,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-/// A Julia type as `dispatch_facts.jl` encodes it.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Ty {
-    Any,
-    Bottom,
-    /// Something the encoder could not express: overlaps everything, a subtype of nothing.
-    Unknown,
-    /// A named type; `exact` is the full type, `None` when it has free type variables.
-    Named {
-        name: String,
-        exact: Option<String>,
-    },
-    Union(Vec<Ty>),
-    /// `Type{X}`.
-    Type(Box<Ty>),
-    Vararg(Box<Ty>),
-    /// A type variable with this upper bound.
-    Var(Box<Ty>),
-    Tuple(Vec<Ty>),
-}
+pub use sophia_store::dispatch::{Lattice, Ty};
+use sophia_store::dispatch::{TypeError, may_change};
 
 #[derive(Debug, thiserror::Error)]
 pub enum InvalidationError {
-    #[error("bad type encoding at token {at}: {text}")]
-    Type { at: usize, text: String },
+    #[error(transparent)]
+    Type(#[from] TypeError),
     #[error("line {line}: {msg}")]
     Row { line: usize, msg: String },
-}
-
-impl Ty {
-    pub fn parse(text: &str) -> Result<Ty, InvalidationError> {
-        let toks: Vec<&str> = text.split(' ').collect();
-        let mut at = 0;
-        let ty = parse_tokens(&toks, &mut at).ok_or_else(|| InvalidationError::Type {
-            at,
-            text: text.to_owned(),
-        })?;
-        if at != toks.len() {
-            return Err(InvalidationError::Type {
-                at,
-                text: text.to_owned(),
-            });
-        }
-        Ok(ty)
-    }
-
-    /// True when the type contains no variable, no unknown and no partly known name,
-    /// so that structural equality is type equality.
-    fn ground(&self) -> bool {
-        match self {
-            Ty::Any | Ty::Bottom => true,
-            Ty::Unknown | Ty::Var(_) => false,
-            Ty::Named { exact, .. } => exact.is_some(),
-            Ty::Union(xs) | Ty::Tuple(xs) => xs.iter().all(Ty::ground),
-            Ty::Type(x) | Ty::Vararg(x) => x.ground(),
-        }
-    }
-}
-
-/// A named type whose spelling is the only one its type has.
-fn canonical(t: &Ty) -> bool {
-    match t {
-        Ty::Named { exact: Some(e), .. } => {
-            !(e.contains("Tuple{") || e.contains("Union{") || e.contains("where"))
-        }
-        _ => false,
-    }
-}
-
-fn parse_tokens(t: &[&str], at: &mut usize) -> Option<Ty> {
-    let tok = *t.get(*at)?;
-    *at += 1;
-    let many = |at: &mut usize| -> Option<Vec<Ty>> {
-        let k: usize = t.get(*at)?.parse().ok()?;
-        *at += 1;
-        (0..k).map(|_| parse_tokens(t, at)).collect()
-    };
-    Some(match tok {
-        "any" => Ty::Any,
-        "bot" => Ty::Bottom,
-        "unk" => Ty::Unknown,
-        "n" => {
-            let name = (*t.get(*at)?).to_owned();
-            let exact = *t.get(*at + 1)?;
-            *at += 2;
-            Ty::Named {
-                name,
-                exact: (exact != "~").then(|| exact.to_owned()),
-            }
-        }
-        "u" => Ty::Union(many(at)?),
-        "tup" => Ty::Tuple(many(at)?),
-        "t" => Ty::Type(Box::new(parse_tokens(t, at)?)),
-        "v" => Ty::Vararg(Box::new(parse_tokens(t, at)?)),
-        "tv" => Ty::Var(Box::new(parse_tokens(t, at)?)),
-        _ => return None,
-    })
-}
-
-/// The nominal hierarchy of the named types in a run: abstract or not, and
-/// the names of the supertypes up to `Any`.
-#[derive(Debug, Default)]
-pub struct Lattice {
-    types: HashMap<String, (bool, Vec<String>)>,
-}
-
-/// The kinds, the types whose instances are types: what `Type{X}` can overlap.
-const KINDS: [&str; 5] = [
-    "Core.Type",
-    "Core.DataType",
-    "Core.UnionAll",
-    "Core.Union",
-    "Core.TypeofBottom",
-];
-
-impl Lattice {
-    pub fn insert(&mut self, name: &str, abstract_: bool, supers: Vec<String>) {
-        self.types.insert(name.to_owned(), (abstract_, supers));
-    }
-
-    fn is_super(&self, sub: &str, sup: &str) -> Option<bool> {
-        self.types.get(sub).map(|(_, s)| s.iter().any(|x| x == sup))
-    }
-
-    /// May some value have both types? Never false when Julia's answer is non-empty.
-    pub fn overlap(&self, a: &Ty, b: &Ty) -> bool {
-        use Ty::*;
-        match (a, b) {
-            (Any | Unknown, _) | (_, Any | Unknown) => true,
-            (Bottom, _) | (_, Bottom) => false,
-            (Var(ub), x) | (x, Var(ub)) => self.overlap(ub, x),
-            (Union(xs), y) | (y, Union(xs)) => xs.iter().any(|x| self.overlap(x, y)),
-            (Vararg(x), y) | (y, Vararg(x)) => self.overlap(x, y),
-            (Tuple(xs), Tuple(ys)) => self.tuple_overlap(xs, ys),
-            // A tuple type spelled as a closed `UnionAll` inside `Type{…}`.
-            (Tuple(_), Named { name, .. }) | (Named { name, .. }, Tuple(_))
-                if name == "Core.Tuple" =>
-            {
-                true
-            }
-            (Tuple(_), _) | (_, Tuple(_)) => false,
-            // `Type{X}` holds one value, `X`: two fully known named types overlap
-            // only when equal. Only spellings without a tuple, a union or a `where`
-            // are canonical: tuples are covariant, so `Tuple{T} where T<:Real` is
-            // `Tuple{Real}`, and `Tuple{Union{A,B}}` is `Union{Tuple{A},Tuple{B}}`.
-            // `Type{Union{}}` is a singleton too; a variable or anything else may be
-            // whatever it overlaps.
-            (Type(x), Type(y)) if canonical(x) && canonical(y) => x == y,
-            (Type(x), Type(y)) => {
-                matches!(**x, Bottom | Var(_))
-                    || matches!(**y, Bottom | Var(_))
-                    || self.overlap(x, y)
-            }
-            (Type(_), Named { name, .. }) | (Named { name, .. }, Type(_)) => {
-                KINDS.contains(&name.as_str())
-            }
-            (
-                Named {
-                    name: na,
-                    exact: ea,
-                },
-                Named {
-                    name: nb,
-                    exact: eb,
-                },
-            ) => {
-                if na == nb {
-                    // Two concrete types overlap only when equal.
-                    match (ea, eb, self.types.get(na)) {
-                        (Some(x), Some(y), Some((false, _))) => x == y,
-                        _ => true,
-                    }
-                } else {
-                    match (self.is_super(na, nb), self.is_super(nb, na)) {
-                        (Some(x), Some(y)) => x || y,
-                        _ => true,
-                    }
-                }
-            }
-        }
-    }
-
-    fn tuple_overlap(&self, xs: &[Ty], ys: &[Ty]) -> bool {
-        let tail = |v: &[Ty]| match v.last() {
-            Some(Ty::Vararg(t)) => Some((**t).clone()),
-            _ => None,
-        };
-        let (tx, ty) = (tail(xs), tail(ys));
-        let fx = xs.len() - usize::from(tx.is_some());
-        let fy = ys.len() - usize::from(ty.is_some());
-        let n = fx.max(fy);
-        match (&tx, &ty) {
-            (None, None) if fx != fy => return false,
-            (None, Some(_)) if fx < fy => return false,
-            (Some(_), None) if fy < fx => return false,
-            _ => {}
-        }
-        let at = |v: &[Ty], f: usize, t: &Option<Ty>, i: usize| {
-            if i < f { Some(v[i].clone()) } else { t.clone() }
-        };
-        // Positions past both fixed parts may be empty, so the two tails need not overlap.
-        (0..n).all(|i| match (at(xs, fx, &tx, i), at(ys, fy, &ty, i)) {
-            (Some(a), Some(b)) => self.overlap(&a, &b),
-            _ => true,
-        })
-    }
-
-    /// Is every value of `a` a value of `b`? True only when sure.
-    pub fn subtype(&self, a: &Ty, b: &Ty) -> bool {
-        use Ty::*;
-        match (a, b) {
-            (_, Any) | (Bottom, _) => true,
-            (Unknown, _) | (_, Unknown) => false,
-            (Union(xs), _) => xs.iter().all(|x| self.subtype(x, b)),
-            (_, Union(ys)) => ys.iter().any(|y| self.subtype(a, y)),
-            (Var(ub), _) => self.subtype(ub, b),
-            (_, Var(_)) => false,
-            (Tuple(xs), Tuple(ys)) => {
-                xs.len() == ys.len()
-                    && xs.iter().zip(ys).all(|(x, y)| match (x, y) {
-                        (Vararg(_), _) | (_, Vararg(_)) => x == y && x.ground(),
-                        _ => self.subtype(x, y),
-                    })
-            }
-            (Type(_), Type(y)) if matches!(**y, Var(ref ub) if **ub == Any) => true,
-            (Type(x), Type(y)) => x == y && x.ground(),
-            (
-                Named {
-                    name: na,
-                    exact: ea,
-                },
-                Named {
-                    name: nb,
-                    exact: eb,
-                },
-            ) => {
-                if ea.is_some() && ea == eb {
-                    return true;
-                }
-                // Only a supertype without parameters is safe to compare by name.
-                match eb {
-                    Some(e) if !e.contains('{') => na == nb || self.is_super(na, nb) == Some(true),
-                    _ => false,
-                }
-            }
-            _ => false,
-        }
-    }
 }
 
 /// What a fact records.
@@ -423,16 +184,14 @@ impl Run {
             let Some(before) = &fact.before else {
                 return true;
             };
-            let l = &self.lattice;
-            let strict = |a: &Ty, b: &Ty| l.subtype(a, b) && !(a == b && a.ground());
-            if fact.kind == FactKind::Invoke && strict(new, &fact.sig) {
-                return false;
-            }
-            !before.iter().any(|m| {
-                self.methods
-                    .get(m)
-                    .is_some_and(|ms| l.subtype(&fact.sig, ms) && strict(ms, new))
-            })
+            let reached: Vec<&Ty> = before.iter().filter_map(|m| self.methods.get(m)).collect();
+            may_change(
+                &self.lattice,
+                &fact.sig,
+                fact.kind == FactKind::Invoke,
+                &reached,
+                new,
+            )
         })
     }
 

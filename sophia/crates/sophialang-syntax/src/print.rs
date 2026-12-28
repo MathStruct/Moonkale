@@ -5,14 +5,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use sophia_hash::Digest;
+use sophia_hash::{Digest, NominalId};
 use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
 use crate::lexer::{is_ident, quote_str};
 use crate::profile::{Blocks, Profile};
 use crate::resolve::{
-    BOOL_CASES, Env, Found, KEYWORDS, builtin_name, infix_prec, is_bool, resolve_global, segment,
-    spell_path, spell_segment, spellings,
+    BOOL_CASES, Env, Found, INDEX_TYPE, KEYWORDS, builtin_name, infix_prec, is_bool, is_index_type,
+    resolve_global, segment, spell_path, spell_segment, spellings,
 };
 
 /// One definition to print, with its short name. `index` is its canonical
@@ -23,8 +23,10 @@ pub struct ToPrint<'a> {
     pub def: &'a Definition,
     pub id: Option<Digest>,
     pub index: u32,
-    /// A relation's signature prints as `relation NAME :: T` (S-ADR-0009).
-    pub relation: bool,
+    /// The definition is the member of the nominal entity of this name: a
+    /// relation's signature prints as `relation NAME :: T` (S-ADR-0009), a
+    /// struct's layout as `struct NAME`.
+    pub nominal: bool,
 }
 
 pub struct Printer<'a> {
@@ -38,6 +40,8 @@ pub struct Printer<'a> {
     /// [`Uses`]). Saves an `occurs` walk per binder, which was quadratic in
     /// depth.
     uses: Uses,
+    /// The item is a method of this generic function.
+    method_of: Option<NominalId>,
 }
 
 /// What binds a variable. A case and the term in it can share an address,
@@ -246,11 +250,50 @@ pub fn print(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrint]) -> S
             scope: Scope::default(),
             indent: 0,
             uses,
+            method_of: None,
         };
         out.push_str(&pr.item(it));
         out.push('\n');
     }
     out
+}
+
+/// One method of the generic function `generic`, as `method NAME(…)`, the
+/// name as it is written from `ns`; that name is returned too.
+pub fn print_method(
+    env: &dyn Env,
+    ns: &str,
+    profile: &Profile,
+    generic: NominalId,
+    def: &Definition,
+) -> (String, String) {
+    let mut uses = Uses::default();
+    for t in def.terms() {
+        binder_uses(t, &mut uses);
+    }
+    let mut pr = Printer {
+        env,
+        ns,
+        p: profile,
+        group: &[],
+        scope: Scope::default(),
+        indent: 0,
+        uses,
+        method_of: Some(generic),
+    };
+    let name = pr.nominal_name(&generic);
+    if profile.core {
+        return (name.clone(), format!("method {name} = {def:#?}\n"));
+    }
+    let item = ToPrint {
+        name: &name,
+        def,
+        id: None,
+        index: 0,
+        nominal: false,
+    };
+    let text = pr.item(&item);
+    (name, text + "\n")
 }
 
 const ARROW: u8 = 0;
@@ -506,6 +549,17 @@ impl Printer<'_> {
         }
     }
 
+    /// A struct's one case is named as the struct is; the parser takes any
+    /// of its names.
+    fn struct_case(&self, ty: &Term) -> Option<Vec<String>> {
+        let Term::Nominal(id) = ty else {
+            return None;
+        };
+        self.env.struct_fields(id)?;
+        let name = self.env.names_of(id).into_iter().min()?;
+        Some(vec![crate::split_path(&name).pop()?.to_string()])
+    }
+
     /// A constructor's text from its type's text: `T.name` when that
     /// spelling is unique and resolves back, else `@con(T, j)`.
     fn con_text(&self, t: &str, names: Option<Vec<String>>, j: u32) -> String {
@@ -573,6 +627,23 @@ impl Printer<'_> {
                 format!("@unresolved({})", segs.join(", "))
             }
         }
+    }
+
+    /// The `k` of `@index(k)`, if this application is one that reads back:
+    /// the constructor of the pinned type, around an offset that counts from
+    /// zero and fits after the reader's base is added.
+    fn position(&self, head: &Term, args: &[Term]) -> Option<i64> {
+        let Term::Con { ty, index: 0 } = head else {
+            return None;
+        };
+        let (Term::Ref(d), [Term::Lit(Lit::Int64(offset))]) = (ty.as_ref(), args) else {
+            return None;
+        };
+        let pinned = is_index_type(d) && self.env.lookup(INDEX_TYPE) == Some(Found::Content(*d));
+        if !pinned || *offset < 0 {
+            return None;
+        }
+        offset.checked_add(self.p.index_base.into())
     }
 
     fn lit(&self, l: &Lit) -> (String, u8) {
@@ -790,6 +861,9 @@ impl Printer<'_> {
                 });
             }
             Term::App(h, args) => {
+                if let Some(k) = self.position(h, args) {
+                    return leaf(vals, format!("@index({k})"), ATOM);
+                }
                 let infix = match (h.as_ref(), args.as_slice()) {
                     (Term::Nominal(id), [l, r]) => builtin_name(id)
                         .filter(|o| infix_prec(o).is_some())
@@ -892,7 +966,9 @@ impl Printer<'_> {
                 motive,
                 cases,
             } => {
-                let names = data.as_ref().and_then(|d| self.ctor_names(d));
+                let names = data
+                    .as_ref()
+                    .and_then(|d| self.ctor_names(d).or_else(|| self.struct_case(d)));
                 let is_bool = data.as_ref().is_some_and(|d| is_bool(d));
                 seq.push(Step::Eval(scrutinee, 1));
                 let mut pieces = vec![Piece::Text("match ".into()), Piece::Child(0)];
@@ -1087,14 +1163,17 @@ impl Printer<'_> {
     }
 
     fn item(&mut self, it: &ToPrint) -> String {
-        let name = Self::name(it);
+        let (kw, name) = match self.method_of {
+            Some(g) => ("method".to_string(), self.nominal_name(&g)),
+            None => (self.p.kw_function.clone(), Self::name(it)),
+        };
         let d = it.def;
         let semi = if self.p.blocks == Blocks::Braces {
             ";"
         } else {
             ""
         };
-        if it.relation {
+        if it.nominal && d.kind != Kind::Layout {
             let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
             return format!("relation {name}{}{t}{semi}", self.p.ann());
         }
@@ -1142,18 +1221,14 @@ impl Printer<'_> {
                     } else {
                         "::"
                     };
-                    let head = format!(
-                        "{} {name}({}){ret_sep}{ret}",
-                        self.p.kw_function,
-                        params.join(", ")
-                    );
+                    let head = format!("{kw} {name}({}){ret_sep}{ret}", params.join(", "));
                     let block = self.body_block(b);
                     self.scope.clear();
                     format!("{head}{block}")
                 } else {
                     let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
                     let block = self.body_block(body);
-                    format!("{} {name}{}{t}{block}", self.p.kw_function, self.p.ann())
+                    format!("{kw} {name}{}{t}{block}", self.p.ann())
                 }
             }
             (Kind::Constant, Body::Term(v)) => {
@@ -1168,7 +1243,8 @@ impl Printer<'_> {
             }
             (Kind::Layout, Body::Fields(fs)) => {
                 let rows = fs.iter().map(|f| (label(&f.name), &f.ty)).collect();
-                format!("layout {name}{}", self.decls(rows))
+                let kw = if it.nominal { "struct" } else { "layout" };
+                format!("{kw} {name}{}", self.decls(rows))
             }
             (Kind::Relation, _) => {
                 let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
@@ -1212,7 +1288,7 @@ impl Printer<'_> {
                 format!("rule {name}({}){w} = {h}{tail}{semi}", names.join(", "))
             }
             _ => format!(
-                "# {name}: a {} definition this printer cannot show\n# {d:?}",
+                "#! {name}: a {} definition this printer cannot show\n#! {d:?}",
                 d.kind.as_str()
             ),
         }

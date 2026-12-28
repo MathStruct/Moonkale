@@ -129,6 +129,12 @@ class Classify(unittest.TestCase):
         self.check(["packages/services/index/src/lib.rs"], "lint test portable sophia", ci.GROUPS)
         self.check(["packages/web/src/main.rs"], "lint test", ci.GROUPS)
 
+    def test_julia(self):
+        self.check(["julia/src/rx_codegen.rs"], "lint test julia", ci.GROUPS)
+        self.check(["julia/Cargo.toml"], "lint test julia deps", ci.GROUPS)
+        self.check(["julia/Moonkale.jl/src/Moonkale.jl"], "lint julia")
+        self.check(["julia/README.md", "julia/lux.md"], "")
+
     def test_sophia(self):
         self.check(["sophia/crates/sophia-ingest/src/code.rs"], "lint sophia")
         self.check(["sophia/lang/std/nat.sph"], "lint sophia")

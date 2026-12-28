@@ -2,16 +2,21 @@
 //! `propose_text` parses the edited text and reports what it would change,
 //! without writing. See `propose.md`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophia_store::{
-    Backend, Batch, FileProposal, FileReport, Proposal, StoreError, Target, Visibility,
+    Backend, Batch, CommentSet, Comments, FileProposal, FileReport, Proposal, StoreError, Target,
+    Visibility,
 };
+use sophialang_syntax::comments::HEAD_END;
 use sophialang_syntax::{Diagnostic, Item, Limits, Severity};
 
-use crate::edit::{Normalised, abs, head_relation, new_relation, normalise_items, planned};
+use crate::edit::comment_sets;
+use crate::edit::{Normalised, abs, head_relation, new_entity, normalise_items, planned};
+use crate::generic_text::{self as methods, MethodError};
 use crate::{EditError, ExportedFile, Interface, Result, StoreEnv, Written};
+use sophialang_core::Term;
 
 /// What `propose_text` found; nothing was written.
 #[derive(Debug, Default)]
@@ -26,6 +31,8 @@ pub struct TextProposal {
     /// that alone share a target. They are in neither list of the
     /// `FileProposal`.
     pub renames: Vec<(String, String)>,
+    /// Names whose comments the accept changes, sorted.
+    pub comments: Vec<String>,
     /// Parse and normalisation errors (then `proposal.files` is empty),
     /// and the parser's warnings. Ranges are into the text.
     pub diagnostics: Vec<Diagnostic>,
@@ -45,6 +52,7 @@ impl TextProposal {
             && p.generics_added.is_empty()
             && p.generics_removed.is_empty()
             && self.renames.is_empty()
+            && self.comments.is_empty()
             && p.files.iter().all(|f| {
                 f.names_added.is_empty()
                     && f.names_removed.is_empty()
@@ -62,20 +70,29 @@ enum Refusal {
     Text(Diagnostic),
 }
 
+impl From<MethodError> for Refusal {
+    fn from(e: MethodError) -> Self {
+        match e {
+            MethodError::Store(e) => Refusal::Store(e),
+            MethodError::Text(m) => Refusal::Text(Diagnostic::error(Default::default(), m)),
+        }
+    }
+}
+
 impl From<StoreError> for Refusal {
     fn from(e: StoreError) -> Self {
         Refusal::Store(e)
     }
 }
 
-/// A stand-in id for a relation the text introduces. The real one is
-/// random (`Store::new_nominal`), so records that refer to a new relation
+/// A stand-in id for a relation or struct the text introduces. The real one
+/// is random (`Store::new_nominal`), so records that refer to a new entity
 /// get other ids when the edit is made.
-fn provisional_relation(path: &str) -> Digest {
+fn provisional_entity(kind: &str, path: &str) -> Digest {
     let mut h = blake3::Hasher::new();
     h.update(b"sophia-proposal-relation-v1");
     h.update(path.as_bytes());
-    sophia_hash::merkle::nominal_id(sophialang_core::LANG, "relation", h.finalize().as_bytes())
+    sophia_hash::merkle::nominal_id(sophialang_core::LANG, kind, h.finalize().as_bytes())
 }
 
 impl<B: Backend + Sync> Interface<B> {
@@ -91,7 +108,7 @@ impl<B: Backend + Sync> Interface<B> {
         }
         for _ in 0..8 {
             let seq = self.store.last_seq()?;
-            let (out, _) = self.plan_text(namespace, text, token, provisional_relation)?;
+            let (out, _) = self.plan_text(namespace, text, token, provisional_entity)?;
             if self.store.last_seq()? == seq {
                 return Ok(out);
             }
@@ -117,7 +134,8 @@ impl<B: Backend + Sync> Interface<B> {
         }
         planned(|| {
             let at = self.store.last_seq()?;
-            let (out, batch) = self.plan_text(namespace, text, token, |_| new_relation())?;
+            let (out, batch) =
+                self.plan_text(namespace, text, token, |kind, _| new_entity(kind))?;
             if let Some(&(_, expected, found)) = out.proposal.conflicts.first() {
                 return Err(EditError::Conflict { expected, found });
             }
@@ -191,13 +209,13 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// The proposal for `text`, and the batch that applies it.
-    /// `relation` draws the id of a relation the text introduces.
+    /// `entity` draws the id of a relation or struct the text introduces.
     fn plan_text(
         &self,
         namespace: &str,
         text: &str,
         token: u64,
-        relation: impl Fn(&str) -> Digest,
+        entity: impl Fn(&str, &str) -> Digest,
     ) -> Result<(TextProposal, Batch)> {
         let (file, old) = self.export_with_targets(namespace)?;
         let mut out = TextProposal::default();
@@ -207,7 +225,8 @@ impl<B: Backend + Sync> Interface<B> {
                 .conflicts
                 .push((namespace.to_string(), token, file.token));
         }
-        let env = StoreEnv { store: &self.store };
+        let store = StoreEnv { store: &self.store };
+        let env = self.as_read(&store, namespace)?;
         let items = match sophialang_syntax::parse_text(&env, namespace, text, Limits::default()) {
             Ok((items, warnings)) => {
                 out.diagnostics = warnings;
@@ -224,11 +243,28 @@ impl<B: Backend + Sync> Interface<B> {
             text_changed: text != file.text,
             ..FileProposal::default()
         };
+        // The head's closing line may be written by hand: it is honoured.
+        let written = format!("{}\n{HEAD_END}\n", file.text);
+        out.diagnostics
+            .extend(sophialang_syntax::comments::unkept(text, &written));
+        let comments = crate::text_comments::of_text(text);
         match self.diff_items(
-            namespace, &items, &old, &aliases, &relation, &mut fp, &mut batch,
+            namespace, &items, &comments, &old, &aliases, &entity, &mut fp, &mut batch,
         ) {
             Ok(report) => {
+                // The text is the whole namespace, so it says what the
+                // namespace's own comments are.
+                batch.comments.push(CommentSet::of_namespace(
+                    namespace,
+                    crate::text_comments::of_namespace(text),
+                ));
                 out.renames = batch.renames.clone();
+                for set in &batch.comments {
+                    if self.store.comments(&set.name, &set.target)? != set.comments {
+                        out.comments.push(set.name.clone());
+                    }
+                }
+                out.comments.sort();
                 out.proposal.report = Some(report);
                 out.proposal.files.push(fp);
             }
@@ -289,9 +325,10 @@ impl<B: Backend + Sync> Interface<B> {
         &self,
         ns: &str,
         items: &[Item],
+        comments: &HashMap<String, Comments>,
         old: &BTreeMap<String, Target>,
         aliases: &HashSet<&str>,
-        relation: &dyn Fn(&str) -> Digest,
+        entity: &dyn Fn(&str, &str) -> Digest,
         fp: &mut FileProposal,
         batch: &mut Batch,
     ) -> std::result::Result<FileReport, Refusal> {
@@ -299,22 +336,29 @@ impl<B: Backend + Sync> Interface<B> {
         // may be updated.
         for it in items {
             let p = abs(ns, it.name());
-            sophia_store::validate_path(&p)?;
+            if it.method_of().is_none() {
+                sophia_store::validate_path(&p)?;
+            }
             if let Some(rel) = head_relation(it.definition()) {
                 for n in self.store.read(|tx| tx.names_of(&rel))? {
                     self.laid_out_refusal(&n.path)?;
                 }
             }
+            if let Some(generic) = it.method_of() {
+                if let Term::Nominal(id) = generic {
+                    for n in self.store.read(|tx| tx.names_of(id))? {
+                        self.laid_out_refusal(&n.path)?;
+                    }
+                }
+                continue;
+            }
             if let Some(existing) = self.store.resolve(&p)? {
                 self.laid_out_refusal(&p)?;
-                match (it, existing.target) {
-                    (Item::Relation { .. }, Target::Content(_)) => {
-                        return Err(StoreError::NameExists(p).into());
-                    }
+                match (it.nominal_kind(), existing.target) {
                     (_, target) if self.check_kind(&p, it, target).is_err() => {
                         return Err(StoreError::NameExists(p).into());
                     }
-                    (Item::Relation { .. }, Target::Nominal(_)) => {}
+                    (Some(_), Target::Nominal(_)) => {}
                     _ if old.contains_key(&p) => {}
                     _ => {
                         return Err(StoreError::NameClaimed {
@@ -330,17 +374,17 @@ impl<B: Backend + Sync> Interface<B> {
         let mut nominal_of: BTreeMap<usize, Digest> = BTreeMap::new();
         let mut provisional: BTreeSet<Digest> = BTreeSet::new();
         for (i, it) in items.iter().enumerate() {
-            if let Item::Relation { name, .. } = it {
-                let p = abs(ns, name);
+            if let Some(kind) = it.nominal_kind() {
+                let p = abs(ns, it.name());
                 let id = match self.store.resolve(&p)?.map(|n| n.target) {
                     Some(Target::Nominal(id)) => id,
                     _ => {
-                        let id = relation(&p);
+                        let id = entity(kind.as_str(), &p);
                         provisional.insert(id);
                         batch.nominals.push((
                             id,
                             sophialang_core::LANG.into(),
-                            "relation".into(),
+                            kind.as_str().into(),
                             p,
                         ));
                         id
@@ -361,6 +405,9 @@ impl<B: Backend + Sync> Interface<B> {
         // Names.
         let mut defined: BTreeSet<String> = BTreeSet::new();
         for (k, &i) in def_index.iter().enumerate() {
+            if items[i].method_of().is_some() {
+                continue;
+            }
             let p = abs(ns, items[i].name());
             let id = records[k].id;
             match self.store.resolve(&p)? {
@@ -411,7 +458,7 @@ impl<B: Backend + Sync> Interface<B> {
             .map(|(p, id)| (p.clone(), *id, Visibility::Public))
             .collect();
 
-        // Memberships: a signature replaces its relation's old one; a rule
+        // Memberships: a signature or layout replaces the old one; a rule
         // joins its head's relation and replaces its own old version.
         let relation_name = |rel: &Digest| -> std::result::Result<String, Refusal> {
             if let Some((&i, _)) = nominal_of.iter().find(|(_, id)| *id == rel) {
@@ -441,7 +488,8 @@ impl<B: Backend + Sync> Interface<B> {
                 batch.join.push((rel, sig));
             }
             for m in methods {
-                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == "relation") {
+                let kind = &records[n_defs + s].kind;
+                if m != sig && self.store.record(&m)?.is_some_and(|r| r.kind == *kind) {
                     fp.members_removed.push((name.clone(), m));
                     batch.leave.push((rel, m));
                 }
@@ -463,7 +511,7 @@ impl<B: Backend + Sync> Interface<B> {
             let Some(rel) = head else {
                 continue;
             };
-            if !provisional.contains(&rel) && self.store.nominal(&rel)?.is_none() {
+            if !self.takes_rules(&rel, items, &nominal_of)? {
                 continue;
             }
             let id = records[k].id;
@@ -510,6 +558,34 @@ impl<B: Backend + Sync> Interface<B> {
             }
         }
         batch.records = records.clone();
+        batch.comments = comment_sets(
+            self,
+            ns,
+            items,
+            &nominal_of,
+            &def_index,
+            &sigs,
+            &records,
+            comments,
+        )?;
+        let changes = methods::memberships(
+            self,
+            ns,
+            items,
+            &nominal_of,
+            &def_index,
+            &sigs,
+            &records,
+            &provisional,
+        )?;
+        for (generic, method, name) in changes.join {
+            fp.members_added.push((name, method));
+            batch.join.push((generic, method));
+        }
+        for (generic, method, name) in changes.leave {
+            fp.members_removed.push((name, method));
+            batch.leave.push((generic, method));
+        }
         Ok(FileReport {
             files: 1,
             new_records,

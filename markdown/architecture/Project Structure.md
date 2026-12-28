@@ -55,7 +55,7 @@ packages/
 │  ├─ git/ (1 390)             Changes/diff/commit/history graph; server half: git_run
 │  ├─ history/ (264)           the History panel
 │  └─ wordcount/ (164)         example wasm module (JSON ABI v1)
-│                              (Lux.jl: MathStruct/moonkale-julia, feature `julia` — phase 6.4)
+│                              (Julia libraries: julia/ at the root, feature `julia` — ADR-0039)
 │
 └─ js/                         TypeScript, one dependency per folder: codemirror/ milkdown/ xterm/ wasm-host/
 
@@ -96,6 +96,7 @@ Implementation detail lives **next to the code**, one `<crate>.md` beside each `
 | `packages/extensions/wordcount` | [wordcount.md](https://github.com/MathStruct/Moonkale/blob/master/packages/extensions/wordcount/wordcount.md) |
 | `packages/graph-render` | [graph-render.md](https://github.com/MathStruct/Moonkale/blob/master/packages/graph-render/graph-render.md) |
 | `packages/js` | [README.md](https://github.com/MathStruct/Moonkale/blob/master/packages/js/README.md) |
+| `packages/math` | [math.md](https://github.com/MathStruct/Moonkale/blob/master/packages/math/math.md) |
 | `packages/mobile` | [README.md](https://github.com/MathStruct/Moonkale/blob/master/packages/mobile/README.md) |
 | `packages/server-host` | [server-host.md](https://github.com/MathStruct/Moonkale/blob/master/packages/server-host/server-host.md) |
 | `packages/server` | [server.md](https://github.com/MathStruct/Moonkale/blob/master/packages/server/server.md) |

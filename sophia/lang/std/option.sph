@@ -15,3 +15,6 @@ function or_else({A::Type}, x::Option(A), default::A)::A
         some(_, v) => v
     end
 end
+
+test or_else_of_none = or_else(Int64, Option.none(Int64), 5) == 5
+test or_else_of_some = or_else(Int64, Option.some(Int64, 3), 5) == 3

@@ -231,7 +231,8 @@ impl Annotation {
 pub enum Input {
     /// An immutable definition.
     Content(Digest),
-    /// A nominal entity's relation, at a version.
+    /// A nominal entity's relation, at a version. Version 0: the store had
+    /// no such entity.
     Relation { nominal: NominalId, version: u64 },
 }
 

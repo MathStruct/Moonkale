@@ -2,15 +2,24 @@
 //! and hashed again before it goes out. What reads back as something else is
 //! shown as its core form in comments, with the reason. See `read_back.md`.
 
-use sophia_hash::Digest;
-use sophialang_core::{Definition, NormaliseError, Term, normalise_batch};
+use std::collections::HashMap;
+
+use sophia_hash::{Digest, NominalId};
+use sophialang_core::{Definition, Kind, NominalKind, NormaliseError, Term, normalise_batch};
 
 use crate::diagnostic::Diagnostic;
-use crate::elab::{Item, elaborate, resolve_path};
+use crate::elab::{elaborate, resolve_path};
 use crate::lexer::Limits;
-use crate::print::{ToPrint, print};
-use crate::profile::Profile;
-use crate::resolve::Env;
+use crate::print::{ToPrint, print, print_method};
+use crate::profile::{Blocks, Profile};
+use crate::resolve::{Based, Env, spell_segment};
+
+/// No limits: they bound what a user may send, not what the store holds.
+const UNBOUNDED: Limits = Limits {
+    max_bytes: usize::MAX,
+    max_nodes: usize::MAX,
+    max_definitions: usize::MAX,
+};
 
 /// Why a printed text does not stand for the definitions it was printed from.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -57,7 +66,12 @@ pub fn print_checked(env: &dyn Env, ns: &str, profile: &Profile, items: &[ToPrin
             mismatch: None,
         };
     }
-    match read_back(env, ns, items, &text) {
+    // Read as the reader reads it: `@index` counts from their base.
+    let based = Based {
+        env,
+        base: profile.index_base,
+    };
+    match read_back(&based, ns, items, &text) {
         Ok(()) => Checked {
             text,
             mismatch: None,
@@ -82,14 +96,131 @@ pub fn read_back(
         .unwrap_or(Err(ReadBackError::Panicked))
 }
 
-fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), ReadBackError> {
-    // No limits: they bound what a user may send, not what the store holds.
-    let limits = Limits {
-        max_bytes: usize::MAX,
-        max_nodes: usize::MAX,
-        max_definitions: usize::MAX,
+/// The text of a generic function: its declaration and its methods.
+#[derive(Debug, Clone)]
+pub struct GenericText {
+    pub checked: Checked,
+    /// What the comments of each method are filed under in the text, and
+    /// which of `methods` it is, in the order printed.
+    pub methods: Vec<(String, usize)>,
+}
+
+/// Prints the generic function `name` (entity `id`) with its methods, in an
+/// order that depends on their text alone, and reads it back as
+/// [`print_checked`] does.
+pub fn print_generic_checked(
+    env: &dyn Env,
+    ns: &str,
+    profile: &Profile,
+    name: &str,
+    id: NominalId,
+    methods: &[&Definition],
+) -> GenericText {
+    let semi = if profile.blocks == Blocks::Braces {
+        ";"
+    } else {
+        ""
     };
-    let surface = crate::parser::parse(text, limits).map_err(ReadBackError::NotRead)?;
+    let mut printed: Vec<(String, String, usize)> = methods
+        .iter()
+        .enumerate()
+        .map(|(k, def)| {
+            let (written, text) = print_method(env, ns, profile, id, def);
+            (text, written, k)
+        })
+        .collect();
+    printed.sort();
+    let mut text = format!(
+        "generic {}{semi}\n",
+        spell_segment(name).unwrap_or(name.into())
+    );
+    let mut labels = Vec::new();
+    let mut count: HashMap<String, usize> = HashMap::new();
+    for (method, written, k) in printed {
+        text.push('\n');
+        text.push_str(&method);
+        let n = count.entry(written.replace('`', "")).or_default();
+        labels.push((format!("{written}#{n}"), k));
+        *n += 1;
+    }
+    let mismatch = if profile.editable {
+        let based = Based {
+            env,
+            base: profile.index_base,
+        };
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            check_generic(&based, ns, name, id, methods, &text)
+        }))
+        .unwrap_or(Err(ReadBackError::Panicked))
+        .err()
+    } else {
+        None
+    };
+    if let Some(e) = &mismatch {
+        text = format!("#! generic {name}: the text does not read back ({e})\n");
+        for def in methods {
+            text.push_str(&format!("#! {def:?}\n"));
+        }
+    }
+    GenericText {
+        checked: Checked { text, mismatch },
+        methods: labels,
+    }
+}
+
+fn check_generic(
+    env: &dyn Env,
+    ns: &str,
+    name: &str,
+    id: NominalId,
+    methods: &[&Definition],
+    text: &str,
+) -> Result<(), ReadBackError> {
+    let surface = crate::parser::parse(text, UNBOUNDED).map_err(ReadBackError::NotRead)?;
+    let (parsed, _) = elaborate(env, ns, &surface).map_err(ReadBackError::NotRead)?;
+    if parsed.len() != methods.len() + 1 {
+        return Err(ReadBackError::Count {
+            expected: methods.len() + 1,
+            found: parsed.len(),
+        });
+    }
+    // An unresolved name that resolves by now may read as what it resolves
+    // to, on both sides ([`read_back`]).
+    let settle = |d: &Definition| {
+        d.clone().map_terms(&mut |t| match &t {
+            Term::Unresolved(p) => match resolve_path(env, ns, &surface, p) {
+                Some(Term::Draft(0)) => Term::Nominal(id),
+                Some(now) => now,
+                None => t,
+            },
+            _ => t,
+        })
+    };
+    let mut got = Vec::new();
+    for item in &parsed[1..] {
+        if !matches!(item.method_of(), Some(Term::Draft(0))) {
+            return Err(ReadBackError::Kind(name.into()));
+        }
+        let def = item.definition().clone().map_terms(&mut |t| match t {
+            Term::Draft(0) => Term::Nominal(id),
+            t => t,
+        });
+        got.extend(ids(&[settle(&def)])?);
+    }
+    let mut want = Vec::new();
+    for def in methods {
+        want.extend(ids(&[settle(def)])?);
+    }
+    got.sort();
+    want.sort();
+    if got != want {
+        return Err(ReadBackError::Changed(name.into()));
+    }
+    Ok(())
+}
+
+fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), ReadBackError> {
+    let surface = crate::parser::parse(text, UNBOUNDED).map_err(ReadBackError::NotRead)?;
     let (parsed, _) = elaborate(env, ns, &surface).map_err(ReadBackError::NotRead)?;
     if parsed.len() != items.len() {
         return Err(ReadBackError::Count {
@@ -104,7 +235,11 @@ fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), R
                 found: got.name().into(),
             });
         }
-        if want.relation != matches!(got, Item::Relation { .. }) {
+        let kind = want.nominal.then_some(match want.def.kind {
+            Kind::Layout => NominalKind::Struct,
+            _ => NominalKind::Relation,
+        });
+        if kind != got.nominal_kind() {
             return Err(ReadBackError::Kind(want.name.into()));
         }
     }
@@ -149,7 +284,8 @@ fn ids(defs: &[Definition]) -> Result<Vec<Digest>, ReadBackError> {
     Ok(records.into_iter().map(|r| r.id).collect())
 }
 
-/// The core terms, every line a comment, so that the text defines nothing.
+/// The core terms, every line a remark (`#!`), so that the text defines
+/// nothing and saving it attaches nothing to what follows.
 fn core_form(items: &[ToPrint], why: &ReadBackError) -> String {
     let mut body = format!(
         "Read-only: the printed text would not read back as the same definition ({why}).\nIts core form:\n"
@@ -157,5 +293,5 @@ fn core_form(items: &[ToPrint], why: &ReadBackError) -> String {
     for i in items {
         body.push_str(&format!("{} = {:#?}\n", i.name, i.def));
     }
-    body.lines().map(|l| format!("# {l}\n")).collect()
+    body.lines().map(|l| format!("#! {l}\n")).collect()
 }

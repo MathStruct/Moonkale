@@ -9,3 +9,5 @@
 - **Bodies:** none (a postulate or relation), a term, constructors (`data`), fields (`layout`; field names are hashed because `x.r` observes them), or a rule (logic variables, head, premises, an optional declared weight).
 
 `is_incomplete` is true if any hole or unresolved name occurs.
+
+`Place` says where in a definition a subterm is: which of its `terms()`, and the child numbers down as `Term::children` counts them. `Definition::at` finds it. Checkers report places; they are display data and no part of an id.

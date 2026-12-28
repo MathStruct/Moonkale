@@ -2,6 +2,7 @@
 //! references replaced by full digests, excluding intra-component refs.
 //! Resolution is Moonkale's: the index extractor for Rust/Python and the
 //! shared module resolver for Julia. No sophia-ingest dependency/second parser.
+use super::modules::Overrides;
 use super::{error, normaliser, CodeFile, FolderReport};
 use moonkale_content_id::{
     self as cid, Binding, Budget, Definition, Identity, JuliaScopes, NamingContext, Part,
@@ -17,6 +18,7 @@ pub(super) fn produce(
     files: &[CodeFile],
     changed: &BTreeSet<String>,
     julia_changed: bool,
+    modules: &Overrides,
     report: &mut FolderReport,
 ) -> Result<BTreeMap<String, FileIngest>, SourceError> {
     let mut out = BTreeMap::new();
@@ -24,7 +26,7 @@ pub(super) fn produce(
         .iter()
         .filter(|f| f.language() != "julia" && changed.contains(&f.node.native_key))
     {
-        let ingest = ordinary(root, f, report)?;
+        let ingest = ordinary(root, f, modules, report)?;
         report.parsed_files += 1;
         out.insert(f.node.native_key.clone(), ingest);
     }
@@ -116,6 +118,7 @@ fn syntax_at<'a>(root: cid::Syntax<'a>, start: usize, end: usize) -> Option<cid:
 fn ordinary(
     root_path: &Path,
     f: &CodeFile,
+    modules: &Overrides,
     report: &mut FolderReport,
 ) -> Result<FileIngest, SourceError> {
     let lang = f.language();
@@ -129,7 +132,8 @@ fn ordinary(
         NamingContext {
             package: package.as_deref(),
             path: &path,
-            module: None,
+            // A file the module tree places elsewhere (WP-21); else its path.
+            module: modules.get(&f.node.native_key).map(Vec::as_slice),
         },
         &JuliaScopes::default(),
         &mut budget,
@@ -243,7 +247,7 @@ fn ordinary(
     Ok(ingest)
 }
 
-fn metadata(path: &Path) -> Option<toml::Value> {
+pub(super) fn metadata(path: &Path) -> Option<toml::Value> {
     if path.symlink_metadata().ok()?.file_type().is_symlink()
         || path.metadata().ok()?.len() > 64 * 1024
     {

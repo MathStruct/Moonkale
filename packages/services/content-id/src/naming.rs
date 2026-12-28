@@ -332,6 +332,14 @@ pub struct NamingContext<'a> {
     pub module: Option<&'a [String]>,
 }
 
+/// The module path that a file gets from its location alone (the convention
+/// `definitions` uses when `NamingContext::module` is None). `path` is relative
+/// to the package root. Callers use it to tell a file the module tree places
+/// elsewhere (`#[path]`, custom targets) from a conventional one.
+pub fn conventional_module(lang: &str, path: &str, known_root: bool) -> Vec<String> {
+    file_module(lang, path, known_root)
+}
+
 fn file_module(lang: &str, path: &str, known_root: bool) -> Vec<String> {
     let mut parts: Vec<String> = path
         .split('/')

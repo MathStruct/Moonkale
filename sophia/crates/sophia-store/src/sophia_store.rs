@@ -6,6 +6,8 @@
 pub mod backend;
 mod batch;
 pub mod codec;
+mod comment_sets;
+pub mod dispatch;
 mod error;
 pub mod folder;
 pub mod logic;
@@ -26,6 +28,10 @@ pub mod sqlite;
 
 pub use backend::{Backend, ReadTx, WriteTx};
 pub use batch::{Batch, BatchReport};
+pub use comment_sets::{
+    COMMENTS, CommentSet, Comments, NamespaceComments, comments_in, namespace_comments_in,
+};
+pub use dispatch::{Call, Dispatch, Resolution, Signature, TypeDecl};
 pub use error::StoreError;
 pub use folder::{
     FileGeneric, FileIngest, FileManifest, FileProposal, FileReport, Proposal, TextSource,

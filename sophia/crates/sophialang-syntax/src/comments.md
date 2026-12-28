@@ -11,6 +11,6 @@
 - **The text of a comment is data.** `insert` splits it at every line break and keeps it from being read as an id (`#` before 64 hex digits).
 - **`#!` lines are Sophia's** and are never taken.
 - Paths are at most 256 long, so deep terms stay linear; a deeper comment moves up.
-- Lines after the last definition belong to none and are returned as `trailing`.
+- Lines that are no definition's are the namespace's: `trailing`, after the last definition, and `head`, above `namespace` in a file or above the line `HEAD_END` (a `#!` line) in an editor's text.
 
-Not yet used by the store or the interface: that is the second part of B-041.
+Used by the interface ([[edit]], [[propose]]) and `sophia build` ([[sophia_build]]); the store keeps the sets. `extract_file` is for `.sph` files.

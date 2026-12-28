@@ -74,7 +74,7 @@ fn check_in(env: &dyn Env, profile: &Profile, def: &Definition) -> String {
                 def,
                 id: Some(record.id),
                 index: record.index,
-                relation: false,
+                nominal: false,
             }],
         )
     };
@@ -514,7 +514,7 @@ fn an_unresolved_name_resolves_once_the_store_has_it() {
         def: &def,
         id: None,
         index: 0,
-        relation: false,
+        nominal: false,
     };
     let text = print(&env, "sample", &Profile::julia(), &[item]);
     assert_eq!(text, "test review = one\n");
@@ -530,7 +530,7 @@ fn a_keyword_names_a_definition() {
         def: &def,
         id: None,
         index: 0,
-        relation: false,
+        nominal: false,
     };
     let text = print(&EmptyEnv, "", &Profile::julia(), &[item]);
     assert_eq!(text, "const `let`::Int64 = 0\n");

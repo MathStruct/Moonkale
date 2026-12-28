@@ -355,7 +355,7 @@ fn edges_from_both_ends<B: Backend + Sync>(i: Interface<B>) {
 fn a_name_keeps_its_kind<B: Backend + Sync>(i: Interface<B>) {
     let generic = i
         .store()
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     assert!(
         i.store().resolve("sample.g").unwrap().is_some(),
@@ -455,14 +455,14 @@ fn a_created_definition_has_its_token<B: Backend + Sync>(i: Interface<B>) {
 /// entity that has no text and a recursive group that leaves the namespace.
 fn an_export_always_proposes_back<B: Backend + Sync>(i: Interface<B>) {
     i.store()
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     let unchanged = |what: &str| {
         let e = i.export("sample").unwrap();
         let p = i.propose_text("sample", &e.text, e.token).unwrap();
         assert!(p.changes_nothing(), "{what}: {p:?}\n{}", e.text);
     };
-    unchanged("a generic function's name");
+    unchanged("the name of an entity without text");
     i.store().rename("sample.odd", "other.odd", None).unwrap();
     unchanged("half of a group in another namespace");
     i.store().remove("other.odd", None).unwrap();
@@ -477,7 +477,7 @@ fn an_export_lists_what_it_leaves_out<B: Backend + Sync>(i: Interface<B>) {
 
     let store = i.store();
     let nominal = store
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     assert!(store.nominal(&nominal).unwrap().is_some());
     // The store takes this name, but a text reads it as `plus`.
@@ -697,7 +697,7 @@ fn an_accept_warns_about_a_dangling_name<B: Backend + Sync>(i: Interface<B>) {
 fn an_accept_keeps_what_the_export_leaves_out<B: Backend + Sync>(i: Interface<B>) {
     let store = i.store();
     store
-        .new_nominal(sophialang_core::LANG, "generic", "sample.g")
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
         .unwrap();
     store.rename("sample.add", "sample.`plus`", None).unwrap();
     store.rename("sample.odd", "other.odd", None).unwrap();
@@ -709,6 +709,250 @@ fn an_accept_keeps_what_the_export_leaves_out<B: Backend + Sync>(i: Interface<B>
         assert!(store.resolve(name).unwrap().is_some(), "{name} ({why:?})");
     }
     assert_eq!(store.last_seq().unwrap(), seq);
+}
+
+/// How many `comments` annotations the store holds.
+fn comment_sets<B: Backend + Sync>(i: &Interface<B>) -> usize {
+    i.store()
+        .read(|tx| {
+            let mut n = 0;
+            for id in tx.annotation_ids()? {
+                n += usize::from(tx.annotation(&id)?.is_some_and(|a| a.kind == "comments"));
+            }
+            Ok(n)
+        })
+        .unwrap()
+}
+
+/// B-041: a comment in a body is kept by a save, shown again, part of the
+/// token, and follows a rename.
+fn a_body_comment_round_trips<B: Backend + Sync>(i: Interface<B>) {
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let commented = text.replace("    x + x", "    # twice, not two\n    x + x");
+    assert_ne!(commented, text);
+    let before = i.store().resolve("sample.double").unwrap().unwrap().target;
+    let w = i.write_text(&key, token, &commented).unwrap();
+    let after = i.store().resolve("sample.double").unwrap().unwrap().target;
+    assert_eq!(after, before, "a comment changes no content id");
+    assert_eq!(i.fetch_text(&key).unwrap(), (commented.clone(), w.version));
+    assert_ne!(w.version, token);
+    let stale = i.write_text(&key, token, &commented);
+    assert!(
+        matches!(stale, Err(EditError::Conflict { .. })),
+        "{stale:?}"
+    );
+
+    // The same text again writes nothing.
+    let seq = i.store().last_seq().unwrap();
+    i.write_text(&key, w.version, &commented).unwrap();
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+
+    // The export holds it, and proposes back as no change.
+    let e = i.export("sample").unwrap();
+    assert!(e.text.contains("# twice, not two"), "{}", e.text);
+    let (_, a, b) = e.spans.iter().find(|s| s.0 == "sample.double").unwrap();
+    assert!(e.text[*a as usize..*b as usize].contains("twice"));
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+    let changed = e.text.replace("not two", "not thrice");
+    let p = i.propose_text("sample", &changed, e.token).unwrap();
+    assert_eq!(p.comments, ["sample.double"]);
+    let w = i.accept_text("sample", &changed, e.token).unwrap();
+    assert_eq!(i.export("sample").unwrap().token, w.version);
+    assert!(i.fetch_text(&key).unwrap().0.contains("not thrice"));
+
+    // A rename keeps it, and so does an edit made without text.
+    i.store()
+        .rename("sample.double", "sample.twice", None)
+        .unwrap();
+    let (text, token) = i.fetch_text(&Key::name("sample.twice")).unwrap();
+    assert!(text.contains("not thrice"), "{text}");
+
+    // A save without the comment removes it.
+    let bare: String = text
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let key = Key::name("sample.twice");
+    i.write_text(&key, token, &bare).unwrap();
+    assert!(!i.fetch_text(&key).unwrap().0.contains('#'));
+}
+
+/// B-132: the comments that are the namespace's and no definition's.
+fn a_namespace_keeps_its_own_comments<B: Backend + Sync>(i: Interface<B>) {
+    use sophialang_syntax::comments::HEAD_END;
+    let e = i.export("sample").unwrap();
+    let text = format!(
+        "# About the sample.\n{HEAD_END}\n\n{}\n# The end.\n",
+        e.text
+    );
+    let ids: Vec<_> = e
+        .spans
+        .iter()
+        .map(|s| i.store().resolve(&s.0).unwrap())
+        .collect();
+    let p = i.propose_text("sample", &text, e.token).unwrap();
+    assert_eq!(p.comments, ["sample"]);
+    let remarks = p.diagnostics.iter().filter(|d| d.message.contains("`#!`"));
+    assert_eq!(remarks.count(), 0, "{:?}", p.diagnostics);
+    let w = i.accept_text("sample", &text, e.token).unwrap();
+    let after: Vec<_> = e
+        .spans
+        .iter()
+        .map(|s| i.store().resolve(&s.0).unwrap())
+        .collect();
+    let target = |n: &[Option<sophia_store::NameEntry>]| -> Vec<_> {
+        n.iter().map(|n| n.as_ref().unwrap().target).collect()
+    };
+    assert_eq!(target(&ids), target(&after), "no content id changes");
+
+    let held = i.export("sample").unwrap();
+    assert_eq!(held.text, text);
+    assert_eq!(held.token, w.version);
+    assert_ne!(held.token, e.token);
+    // Each span still covers its definition.
+    for (was, is) in e.spans.iter().zip(&held.spans) {
+        assert_eq!(
+            e.text[was.1 as usize..was.2 as usize],
+            held.text[is.1 as usize..is.2 as usize]
+        );
+    }
+    let seq = i.store().last_seq().unwrap();
+    i.accept_text("sample", &held.text, held.token).unwrap();
+    assert_eq!(i.store().last_seq().unwrap(), seq);
+    // A name's own text does not show them.
+    let (one, _) = i.fetch_text(&Key::name("sample.double")).unwrap();
+    assert!(!one.contains("About") && !one.contains("The end"), "{one}");
+
+    // Without its closing line, the head is the first definition's: kept.
+    let moved = held.text.replace(&format!("{HEAD_END}\n"), "");
+    i.accept_text("sample", &moved, held.token).unwrap();
+    let held = i.export("sample").unwrap();
+    assert!(!held.text.contains(HEAD_END), "{}", held.text);
+    assert!(held.text.contains("About the sample"), "{}", held.text);
+    assert!(held.text.ends_with("# The end.\n"), "{}", held.text);
+
+    // A text without them removes them.
+    let bare = held.text.replace("\n# The end.\n", "");
+    i.accept_text("sample", &bare, held.token).unwrap();
+    assert!(!i.export("sample").unwrap().text.contains("The end"));
+}
+
+/// An edit that brings no text keeps the old version's lines, above the
+/// definition.
+fn an_edit_without_text_keeps_the_comments<B: Backend + Sync>(i: Interface<B>) {
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let commented = text.replace("    x + x", "    # inside\n    x + x");
+    i.write_text(&key, token, &commented).unwrap();
+    let n = i.store().resolve("sample.double").unwrap().unwrap();
+    let other = i.store().resolve("sample.norm").unwrap().unwrap();
+    let record = i.store().record(&other.target.digest()).unwrap().unwrap();
+    i.store()
+        .update("sample.double", &[record], 0, n.seq)
+        .unwrap();
+    // `norm` has no comments of its own, so the old lines move on.
+    let (text, _) = i.fetch_text(&key).unwrap();
+    assert!(text.starts_with("# inside\n"), "{text}");
+}
+
+/// What Sophia itself writes into a text is never the user's comment.
+fn remarks_of_sophia_are_never_stored<B: Backend + Sync>(i: Interface<B>) {
+    let store = i.store();
+    store
+        .new_nominal(sophialang_core::LANG, "abstract", "sample.g")
+        .unwrap();
+    store.rename("sample.add", "sample.`plus`", None).unwrap();
+    store.rename("sample.odd", "other.odd", None).unwrap();
+    let e = i.export("sample").unwrap();
+    assert!(e.text.contains("#! "), "{}", e.text);
+    let p = i.propose_text("sample", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+    let seq = store.last_seq().unwrap();
+    i.accept_text("sample", &e.text, e.token).unwrap();
+    assert_eq!(store.last_seq().unwrap(), seq);
+    assert_eq!(comment_sets(&i), 0);
+
+    // A `#!` line a person wrote is reported, not dropped without a word.
+    let key = Key::name("sample.double");
+    let (text, token) = i.fetch_text(&key).unwrap();
+    let mine = text.replace("    x + x", "    #! mine\n    x + x");
+    let e = i.export("sample").unwrap();
+    let whole = e.text.replace("    x + x", "    #! mine\n    x + x");
+    let p = i.propose_text("sample", &whole, e.token).unwrap();
+    let remarks = p.diagnostics.iter().filter(|d| d.message.contains("`#!`"));
+    assert_eq!(remarks.count(), 1, "{:?}", p.diagnostics);
+    let w = i.write_text(&key, token, &mine).unwrap();
+    assert!(
+        w.warnings.iter().any(|d| d.message.contains("`#!`")),
+        "{w:?}"
+    );
+    assert_eq!(comment_sets(&i), 0);
+}
+
+const SHAPES: &str = "struct Circle
+    r::Float64
+end
+
+function radius(c::Circle)::Float64
+    match c :: Circle
+        Circle(r) => r
+    end
+end
+
+const unit::Circle = Circle(1.0)
+";
+
+fn a_struct_is_nominal<B: Backend + Sync>(i: Interface<B>) {
+    let (key, w) = i.create_text(&Key::ns("geo"), "Circle", SHAPES).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let id = |p: &str| i.store().resolve(p).unwrap().unwrap().target;
+    let circle = id("geo.Circle");
+    let entity = i.store().nominal(&circle.digest()).unwrap().unwrap();
+    assert_eq!(entity.kind, "struct");
+    let layout = i.store().methods(&circle.digest()).unwrap();
+    assert_eq!(layout.len(), 1);
+    let (radius, unit) = (id("geo.radius"), id("geo.unit"));
+
+    // Its text, with a comment on a field.
+    let (text, token) = i.fetch_text(&key).unwrap();
+    assert_eq!(text, "struct Circle\n    r::Float64\nend\n");
+    assert_eq!(
+        i.fetch_text(&Key::name("geo.radius")).unwrap().0,
+        SHAPES.split("\n\n").nth(1).unwrap().to_owned() + "\n"
+    );
+    let commented = text.replace("    r::", "    # the radius\n    r::");
+    let w = i.write_text(&key, token, &commented).unwrap();
+    assert_eq!(i.fetch_text(&key).unwrap().0, commented);
+
+    // The export holds it and proposes back as no change.
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert!(e.text.contains("struct Circle"), "{}", e.text);
+    let p = i.propose_text("geo", &e.text, e.token).unwrap();
+    assert!(p.changes_nothing(), "{p:?}");
+
+    // Other fields: the same struct, a new layout, callers as they were.
+    let wider = commented.replace("end", "    shade::Int64\nend");
+    i.write_text(&key, w.version, &wider).unwrap();
+    assert_eq!(id("geo.Circle"), circle);
+    let now = i.store().methods(&circle.digest()).unwrap();
+    assert_eq!(now.len(), 1);
+    assert_ne!(now, layout);
+    assert_eq!((id("geo.radius"), id("geo.unit")), (radius, unit));
+    let e = i.export("geo").unwrap();
+    let fewer = e.text.replace("    shade::Int64\n", "");
+    i.accept_text("geo", &fewer, e.token).unwrap();
+    assert_eq!(i.store().methods(&circle.digest()).unwrap(), layout);
+
+    // A name stays the kind it is.
+    for text in ["const Circle::Int64 = 1\n", "relation Circle :: Prop\n"] {
+        let (_, token) = i.fetch_text(&key).unwrap();
+        let r = i.write_text(&key, token, text);
+        assert!(matches!(r, Err(EditError::Refused(_))), "{r:?}");
+    }
 }
 
 macro_rules! both {
@@ -937,7 +1181,7 @@ fn foreign_records_print<B: Backend + Sync>(i: Interface<B>) {
         .record_facts(&[span(0, b_at - 2), span(b_at, text.len() as u32 - 1)])
         .unwrap();
     let (a, _) = i.fetch_text(&Key::name("jl.A")).unwrap();
-    assert!(a.starts_with("# julia struct_definition"), "{a}");
+    assert!(a.starts_with("#! julia struct_definition"), "{a}");
     assert!(a.contains("struct A\n    x::Int\nend"), "{a}");
     let (b, _) = i.fetch_text(&Key::name("jl.B")).unwrap();
     assert!(
@@ -1556,7 +1800,9 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 }
 
 both!(
+    a_struct_is_nominal,
     annotations_are_nodes_with_their_edges,
+    annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,
     a_removed_fact_reaches_the_feed_with_its_key,
     an_exported_file_proposes_back,
@@ -1586,7 +1832,11 @@ both!(
     an_accept_applies_the_proposal,
     an_accept_warns_about_a_dangling_name,
     an_export_lists_what_it_leaves_out,
-    an_accept_keeps_what_the_export_leaves_out
+    an_accept_keeps_what_the_export_leaves_out,
+    a_body_comment_round_trips,
+    a_namespace_keeps_its_own_comments,
+    an_edit_without_text_keeps_the_comments,
+    remarks_of_sophia_are_never_stored
 );
 
 trait OtherReader {
@@ -1637,6 +1887,74 @@ fn group_members_cannot_be_overwritten_silently<B: Backend + Sync>(i: Interface<
     assert!(w.targets.iter().any(|(p, _)| p == "sample.add"));
 }
 
+/// WP-19: what an annotation's node says of its check and its subjects. A
+/// checked claim stays checked when its subject is replaced, and says it is
+/// about an earlier version.
+fn annotations_say_who_checked_and_of_which_version<B: Backend + Sync>(i: Interface<B>) {
+    let digest = |name: &str| {
+        let found = i.store().resolve(name).unwrap().unwrap();
+        found.target.digest()
+    };
+    let add = digest("sample.add");
+    let mut proof = sophia_store::Annotation::new(
+        "proof",
+        vec![add],
+        b"certificate".to_vec(),
+        Some(("kernel", "3")),
+    );
+    let claim =
+        sophia_store::Annotation::new("doc", vec![add], b"adds".to_vec(), Some(("ann", "1")));
+    proof.status = "checked".into();
+    // About the claim, which has no name and nothing later: not superseded.
+    let mut about = sophia_store::Annotation::new("note", vec![claim.id], Vec::new(), None);
+    about.status = String::new();
+    i.store()
+        .annotate_many(&[proof.clone(), claim.clone(), about.clone()])
+        .unwrap();
+
+    let props = |id| {
+        let node = i.node(&Key::Content(id)).unwrap().unwrap();
+        (
+            node.label,
+            node.props
+                .into_iter()
+                .collect::<std::collections::HashMap<_, _>>(),
+        )
+    };
+    let text = |s: &str| Some(Prop::Text(s.into()));
+    let (label, p) = props(proof.id);
+    assert!(label.starts_with("proof (checked) "), "{label}");
+    assert_eq!(p.get("checker").cloned(), text("kernel"));
+    assert_eq!(p.get("checker_version").cloned(), text("3"));
+    assert_eq!(p.get("subjects").cloned(), text("sample.add"));
+    assert_eq!(p.get("superseded"), None);
+    assert!(!p.values().any(|v| *v == Prop::Text("certificate".into())));
+    let (_, p) = props(claim.id);
+    assert_eq!(p.get("asserted_by").cloned(), text("ann"));
+    assert_eq!(p.get("checker"), None);
+    assert_eq!(p.get("checker_version"), None);
+    let (label, p) = props(about.id);
+    assert!(label.starts_with("note (unknown) "), "{label}");
+    assert_eq!(p.get("superseded"), None);
+
+    // A new version of `add` takes its name.
+    let (source, token) = i.fetch_text(&Key::name("sample.add")).unwrap();
+    let changed = source.replace("zero => ", "zero => succ(zero) + ");
+    assert_ne!(changed, source, "{source}");
+    i.write_text(&Key::name("sample.add"), token, &changed)
+        .unwrap();
+    assert_ne!(digest("sample.add"), add);
+    let (label, p) = props(proof.id);
+    assert!(
+        label.starts_with("proof (checked, earlier version) "),
+        "{label}"
+    );
+    assert_eq!(p.get("status").cloned(), text("checked"));
+    assert_eq!(p.get("superseded"), Some(&Prop::Bool(true)));
+    assert_eq!(p.get("earlier_version_of").cloned(), text("sample.add"));
+    assert_eq!(p.get("subjects").cloned(), text(&add.short(8)));
+}
+
 /// Gemini review G-BUG-13: an annotation is a node (SPEC-004 §2), so its
 /// `Annotates` edge survives `neighbours` and `all`.
 fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
@@ -1678,4 +1996,34 @@ fn annotations_are_nodes_with_their_edges<B: Backend + Sync>(i: Interface<B>) {
     let all = i.all(10_000).unwrap();
     assert!(all.nodes.iter().any(|n| n.key == ak));
     assert!(all.edges.contains(&annotates));
+}
+
+/// `@index` is read as it was printed: the reader's profile says where
+/// positions start, and the id is that of the offset (B-042).
+#[test]
+fn a_position_is_counted_as_the_reader_counts() {
+    let dir = tempfile::tempdir().unwrap();
+    let i = Interface::open(
+        sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap(),
+        "daniel",
+    )
+    .unwrap();
+    let library = "data Index :: Type\n    offset :: Int64 --> Index\nend\n";
+    i.create_text(&Key::ns("std.index"), "Index", library)
+        .unwrap();
+    let (key, _) = i
+        .create_text(
+            &Key::ns("x"),
+            "third",
+            "const third::std.index.Index = @index(3)\n",
+        )
+        .unwrap();
+    let id = i.store().resolve("x.third").unwrap().unwrap().target;
+    let julia = i.fetch_text(&key).unwrap();
+    assert!(julia.0.contains("@index(3)"), "{}", julia.0);
+    profiles::set_reader_profile(i.store(), "daniel", "default", "rust").unwrap();
+    let rust = i.fetch_text(&key).unwrap();
+    assert!(rust.0.contains("@index(2)"), "{}", rust.0);
+    i.write_text(&key, rust.1, &rust.0).unwrap();
+    assert_eq!(i.store().resolve("x.third").unwrap().unwrap().target, id);
 }

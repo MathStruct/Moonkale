@@ -9,8 +9,8 @@
 | [[SP-003 Display names of alpha-equivalent definitions]] | Two definitions that differ only in local names are one definition, with one set of names | accepted wart |
 | [[SP-004 Moonkale operations are file-shaped]] | Annotations and structural edits have no `Op` yet | open, later |
 | [[SP-005 Lineages under merge and fork]] | Many-to-many lineages need merge rules once branches exist | open, later |
-| [[SP-006 Open method tables versus content addressing]] | Multiple dispatch's open method tables against hash identity: generic functions become nominal, and dispatch becomes derived facts | open, proposal |
-| [[SP-007 Index base needs an Index type]] | Showing 0- or 1-based indexing needs to know which integers are positions | open |
+| [[SP-006 Open method tables versus content addressing]] | Multiple dispatch's open method tables against hash identity: generic functions become nominal, and dispatch becomes derived facts | open: dispatch facts and their invalidation are built (B-039); ambiguity on adding a method, parametric subtyping and compiled code are not |
+| [[SP-007 Index base needs an Index type]] | Showing 0- or 1-based indexing needs to know which integers are positions | solved (B-042, for `Index`) |
 | [[SP-008 Edits span several transactions]] | A text edit is several store transactions, not one | open |
 | [[SP-009 Canonical form of queries]] | Literal order inside a query body is part of its id | open, accepted for v0 |
 | [[SP-010 Query snapshots are coarse]] | Any logged change invalidates every cached query result | open |
@@ -19,3 +19,4 @@
 | [[SP-013 Julia bindings of modules Sophia has not ingested]] | Which function a method extends depends on Base's bindings (`Base.Matrix` is `Core.Array`); 86 wrong owners in LinearAlgebra | open, proposal: a binding table from Julia as an environment artifact |
 | [[SP-014 The query result cache is never evicted]] | Cached query results accumulate in `t_meta` forever | option 2 done 2026-11-09 (stale snapshots removed on a miss); option 3, in-memory by default, open |
 | [[SP-015 Stored definitions deeper than the parse limit cannot be edited]] | 7 % of `sophia gen` definitions print but do not parse back (depth > 128) | resolved 2026-10-24: no depth limit; no pass recurses on the call stack, native and wasm |
+| [[SP-016 Dispatch on type arguments that are erased]] | a run cannot tell `List(Int64)` from `List(Float64)`, so no method can ask for one of them | solved 2026-12-27 (Daniel's choice, B-131): each type says whether it keeps its argument, `(A::Type)` or `{A::Type}` |

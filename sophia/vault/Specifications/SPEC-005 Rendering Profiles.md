@@ -57,7 +57,13 @@ The hard case from North Star §11. Printing `a[0]` as `a[1]` is right only wher
 - Conversions between `Int64` and `Index` are explicit calls, `index(k; base=…)` and `ordinal(i; base=…)`. They print honestly, with their base.
 - An `Int64` used as a position without a conversion is a type error in the checked fragment. In unchecked code it is displayed with a "base unknown" marker and never shifted.
 
-The cost is a distinct type for positions. Julia already has `CartesianIndex` and Rust has `usize`, so the idea is not alien, but it is a real design decision ([[SP-007 Index base needs an Index type]]). v0 has no arrays, so v0 only reserves the key and the type.
+The cost is a distinct type for positions. Julia already has `CartesianIndex` and Rust has `usize`, so the idea is not alien, but it is a real design decision ([[SP-007 Index base needs an Index type]]).
+
+**As built (2026-12-27, B-042).** No built-in: the type is the library's `std.index.Index` (`sophia/lang/std/index.sph`), an offset from the first element, with `shift(i, k)`, `index(base, k)` and `ordinal(base, i)` as ordinary functions. `Index ± Int64` as operators waits for dispatch (B-131).
+- A literal position is written **`@index(k)`**, `k` counted by the reader's `index.base`: `@index(1)` in `julia` and `@index(0)` in `rust` are the same definition. A source file counts from 1 ([[SPEC-012 Sophialang Source Files]] §2).
+- The program knows the type by its name and its **content id** (`INDEX_ID`). Printing and reading `@index` need exactly that definition; a changed or unrelated type of that name is printed in full, and `@index` there is a diagnostic.
+- What would not read back is printed in full: a negative offset, or one where offset + base does not fit an `Int64`.
+- **The display setting applies to code written with `Index` only.** A plain integer is never shifted, also where it is used as a position; `index(1, 3)` shows its base and keeps it. There are no arrays yet, so nothing is marked "base unknown".
 
 ## 5. The rules every editable profile obeys
 
@@ -67,6 +73,7 @@ The cost is a distinct type for positions. Julia already has `CartesianIndex` an
 3. **Semantic, not textual.** Sugar is chosen per typed core node (§4), never by string replacement.
 4. **Lossy means read-only.** A setting that loses information (`type.show = hidden` on a definition whose type cannot be re-inferred) makes the affected part display-only and marked.
 5. **Stated profile.** Shared artefacts (diffs, copies, published pages) say which profile printed them.
+6. **`#!` is Sophia's** (2026-12-26, B-041): the text it writes marks its own remarks so (a definition shown as its core form, the listing of a relation). Such a line is not a comment, is not stored, and is reported when someone else wrote it. Every other comment is kept ([[comments]]).
 
 ## 6. The parser
 
@@ -92,6 +99,10 @@ data Vec(A::Type, n::Nat)
     cons(x::A, xs::Vec(A, n)) :: Vec(A, succ(n))
 end
 
+struct Circle
+    r::Float64
+end
+
 relation parent(::Person, ::Person)
 rule ancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)
 ```
@@ -102,9 +113,9 @@ The same `add` in the `rust` profile is `fn add(x: Int64, y: Int64) -> Int64 { x
 
 - **Profiles:** `julia` (default) and `rust` are editable and round-trip ([[sophialang_syntax]]: tested on the sample and on 20 000 random definitions). `python` is display-only, because its indentation blocks have no parser yet. `core` is a debug view.
 - **Storage:** profiles are stored as meta rows in the database (`profile/<name>/<key>`, `reader/<reader>/<scope>`), not in dedicated tables ([[profiles]]), so every backend has them without a schema change. Resolution follows §2.
-- **Keys honoured:** `kw.function`, `blocks`, `type.annotation`, `operators`.
+- **Keys honoured:** `kw.function`, `blocks`, `type.annotation`, `operators`, and `index.base` for `@index` (§4).
 - **Markers** (2026-12-26, B-097), the same in every profile: `@erased`, `@linear` and `@many` for a binder's usage; `@motive(M)` after a match's data type; `@unresolved("a", "b")` for a name no path expresses. A keyword used as a name stands in backquotes. Tested on 200 000 random definitions with motives, every binder flag and extreme integers (`PROPTEST_CASES=50000` for `random_definitions_round_trip`, four runs, release).
-- **Not yet:** `type.show`, `implicit.show`, `generic.call`, `index.base`, and the `Index` type of §4 (no arrays yet).
+- **Not yet:** `type.show`, `implicit.show`, `generic.call`. Of §4: arrays, and the "base unknown" marker.
 - **`let` and `match`** follow the profile's `blocks` (2026-10-21): `end` in `julia`, braces in `rust` (`let x = v {` … `}`, `match s {` … `}`), a colon and indentation in `python`. Until then they printed with `end` in every profile, so Rust text mixed both styles.
 
 ## Related

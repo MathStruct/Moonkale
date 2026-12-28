@@ -116,9 +116,50 @@ pub struct Step {
     pub edges: BTreeMap<String, BTreeMap<String, Number>>,
 }
 
+/// One end of a message's key: a block by its path, and perhaps its port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct End<'a> {
+    pub block: &'a str,
+    pub port: Option<&'a str>,
+}
+
+/// The sender and the receiver of an edge's key, `sender>receiver`, where an
+/// end is `block` or `block#port` (ADR-0035). `None` for a key that is not
+/// written so.
+pub fn ends(key: &str) -> Option<(End<'_>, End<'_>)> {
+    fn end(text: &str) -> Option<End<'_>> {
+        let (block, port) = match text.split_once('#') {
+            Some((block, port)) => (block, Some(port)),
+            None => (text, None),
+        };
+        let written = |part: &str| !part.is_empty() && !part.contains(['>', '#']);
+        (written(block) && port.is_none_or(written)).then_some(End { block, port })
+    }
+    let (sender, receiver) = key.split_once('>')?;
+    Some((end(sender)?, end(receiver)?))
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ending {
     pub ok: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+
+    #[test]
+    fn a_messages_key_names_its_sender_and_its_receiver() {
+        let end = |block, port| End { block, port };
+        assert_eq!(ends("x>f"), Some((end("x", None), end("f", None))));
+        assert_eq!(
+            ends("sub_1/f#prior>x"),
+            Some((end("sub_1/f", Some("prior")), end("x", None)))
+        );
+        for key in ["x", "x>", ">f", "a>b>c", "x#>f", "#p>f", "x#a#b>f"] {
+            assert_eq!(ends(key), None, "{key}");
+        }
+    }
 }

@@ -1,9 +1,9 @@
 //! B-041: comments keep their place through printing, in both profiles.
 
-use sophialang_core::{Term, normalise_batch};
-use sophialang_syntax::comments::{Anchor, Part, anchors, extract, insert};
+use sophialang_core::{NominalKind, Term, normalise_batch};
+use sophialang_syntax::comments::{Anchor, Part, anchors, extract, insert, unkept};
 use sophialang_syntax::parser::parse;
-use sophialang_syntax::{EmptyEnv, Item, Limits, Profile, ToPrint, parse_text, print};
+use sophialang_syntax::{EmptyEnv, Limits, Profile, ToPrint, parse_text, print};
 
 const TEXT: &str = "\
 # above the data
@@ -60,7 +60,7 @@ fn printed(text: &str, profile: &Profile) -> String {
                 def: item.definition(),
                 id: Some(records[i].id),
                 index: i as u32,
-                relation: matches!(item, Item::Relation { .. }),
+                nominal: item.nominal_kind().is_some(),
             };
             print(&EmptyEnv, "", profile, &[one])
         })
@@ -149,6 +149,13 @@ fn remarks_of_sophia_are_not_taken() {
     let text = "#! `g` is left out\n#! its core form\n# mine\nconst a::N = 1\n// after\n";
     let found = extract(text, Limits::default()).unwrap();
     assert_eq!(found.items[0].comments[0].lines, [" mine"]);
+    // A remark someone else wrote is reported.
+    let written = "#! `g` is left out\n#! its core form\n";
+    assert!(unkept(text, written).is_empty());
+    assert_eq!(unkept(&format!("{text}#! new\n"), written).len(), 1);
+    // Rust's `//!` is an ordinary comment.
+    let rust = extract("//! kept\nconst a::N = 1\n", Limits::default()).unwrap();
+    assert_eq!(rust.items[0].comments[0].lines, ["! kept"]);
     assert_eq!(found.trailing, [" after"]);
 }
 
@@ -199,5 +206,28 @@ fn a_comment_anywhere_is_kept_and_settles() {
                 assert_eq!(one.matches("# here").count(), 1, "{one}");
             }
         }
+    }
+}
+
+#[test]
+fn a_struct_round_trips_and_names_its_match_case() {
+    let text = "struct Circle\n    # the radius\n    r::Float64\nend\n\nfunction radius(c::Circle)::Float64\n    match c :: Circle\n        Circle(r) => r\n    end\nend\n";
+    let (items, warnings) = parse_text(&EmptyEnv, "", text, Limits::default()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(items[0].nominal_kind(), Some(NominalKind::Struct));
+    let wrong = text.replace("Circle(r) =>", "Square(r) =>");
+    let errors = parse_text(&EmptyEnv, "", &wrong, Limits::default()).unwrap_err();
+    assert!(errors[0].message.contains("Square"), "{errors:?}");
+}
+
+#[test]
+fn a_struct_prints_and_reads_in_both_profiles() {
+    let text = "struct P\n    a::Int64\n    b::Bool\nend\n";
+    let (items, _) = parse_text(&EmptyEnv, "", text, Limits::default()).unwrap();
+    for profile in [Profile::julia(), Profile::built_in("rust").unwrap()] {
+        let out = printed(text, &profile);
+        assert!(out.starts_with("struct P"), "{out}");
+        let (again, _) = parse_text(&EmptyEnv, "", &out, Limits::default()).unwrap();
+        assert_eq!(again, items, "{}:\n{out}", profile.name);
     }
 }

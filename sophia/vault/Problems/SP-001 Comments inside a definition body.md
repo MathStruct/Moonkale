@@ -1,6 +1,6 @@
 #open-problem
 
-> **Status: open (2026-10-17).** Related: [[SPEC-001 Sophia Store v0]] §4.2, §6, §9.
+> **Status: built 2026-12-26 (B-041); those of a file are the namespace's (B-132, 2026-12-27).** Related: [[SPEC-001 Sophia Store v0]] §4.2, §6, §9.
 
 **Problem.** Docs are annotations on a definition or a term path, so they are not hashed. But a comment written *between two lines* of a body has no term of its own to attach to. If the parser drops it, the next print loses it. That breaks the expectation, from Moonkale ADR-0028 fact 2, that "comments are part of what people wrote".
 
@@ -32,3 +32,7 @@
 **Not covered:** comments that belong to a file rather than a definition (above `namespace`, after the last definition). SPEC-012 §5 needs a place for them.
 
 **2026-12-26.** Approved. Built so far: the anchors, `extract` and `insert` ([[comments]]). Storing them in the store is the second part.
+
+**2026-12-26, the second part:** the annotations ([[comment_sets]]), the save and accept ([[text_comments]]), `sophia build`, and `#!` on the lines Sophia writes itself. Where the design said a store built from sources follows the same reading order: it applies the name's own set only. `#!` is reserved (SPEC-005 §5); a person's `#!` line is reported. File comments were B-132.
+
+**2026-12-27, B-132: the comments of a file are the namespace's.** A file is not kept in the store and its place means nothing (SPEC-012 §2), so the owner is the namespace. They are an ordinary comment set ([[comment_sets]]) named by the namespace, with places `head` and `tail`; its subject is a digest derived from the path. No table, meta key or log operation is new, and no content id changes. An editor's text has no `namespace` line, so the head is closed there by one `#!` line; without it a top comment would be read as the first definition's.

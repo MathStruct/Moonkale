@@ -5,6 +5,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use duckdb::{Connection, OptionalExt, Transaction, params};
 use sophia_hash::{Digest, NominalId, Record, Status};
@@ -258,14 +259,24 @@ impl DuckDb {
                 truncated,
             })
         })();
+        let over = timer.fired.clone();
         // Stopped before the rollback and the reset, which it must not
         // interrupt: a completed query would fail and its limit stay set.
         drop(timer);
         let _ = tx.rollback();
         let reset = conn.execute_batch("RESET memory_limit;").map_err(be);
-        // An interrupted statement says only "interrupted"; past the
-        // deadline, the deadline is why.
-        let result = result.or_else(|e| clock.check().and(Err(e)))?;
+        // An interrupted statement says only "interrupted": the deadline or
+        // the step budget is why.
+        let result = result.or_else(|e| {
+            clock.check()?;
+            Err(if over.load(Ordering::Relaxed) {
+                StoreError::OverBudget {
+                    steps_k: limits.max_steps_k,
+                }
+            } else {
+                e
+            })
+        })?;
         reset?;
         Ok(result)
     }
@@ -277,6 +288,8 @@ const QUERY_MEMORY_MIB: usize = 512;
 /// Interrupts a connection when its time budget runs out, unless dropped
 /// first. Dropping wakes the timer thread and waits for it.
 struct Timer {
+    /// Whether it interrupted the connection.
+    fired: std::sync::Arc<AtomicBool>,
     done: std::sync::Arc<(std::sync::Mutex<bool>, std::sync::Condvar)>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
@@ -287,8 +300,10 @@ impl Timer {
         budget: std::time::Duration,
     ) -> Timer {
         let done = std::sync::Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+        let fired = std::sync::Arc::new(AtomicBool::new(false));
         let thread = {
             let done = done.clone();
+            let fired = fired.clone();
             std::thread::spawn(move || {
                 let (lock, cv) = &*done;
                 let finished = cv.wait_timeout_while(
@@ -297,11 +312,13 @@ impl Timer {
                     |d| !*d,
                 );
                 if !finished.map(|f| *f.0).unwrap_or(true) {
+                    fired.store(true, Ordering::Relaxed);
                     handle.interrupt();
                 }
             })
         };
         Timer {
+            fired,
             done,
             thread: Some(thread),
         }
@@ -1194,6 +1211,20 @@ impl WriteTx for DuckTx<'_> {
             .map_err(be)?
             .execute(params![e.lineage.as_bytes().as_slice(), e.id.as_bytes().as_slice(), e.seq as i64, e.supersedes.map(|d| d.0.to_vec())])
             .map_err(be)?;
+        Ok(())
+    }
+
+    fn remove_annotation(&mut self, id: &Digest) -> Result<()> {
+        for q in [
+            "DELETE FROM t_annotation_subject WHERE id = $1",
+            "DELETE FROM t_annotation WHERE id = $1",
+        ] {
+            self.tx
+                .prepare_cached(q)
+                .map_err(be)?
+                .execute(params![id.as_bytes().as_slice()])
+                .map_err(be)?;
+        }
         Ok(())
     }
 

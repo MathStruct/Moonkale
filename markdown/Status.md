@@ -9,9 +9,24 @@ tags: [status, moc]
 
 *Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** New today: a model runs from the flow editor (*Run*, WP-10); recorded runs stand on their flow and two are compared (WP-38); `sophia build` makes a store from `.sph` files ([[SPEC-012 Sophialang Source Files]]); most findings of [[Review 2026-12-04 Gemini Carbon (external)]] are fixed. Sophia's content ids changed (`sophialang-core@1`, content-id normaliser 9) and there is no migration (Daniel, [[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
 
+**2026-12-27.** Also new: sophialang's own source with a first `std` is in `sophia/lang/`, and `sophia test` runs its tests (B-121, B-125, B-127); comments inside a definition are kept (B-041); SQL queries honour a deadline (B-099); a plot of a run's values shares its step with the flow (WP-40). The Lenticulum library and edge directions are written; `moonkale-julia` moves into this repository first, so that no tag is needed (Daniel).
+
+**2026-12-27, evening.** sophialang grows from text to running programs:
+
+- **Language:** `struct`, `generic` and `method` have a text (B-123 a, b); a position is written `@index(k)` and shown as each profile counts (B-042). Methods are chosen by the types of all arguments in the interpreter, in a world it is given (B-131, slice a). Dispatch is recorded and test results name the methods they read (slice b), and a method can ask for `Array(Float64)`, as each type chooses which arguments it keeps (slice c, Daniel, [[SP-016 Dispatch on type arguments that are erased]]). A save refuses ambiguous methods as `sophia build` does (B-123 c).
+- **Checks:** `sophia build` refuses ill-formed definitions (B-129) and shows what the optional type checker finds, at its place in the file (B-130a, b, c). `sophia test` keeps results of tests whose content did not change (B-128).
+- **Flow and graph:** values inside subsystems and messages on wires (WP-38); Sophia's annotations as layers of the graph (WP-19); wiring in the flow editor is computed once per change.
+- **Index:** Rust names and imports follow the crate's module tree in the folder cache (WP-21, WP-85). Before this, a repository with two `#[cfg]` variants of one module, as this one has, could not be indexed into the cache.
+- **Primitives:** 21 operations have a stated meaning, a Rust reference and a comparison with real Julia (B-113).
+- **Math in Markdown:** one parser finds formulas in every common delimiter form and chooses LaTeX or Typst for each (WP-36); the editors do not use it yet.
+- **Design:** [[Abstract Types]] are open and a bound is written in the parameter list (Daniel).
+- **Plan:** [[The Ladder to Lenticulum]] lists what keeps each method of `LenticulumCore` from being lowered, and a first target.
+
+Test results kept by an older build are not reused; the tests run once more.
+
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
-**Known, still open:** P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
+**Known, still open:** The rich Markdown editor drops the backslashes of `\(…\)` and `\[…\]` when it saves (P-249, being fixed). P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
 
 Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 📝 designed only, no code
 

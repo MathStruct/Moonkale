@@ -639,6 +639,136 @@ fn a_batch_is_all_or_nothing<B: Backend>(s: Store<B>) {
     );
 }
 
+/// B-041: comment sets are bounded, newest wins, and an annotation that is
+/// not a set is left alone.
+fn comment_sets_are_bounded_and_checked<B: Backend>(s: Store<B>) {
+    let (_, records) = populated(&s);
+    let target = records[0].id;
+    let put = |comments: Comments| {
+        let batch = Batch {
+            comments: vec![CommentSet {
+                name: "sample.add".into(),
+                target,
+                comments,
+            }],
+            ..Batch::default()
+        };
+        s.apply_batch(s.last_seq().unwrap(), &batch).map(|_| ())
+    };
+    let seq = s.last_seq().unwrap();
+    let long = vec![("def".to_string(), vec!["x".repeat(70_000)])];
+    assert!(matches!(put(long), Err(StoreError::CommentsTooLarge(_))));
+    assert_eq!(s.last_seq().unwrap(), seq);
+    s.annotate(&Annotation::new(
+        COMMENTS,
+        vec![target],
+        vec![0xff; 40],
+        None,
+    ))
+    .unwrap();
+    assert!(s.comments("sample.add", &target).unwrap().is_empty());
+    let one = vec![("def".to_string(), vec![" one".to_string()])];
+    for set in [one.clone(), Vec::new(), one.clone()] {
+        put(set.clone()).unwrap();
+        assert_eq!(s.comments("sample.add", &target).unwrap(), set);
+    }
+    // Another name of the same content reads them until it has its own.
+    assert_eq!(s.comments("sample.other", &target).unwrap(), one);
+}
+
+fn dispatch_facts_follow_what_changed<B: Backend>(s: Store<B>) {
+    use sophia_store::dispatch::{Ty, decode_dispatch};
+    let ty = |t: &str| Ty::parse(t).unwrap();
+    // `Circle <: Shape`, and calls of `area` on them.
+    let sig = |args: &[&str]| {
+        let mut text = format!("tup {}", args.len());
+        for a in args {
+            text.push(' ');
+            text.push_str(a);
+        }
+        let types = [("Shape", true, vec![]), ("Circle", false, vec!["Shape"])];
+        Signature {
+            ty: ty(&text),
+            types: types
+                .into_iter()
+                .map(|(n, abstract_, supers)| TypeDecl {
+                    name: n.into(),
+                    abstract_,
+                    supers: supers.into_iter().map(String::from).collect(),
+                })
+                .collect(),
+        }
+    };
+    let (shape, circle) = ("n Shape Shape", "n Circle Circle");
+    let records: Vec<Record> = (0..6).map(add_one_more).collect();
+    s.put_records(&records).unwrap();
+    let [on_shape, on_circle, on_any, both, left, right] =
+        [0, 1, 2, 3, 4, 5].map(|i: usize| records[i].id);
+    let area = s.new_nominal("julia", "generic", "jl.area").unwrap();
+    let call = |args: &[&str]| Call {
+        caller: add_one_more(100 + args.len() as i64).id,
+        generic: area,
+        sig: sig(args),
+        invoke: false,
+    };
+    s.record_signatures(&[
+        (on_shape, sig(&[shape])),
+        (on_circle, sig(&[circle])),
+        (on_any, sig(&["any"])),
+        (left, sig(&[circle, shape])),
+        (right, sig(&[shape, circle])),
+    ])
+    .unwrap();
+    assert_eq!(s.signature(&on_circle).unwrap(), Some(sig(&[circle])));
+    s.add_members(&area, &[on_shape]).unwrap();
+
+    let calls = [call(&[circle]), call(&[shape]), call(&[circle, circle])];
+    let (world, facts) = s.record_dispatch(&calls).unwrap();
+    let read = |i: usize| decode_dispatch(&facts[i]).unwrap();
+    assert_eq!(read(0).call, calls[0]);
+    assert_eq!(read(0).world, world);
+    assert_eq!(read(0).resolution(), Resolution::One(on_shape));
+    assert_eq!(read(2).resolution(), Resolution::NoMethod);
+    let stale = |i: usize| s.is_stale(&facts[i]).unwrap();
+    let now = || [stale(0), stale(1), stale(2)];
+    assert_eq!(now(), [false; 3]);
+    // Recording it again writes nothing.
+    let seq = s.last_seq().unwrap();
+    s.record_dispatch(&calls).unwrap();
+    assert_eq!(s.last_seq().unwrap(), seq);
+
+    // Less specific than a method every call already reaches: nothing changes.
+    s.add_method(&area, &on_any).unwrap();
+    assert_eq!(now(), [false; 3]);
+    // More specific for `Circle`, which a call on `Shape` may be too.
+    s.add_method(&area, &on_circle).unwrap();
+    assert_eq!(now(), [true, true, false]);
+    // Back to the table of the facts' world: they hold again.
+    s.remove_method(&area, &on_circle).unwrap();
+    assert_eq!(now(), [false; 3]);
+    // A method no call reached goes: nothing changes. One they reached: stale.
+    s.remove_method(&area, &on_any).unwrap();
+    assert_eq!(now(), [false; 3]);
+    s.remove_method(&area, &on_shape).unwrap();
+    assert_eq!(now(), [true, true, false]);
+
+    // Two methods, neither more specific, both applicable.
+    s.add_members(&area, &[left, right]).unwrap();
+    assert!(stale(2));
+    let (_, facts) = s.record_dispatch(&calls[2..]).unwrap();
+    let d = decode_dispatch(&facts[0]).unwrap();
+    assert_eq!(d.resolution(), Resolution::Ambiguous);
+    // A method with no signature may apply to anything.
+    s.add_method(&area, &both).unwrap();
+    assert!(s.is_stale(&facts[0]).unwrap());
+
+    // Bytes that do not read are stale, never trusted.
+    let mut broken = facts[0].clone();
+    broken.value.truncate(broken.value.len() / 2);
+    assert!(decode_dispatch(&broken).is_none());
+    assert!(s.is_stale(&broken).unwrap());
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -657,7 +787,8 @@ macro_rules! suite {
                 failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
                 components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,
                 a_limit_of_zero_names_nothing, an_empty_checker_is_no_checker, a_kind_holds_no_nul,
-                refs_are_listed_as_a_set, a_fact_is_logged_once, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name);
+                refs_are_listed_as_a_set, a_fact_is_logged_once, comment_sets_are_bounded_and_checked, a_batch_is_all_or_nothing, an_update_leaves_a_nominal_name,
+                dispatch_facts_follow_what_changed);
         }
     };
     (@tests $($t:ident),*) => {
@@ -1173,4 +1304,85 @@ fn duckdb_stops_at_the_deadline() {
     let dir = tempfile::tempdir().unwrap();
     let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
     stops_at_the_deadline(Store::new(db));
+}
+
+/// B-133: SQLite reports the read of a view that uses no column (`count(*)`)
+/// as a read of the table under it, without the view's name.
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_counts_over_views_without_opening_tables() {
+    let dir = tempfile::tempdir().unwrap();
+    let s = Store::new(sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap());
+    populated(&s);
+    let db = s.backend();
+    for view in query::VIEWS {
+        for sql in [
+            format!("SELECT count(*) FROM {view}"),
+            format!("SELECT count(*) FROM {view} a, {view} b"),
+            format!("SELECT EXISTS(SELECT 1 FROM {view})"),
+            format!("SELECT count(*) FROM (SELECT * FROM {view})"),
+        ] {
+            let got = db.query_readonly(&sql, Default::default());
+            assert!(got.is_ok(), "{sql}: {got:?}");
+        }
+    }
+    for bad in [
+        "SELECT count(*) FROM t_name",
+        "SELECT count(*) FROM T_NAME",
+        "SELECT count(*) FROM \"t_name\"",
+        "SELECT count(*) FROM main.t_definition",
+        "SELECT 1 FROM t_meta",
+        "SELECT EXISTS(SELECT 1 FROM [t_relation])",
+        "SELECT count(*) FROM names, t_name",
+        "SELECT count(*) FROM names WHERE EXISTS(SELECT 1 FROM t_meta)",
+        "WITH x AS (SELECT 1 FROM t_name) SELECT count(*) FROM x",
+        "SELECT path FROM t_name",
+        "SELECT count(*) FROM sqlite_master",
+        "SELECT count(*) FROM sqlite_schema",
+        "SELECT count(*) FROM pragma_table_info('t_name')",
+        "PRAGMA table_info(t_name)",
+    ] {
+        let got = db.query_readonly(bad, Default::default());
+        assert!(
+            matches!(got, Err(StoreError::QueryRefused(_))),
+            "{bad}: {got:?}"
+        );
+    }
+}
+
+/// B-133: over the step budget is its own error, not a refusal.
+#[cfg(any(feature = "sqlite", feature = "duckdb"))]
+fn reports_the_step_budget<B: Backend + query::ReadOnlyQuery>(store: Store<B>) {
+    let records: Vec<Record> = (0..300).map(add_one_more).collect();
+    let named: Vec<(String, usize, Visibility)> = (0..300)
+        .map(|i| (format!("m.n{i}"), i, Visibility::Public))
+        .collect();
+    store.add(&records, &named).unwrap();
+    let limits = query::QueryLimits {
+        max_steps_k: 50,
+        ..Default::default()
+    };
+    let endless = "SELECT count(a.path) FROM names a, names b, names c, names d \
+                   WHERE a.path || b.path || c.path || d.path = ''";
+    let got = store.backend().query_readonly(endless, limits);
+    assert!(
+        matches!(got, Err(StoreError::OverBudget { steps_k: 50 })),
+        "{got:?}"
+    );
+}
+
+#[cfg(feature = "sqlite")]
+#[test]
+fn sqlite_reports_the_step_budget() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::sqlite::Sqlite::open(dir.path().join("s")).unwrap();
+    reports_the_step_budget(Store::new(db));
+}
+
+#[cfg(feature = "duckdb")]
+#[test]
+fn duckdb_reports_the_step_budget() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = sophia_store::duckdb_store::DuckDb::open(dir.path().join("s")).unwrap();
+    reports_the_step_budget(Store::new(db));
 }

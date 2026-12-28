@@ -34,11 +34,13 @@ end
 2. **Where a file is means nothing.** Moving, splitting or joining files, or reordering definitions, changes no id. Several files may share a namespace. The same full name defined twice is an error that lists both places.
 3. **No ids in a file.** `#…` references and `@member` are errors here. They remain valid in an editor's text.
 4. The syntax is one: the `julia` profile's (SPEC-005 §7), with `@…` markers where the syntax has no better form. A reader's own profile changes what they see in Moonkale, never what is committed.
-5. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
+5. **`#!` is reserved for Sophia's remarks** (2026-12-26, B-041): a line starting so is not a comment of anyone's, and `sophia build`, a save and an accept report one they did not write. Comments above `namespace` (or on its line) and after the last definition are the **namespace's** (2026-12-27, B-132): a build keeps them, one block per file, each distinct block once, in the order of their lines and not of the file names. An export writes the head above its definitions, closed by a `#!` line, and the tail after them; an accept reads them back.
+6. **A file counts positions from 1** (2026-12-27, B-042): `@index(1)` is the first element, whatever profile a reader has chosen. The text decides the id, so it cannot depend on who builds it.
+7. Names resolve as SPEC-005 §6 and [[resolve]] say: innermost namespace first, then outwards, then the built-ins.
 
 ## 3. The configuration
 
-One file, `sophialang.toml`, at the root of the tree. It has two parts, because they differ in what a change costs.
+One file, `sophialang.toml`, at the root of the tree. `[identity]` and `[syntax]` are apart because they differ in what a change costs.
 
 ```toml
 format = 1
@@ -55,12 +57,16 @@ function = "function"
 blocks = "end"
 annotation = "::"
 operators = { "+" = "sum", "*" = "product", "==" = "comparison" }   # name = precedence group
+
+[checks]                       # optional; a change here changes no id
+types = "simple"
 ```
 
 - **The configuration selects and declares; it does not implement.** A keyword's grammar, a primitive's meaning and the normaliser are Rust code. A build compares `[identity]` with what the program supports and refuses on any difference, naming the entry. So the file states which language a tree is written in, and an old program cannot misread a new tree.
 - `prims` gives each primitive its type. Its meaning, and the comparison with Julia, is B-113.
-- **As built (B-120):** the lists `types`, `functions` and `operators` must be exactly the program's. The program has no table of primitives yet, so there is nothing to compare `prims` with: a build checks that each type can be read, and refuses a file that uses a primitive the table lacks. The `[syntax]` settings must be the `julia` profile's, the only ones supported.
+- **As built (B-120):** the lists `types`, `functions` and `operators` must be exactly the program's. The program has a table of operations with meanings ([[prims]], B-113), but a build does not compare `prims` with it yet: a build checks that each type can be read, and refuses a file that uses a primitive the table lacks. The `[syntax]` settings must be the `julia` profile's, the only ones supported.
 - `[syntax]` takes over the settings of SPEC-005 §3 for committed files. A reader's own settings stay in the database (SR-28).
+- **`[checks]`** asks for checks besides the mandatory ones ([[SPEC-003 Sophialang Core v0]] §7). `types = "simple"` runs [[sophialang_check]]: a wrong type refuses the build, and what it does not decide is listed. Without the entry no types are checked. An unknown name is an error, so a misspelt one cannot switch the check off.
 - Growing the language: add the Rust code, then the entry. As more of the language is defined in sophialang (M6), entries move from this file into `.sph` files. The file should shrink.
 
 ## 4. Building a store
@@ -136,9 +142,9 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
 
-**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. Nothing checks types or runs a `test` yet (B-038, B-043): CI shows that the files build and that every text reads back. Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Since B-130 a build of it also checks types. Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
 
-Text has no form yet for a generic function's methods or a `struct`: from text, only relations are nominal today. Both need syntax before `std` can use dispatch (B-039).
+A `struct` has a text since 2026-12-27 (B-123, step a) and is nominal as a relation is, by its full name. Text has no form yet for a generic function's methods; they need syntax before `std` can use dispatch (B-039). See [[Generic Functions and Structs]].
 
 ## Decided with the acceptance (Daniel, 2026-12-26)
 

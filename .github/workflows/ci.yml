@@ -75,6 +75,7 @@ jobs:
       js: ${{ steps.scope.outputs.js }}
       fuzz: ${{ steps.scope.outputs.fuzz }}
       deps: ${{ steps.scope.outputs.deps }}
+      julia: ${{ steps.scope.outputs.julia }}
       e2e: ${{ steps.scope.outputs.e2e }}
       save_cache: ${{ steps.cache.outputs.save }}
     env:
@@ -132,8 +133,9 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       CRATES: >-
-        -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophia-store
-        -p sophia-interface -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-build -p sophia-cli
+        -p sophia-hash -p sophialang-core -p sophialang-syntax -p sophialang-eval
+        -p sophialang-check -p sophia-store
+        -p sophia-interface -p sophia-datalog -p sophia-query -p sophia-ingest -p sophia-mcp -p sophia-bench -p sophia-build -p sophia-cli
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: ./.github/actions/linux-build
@@ -333,7 +335,7 @@ jobs:
         run: cargo clippy --workspace --exclude sophia-bench --exclude sophia-build --exclude sophia-cli --exclude sophia-ingest --exclude sophia-mcp --all-targets --locked -- -D warnings
       - name: The minimum distribution (no optional extension) builds
         run: cargo check -p moonkale-distribution --no-default-features --locked
-      - name: The distribution with Lux.jl from MathStruct/moonkale-julia (by tag, feature julia)
+      - name: The distribution with the Julia libraries (julia/, feature julia)
         run: cargo check -p moonkale-distribution --features julia --locked
       - name: The library crates' docs build without warnings (Milestone 18 phase 6.3)
         run: cargo doc -p moonkale-core -p moonkale-ext-api -p moonkale-graph-render --no-deps --locked
@@ -343,6 +345,24 @@ jobs:
         run: cargo check -p web --target wasm32-unknown-unknown --features web --locked
       - run: df -h /
         if: always()
+
+  julia:
+    name: Moonkale.jl (Julia ${{ matrix.version }})
+    needs: changes
+    if: needs.changes.outputs.julia == 'true'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.10", "1"]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: julia-actions/setup-julia@4c0cb0fce8556fdb04a90347310e5db8b1f98fb9 # v2.7.0
+        with:
+          version: ${{ matrix.version }}
+      - run: julia --project=julia/Moonkale.jl -e 'using Pkg; Pkg.test()'
+      - name: The example program ends as it should
+        run: julia --project=julia/Moonkale.jl julia/Moonkale.jl/examples/chain.jl | tail -1 | grep -F '{"moonkale":"end","ok":true}'
 
   e2e:
     name: ${{ matrix.group.check_name }}

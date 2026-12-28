@@ -28,7 +28,7 @@ E2E_DIR = "packages/web/tests/e2e/"
 E2E = json.loads((ROOT / E2E_DIR / "ci.json").read_text(encoding="utf-8"))
 GROUPS = [g["name"] for g in E2E]
 
-JOBS = ["lint", "test", "sophia", "portable", "js", "fuzz", "deps"]
+JOBS = ["lint", "test", "sophia", "portable", "js", "fuzz", "deps", "julia"]
 
 # These can change any job's result.
 EVERYTHING = ("Cargo.toml", "Cargo.lock", "clippy.toml", ".cargo/",
@@ -48,11 +48,11 @@ NO_PORTABLE = ("packages/desktop/", "packages/mobile/", "packages/graph-render/"
                "packages/extensions/wordcount/", "packages/web/")
 # Sources the fuzz crate compiles (fuzz/Cargo.toml, fuzz/src/lib.rs).
 FUZZED = ("fuzz/", "packages/core/", "packages/state/", "packages/graph-render/",
-          "packages/ext-api/src/", "packages/code-view/", "packages/extensions/git/src/",
+          "packages/ext-api/src/", "packages/math/", "packages/code-view/", "packages/extensions/git/src/",
           "packages/extensions/plot/src/", "packages/services/learning/")
 # Sophia crates that Moonkale's own crates link.
 SOPHIA_LINKED = tuple(f"sophia/crates/{c}/" for c in (
-    "sophia-hash", "sophia-store", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
+    "sophia-hash", "sophia-store", "sophia-datalog", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
 # Moonkale crates that link Sophia; the `sophia` job tests them against it.
 SOPHIA_ADAPTERS = ("packages/sources/sophia/", "packages/services/index/")
 # Moonkale crates that Sophia's crates link.
@@ -65,7 +65,7 @@ def is_doc(path: str) -> bool:
     """Markdown that no build or test reads: not a fixture, a corpus or vendored source."""
     if not path.endswith(".md"):
         return False
-    if path.startswith("sophia/") or "/" not in path or path == E2E_DIR + "README.md":
+    if path.startswith(("sophia/", "julia/")) or "/" not in path or path == E2E_DIR + "README.md":
         return True
     return path.startswith("packages/") and not re.search(r"/(tests|vendor|golden|fixtures)/", path)
 
@@ -112,6 +112,11 @@ def classify(files: list[str] | None) -> tuple[set[str], set[str]]:
         elif f.startswith("fuzz/"):
             if f.startswith("fuzz/corpus/"):
                 jobs.add("test")  # unit tests include some of these inputs
+        elif f.startswith("julia/"):
+            jobs.add("julia")  # Moonkale.jl's own tests
+            if not f.startswith("julia/Moonkale.jl/"):  # the Rust crate
+                jobs.add("test")
+                groups |= set(GROUPS)
         elif f.startswith("sophia/lang/"):
             jobs.add("sophia")  # a test of sophia-build builds it
         elif f.startswith("sophia/crates/"):

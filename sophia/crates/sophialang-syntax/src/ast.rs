@@ -37,6 +37,8 @@ pub enum SKind {
     ConIndex(Box<SExpr>, u32),
     /// `@member(k)`: a member of the printed recursive group without a name.
     Member(u32),
+    /// `@index(k)`: a position, `k` counted as the reader counts.
+    Index(u64),
     Call(Box<SExpr>, Vec<SExpr>),
     BinOp(String, Box<SExpr>, Box<SExpr>),
     Lam(SBinder, Box<SExpr>),
@@ -180,6 +182,7 @@ impl SExpr {
             SKind::Unsafe(a, _) => SKind::Unsafe(*a, p()),
             SKind::ConIndex(_, j) => SKind::ConIndex(p(), *j),
             SKind::Member(k) => SKind::Member(*k),
+            SKind::Index(k) => SKind::Index(*k),
             SKind::Call(_, args) => {
                 SKind::Call(p(), args.iter().map(|_| SExpr::default()).collect())
             }
@@ -286,6 +289,7 @@ impl SKind {
                 | SKind::Prop
                 | SKind::Prim(_)
                 | SKind::Member(_)
+                | SKind::Index(_)
         )
     }
 
@@ -304,6 +308,7 @@ impl SKind {
             (SKind::Char(a), SKind::Char(b)) => a == b,
             (SKind::Bool(a), SKind::Bool(b)) => a == b,
             (SKind::Type(a), SKind::Type(b)) | (SKind::Member(a), SKind::Member(b)) => a == b,
+            (SKind::Index(a), SKind::Index(b)) => a == b,
             (SKind::Prop, SKind::Prop) => true,
             _ => false,
         }
@@ -426,6 +431,7 @@ impl std::fmt::Debug for SExpr {
                 SKind::Unsafe(a, x) => DNode::Tuple("Unsafe", vec![l(a), c(x)]),
                 SKind::ConIndex(x, j) => DNode::Tuple("ConIndex", vec![c(x), l(j)]),
                 SKind::Member(k) => DNode::Tuple("Member", vec![l(k)]),
+                SKind::Index(k) => DNode::Tuple("Index", vec![l(k)]),
                 SKind::Call(h, args) => DNode::Tuple(
                     "Call",
                     vec![c(h), DNode::List(args.iter().map(c).collect())],
@@ -500,6 +506,14 @@ pub struct SCase {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum SBody {
+    /// `generic f`
+    Generic,
+    /// `method path(params)::R body end`: what follows the path is a
+    /// function's, [`SBody::Sugar`] or [`SBody::Typed`].
+    Method {
+        generic: Vec<String>,
+        body: Box<SBody>,
+    },
     /// `function f(params)::R body end`
     Sugar {
         params: Vec<SBinder>,
@@ -520,6 +534,10 @@ pub enum SBody {
         constructors: Vec<(String, SExpr)>,
     },
     Layout {
+        fields: Vec<(String, SExpr)>,
+    },
+    /// `struct Name fields end`: a nominal type and its layout.
+    Struct {
         fields: Vec<(String, SExpr)>,
     },
     Relation {

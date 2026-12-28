@@ -11,13 +11,29 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod bounded;
 pub mod canon;
-pub mod check;
-pub mod eval;
+mod facts;
+#[path = "base.rs"]
 pub mod ir;
-pub mod magic;
-pub mod plan;
 pub mod sql;
-pub mod syntax;
+
+pub use sophia_datalog::{check, eval, magic, plan};
+
+/// `sophia-datalog`'s syntax over the store's base relations.
+pub mod syntax {
+    pub use sophia_datalog::syntax::{MAX_ARITY, MAX_TEXT, Profile};
+
+    use crate::ir::{Names, Query};
+
+    /// Parses a query ([`sophia_datalog::syntax::parse`]).
+    pub fn parse(text: &str) -> crate::Result<(Query, Names)> {
+        Ok(sophia_datalog::syntax::parse(text)?)
+    }
+
+    /// Prints a query ([`sophia_datalog::syntax::print`]).
+    pub fn print(q: &Query, names: &Names, profile: Profile) -> String {
+        sophia_datalog::syntax::print(q, names, profile)
+    }
+}
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -86,11 +102,12 @@ pub enum Error {
     Worker(String),
 }
 
-impl Error {
-    pub(crate) fn parse(at: usize, message: impl Into<String>) -> Self {
-        Error::Parse {
-            at,
-            message: message.into(),
+impl From<sophia_datalog::Error> for Error {
+    fn from(e: sophia_datalog::Error) -> Self {
+        match e {
+            sophia_datalog::Error::Parse { at, message } => Error::Parse { at, message },
+            sophia_datalog::Error::Check(m) => Error::Check(m),
+            sophia_datalog::Error::Limit(m) => Error::Limit(m),
         }
     }
 }
@@ -300,7 +317,8 @@ impl Prepared {
         limits: Limits,
         strategy: Strategy,
     ) -> Result<Rows> {
-        self.run_inner(eval::Exec::new(tx, params, limits), strategy)
+        let facts = facts::StoreFacts(tx);
+        self.run_inner(eval::Exec::new(&facts, params, limits), strategy)
     }
 
     /// Like [`Prepared::run`], but stops with [`Error::Limit`] once `cancel`
@@ -313,8 +331,9 @@ impl Prepared {
         strategy: Strategy,
         cancel: &std::sync::atomic::AtomicBool,
     ) -> Result<Rows> {
+        let facts = facts::StoreFacts(tx);
         self.run_inner(
-            eval::Exec::new(tx, params, limits).with_cancel(cancel),
+            eval::Exec::new(&facts, params, limits).with_cancel(cancel),
             strategy,
         )
     }
@@ -330,13 +349,18 @@ impl Prepared {
         strategy: Strategy,
         tuning: Tuning,
     ) -> Result<Rows> {
+        let facts = facts::StoreFacts(tx);
         self.run_inner(
-            eval::Exec::new(tx, params, limits).with_tuning(tuning),
+            eval::Exec::new(&facts, params, limits).with_tuning(tuning),
             strategy,
         )
     }
 
-    fn run_inner(&self, mut exec: eval::Exec, strategy: Strategy) -> Result<Rows> {
+    fn run_inner(
+        &self,
+        mut exec: eval::Exec<facts::StoreFacts>,
+        strategy: Strategy,
+    ) -> Result<Rows> {
         let p = self.program(strategy);
         let out = eval::run(&mut exec, &p.query, &p.strata)?;
         Ok(Rows {
@@ -463,6 +487,9 @@ pub fn run_sql(
     let t = db.query_compiled(&sql, ql).map_err(|e| match e {
         sophia_store::StoreError::Deadline { after } => {
             Error::Limit(format!("over the deadline of {after:?}"))
+        }
+        sophia_store::StoreError::OverBudget { steps_k } => {
+            Error::Limit(format!("more than {steps_k}k steps of the database"))
         }
         e => e.into(),
     })?;
