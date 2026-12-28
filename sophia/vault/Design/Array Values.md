@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (a worker session), 2026-12-28. Nothing here is built.** The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
+> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §6: 1 is built. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §2, §7; [[Abstract Types]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Generic Functions and Structs]]; Julia 1.13.4 (the behaviour below was run on it). code: [[sophialang_eval]] (`code.rs`, `machine.rs`), [[methods]] (`keeps`), [[sophialang_syntax]].
 
@@ -54,6 +54,8 @@ Matrices are as common as vectors, so the forms chosen now must extend to them. 
 The rule: all elements have one type that the run knows completely; otherwise the run stops. **A program may be refused that Julia accepts, but never gets another value** (as in [[Abstract Types]] §5). Promotion can be added later without changing any accepted program.
 
 **The typed form `Float64[1.0, 2.0]`** is Julia's, and in Julia it is the same operation as indexing: `getindex(Float64, 1.0, 2.0)`. Sophialang does the same, so it needs nothing of its own: `getindex` with a type first makes a vector. An element not of that type is an error (Julia converts `Float64[1, 2]`; sophialang has no conversion). `Float64[]`, `Any[1, 2.0]`.
+
+**A type that a run does not see whole.** `List` erases its argument ([[SP-016 Dispatch on type arguments that are erased]]), so `[List.nil(Int64)]` cannot say what it is of, and a function has no type to name. The untyped literal is refused, with a message that names both ways out. The typed form `List(Int64)[List.nil(Int64)]` is accepted when nothing a run sees in an element differs from the written type, and the vector says the written type. A method chosen by it is the one for what the program says. A program that says wrongly, such as a list of floats written as `List(Int64)`, is not caught by a run; it is no different from giving a constructor a wrong type argument today, and the checker's business. An erased `T` in `T[…]` is a fault of the definition.
 
 **Ruled out:**
 - *The type of the first element:* `[1, 2.0]` would silently mean something else than in Julia.

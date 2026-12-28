@@ -16,12 +16,12 @@ use crate::term::{Binder, Lit, Term, Usage};
 pub const MAX_FAULTS: usize = 20;
 
 /// The built-in types.
-pub const TYPES: [&str; 9] = [
-    "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64",
+pub const TYPES: [&str; 10] = [
+    "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64", "Vector",
 ];
 
 /// The built-in functions that take values only.
-const OPERATORS: [&str; 10] = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">="];
+const OPERATORS: [&str; 11] = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "vect"];
 
 /// A definition, a struct, or a constructor of a `data`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -760,13 +760,18 @@ impl<'t> Walk<'t> {
         let generic = matches!(head, Term::Nominal(id)
             if matches!(self.matched(head), Matched::Unknown)
                 && !OPERATORS.iter().any(|op| builtin(op) == *id));
+        // A type that `getindex` is given first is the element type of a
+        // vector, which the run computes.
+        let typed = matches!(head, Term::Nominal(id) if *id == builtin("getindex"));
         let mut rest = ty;
         for (at, args) in groups.into_iter().rev() {
             for (i, arg) in args.iter().enumerate() {
                 let p = rest.and_then(Spine::step);
                 rest = p.map(|p| p.2);
                 let erased = p.is_some_and(|p| p.0.usage == Usage::Zero)
-                    || generic && (self.is_type_parameter(arg) || self.is_type(arg));
+                    || generic
+                        && !(typed && i == 0)
+                        && (self.is_type_parameter(arg) || self.is_type(arg));
                 self.here = at;
                 self.child(
                     i + 1,

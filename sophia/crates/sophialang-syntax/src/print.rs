@@ -870,7 +870,34 @@ impl Printer<'_> {
                         .map(|op| (op, l, r)),
                     _ => None,
                 };
-                if let Some((op, l, r)) = infix {
+                let builtin = match h.as_ref() {
+                    Term::Nominal(id) => builtin_name(id),
+                    _ => None,
+                };
+                if builtin == Some("vect") || builtin == Some("getindex") && !args.is_empty() {
+                    // `[a, b]`, and `v[i]` or `T[a]` for `getindex(v, i)`.
+                    let indexed = usize::from(builtin == Some("getindex"));
+                    let mut pieces = Vec::new();
+                    if indexed == 1 {
+                        seq.push(Step::Eval(&args[0], ATOM));
+                        pieces.push(Piece::Child(0));
+                    }
+                    pieces.push(Piece::Text("[".into()));
+                    for (k, a) in args.iter().enumerate().skip(indexed) {
+                        seq.push(Step::Eval(a, ARROW));
+                        if k > indexed {
+                            pieces.push(Piece::Text(", ".into()));
+                        }
+                        pieces.push(Piece::Child(k));
+                    }
+                    pieces.push(Piece::Text("]".into()));
+                    seq.push(Step::Combine {
+                        pieces,
+                        children: args.len(),
+                        level: ATOM,
+                        min,
+                    });
+                } else if let Some((op, l, r)) = infix {
                     let prec = infix_prec(op).unwrap();
                     let op = match (self.p.unicode, op) {
                         (true, "<=") => "≤",
