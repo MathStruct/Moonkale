@@ -19,3 +19,5 @@
 `tests/review_gemini.rs` (issue 41) runs the four programs with bad arguments, and the two Metamath ones on a bare file name with a stand-in for `metamath.exe`.
 
 Synthetic results say how the **store** scales, not how large **real** code is. B-07 on real code needs a frontend (M2) or ingested code (M7).
+
+**Open (2026-12-27):** `tests/review_gemini.rs` writes a stand-in script and runs it from the same process. The same pattern in `sophia-query` failed now and then with "Text file busy" (B-133); there a child process writes the script. Not changed here, and not seen to fail here.
