@@ -3,6 +3,7 @@
 
 use sophia_hash::Digest;
 use sophialang_core::methods::{Ty, constructed};
+use sophialang_core::prims::{self, Prim};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::{is_builtin_type, is_sort};
 use sophialang_core::{Body, Definition, Definitions, Kind, Lit, Term, Usage};
@@ -41,6 +42,8 @@ pub(crate) enum Node {
         index: u32,
     },
     Op(Op),
+    /// A primitive of the table of operations.
+    Prim(&'static Prim),
     Lam {
         erased: Erasure,
         body: NodeId,
@@ -239,7 +242,7 @@ impl Code {
                 Term::Type(_) => Node::Type,
                 Term::Pi { .. } | Term::Prop => Node::OtherType,
                 Term::Lit(l) => Node::Lit(l.clone()),
-                Term::Prim(p) => Node::NotYet(format!("the primitive `{p}`")),
+                Term::Prim(p) => primitive(p),
                 Term::Hole(_) => Node::Hole,
                 Term::Unresolved(p) => Node::Unresolved(p.join(".")),
                 // Without evidence it runs as written (SPEC-003 §7).
@@ -257,6 +260,16 @@ impl Code {
         self.nodes.push(Node::Malformed("a node never filled"));
         (self.nodes.len() - 1) as NodeId
     }
+}
+
+fn primitive(name: &str) -> Node {
+    if let Some(p) = prims::prim(name) {
+        return Node::Prim(p);
+    }
+    Node::NotYet(match prims::UNSTATED.iter().find(|(n, _)| *n == name) {
+        Some((_, why)) => format!("the primitive `{name}` ({why})"),
+        None => format!("the primitive `{name}`, which the table of operations does not list,"),
+    })
 }
 
 fn nominal(id: &Digest) -> Node {

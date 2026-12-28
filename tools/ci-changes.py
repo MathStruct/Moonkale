@@ -28,7 +28,7 @@ E2E_DIR = "packages/web/tests/e2e/"
 E2E = json.loads((ROOT / E2E_DIR / "ci.json").read_text(encoding="utf-8"))
 GROUPS = [g["name"] for g in E2E]
 
-JOBS = ["lint", "test", "sophia", "portable", "js", "fuzz", "deps"]
+JOBS = ["lint", "test", "sophia", "portable", "js", "fuzz", "deps", "julia"]
 
 # These can change any job's result.
 EVERYTHING = ("Cargo.toml", "Cargo.lock", "clippy.toml", ".cargo/",
@@ -65,7 +65,7 @@ def is_doc(path: str) -> bool:
     """Markdown that no build or test reads: not a fixture, a corpus or vendored source."""
     if not path.endswith(".md"):
         return False
-    if path.startswith("sophia/") or "/" not in path or path == E2E_DIR + "README.md":
+    if path.startswith(("sophia/", "julia/")) or "/" not in path or path == E2E_DIR + "README.md":
         return True
     return path.startswith("packages/") and not re.search(r"/(tests|vendor|golden|fixtures)/", path)
 
@@ -112,6 +112,11 @@ def classify(files: list[str] | None) -> tuple[set[str], set[str]]:
         elif f.startswith("fuzz/"):
             if f.startswith("fuzz/corpus/"):
                 jobs.add("test")  # unit tests include some of these inputs
+        elif f.startswith("julia/"):
+            jobs.add("julia")  # Moonkale.jl's own tests
+            if not f.startswith("julia/Moonkale.jl/"):  # the Rust crate
+                jobs.add("test")
+                groups |= set(GROUPS)
         elif f.startswith("sophia/lang/"):
             jobs.add("sophia")  # a test of sophia-build builds it
         elif f.startswith("sophia/crates/"):
