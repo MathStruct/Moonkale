@@ -67,6 +67,7 @@ fn library() -> FlowLibrary {
             role: None,
             symbol: None,
             caption: None,
+            directed: false,
         }],
         codegen: None,
         language: "none",

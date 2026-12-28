@@ -23,7 +23,7 @@ There are two kinds, and they can do different things:
 Depend on `moonkale-ext-api` (and `moonkale-core` for the model) and `dioxus`, implement the trait, and list the crate in `packages/distribution` — a Cargo feature and one `#[cfg(feature = …)]` line in `default_extensions()`; the shell is never edited.
 
 - **Inside the repository**: a crate under `packages/editors/` or `packages/extensions/`, `moonkale-ext-api = { workspace = true }`.
-- **In a repository of its own** (as `MathStruct/moonkale-julia` does): depend **by git tag**, never a branch — `moonkale-ext-api = { git = "https://github.com/MathStruct/Moonkale", tag = "ext-api-2026-10-12" }` (likewise `moonkale-core`); Moonkale's distribution then pulls your crate by git behind an off-by-default feature. An `ext-api-YYYY-MM-DD` tag marks a state where `core`, `ext-api` and `graph-render` are compatible (`lib-v1` was the first state's original name).
+- **In a repository of its own** (as `MathStruct/moonkale-julia` did until [[ADR-0039 moonkale-julia lives in this repository again]]): depend **by git tag**, never a branch — `moonkale-ext-api = { git = "https://github.com/MathStruct/Moonkale", tag = "ext-api-2026-10-12" }` (likewise `moonkale-core`); Moonkale's distribution then pulls your crate by git behind an off-by-default feature. An `ext-api-YYYY-MM-DD` tag marks a state where `core`, `ext-api` and `graph-render` are compatible (`lib-v1` was the first state's original name).
 
 ```rust
 use dioxus::prelude::*;
@@ -63,7 +63,7 @@ impl Extension for Hello {
 }
 ```
 
-What the trait offers (`packages/ext-api/src/extension.rs`, every item documented — `cargo doc -p moonkale-ext-api --open`): `manifest`, `panels` (called on every shell render — read signals there to contribute one panel per open document), `render`, `on_panel_closed`, `commands`/`run_command`, `claims` (see below), `flow_libraries` (block libraries for the flow editor, see `moonkale-julia`'s Lux), `settings` (an `Element` shown under the extension's row in the Extensions panel; write with `Workspace::update_settings_in`), `locales` (your strings per language, Fluent `key = text` files, English required — `i18n::lookup`, or `t!(ws, L, "id")`; see [[Languages and Themes]]), `themes` (theme files as JSON, `{"name", "base", "tokens"}`). Colours in your CSS are `var(--mk-…)` tokens only — `tools/check-colors.py` fails CI on literal colours.
+What the trait offers (`packages/ext-api/src/extension.rs`, every item documented — `cargo doc -p moonkale-ext-api --open`): `manifest`, `panels` (called on every shell render — read signals there to contribute one panel per open document), `render`, `on_panel_closed`, `commands`/`run_command`, `claims` (see below), `flow_libraries` (block libraries for the flow editor, see `julia/`'s Lux), `settings` (an `Element` shown under the extension's row in the Extensions panel; write with `Workspace::update_settings_in`), `locales` (your strings per language, Fluent `key = text` files, English required — `i18n::lookup`, or `t!(ws, L, "id")`; see [[Languages and Themes]]), `themes` (theme files as JSON, `{"name", "base", "tokens"}`). Colours in your CSS are `var(--mk-…)` tokens only — `tools/check-colors.py` fails CI on literal colours.
 
 More that an extension can rely on since Milestone 18:
 - **Platform services by type.** Define a type (`pub struct GitRunner(pub fn(…) -> …)`), let the app put a value in `WorkspaceConfig::services`, and find it with `ws.service::<GitRunner>()` — `ext-api` never has to know your service (git does it this way).

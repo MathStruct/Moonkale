@@ -40,6 +40,7 @@ packages/
 │  ├─ terminal-pty/ (198)      moonkale-terminal-pty  local PTY                                                      [desktop/server]
 │  ├─ remote/ (971)            moonkale-remote        folder over ssh → own server                                   [desktop]
 │  ├─ typst/ (187)             moonkale-typst         Typst → SVG
+│  ├─ graph-query/             moonkale-graph-query   Datalog over a source's graph (sophia-datalog)
 │  ├─ index/ (2 321)           moonkale-index         IndexSource: wiki-links, symbols, BM25 + embeddings
 │  └─ trace/ (539)             moonkale-trace         stack traces → Frame nodes
 │
@@ -55,7 +56,7 @@ packages/
 │  ├─ git/ (1 390)             Changes/diff/commit/history graph; server half: git_run
 │  ├─ history/ (264)           the History panel
 │  └─ wordcount/ (164)         example wasm module (JSON ABI v1)
-│                              (Lux.jl: MathStruct/moonkale-julia, feature `julia` — phase 6.4)
+│                              (Julia libraries: julia/ at the root, feature `julia` — ADR-0039)
 │
 └─ js/                         TypeScript, one dependency per folder: codemirror/ milkdown/ xterm/ wasm-host/
 
@@ -103,6 +104,7 @@ Implementation detail lives **next to the code**, one `<crate>.md` beside each `
 | `packages/services/content-id` | [content-id.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/content-id/content-id.md) |
 | `packages/services/learning` | [learning.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/learning/learning.md) |
 | `packages/services/live` | [live.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/live/live.md) |
+| `packages/services/graph-query` | [graph-query.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/graph-query/graph-query.md) |
 | `packages/services/index` | [index.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/index/index.md) |
 | `packages/services/llm` | [llm.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/llm/llm.md) |
 | `packages/services/lsp-local` | [lsp-local.md](https://github.com/MathStruct/Moonkale/blob/master/packages/services/lsp-local/lsp-local.md) |

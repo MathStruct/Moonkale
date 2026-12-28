@@ -51,6 +51,6 @@ The [[Scrutiny]] entries:
 
 ## Where it would go
 
-**An extension in its own repository** (like `moonkale-julia`): a market-data source for Databento, the cache, symbology, and the order-book views. It depends on the plot extension for the charts, on typed cells (WP-15) and on run records (WP-38). It is vendor-specific, so it stays out of the core ([[Core and Extensions]]).
+**An extension in its own repository**: a market-data source for Databento, the cache, symbology, and the order-book views. It depends on the plot extension for the charts, on typed cells (WP-15) and on run records (WP-38). It is vendor-specific, so it stays out of the core ([[Core and Extensions]]).
 
 Work package: WP-42 in [[Work Packages]].

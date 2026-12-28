@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use sophia_hash::Digest;
+use sophialang_core::prims::{self, Prim, PrimValue};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::TYPES;
 use sophialang_core::{Lit, Term};
@@ -176,11 +177,12 @@ enum Frame {
 }
 
 /// What a partial application waits to become.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 enum Head {
     /// An index into `Machine::constructors`.
     Con(u32),
     Op(Op),
+    Prim(&'static Prim),
 }
 
 struct Partial {
@@ -350,6 +352,10 @@ impl<'d> Machine<'d> {
             Node::Nominal(d) => {
                 let d = *d;
                 self.nominal(d)?
+            }
+            Node::Prim(p) => {
+                let head = Head::Prim(p);
+                self.partial(head, 0, NIL)?
             }
             Node::Lam { .. } => {
                 let i = self.grow(self.closures.len(), 1)?;
@@ -545,7 +551,9 @@ impl<'d> Machine<'d> {
                 self.push(Frame::Constant(d))?;
                 Ok(State::Eval(node, NIL))
             }
-            Global::Data(_) => Ok(State::Return(Value::Type(self.types.named(d)))),
+            Global::Data(_) | Global::Abstract => {
+                Ok(State::Return(Value::Type(self.types.named(d))))
+            }
             Global::NoValue(kind) => Err(EvalError::NoValue(kind)),
         }
     }
@@ -561,8 +569,10 @@ impl<'d> Machine<'d> {
             });
             return Ok(Value::Generic(i as u32));
         }
-        if let Global::NoValue(kind) = self.load(d)? {
-            return Err(EvalError::NoValue(kind));
+        match self.load(d)? {
+            Global::NoValue(kind) => return Err(EvalError::NoValue(kind)),
+            Global::Abstract => return Ok(Value::Type(self.types.named(d))),
+            _ => {}
         }
         let head = Head::Con(self.constructor(d, 0)?);
         let i = self.grow(self.partials.len(), 1)?;
@@ -740,6 +750,12 @@ impl<'d> Machine<'d> {
                 let (a, _) = self.envs[next as usize];
                 self.operate(op, a, b)
             }
+            Head::Prim(p) if p.arguments.len() == count => {
+                let mut given = self.list(args);
+                given.truncate(count);
+                given.reverse();
+                self.primitive(p, &given)
+            }
             _ => {
                 let i = self.grow(self.partials.len(), 1)?;
                 self.partials.push(Partial { head, count, args });
@@ -766,7 +782,7 @@ impl<'d> Machine<'d> {
                         Some(e) => *e,
                         None => return Err(EvalError::NotAFunction(self.show(f))),
                     },
-                    Head::Op(_) => Erasure::Kept,
+                    Head::Op(_) | Head::Prim(_) => Erasure::Kept,
                 }
             }
             Value::Type(_) => Erasure::Kept,
@@ -899,6 +915,47 @@ impl<'d> Machine<'d> {
             self.compared = Some((a, b));
         }
         Ok(Value::Bool(op.holds(order)))
+    }
+
+    /// Applies a primitive (`sophialang_core::prims`). Its integers are two
+    /// `Int64` or two `UInt64`, and an integer result has the same type.
+    fn primitive(&mut self, p: &'static Prim, args: &[Value]) -> R<Value> {
+        let unsigned = matches!(args.first(), Some(Value::UInt64(_)));
+        let operands: Option<Vec<PrimValue>> = args
+            .iter()
+            .map(|v| match *v {
+                Value::Int64(x) if !unsigned => Some(PrimValue::int(64, x as u64)),
+                Value::UInt64(x) if unsigned => Some(PrimValue::int(64, x)),
+                Value::Float64(x) => Some(PrimValue::Float64(f64::from_bits(x))),
+                _ => None,
+            })
+            .collect();
+        let Some(result) = operands.and_then(|o| prims::apply(p.name, &o)) else {
+            if args
+                .iter()
+                .any(|v| matches!(v, Value::Erased | Value::ErasedType))
+            {
+                return Err(EvalError::Erased);
+            }
+            let shown: Vec<String> = args.iter().map(|v| self.show(*v)).collect();
+            return Err(EvalError::Operands {
+                op: p.name,
+                operands: shown.join(" and "),
+            });
+        };
+        Ok(match result {
+            PrimValue::Int { bits, .. } if unsigned => Value::UInt64(bits),
+            PrimValue::Int { bits, .. } => Value::Int64(bits as i64),
+            PrimValue::Float64(x) => Value::Float64(x.to_bits()),
+            PrimValue::Bool(b) => {
+                if let [x, y] = *args
+                    && self.outermost()
+                {
+                    self.compared = Some((x, y));
+                }
+                Value::Bool(b)
+            }
+        })
     }
 
     /// Whether only the definition itself waits for the result.

@@ -13,6 +13,8 @@ functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "
 # Each primitive that the files may use, with its type.
 [identity.prims]
 load_int64 = "Ptr --> Int64"
+log_float = "Float64 --> Float64"
+sqrt_float = "Float64 --> Float64"
 
 [syntax] # a change here changes no id
 function = "function"

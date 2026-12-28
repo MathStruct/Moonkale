@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
+use sophialang_core::prims::{self, Prim, PrimType, UNSTATED};
 use sophialang_core::{NORMALISER, Term};
 use sophialang_syntax::resolve::{BUILTINS, infix_prec};
 use sophialang_syntax::{EmptyEnv, Limits, Profile, parse_text};
@@ -83,17 +84,26 @@ impl Config {
         same_set("identity.types", &self.identity.types, &types)?;
         same_set("identity.functions", &self.identity.functions, &functions)?;
         for (name, ty) in &self.identity.prims {
-            let text = format!("postulate t :: {ty}\n");
-            let read = parse_text(&EmptyEnv, "", &text, Limits::default());
-            let problem = match read {
-                Ok((items, warnings)) if items.len() == 1 => {
-                    warnings.first().map(|w| w.message.clone())
+            let declared =
+                read_type(ty).map_err(|p| format!("`identity.prims.{name}` is not a type: {p}"))?;
+            match prims::prim(name) {
+                Some(p) => {
+                    let (signed, unsigned) = (signature(p, "Int64"), signature(p, "UInt64"));
+                    if ![&signed, &unsigned]
+                        .iter()
+                        .any(|s| read_type(s).is_ok_and(|t| t == declared))
+                    {
+                        return Err(format!(
+                            "`identity.prims.{name}`: its type is `{signed}`, not `{ty}`"
+                        ));
+                    }
                 }
-                Ok(_) => Some("it is more than one type".into()),
-                Err(e) => e.first().map(|d| d.message.clone()),
-            };
-            if let Some(p) = problem {
-                return Err(format!("`identity.prims.{name}` is not a type: {p}"));
+                None if UNSTATED.iter().any(|(n, _)| n == name) => {}
+                None => {
+                    return Err(format!(
+                        "`identity.prims.{name}`: this program has no primitive `{name}`"
+                    ));
+                }
             }
         }
         if let Some(t) = &self.checks.types
@@ -130,14 +140,9 @@ impl Config {
 
     /// The types of the primitives, of a configuration that was checked.
     pub fn prim_types(&self) -> HashMap<String, Term> {
-        let read = |ty: &str| {
-            let text = format!("postulate t :: {ty}\n");
-            let (items, _) = parse_text(&EmptyEnv, "", &text, Limits::default()).ok()?;
-            items.first()?.definition().ty.clone()
-        };
         let prims = self.identity.prims.iter();
         prims
-            .filter_map(|(name, ty)| Some((name.clone(), read(ty)?)))
+            .filter_map(|(name, ty)| Some((name.clone(), read_type(ty).ok()?)))
             .collect()
     }
 
@@ -169,6 +174,34 @@ impl Config {
             checks: Checks::default(),
         }
     }
+}
+
+/// A type written as in a signature.
+fn read_type(ty: &str) -> Result<Term, String> {
+    let text = format!("postulate t :: {ty}\n");
+    match parse_text(&EmptyEnv, "", &text, Limits::default()) {
+        Ok((items, warnings)) if items.len() == 1 => match warnings.first() {
+            Some(w) => Err(w.message.clone()),
+            None => items[0]
+                .definition()
+                .ty
+                .clone()
+                .ok_or_else(|| "it has no type".into()),
+        },
+        Ok(_) => Err("it is more than one type".into()),
+        Err(e) => Err(e.first().map(|d| d.message.clone()).unwrap_or_default()),
+    }
+}
+
+/// The type of a primitive as text, with `int` for its integers.
+fn signature(p: &Prim, int: &str) -> String {
+    let name = |t: PrimType| match t {
+        PrimType::Int => int,
+        PrimType::Float64 => "Float64",
+        PrimType::Bool => "Bool",
+    };
+    let types = p.arguments.iter().chain([&p.result]);
+    types.map(|t| name(*t)).collect::<Vec<_>>().join(" --> ")
 }
 
 /// The built-in types and functions: a type starts with a capital.

@@ -404,6 +404,7 @@ mod tests {
             from_port: from.1.into(),
             to_block: to.0.into(),
             to_port: to.1.into(),
+            direction: None,
         }
     }
 
