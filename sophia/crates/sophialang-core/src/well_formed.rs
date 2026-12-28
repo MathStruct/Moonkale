@@ -238,11 +238,21 @@ pub struct Checker<'d> {
 /// What is known of a nominal entity.
 #[derive(Clone)]
 enum Declares {
-    /// How many fields a struct has.
-    Struct(usize),
+    Struct(Rc<Struct>),
     /// An abstract type's declared type.
     Abstract(Option<Term>),
     Other,
+}
+
+/// What others see of a struct.
+struct Struct {
+    /// The type of its constructor, of one with type parameters: these say
+    /// what a call erases.
+    ty: Option<Term>,
+    /// How many type parameters it has. The constructor takes them first.
+    params: usize,
+    /// How many fields.
+    fields: usize,
 }
 
 type Near = HashMap<Digest, Rc<Interface>>;
@@ -325,10 +335,20 @@ impl<'d> Checker<'d> {
             Some((def, group)) if def.kind == Kind::Abstract => {
                 Declares::Abstract(by_id(def, &group).ty)
             }
-            Some((def, _)) => match def.body {
-                Body::Fields(fs) => Declares::Struct(fs.len()),
-                _ => Declares::Other,
-            },
+            Some((def, group)) => {
+                let def = by_id(def, &group);
+                match (def.struct_constructor(*id), &def.body) {
+                    (Some(ty), Body::Fields(fs)) => {
+                        let params = def.type_parameters().len();
+                        Declares::Struct(Rc::new(Struct {
+                            ty: (params > 0).then_some(ty),
+                            params,
+                            fields: fs.len(),
+                        }))
+                    }
+                    _ => Declares::Other,
+                }
+            }
             None => Declares::Other,
         };
         self.nominals.insert(*id, n.clone());
@@ -343,13 +363,13 @@ impl<'d> Checker<'d> {
             // Not shaped as one: that is the fault.
             Kind::Layout if !matches!(def.body, Body::Fields(_)) => return None,
             Kind::Abstract if !matches!(def.body, Body::None) => return None,
+            // Without a parameter and a parent it has no declared type.
+            Kind::Layout if def.ty.as_ref() == Some(&last) => {}
+            Kind::Layout if matches!(last, Term::Type(0)) => return None,
             Kind::Layout => {}
             Kind::Data | Kind::Abstract if below(&last).is_some() => {}
             Kind::Abstract if !matches!(last, Term::Type(_)) => return Some(Fault::NoParent),
             _ => return None,
-        }
-        if def.kind == Kind::Layout && def.ty.as_ref() != Some(&last) {
-            return Some(Fault::NoParent);
         }
         let mut seen = HashSet::new();
         let mut last = last;
@@ -480,10 +500,7 @@ const ROOT: u32 = u32::MAX;
 enum Matched<'t> {
     Data(&'t [(String, Term)]),
     /// Its one constructor has number 0.
-    Struct {
-        id: NominalId,
-        fields: usize,
-    },
+    Struct(NominalId, &'t Struct),
     Bool,
     /// Not known here: incomplete, missing (reported there), or a struct
     /// without a known layout.
@@ -493,7 +510,7 @@ enum Matched<'t> {
 
 struct Walk<'t> {
     near: &'t Near,
-    structs: &'t HashMap<NominalId, usize>,
+    structs: &'t HashMap<NominalId, Rc<Struct>>,
     abstracts: &'t HashSet<NominalId>,
     env: Vec<Bound<'t>>,
     work: Vec<Task<'t>>,
@@ -570,8 +587,13 @@ impl<'t> Walk<'t> {
                 }
             }
             Body::Fields(fs) => {
+                let params: Vec<Bound> = def
+                    .type_parameters()
+                    .into_iter()
+                    .map(|(b, domain)| bound(b, Some(Spine::Type(domain))))
+                    .collect();
                 for (i, f) in fs.iter().enumerate() {
-                    self.run(first + i, &f.ty, Vec::new(), false, None);
+                    self.run(first + i, &f.ty, params.clone(), false, None);
                 }
             }
             Body::Rule {
@@ -685,13 +707,13 @@ impl<'t> Walk<'t> {
                             of: cs.len(),
                         });
                     }
-                    Matched::Struct { .. } if *index > 0 => {
+                    Matched::Struct(..) if *index > 0 => {
                         self.fault(Fault::NoConstructor {
                             index: *index,
                             of: 1,
                         });
                     }
-                    Matched::Data(_) | Matched::Struct { .. } | Matched::Unknown => {}
+                    Matched::Data(_) | Matched::Struct(..) | Matched::Unknown => {}
                     Matched::Bool => self.fault(Fault::BoolConstructor),
                     Matched::No => self.fault(Fault::NotData),
                 }
@@ -772,7 +794,9 @@ impl<'t> Walk<'t> {
                             ),
                             None => (numbered(), None, cs.len()),
                         },
-                        Matched::Struct { id, .. } => (Callee::Definition(id), None, 1),
+                        Matched::Struct(id, s) => {
+                            (Callee::Definition(id), s.ty.as_ref().map(Spine::Type), 1)
+                        }
                         Matched::Bool if j < 2 => {
                             (Callee::Constructor((j == 1).to_string()), None, 2)
                         }
@@ -787,7 +811,7 @@ impl<'t> Walk<'t> {
                     } else {
                         let fields = match of {
                             Matched::Data(_) => ty.map(|t| self.arity(t).0),
-                            Matched::Struct { fields, .. } => Some(fields),
+                            Matched::Struct(_, s) => Some(s.params + s.fields),
                             Matched::Bool => Some(0),
                             _ => None,
                         };
@@ -843,7 +867,15 @@ impl<'t> Walk<'t> {
             down = self.step(down, 0);
         }
         self.queue(down, head, Vec::new(), computes, None);
+        let given = groups.iter().map(|g| g.1.len()).sum();
+        // `Point(1, 2)`; in a type, `Point(A)` would be something else.
+        let made = match head {
+            Term::Con { ty, .. } => self.matched(ty),
+            Term::Nominal(_) if computes => self.matched(head),
+            _ => Matched::No,
+        };
         let (ty, callee) = match head {
+            _ if let Matched::Struct(_, s) = made => (s.ty.as_ref().map(Spine::Type), None),
             Term::Ref(d) => {
                 let ty = self.near.get(d).and_then(|i| i.ty.as_ref());
                 (ty.map(Spine::Type), Some(Callee::Definition(*d)))
@@ -860,19 +892,12 @@ impl<'t> Walk<'t> {
             Term::Lam { .. } => (Some(Spine::Value(head)), None),
             _ => (None, None),
         };
-        let given = groups.iter().map(|g| g.1.len()).sum();
-        // `Point(1, 2)`; in a type, `Point(A)` would be something else.
-        let made = match head {
-            Term::Con { ty, .. } => Some(ty.as_ref()),
-            Term::Nominal(_) if computes => Some(head),
-            _ => None,
-        };
-        if let Some(Matched::Struct { id, fields }) = made.map(|ty| self.matched(ty))
-            && given > fields
+        if let Matched::Struct(id, s) = made
+            && given > s.params + s.fields
         {
             self.fault(Fault::TooMany {
                 callee: Callee::Definition(id),
-                takes: fields,
+                takes: s.params + s.fields,
                 given,
             });
         }
@@ -972,10 +997,20 @@ impl<'t> Walk<'t> {
         matches!(ty, Some(Spine::Type(t)) if is_sort(t))
     }
 
-    /// Whether it is a `data` or a built-in type, whatever it is applied to.
+    /// Whether it is a `data` or a built-in type, whatever it is applied to,
+    /// or a struct with parameters that is given them and no field.
     fn is_type(&self, t: &Term) -> bool {
         match head(t) {
             Term::Ref(d) => self.is_data(d),
+            Term::Nominal(id) if let Some(s) = self.structs.get(id) => {
+                let mut given = 0;
+                let mut t = t;
+                while let Term::App(h, args) = t {
+                    given += args.len();
+                    t = h;
+                }
+                s.params > 0 && given == s.params
+            }
             Term::Nominal(id) => is_builtin_type(id) || self.abstracts.contains(id),
             _ => false,
         }
@@ -996,10 +1031,7 @@ impl<'t> Walk<'t> {
             Term::Nominal(id) if *id == builtin("Bool") => Matched::Bool,
             Term::Nominal(id) if is_builtin_type(id) || self.abstracts.contains(id) => Matched::No,
             Term::Nominal(id) => match self.structs.get(id) {
-                Some(n) => Matched::Struct {
-                    id: *id,
-                    fields: *n,
-                },
+                Some(s) => Matched::Struct(*id, s),
                 None => Matched::Unknown,
             },
             Term::Hole(_) | Term::Unresolved(_) | Term::Member(_) | Term::Draft(_) => {

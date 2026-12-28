@@ -192,6 +192,9 @@ struct Partial {
     count: usize,
     /// The arguments so far, last first, as an environment.
     args: Env,
+    /// The type that it is, if it is one: a struct's name, alone or with all
+    /// its type arguments and no field. It can still be called.
+    ty: Option<TypeId>,
 }
 
 /// What stands for an argument that is dropped.
@@ -427,7 +430,9 @@ impl<'d> Machine<'d> {
                     return match v {
                         Value::Generic(g) => self.call(self.generics[g as usize], Vec::new()),
                         Value::Partial(p) => {
-                            let Partial { head, count, args } = self.partials[p as usize];
+                            let Partial {
+                                head, count, args, ..
+                            } = self.partials[p as usize];
                             Ok(State::Return(self.partial(head, count, args)?))
                         }
                         v => Ok(State::Return(v)),
@@ -581,10 +586,39 @@ impl<'d> Machine<'d> {
             _ => {}
         }
         let head = Head::Con(self.constructor(d, 0)?);
+        self.unfinished(head, 0, NIL)
+    }
+
+    /// `head` applied to `count` arguments, which waits for more.
+    fn unfinished(&mut self, head: Head, count: usize, args: Env) -> R<Value> {
+        let ty = match head {
+            Head::Con(c) => self.struct_type(c, count, args),
+            _ => None,
+        };
         let i = self.grow(self.partials.len(), 1)?;
-        let (count, args) = (0, NIL);
-        self.partials.push(Partial { head, count, args });
+        self.partials.push(Partial {
+            head,
+            count,
+            args,
+            ty,
+        });
         Ok(Value::Partial(i))
+    }
+
+    /// The type that a constructor's name with these arguments is.
+    fn struct_type(&mut self, c: u32, count: usize, args: Env) -> Option<TypeId> {
+        let (id, _, con) = &self.constructors[c as usize];
+        let (id, params) = (*id, con.params);
+        if !self.tables.trace.structs.contains(&id) || count != 0 && count != params {
+            return None;
+        }
+        if count == 0 {
+            return Some(self.types.named(id));
+        }
+        let given = self.list(args).into_iter().rev();
+        let given: Vec<TypeId> = given.map(|v| self.as_type(v).unwrap_or(UNKNOWN)).collect();
+        let field = |i: usize| given.get(i).copied().unwrap_or(UNKNOWN);
+        Some(self.types.make(&self.makes[c as usize], &field))
     }
 
     fn con(&mut self, ty: Digest, index: u32) -> R<Value> {
@@ -836,7 +870,7 @@ impl<'d> Machine<'d> {
                 self.grow(0, 0)?;
                 return Ok(t);
             }
-            Value::Partial(p) if self.is_struct_name(p) => return Ok(TYPE),
+            Value::Partial(p) if self.partials[p as usize].ty.is_some() => return Ok(TYPE),
             Value::Type(_) | Value::ErasedType => return Ok(TYPE),
             Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Erased => return Err(EvalError::Erased),
@@ -845,26 +879,13 @@ impl<'d> Machine<'d> {
     }
 
     /// The type that a value is.
-    fn as_type(&mut self, v: Value) -> Option<TypeId> {
+    fn as_type(&self, v: Value) -> Option<TypeId> {
         match v {
             Value::Type(t) => Some(t),
             Value::ErasedType => Some(UNKNOWN),
-            Value::Partial(p) if self.is_struct_name(p) => {
-                let Head::Con(c) = self.partials[p as usize].head else {
-                    return None;
-                };
-                Some(self.types.named(self.constructors[c as usize].0))
-            }
+            Value::Partial(p) => self.partials[p as usize].ty,
             _ => None,
         }
-    }
-
-    /// Whether it is a struct's name alone: a type, that can be called.
-    fn is_struct_name(&self, p: u32) -> bool {
-        let p = &self.partials[p as usize];
-        let Head::Con(c) = p.head else { return false };
-        let ty = &self.constructors[c as usize].0;
-        p.count == 0 && self.tables.trace.structs.contains(ty)
     }
 
     /// The application of `head` to `count` arguments: a value when these
@@ -895,11 +916,7 @@ impl<'d> Machine<'d> {
                 given.reverse();
                 self.primitive(p, &given)
             }
-            _ => {
-                let i = self.grow(self.partials.len(), 1)?;
-                self.partials.push(Partial { head, count, args });
-                Ok(Value::Partial(i))
-            }
+            _ => self.unfinished(head, count, args),
         }
     }
 
@@ -940,7 +957,9 @@ impl<'d> Machine<'d> {
                 Ok(State::Eval(body, self.bind(env, arg)?))
             }
             Value::Partial(p) => {
-                let Partial { head, count, args } = self.partials[p as usize];
+                let Partial {
+                    head, count, args, ..
+                } = self.partials[p as usize];
                 let before = args;
                 if let Head::Op(op @ (Op::Eq | Op::Ne)) = head
                     && count == 1
@@ -948,6 +967,15 @@ impl<'d> Machine<'d> {
                     self.no_own_equality(op, self.envs[args as usize].0, arg)?;
                 }
                 let args = self.bind(args, arg)?;
+                // Without a field it is still the type: `Tag(Int64)()` makes
+                // the value, as `Unit()` does.
+                if let Head::Con(c) = head
+                    && let con = &self.constructors[c as usize].2
+                    && con.params == count + 1
+                    && con.erased.len() == con.params
+                {
+                    return Ok(State::Return(self.unfinished(head, count + 1, args)?));
+                }
                 match (self.partial(head, count + 1, args), head) {
                     (Err(e @ EvalError::Operands { .. }), Head::Op(op)) => {
                         self.operator_method(op, self.envs[before as usize].0, arg, e)
@@ -1265,11 +1293,8 @@ impl<'d> Machine<'d> {
                     let start: String = self.string(s).chars().take(SHOWN).collect();
                     out.push_str(&format!("{start:?}"));
                 }
-                Value::Partial(p) if self.is_struct_name(p) => {
-                    let Head::Con(c) = self.partials[p as usize].head else {
-                        continue;
-                    };
-                    out.push_str(&self.type_name(self.constructors[c as usize].0));
+                Value::Partial(p) if self.partials[p as usize].ty.is_some() => {
+                    work.extend(self.partials[p as usize].ty.map(Piece::Type));
                 }
                 Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => {
                     out.push_str("<function>");

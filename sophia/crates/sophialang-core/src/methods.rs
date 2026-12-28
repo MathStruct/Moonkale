@@ -920,21 +920,19 @@ pub fn keeps(defs: &dyn Definitions, ty: &Digest) -> Vec<bool> {
     if *ty == builtin("Vector") {
         return vec![true];
     }
-    let Some((def, group)) = defs.load(ty) else {
+    let Some((def, group)) = defs.load(&defs.declaration(ty).unwrap_or(*ty)) else {
         return Vec::new();
     };
-    let Body::Constructors(cs) = &def.body else {
-        return Vec::new();
+    let constructors: Vec<Term> = match &def.body {
+        Body::Constructors(cs) => cs.iter().map(|c| c.ty.clone()).collect(),
+        _ => def.struct_constructor(*ty).into_iter().collect(),
     };
-    let mut takes = 0;
-    let mut t = def.ty.as_ref();
-    while let Some(Term::Pi { codomain, .. }) = t {
-        takes += 1;
-        t = Some(codomain);
+    if constructors.is_empty() && def.kind != Kind::Data {
+        return Vec::new();
     }
-    let mut kept = vec![true; takes];
-    for c in cs {
-        let args = match constructed(defs, &c.ty, &group) {
+    let mut kept = vec![true; def.type_parameters().len()];
+    for c in &constructors {
+        let args = match constructed(defs, c, &group) {
             Ty::Applied { args, .. } => args,
             _ => Vec::new(),
         };

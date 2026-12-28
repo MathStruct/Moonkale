@@ -1031,6 +1031,7 @@ impl Printer<'_> {
             } => {
                 let names = data
                     .as_ref()
+                    .map(|d| crate::elab::applied(d))
                     .and_then(|d| self.ctor_names(d).or_else(|| self.struct_case(d)));
                 let is_bool = data.as_ref().is_some_and(|d| is_bool(d));
                 seq.push(Step::Eval(scrutinee, 1));
@@ -1199,6 +1200,72 @@ impl Printer<'_> {
         }
     }
 
+    /// `(T <: Real, {A::Type})` after a type's name: each parameter's marks,
+    /// name and type. They stay in scope.
+    fn type_parameters<'t>(
+        &mut self,
+        params: impl Iterator<Item = ((&'t Binder, &'t str), &'t Term)>,
+    ) -> String {
+        let mut out = Vec::new();
+        for ((marks, name), domain) in params {
+            let name = self.fresh(name, true);
+            let (sep, domain) = self.typed(domain);
+            let inner = format!("{name}{sep}{}", self.term(domain, ARROW));
+            out.push(Self::bare_binder(marks, &inner));
+            self.scope.push(name);
+        }
+        match out.is_empty() {
+            true => String::new(),
+            false => format!("({})", out.join(", ")),
+        }
+    }
+
+    /// How many parameters of a `data` a list after its name can say: those
+    /// that each constructor takes first, all with the same marks, and gives
+    /// back in their places.
+    fn shared_parameters(d: &Definition) -> usize {
+        let Body::Constructors(cs) = &d.body else {
+            return 0;
+        };
+        let mut rows: Vec<(Vec<(&Binder, &Term)>, &[Term])> = Vec::new();
+        for c in cs {
+            let mut taken = Vec::new();
+            let mut t = &c.ty;
+            while let Term::Pi {
+                binder,
+                domain,
+                codomain,
+            } = t
+            {
+                taken.push((binder, domain.as_ref()));
+                t = codomain;
+            }
+            let args = match t {
+                Term::App(_, args) => &args[..],
+                _ => &[],
+            };
+            rows.push((taken, args));
+        }
+        let shared = |(k, (b, domain)): &(usize, (&Binder, &Term))| {
+            let marks = |b: &Binder| (b.usage, b.implicit);
+            let first = rows.first().and_then(|r| r.0.get(*k));
+            marks(b) == (Usage::Many, false)
+                && (first.is_some() || rows.is_empty() && !matches!(b.name.as_str(), "" | "_"))
+                && rows.iter().all(|(taken, args)| {
+                    let own = taken.get(*k);
+                    own.is_some_and(|o| o.1 == *domain)
+                        && own.map(|o| marks(o.0)) == first.map(|o| marks(o.0))
+                        && matches!(args.get(*k), Some(Term::Var(i))
+                            if *i as usize + k + 1 == taken.len())
+                })
+        };
+        d.type_parameters()
+            .into_iter()
+            .enumerate()
+            .take_while(shared)
+            .count()
+    }
+
     fn name(it: &ToPrint) -> String {
         spell_segment(it.name).unwrap_or_else(|| format!("`{}`", it.name.trim_matches('`')))
     }
@@ -1309,15 +1376,63 @@ impl Printer<'_> {
                 format!("const {name}{}{t} = {v}{semi}", self.p.ann())
             }
             (Kind::Data, Body::Constructors(cs)) => {
-                let t = self.term(d.ty.as_ref().unwrap_or(&Term::Type(0)), ARROW);
-                let rows = cs.iter().map(|c| (label(&c.name), &c.ty)).collect();
-                format!("data {name}{}{t}{}", self.p.ann(), self.decls(rows))
+                let n = Self::shared_parameters(d);
+                let universe = Term::Type(0);
+                let mut rest = d.ty.as_ref().unwrap_or(&universe);
+                let mut types: Vec<&Term> = cs.iter().map(|c| &c.ty).collect();
+                let mut params = Vec::new();
+                for _ in 0..n {
+                    let Term::Pi {
+                        binder, codomain, ..
+                    } = rest
+                    else {
+                        break;
+                    };
+                    rest = codomain;
+                    let mut marks = None;
+                    for t in &mut types {
+                        if let Term::Pi {
+                            binder, codomain, ..
+                        } = t
+                        {
+                            marks.get_or_insert(binder);
+                            *t = codomain;
+                        }
+                    }
+                    let marks = marks.unwrap_or(binder);
+                    let name = match binder.name.as_str() {
+                        "" | "_" => &marks.name,
+                        name => name,
+                    };
+                    params.push((marks, name));
+                }
+                let domains = d.type_parameters();
+                let domains = domains.into_iter().map(|(_, domain)| domain);
+                let list = self.type_parameters(params.into_iter().zip(domains));
+                let rest = match rest {
+                    Term::Type(0) if n > 0 => String::new(),
+                    t if n > 0 && below(t).is_some() => self.parent(Some(t)),
+                    t => format!("{}{}", self.p.ann(), self.term(t, ARROW)),
+                };
+                let rows = cs.iter().map(|c| label(&c.name)).zip(types).collect();
+                let block = self.decls(rows);
+                self.scope.clear();
+                format!("data {name}{list}{rest}{block}")
             }
             (Kind::Layout, Body::Fields(fs)) => {
                 let rows = fs.iter().map(|f| (label(&f.name), &f.ty)).collect();
                 let kw = if it.nominal { "struct" } else { "layout" };
-                let parent = self.parent(d.ty.as_ref());
-                format!("{kw} {name}{parent}{}", self.decls(rows))
+                let params = d.type_parameters();
+                let marked = params.iter().map(|(b, t)| ((*b, b.name.as_str()), *t));
+                let list = self.type_parameters(marked);
+                let mut end = d.ty.as_ref();
+                while let Some(Term::Pi { codomain, .. }) = end {
+                    end = Some(codomain);
+                }
+                let parent = self.parent(end);
+                let block = self.decls(rows);
+                self.scope.clear();
+                format!("{kw} {name}{list}{parent}{block}")
             }
             (Kind::Abstract, _) => {
                 let rest = match &d.ty {

@@ -97,6 +97,9 @@ pub(crate) struct CaseCode {
 #[derive(Debug, Clone)]
 pub(crate) struct Constructor {
     pub name: String,
+    /// How many of the arguments are a struct's type parameters. They come
+    /// first, and with these alone the call is the type: `Dual(Float64)`.
+    pub params: usize,
     pub erased: Vec<Erasure>,
     /// The type of what it makes, as a value says it.
     pub makes: Ty,
@@ -133,6 +136,7 @@ impl Code {
                 cs.iter()
                     .map(|c| Constructor {
                         name: c.name.clone(),
+                        params: 0,
                         erased: parameters(&c.ty),
                         makes: constructed(defs, &c.ty, group),
                     })
@@ -144,11 +148,15 @@ impl Code {
                 self.erase_by_type(root, def.ty.as_ref());
                 Global::Term(root)
             }
-            (Body::Fields(fs), _) => Global::Data(vec![Constructor {
-                name: "struct".into(),
-                erased: vec![Erasure::Kept; fs.len()],
-                makes: Ty::values_of(&id),
-            }]),
+            (Body::Fields(_), _) => {
+                let ty = def.struct_constructor(id).unwrap_or_default();
+                Global::Data(vec![Constructor {
+                    name: "struct".into(),
+                    params: def.type_parameters().len(),
+                    erased: parameters(&ty),
+                    makes: constructed(defs, &ty, group),
+                }])
+            }
             (_, Kind::Abstract) => Global::Abstract,
             (_, kind) => Global::NoValue(kind.as_str()),
         }

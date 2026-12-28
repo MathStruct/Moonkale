@@ -24,10 +24,19 @@ struct Global {
 #[derive(Clone)]
 enum Nominal {
     Type,
-    /// The type of its constructor, as a function of the fields.
-    Struct(Clo),
+    Struct(Struct),
     Relation(Clo),
     Other,
+}
+
+#[derive(Clone)]
+struct Struct {
+    /// The type of its constructor, as a function of its type parameters and
+    /// the fields.
+    makes: Clo,
+    /// Its own type: `(T::Type) --> Type`, `None` without parameters.
+    ty: Option<Clo>,
+    params: usize,
 }
 
 /// An application in progress.
@@ -36,6 +45,8 @@ struct Call {
     /// The application itself, for messages.
     node: NodeId,
     args: Rc<Vec<NodeId>>,
+    /// Whether there is an empty group of arguments, `Unit()`.
+    made: bool,
     next: usize,
     env: Env,
 }
@@ -271,7 +282,16 @@ impl Machine<'_, '_> {
                     }
                 }
             }
-            Body::Fields(_) => (0..roots.len()).for_each(|i| self.is_type(roots[i], i)),
+            Body::Fields(fs) => {
+                let first = roots.len() - fs.len();
+                let env = match first {
+                    0 => NIL,
+                    _ => self.parameters(roots[0]).1,
+                };
+                for (i, r) in roots.iter().enumerate().skip(first) {
+                    self.is_type(Clo { env, ..*r }, i);
+                }
+            }
             Body::Rule { vars, .. } => {
                 // The variables have no written types: their first use gives
                 // them one.
@@ -288,23 +308,39 @@ impl Machine<'_, '_> {
         }
     }
 
-    /// The declared type of a `data` ends in a universe, a relation's in `Prop`.
-    fn gives_universe(&mut self, ty: Clo, kind: Kind) {
+    /// Goes below the parameters of a declared type: what it gives, and the
+    /// environment there.
+    fn parameters(&mut self, ty: Clo) -> (Whnf, Env) {
         let mut end = ty;
-        let w = loop {
+        loop {
             let w = self.t.whnf(end);
             let Head::Pi(pi) = w.head else {
-                break w;
+                return (w, end.env);
             };
-            let Node::Pi { name, codomain, .. } = self.t.node(pi.node).clone() else {
-                break w;
+            let Node::Pi {
+                name,
+                domain,
+                codomain,
+                ..
+            } = self.t.node(pi.node).clone()
+            else {
+                return (w, end.env);
             };
-            let v = self.t.local(&name, None);
+            let domain = Clo {
+                node: domain,
+                env: pi.env,
+            };
+            let v = self.t.local(&name, Some(domain));
             end = Clo {
                 node: codomain,
                 env: self.t.bind(pi.env, v, None),
             };
-        };
+        }
+    }
+
+    /// The declared type of a `data` ends in a universe, a relation's in `Prop`.
+    fn gives_universe(&mut self, ty: Clo, kind: Kind) {
+        let w = self.parameters(ty).0;
         let fits = match w.head {
             Head::Prop | Head::Unknown => true,
             Head::Type(_) => kind == Kind::Data,
@@ -383,19 +419,22 @@ impl Machine<'_, '_> {
         let n = match declared.and_then(|d| self.c.defs.load(&d)) {
             _ if is_builtin_type(&id) => Nominal::Type,
             Some((def, group)) => match (&def.body, &def.ty) {
-                (Body::Fields(fs), _) => {
-                    fs.iter().for_each(|f| self.t.see_mentioned(&f.ty, &group));
-                    let mut ty = self.t.code.add(Node::Nominal(id));
-                    for f in fs.iter().rev() {
-                        let domain = self.t.code.compile(&f.ty, &group);
-                        ty = self.t.code.add(Node::Pi {
-                            name: "_".into(),
-                            usage: Usage::Many,
-                            domain,
-                            codomain: ty,
-                        });
-                    }
-                    Nominal::Struct(Clo { node: ty, env: NIL })
+                (Body::Fields(_), ty) => {
+                    let makes = def.struct_constructor(id).unwrap_or_default();
+                    let params = def.type_parameters().len();
+                    let ty = ty.as_ref().filter(|_| params > 0);
+                    let mut read = |t: &Term| {
+                        self.t.see_mentioned(t, &group);
+                        Clo {
+                            node: self.t.code.compile(t, &group),
+                            env: NIL,
+                        }
+                    };
+                    Nominal::Struct(Struct {
+                        makes: read(&makes),
+                        ty: ty.map(read),
+                        params,
+                    })
                 }
                 (_, Some(ty)) if def.kind == Kind::Relation => {
                     self.t.see_mentioned(ty, &group);
@@ -422,7 +461,7 @@ impl Machine<'_, '_> {
             return self.global(ty).map(|g| g.constructors.clone());
         }
         match self.nominal(ty) {
-            Nominal::Struct(c) => Some(Rc::new(vec![((self.c.names)(&ty), c)])),
+            Nominal::Struct(s) => Some(Rc::new(vec![((self.c.names)(&ty), s.makes)])),
             _ => None,
         }
     }
@@ -464,6 +503,7 @@ impl Machine<'_, '_> {
             // Built in, so there is no declaration to read it from.
             Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
             Node::Nominal(id) => match self.nominal(id) {
+                Nominal::Struct(Struct { ty: Some(ty), .. }) => ty,
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
                 Nominal::Relation(ty) => ty,
                 Nominal::Other => self.generic(at),
@@ -668,9 +708,11 @@ impl Machine<'_, '_> {
     fn application(&mut self, at: Clo) -> State {
         let mut head = at.node;
         let mut groups = Vec::new();
+        let mut made = false;
         loop {
             match self.t.node(head) {
                 Node::App { head: h, args } => {
+                    made |= args.is_empty();
                     groups.push(args.clone());
                     head = *h;
                 }
@@ -682,6 +724,7 @@ impl Machine<'_, '_> {
         let call = Call {
             node: at.node,
             args: Rc::new(args),
+            made,
             next: 0,
             env: at.env,
         };
@@ -722,7 +765,11 @@ impl Machine<'_, '_> {
                         State::Infer(first)
                     }
                     // `Point(1, 2)`, and `Unit()` without a field.
-                    (_, Nominal::Struct(ty)) => {
+                    // With its type arguments only, `Dual(Float64)`, it is
+                    // the type.
+                    (_, Nominal::Struct(s)) => {
+                        let is_type = !call.made && call.args.len() - call.next <= s.params;
+                        let ty = s.ty.filter(|_| is_type).unwrap_or(s.makes);
                         self.frames.push(Frame::Function { call });
                         State::Return(ty)
                     }
