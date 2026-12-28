@@ -745,11 +745,11 @@ pub fn table_faults(defs: &dyn Definitions, table: &[MethodType]) -> Vec<Fault> 
 }
 
 /// What `u` says of a method, for a message. `erased_by` is the name of the
-/// type whose constructors would have to keep the argument, if there is one.
+/// type that would have to keep the argument, if there is one.
 pub fn unseen_message(u: &Unseen, erased_by: Option<&str>) -> String {
     let keep = erased_by.map(|name| {
         format!(
-            " (`{name}` keeps it when each of its constructors takes it as `(A::Type)` instead of `{{A::Type}}`)"
+            " (`{name}` keeps it when it is declared with `(A::Type)` instead of `{{A::Type}}`)"
         )
     });
     format!("its parameters name {}{}", u.why, keep.unwrap_or_default())

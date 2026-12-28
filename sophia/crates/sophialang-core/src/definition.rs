@@ -15,8 +15,9 @@ pub enum Kind {
     /// A structural inductive type: equal declarations are one type.
     Data,
     /// The field layout of a nominal struct.
-    /// Its declared type, if any, is `Below(P)`: the struct is within the
-    /// abstract type `P`.
+    /// Its declared type, if any, has its type parameters and its parent:
+    /// `(T::Below(Real)) --> Below(P(T))`, with `Type` at the end when it has
+    /// no parent. The fields stand below the parameters.
     Layout,
     /// The parameters and the parent of a nominal abstract type, in its
     /// declared type: `(A::Type) --> Below(P(A))`, or `Type` at the end when

@@ -624,6 +624,162 @@ mod debug_like_derive {
 }
 
 /// Abstract types, parents and bounds print as they are written.
+/// The definitions of `text`, and `text` as `p` prints it.
+fn printed(p: &Profile, text: &str) -> (Vec<Definition>, String) {
+    let (items, warnings) = parse_text(&EmptyEnv, "", text, Limits::default())
+        .unwrap_or_else(|e| panic!("{e:?}\n{text}"));
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let defs: Vec<ToPrint> = items
+        .iter()
+        .enumerate()
+        .map(|(i, it)| ToPrint {
+            name: it.name(),
+            def: it.definition(),
+            id: None,
+            index: i as u32,
+            nominal: it.nominal_kind().is_some(),
+        })
+        .collect();
+    let shown = print(&EmptyEnv, "", p, &defs);
+    let defs = items.iter().map(|i| i.definition().clone()).collect();
+    (defs, shown)
+}
+
+/// The type parameters of a `struct` and a `data` (B-126), in both profiles.
+#[test]
+fn type_parameters_print_as_written() {
+    let text = "abstract Seq::Type --> Type
+
+struct Dual(T<:Real) <: Real
+    value::T
+    slope::T
+end
+
+struct Quiet({T<:Real})
+    value::T
+end
+
+struct Cell(T::Type, U<:Seq(T)) <: Seq(T)
+    held::U
+end
+
+struct Tag(T::Type)
+end
+
+layout Pair(A::Type) <: Seq(A)
+    a::A
+end
+
+data Tree(A::Type) <: Seq(A)
+    leaf::Tree(A)
+    node::Tree(A) --> A --> Tree(A) --> Tree(A)
+end
+
+data Maybe({A::Type})
+    none::Maybe(A)
+    some::A --> Maybe(A)
+end
+
+data Sized(A::Type)::Int64 --> Type
+    empty::Sized(A, 0)
+end
+
+function first({A::Type}, x::Maybe(A), other::A)::A
+    match x :: Maybe(A)
+        none(_) => other
+        some(_, a) => a
+    end
+end
+
+const d::Dual(Float64) = Dual(Float64, 1.5, 2.0)
+";
+    let (defs, shown) = printed(&Profile::julia(), text);
+    assert_eq!(shown, text);
+    let rust = Profile::built_in("rust").unwrap();
+    let (_, braces) = printed(&rust, text);
+    for line in [
+        "struct Dual(T<:Real) <: Real {",
+        "struct Quiet({T<:Real}) {",
+        "data Maybe({A: Type}) {",
+    ] {
+        assert!(braces.contains(line), "{line}\n{braces}");
+    }
+    let (again, twice) = printed(&rust, &braces);
+    assert_eq!(again, defs);
+    assert_eq!(twice, braces);
+}
+
+/// The list of a `data` is another way to write the types of its
+/// constructors: the content id is the same.
+#[test]
+fn a_list_is_the_long_form() {
+    let id = |text: &str| {
+        let (items, _) = parse_text(&EmptyEnv, "", text, Limits::default()).unwrap();
+        let defs: Vec<Definition> = items.iter().map(|i| i.definition().clone()).collect();
+        normalise_batch(&defs, &mut Default::default()).unwrap()[0].id
+    };
+    for (list, long) in [
+        (
+            "data List({A::Type})\n nil::List(A)\n cons::A --> List(A) --> List(A)\nend\n",
+            "data List::Type --> Type\n nil::{A::Type} --> List(A)\n cons::{A::Type} --> A --> List(A) --> List(A)\nend\n",
+        ),
+        (
+            "data Array(A::Type)\n empty::Array(A)\nend\n",
+            "data Array::Type --> Type\n empty::(A::Type) --> Array(A)\nend\n",
+        ),
+        (
+            "data Vec(A<:Real)::Int64 --> Type\n empty::Vec(A, 0)\nend\n",
+            "data Vec::(A<:Real) --> Int64 --> Type\n empty::(A<:Real) --> Vec(A, 0)\nend\n",
+        ),
+    ] {
+        assert_eq!(id(list), id(long), "{list}");
+    }
+    let kept = id("data L(A::Type)\n nil::L(A)\nend\n");
+    assert_ne!(kept, id("data L({A::Type})\n nil::L(A)\nend\n"));
+    // Constructors that do not share a list keep the long form.
+    let mixed = "data M::Type --> Type
+    a::(A::Type) --> M(A)
+    b::{A::Type} --> M(A)
+end
+";
+    assert_eq!(printed(&Profile::julia(), mixed).1, mixed);
+}
+
+#[test]
+fn a_type_parameter_needs_a_type() {
+    for kind in ["struct", "data", "layout"] {
+        let e = parse_text(
+            &EmptyEnv,
+            "",
+            &format!("{kind} W(T)\nend\n"),
+            Limits::default(),
+        );
+        let e = format!("{:?}", e.unwrap_err());
+        assert!(e.contains("the type parameter `T` needs a type"), "{e}");
+        let e = parse_text(
+            &EmptyEnv,
+            "",
+            &format!("{kind} W()\nend\n"),
+            Limits::default(),
+        );
+        assert!(e.is_err(), "{kind}");
+    }
+}
+
+/// Each constructor has a copy of the list, which the limit counts.
+#[test]
+fn a_long_list_with_many_constructors_is_refused() {
+    let list: Vec<String> = (0..300).map(|i| format!("T{i}::Type")).collect();
+    let cases: String = (0..300).map(|i| format!("    c{i}::Int64\n")).collect();
+    let text = format!("data D({})\n{cases}end\n", list.join(", "));
+    let limits = |nodes| Limits {
+        max_nodes: nodes,
+        ..Limits::default()
+    };
+    assert!(parse_text(&EmptyEnv, "", &text, limits(20_000)).is_err());
+    assert!(parse_text(&EmptyEnv, "", &text, limits(2_000_000)).is_ok());
+}
+
 #[test]
 fn abstract_types_print_as_written() {
     let text = "abstract Shape
@@ -642,8 +798,8 @@ layout Pair <: Shape
     a::Int64
 end
 
-data Vec::(A::Type) --> Type <: Seq(A)
-    empty::(A::Type) --> Vec(A)
+data Vec(A::Type) <: Seq(A)
+    empty::Vec(A)
 end
 
 function total({T<:Real}, xs::Seq(T))::T

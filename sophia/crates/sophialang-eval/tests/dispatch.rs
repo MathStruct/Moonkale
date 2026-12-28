@@ -729,6 +729,82 @@ fn a_method_for_an_abstract_type_takes_what_is_within_it() {
     }
 }
 
+/// Structs with type parameters: a value says its kept arguments (B-126).
+#[test]
+fn a_struct_is_asked_for_its_type_arguments() {
+    let text = "
+struct Dual(T<:Real) <: Real
+    value::T
+end
+struct Quiet({T<:Real})
+    value::T
+end
+struct Tag(T::Type)
+end
+struct Pair(A::Type, {B::Type})
+    b::B
+end
+function what__1(x::Any)::Int64
+    0
+end
+function what__2({T<:Real}, x::Dual(T))::Int64
+    1
+end
+function what__3(x::Dual(Float64))::Int64
+    2
+end
+function what__4(x::Tag(Int64))::Int64
+    3
+end
+function what__5({B::Type}, x::Pair(Int64, B))::Int64
+    4
+end
+function what__6(T<:Dual(Float64))::Int64
+    5
+end
+function up__1(x::Real)::Int64
+    1
+end
+function up__2(x::Any)::Int64
+    0
+end
+function value(d::Dual(Float64))::Float64
+    match d :: Dual
+        Dual(_, v) => v
+    end
+end
+function held(q::Quiet(Float64))::Float64
+    match q :: Quiet
+        Quiet(_, v) => v
+    end
+end
+";
+    for (e, v) in [
+        ("what(Dual(Float64, 1.0))", "2"),
+        ("what(Int64, Dual(Int64, 1))", "1"),
+        ("what(Quiet(Int64, 1))", "0"),
+        ("what(Tag(Int64)())", "3"),
+        ("what(Tag(Bool)())", "0"),
+        ("what(Tag(Int64))", "0"),
+        ("what(Bool, Pair(Int64, Bool, true))", "4"),
+        ("what(Dual(Float64))", "5"),
+        ("up(Dual(Int64, 1))", "1"),
+        ("up(Dual(Int64))", "0"),
+        ("value(Dual(Float64, 1.5))", "1.5"),
+        ("held(Quiet(Float64, 1.5))", "1.5"),
+        // The first argument is the type, the rest are the fields.
+        (
+            "let d = Dual(Float64)\n d(1.5) == Dual(Float64, 1.5)\n end",
+            "true",
+        ),
+        ("Dual(Int64, 1) == Dual(Int64, 2)", "false"),
+        ("Tag(Int64)() == Tag(Bool)()", "false"),
+        ("Dual(Int64, 1)", "Dual(Int64, 1)"),
+    ] {
+        assert_eq!(value(text, e), v, "{e}");
+    }
+}
+
 /// A run notes the types above its arguments: with another parent, the same
 /// call can reach another method.
 #[test]

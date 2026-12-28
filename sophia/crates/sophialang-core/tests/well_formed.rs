@@ -480,6 +480,73 @@ fn a_fault_says_where_it_is() {
     }
 }
 
+/// A struct with type parameters `(T::Type, {U::Type})` and fields `T`, `U`.
+#[test]
+fn a_struct_binds_its_type_parameters() {
+    let id = |n: &str| sophialang_core::named_nominal("struct", n);
+    let fields = |types: Vec<Term>| {
+        let field = |(i, ty)| Field {
+            name: format!("f{i}"),
+            ty,
+        };
+        Body::Fields(types.into_iter().enumerate().map(field).collect())
+    };
+    let layout = |ty: Option<Term>, types: Vec<Term>| Definition {
+        kind: Kind::Layout,
+        ty,
+        body: fields(types),
+    };
+    let list = |end: Term| Term::pi("T", Term::Type(0), pi0("U", Term::Type(0), end));
+    let good = || layout(Some(list(Term::Type(0))), vec![v(1), v(1)]);
+    let check = |def: Definition| {
+        let records = normalise_batch(&[good(), def], &mut Default::default()).unwrap();
+        let declared = [(id("Pair"), records[0].id)];
+        let all = Records::new(&records).with_declarations(declared.into());
+        Checker::new(&all).check(&records[1].id)
+    };
+    assert_eq!(check(good()), []);
+    // One field reaches past the list; a list that ends in no universe.
+    assert_ne!(check(layout(Some(list(Term::Type(0))), vec![v(2)])), []);
+    assert_ne!(check(layout(None, vec![v(0)])), []);
+    assert_eq!(check(layout(Some(list(int())), vec![])), [Fault::NoParent]);
+
+    let pair = || Term::Nominal(id("Pair"));
+    let of = |e: Term| Definition::constant(Term::app(pair(), [int(), int()]), e);
+    let build = Term::Con {
+        ty: Box::new(pair()),
+        index: 0,
+    };
+    let full = Term::app(build.clone(), [int(), int(), one(), one()]);
+    assert_eq!(check(of(full.clone())), []);
+    assert_ne!(check(of(Term::app(full, [one()]))), [], "one too many");
+    let take = |binders: Vec<Binder>, body: Term| {
+        let case = Case {
+            constructor: 0,
+            binders,
+            body,
+        };
+        let ty = Term::app(pair(), [int(), int()]);
+        Definition::method(
+            Term::arrow(ty.clone(), int()),
+            lam(
+                Binder::named("p"),
+                Term::Match {
+                    scrutinee: Box::new(v(0)),
+                    data: Some(Box::new(ty)),
+                    motive: None,
+                    cases: vec![case],
+                },
+            ),
+        )
+    };
+    let names = |n: usize| (0..n).map(|i| Binder::named(format!("b{i}"))).collect();
+    assert_eq!(check(take(names(4), v(0))), []);
+    assert_ne!(check(take(names(2), v(0))), [], "too few names");
+    // `U` is erased, `T` is kept.
+    assert_ne!(check(take(names(4), v(2))), []);
+    assert_eq!(check(take(names(4), v(3))), []);
+}
+
 /// A parent is an abstract type, and no type is within itself.
 #[test]
 fn parents_are_abstract_and_make_no_circle() {
