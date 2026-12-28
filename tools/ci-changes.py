@@ -48,11 +48,11 @@ NO_PORTABLE = ("packages/desktop/", "packages/mobile/", "packages/graph-render/"
                "packages/extensions/wordcount/", "packages/web/")
 # Sources the fuzz crate compiles (fuzz/Cargo.toml, fuzz/src/lib.rs).
 FUZZED = ("fuzz/", "packages/core/", "packages/state/", "packages/graph-render/",
-          "packages/ext-api/src/", "packages/code-view/", "packages/extensions/git/src/",
+          "packages/ext-api/src/", "packages/math/", "packages/code-view/", "packages/extensions/git/src/",
           "packages/extensions/plot/src/", "packages/services/learning/")
 # Sophia crates that Moonkale's own crates link.
 SOPHIA_LINKED = tuple(f"sophia/crates/{c}/" for c in (
-    "sophia-hash", "sophia-store", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
+    "sophia-hash", "sophia-store", "sophia-datalog", "sophia-query", "sophia-interface", "sophialang-core", "sophialang-syntax"))
 # Moonkale crates that link Sophia; the `sophia` job tests them against it.
 SOPHIA_ADAPTERS = ("packages/sources/sophia/", "packages/services/index/")
 # Moonkale crates that Sophia's crates link.

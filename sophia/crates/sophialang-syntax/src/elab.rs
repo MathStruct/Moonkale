@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use crate::places::Places;
 use sophia_hash::Digest;
+use sophialang_core::methods::parameters;
 use sophialang_core::samples::builtin;
 use sophialang_core::{
     Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
@@ -117,10 +118,23 @@ struct TreeNames<'a> {
     uses: std::cell::RefCell<Vec<String>>,
 }
 
+/// The name the `k`-th leading lambda of `t` binds.
+fn lambda_name(mut t: &Term, k: usize) -> &str {
+    for _ in 0..k {
+        if let Term::Lam { body, .. } = t {
+            t = body;
+        }
+    }
+    match t {
+        Term::Lam { binder, .. } => &binder.name,
+        _ => "_",
+    }
+}
+
 /// The parameter types of a method: what tells the methods of one generic
 /// function apart.
 pub fn signature(def: &Definition) -> Vec<&Term> {
-    let params = sophialang_core::methods::parameters(def);
+    let params = parameters(def);
     params.into_iter().map(|p| p.1).collect()
 }
 
@@ -594,6 +608,25 @@ impl Elab<'_> {
         let Item::Definition { name, def } = self.item(&function)? else {
             return Err(Diagnostic::error(it.name_span, "a method is a function"));
         };
+        // `y -> …` under the parameters is the same term as one parameter
+        // more, so a call would have to give it: only the text can tell.
+        // The typed form writes no parameters, so there they all count.
+        if let SBody::Sugar { params, .. } = body
+            && parameters(&def).len() > params.len()
+        {
+            let extra = match &def.body {
+                Body::Term(t) => lambda_name(t, params.len()),
+                _ => "_",
+            };
+            return Err(Diagnostic::error(
+                it.name_span,
+                format!(
+                    "`{}` would take `{extra}` as one more parameter: write it as a parameter, \
+                     or bind the function with `let` first",
+                    path.join(".")
+                ),
+            ));
+        }
         self.scope.clear();
         let generic = match self.path(path) {
             Some(Term::Draft(i))

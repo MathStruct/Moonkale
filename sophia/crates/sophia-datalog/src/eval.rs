@@ -1,6 +1,6 @@
 //! The native executor (SPEC-007 §6): semi-naive bottom-up evaluation of a
-//! checked query over any backend's `ReadTx`. Base relations are read
-//! through access paths, memoised per run; local relations are hash-indexed
+//! checked query over any [`Relations`]. Base relations are read through
+//! its access paths, memoised per run; local relations are hash-indexed
 //! on the columns the plan looks them up by. See `eval.md`.
 
 use std::cell::Cell;
@@ -9,12 +9,9 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use sophia_hash::Digest;
-use sophia_store::{ReadTx, Target};
-
-use crate::Error;
 use crate::ir::*;
-use crate::plan::{self, access_columns};
+use crate::plan;
+use crate::{Error, Relations, Schema};
 
 type Tuple = Vec<Val>;
 
@@ -22,7 +19,7 @@ type Tuple = Vec<Val>;
 type Memo = HashMap<Val, Rc<Vec<Tuple>>>;
 
 /// Receives each solution of a body; an error stops the join.
-type Emit<'e> = dyn FnMut(&[Option<Val>]) -> Result<(), Error> + 'e;
+type Emit<'e, E> = dyn FnMut(&[Option<Val>]) -> Result<(), E> + 'e;
 
 /// The resource budget of one run (SPEC-007 §6.0). Every limit aborts the
 /// run with [`Error::Limit`], except `max_rows`, which truncates.
@@ -171,7 +168,12 @@ struct Step {
     anti: bool,
 }
 
-fn steps(body: &[Literal], order: &[usize], vars: u32, initially: &[bool]) -> Vec<Step> {
+fn steps<B: Schema>(
+    body: &[Literal<B>],
+    order: &[usize],
+    vars: u32,
+    initially: &[bool],
+) -> Vec<Step> {
     let mut bound = initially.to_vec();
     bound.resize(vars as usize, false);
     order
@@ -223,17 +225,17 @@ enum Anti {
     Built(Rc<HashSet<Tuple>>),
 }
 
-pub struct Exec<'a> {
-    tx: &'a dyn ReadTx,
+pub struct Exec<'a, R: Relations> {
+    facts: &'a R,
     params: &'a [Val],
     limits: Limits,
     tuning: Tuning,
-    memo: HashMap<(Base, usize), Memo>,
-    full: HashMap<Base, Rc<Vec<Tuple>>>,
-    /// Names read by prefix, memoised per prefix.
-    prefixed: HashMap<String, Rc<Vec<Tuple>>>,
+    memo: HashMap<(R::Schema, usize), Memo>,
+    full: HashMap<R::Schema, Rc<Vec<Tuple>>>,
+    /// Tuples read by prefix, memoised per relation and prefix.
+    prefixed: HashMap<R::Schema, HashMap<String, Rc<Vec<Tuple>>>>,
     /// Anti-join state per (relation, bound columns); a short list.
-    anti: Vec<(Base, Vec<usize>, Anti)>,
+    anti: Vec<(R::Schema, Vec<usize>, Anti)>,
     /// Variables bound by `unify`, undone by `undo` (no allocation per tuple).
     trail: Vec<u32>,
     /// The estimated bytes held, shared with the closures that receive a
@@ -244,20 +246,6 @@ pub struct Exec<'a> {
     started: Option<Instant>,
     cancel: Option<&'a AtomicBool>,
     pub stats: Stats,
-}
-
-fn id(v: &Val) -> Option<&Digest> {
-    match v {
-        Val::Id(d) => Some(d),
-        _ => None,
-    }
-}
-
-fn text(v: &Val) -> Option<&str> {
-    match v {
-        Val::Text(s) => Some(s),
-        _ => None,
-    }
 }
 
 /// Adds `n` to the estimated bytes held, failing over `max`.
@@ -293,10 +281,10 @@ fn clock() -> Option<Instant> {
     None
 }
 
-impl<'a> Exec<'a> {
-    pub fn new(tx: &'a dyn ReadTx, params: &'a [Val], limits: Limits) -> Self {
+impl<'a, R: Relations> Exec<'a, R> {
+    pub fn new(facts: &'a R, params: &'a [Val], limits: Limits) -> Self {
         Exec {
-            tx,
+            facts,
             params,
             limits,
             tuning: Tuning::default(),
@@ -333,129 +321,12 @@ impl<'a> Exec<'a> {
     }
 
     /// Tuples of a base relation whose column `col` equals `key`.
-    fn lookup(&mut self, b: Base, col: usize, key: &Val) -> Result<Rc<Vec<Tuple>>, Error> {
+    fn lookup(&mut self, b: R::Schema, col: usize, key: &Val) -> Result<Rc<Vec<Tuple>>, R::Error> {
         if let Some(r) = self.memo.get(&(b, col)).and_then(|m| m.get(key)) {
             return Ok(r.clone());
         }
         self.stats.lookups += 1;
-        let tx = self.tx;
-        let mut out: Vec<Tuple> = Vec::new();
-        match (b, col) {
-            (Base::Def, 0) => {
-                if let Some(d) = id(key) {
-                    out.extend(tx.kind_of(d)?.map(|k| vec![key.clone(), Val::Text(k)]));
-                }
-            }
-            (Base::Def, 1) => {
-                if let Some(k) = text(key) {
-                    out.extend(
-                        tx.records_of_kind(Some(k), usize::MAX)?
-                            .into_iter()
-                            .map(|d| vec![Val::Id(d), key.clone()]),
-                    );
-                }
-            }
-            (Base::Refs, 0) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.refs_of(d)?
-                            .into_iter()
-                            .map(|r| vec![key.clone(), Val::Id(r)]),
-                    );
-                }
-            }
-            (Base::Refs, 1) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.dependants(d)?
-                            .into_iter()
-                            .map(|r| vec![Val::Id(r), key.clone()]),
-                    );
-                }
-            }
-            (Base::Name, 0) => {
-                if let Some(p) = text(key) {
-                    out.extend(
-                        tx.name(p)?
-                            .map(|n| vec![key.clone(), Val::Id(n.target.digest())]),
-                    );
-                }
-            }
-            (Base::Name, 1) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.names_of(d)?
-                            .into_iter()
-                            .map(|n| vec![Val::Text(n.path), key.clone()]),
-                    );
-                }
-            }
-            (Base::Member, 0) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.relation(d)?
-                            .into_iter()
-                            .map(|e| vec![key.clone(), Val::Id(e.member)]),
-                    );
-                }
-            }
-            (Base::Member, 1) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.memberships_of(d)?
-                            .into_iter()
-                            .map(|n| vec![Val::Id(n), key.clone()]),
-                    );
-                }
-            }
-            (Base::Nominal, 0) => {
-                if let Some(d) = id(key) {
-                    out.extend(tx.nominal(d)?.map(|n| vec![key.clone(), Val::Text(n.kind)]));
-                }
-            }
-            (Base::Uses, 0) => {
-                if let Some(d) = id(key)
-                    && let Some(r) = tx.record(d)?
-                {
-                    out.extend(
-                        r.nominal_refs
-                            .into_iter()
-                            .map(|n| vec![key.clone(), Val::Id(n)]),
-                    );
-                }
-            }
-            (Base::Annotation, 0) => {
-                if let Some(d) = id(key)
-                    && let Some(a) = tx.annotation(d)?
-                {
-                    out.extend(
-                        a.subjects
-                            .iter()
-                            .map(|s| vec![key.clone(), Val::Text(a.kind.clone()), Val::Id(*s)]),
-                    );
-                }
-            }
-            (Base::Annotation, 2) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.annotations_of(d)?
-                            .into_iter()
-                            .map(|a| vec![Val::Id(a.id), Val::Text(a.kind), key.clone()]),
-                    );
-                }
-            }
-            (Base::Fact, 2) => {
-                if let Some(d) = id(key) {
-                    out.extend(
-                        tx.facts_of(d)?
-                            .into_iter()
-                            .map(|f| vec![Val::Id(f.id), Val::Text(f.kind), key.clone()]),
-                    );
-                }
-            }
-            _ => unreachable!("no access path for column {col} of {}", b.name()),
-        }
-        let out = Rc::new(out);
+        let out = Rc::new(self.facts.probe(b, col, key)?);
         self.charge(out.iter().map(|t| tuple_bytes(t)).sum::<u64>() + 64)?;
         self.memo
             .entry((b, col))
@@ -464,52 +335,32 @@ impl<'a> Exec<'a> {
         Ok(out)
     }
 
-    /// The `name` tuples whose path starts with `prefix` (any string, not
-    /// only a namespace), read as a range: pages of
-    /// [`ReadTx::names_from`] from `prefix` under its namespace, stopping at
-    /// the first path past the range. Memoised per prefix.
-    fn names_with_prefix(&mut self, prefix: &Val) -> Result<Rc<Vec<Tuple>>, Error> {
-        let Some(p) = text(prefix) else {
+    /// The tuples of `b` whose prefix column starts with `prefix`, read as a
+    /// range ([`Relations::prefix`]). Memoised per prefix.
+    fn with_prefix(&mut self, b: R::Schema, prefix: &Val) -> Result<Rc<Vec<Tuple>>, R::Error> {
+        let Val::Text(p) = prefix else {
             return Ok(Rc::new(Vec::new()));
         };
-        if let Some(r) = self.prefixed.get(p) {
+        if let Some(r) = self.prefixed.get(&b).and_then(|m| m.get(p)) {
             return Ok(r.clone());
         }
         self.stats.prefix_reads += 1;
-        let base = p.rfind('.').map_or("", |i| &p[..=i]);
-        let mut out: Vec<Tuple> = Vec::new();
-        let mut from = p.to_string();
-        let mut page = 64;
-        'pages: loop {
-            let names = self.tx.names_from(base, &from, page)?;
-            let more = names.len() == page;
-            for n in names {
-                if !n.path.starts_with(p) {
-                    break 'pages;
-                }
-                let t = match n.target {
-                    Target::Content(d) | Target::Nominal(d) => d,
-                };
-                from.clear();
-                from.push_str(&n.path);
-                out.push(vec![Val::Text(n.path), Val::Id(t)]);
-            }
-            if !more {
-                break;
-            }
-            // `from` is inclusive: the next path after the last one read.
-            from.push('\0');
-            page = (page * 2).min(4096);
-        }
-        let out = Rc::new(out);
+        let out = Rc::new(self.facts.prefix(b, p)?);
         self.charge(out.iter().map(|t| tuple_bytes(t)).sum::<u64>() + 64)?;
-        self.prefixed.insert(p.to_string(), out.clone());
+        self.prefixed
+            .entry(b)
+            .or_default()
+            .insert(p.clone(), out.clone());
         Ok(out)
     }
 
     /// The anti-join set for a negated base literal on `cols`, once
     /// [`Tuning::anti_join_after`] probes have been made; `None` before.
-    fn anti_set(&mut self, b: Base, cols: &[usize]) -> Result<Option<Rc<HashSet<Tuple>>>, Error> {
+    fn anti_set(
+        &mut self,
+        b: R::Schema,
+        cols: &[usize],
+    ) -> Result<Option<Rc<HashSet<Tuple>>>, R::Error> {
         let i = match self.anti.iter().position(|(x, c, _)| *x == b && c == cols) {
             Some(i) => i,
             None => {
@@ -540,88 +391,12 @@ impl<'a> Exec<'a> {
     }
 
     /// Every tuple of a base relation.
-    fn scan(&mut self, b: Base) -> Result<Rc<Vec<Tuple>>, Error> {
+    fn scan(&mut self, b: R::Schema) -> Result<Rc<Vec<Tuple>>, R::Error> {
         if let Some(r) = self.full.get(&b) {
             return Ok(r.clone());
         }
         self.stats.scans += 1;
-        let tx = self.tx;
-        let out: Vec<Tuple> = match b {
-            Base::Def => tx
-                .all_kinds()?
-                .into_iter()
-                .map(|(d, k)| vec![Val::Id(d), Val::Text(k)])
-                .collect(),
-            Base::Refs => tx
-                .all_refs()?
-                .into_iter()
-                .map(|(a, b)| vec![Val::Id(a), Val::Id(b)])
-                .collect(),
-            Base::Name => tx
-                .names_under("", usize::MAX)?
-                .into_iter()
-                .map(|n| {
-                    let t = match n.target {
-                        Target::Content(d) | Target::Nominal(d) => d,
-                    };
-                    vec![Val::Text(n.path), Val::Id(t)]
-                })
-                .collect(),
-            Base::Member => {
-                let mut out = Vec::new();
-                for n in tx.nominal_ids()? {
-                    out.extend(
-                        tx.relation(&n)?
-                            .into_iter()
-                            .map(|e| vec![Val::Id(n), Val::Id(e.member)]),
-                    );
-                }
-                out
-            }
-            Base::Nominal => {
-                let mut out = Vec::new();
-                for n in tx.nominal_ids()? {
-                    out.extend(tx.nominal(&n)?.map(|x| vec![Val::Id(n), Val::Text(x.kind)]));
-                }
-                out
-            }
-            Base::Uses => {
-                let mut out = Vec::new();
-                for d in tx.records_of_kind(None, usize::MAX)? {
-                    if let Some(r) = tx.record(&d)? {
-                        out.extend(
-                            r.nominal_refs
-                                .into_iter()
-                                .map(|n| vec![Val::Id(d), Val::Id(n)]),
-                        );
-                    }
-                }
-                out
-            }
-            Base::Annotation => {
-                let mut out = Vec::new();
-                for s in tx.annotation_subjects()? {
-                    out.extend(
-                        tx.annotations_of(&s)?
-                            .into_iter()
-                            .map(|a| vec![Val::Id(a.id), Val::Text(a.kind), Val::Id(s)]),
-                    );
-                }
-                out
-            }
-            Base::Fact => {
-                let mut out = Vec::new();
-                for s in tx.fact_subjects()? {
-                    out.extend(
-                        tx.facts_of(&s)?
-                            .into_iter()
-                            .map(|f| vec![Val::Id(f.id), Val::Text(f.kind), Val::Id(s)]),
-                    );
-                }
-                out
-            }
-        };
-        let out = Rc::new(out);
+        let out = Rc::new(self.facts.scan(b)?);
         self.charge(out.iter().map(|t| tuple_bytes(t)).sum())?;
         self.full.insert(b, out.clone());
         Ok(out)
@@ -688,17 +463,17 @@ impl<'a> Exec<'a> {
     /// Candidate tuples for an atom given the bound columns.
     fn candidates(
         &mut self,
-        a: &Atom,
+        a: &Atom<R::Schema>,
         step: &Step,
         env: &[Option<Val>],
         rels: &Rels,
         delta_lit: bool,
-    ) -> Result<Cand, Error> {
+    ) -> Result<Cand, R::Error> {
         let cols = &step.bound_cols;
         let params = self.params;
         match a.pred {
             Pred::Base(b) => {
-                for &c in access_columns(b) {
+                for &c in b.access_columns() {
                     if cols.contains(&c) {
                         let key = val(params, &a.args[c], env).unwrap();
                         return Ok(Cand::Owned(self.lookup(b, c, key)?));
@@ -706,7 +481,7 @@ impl<'a> Exec<'a> {
                 }
                 if let (Some(s), true) = (&step.prefix, self.tuning.prefix_paths) {
                     return Ok(Cand::Owned(
-                        self.names_with_prefix(val(params, s, env).unwrap())?,
+                        self.with_prefix(b, val(params, s, env).unwrap())?,
                     ));
                 }
                 Ok(Cand::Owned(self.scan(b)?))
@@ -738,14 +513,14 @@ impl<'a> Exec<'a> {
     #[allow(clippy::too_many_arguments)]
     fn join(
         &mut self,
-        body: &[Literal],
+        body: &[Literal<R::Schema>],
         steps: &[Step],
         at: usize,
         delta: Option<usize>,
         env: &mut Vec<Option<Val>>,
         rels: &Rels,
-        emit: &mut Emit<'_>,
-    ) -> Result<(), Error> {
+        emit: &mut Emit<'_, R::Error>,
+    ) -> Result<(), R::Error> {
         self.tick()?;
         let Some(step) = steps.get(at) else {
             return emit(env);
@@ -901,13 +676,18 @@ pub struct Evaluated {
 
 /// Evaluates a checked query. `strata` must be the strata of `q` (from
 /// [`crate::check::stratify`]).
-pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated, Error> {
+pub fn run<R: Relations>(
+    exec: &mut Exec<R>,
+    q: &Query<R::Schema>,
+    strata: &[Vec<u32>],
+) -> Result<Evaluated, R::Error> {
     if exec.params.len() != q.params.len() {
         return Err(Error::Check(format!(
             "the query takes {} parameters, {} given",
             q.params.len(),
             exec.params.len()
-        )));
+        ))
+        .into());
     }
     for (i, (v, s)) in exec.params.iter().zip(&q.params).enumerate() {
         if v.sort() != *s {
@@ -916,7 +696,8 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                 i + 1,
                 s.as_str(),
                 v.sort().as_str()
-            )));
+            ))
+            .into());
         }
     }
     let n = q.preds.len();
@@ -931,7 +712,7 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
         let rules: Vec<usize> = (0..q.rules.len())
             .filter(|&i| in_s(q.rules[i].head))
             .collect();
-        let recursive = |r: &Rule| {
+        let recursive = |r: &Rule<R::Schema>| {
             r.body
                 .iter()
                 .enumerate()
@@ -946,7 +727,7 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
         };
         // Variants: each rule once in the first round; each recursive
         // literal as the delta in later rounds.
-        let plan = |r: &Rule, first: Option<usize>| -> Vec<Step> {
+        let plan = |r: &Rule<R::Schema>, first: Option<usize>| -> Vec<Step> {
             let mut bound = vec![false; r.vars as usize];
             let order = plan::order(&r.args, &r.body, &mut bound, first).expect("checked");
             steps(&r.body, &order, r.vars, &[])
@@ -1009,7 +790,7 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                 let mut env = vec![None; r.vars as usize];
                 let full = &rels.full[r.head as usize];
                 let fresh_p = &mut fresh[r.head as usize];
-                let mut emit = |env: &[Option<Val>]| -> Result<(), Error> {
+                let mut emit = |env: &[Option<Val>]| -> Result<(), R::Error> {
                     let t: Tuple = r.args.iter().map(|t| ground(t, env, params)).collect();
                     let b = tuple_bytes(&t);
                     if !full.set.contains(&t) && fresh_p.insert(t) {
@@ -1019,7 +800,8 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                         if derived > max_derived {
                             return Err(Error::Limit(format!(
                                 "more than {max_derived} derived tuples"
-                            )));
+                            ))
+                            .into());
                         }
                         charge(&held, 4 * b, max_bytes)?;
                     }
@@ -1098,7 +880,7 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
         let mut groups: Vec<(Tuple, Vec<HashSet<Val>>)> = Vec::new();
         let mut gi: HashMap<Tuple, usize> = HashMap::new();
         {
-            let mut emit = |env: &[Option<Val>]| -> Result<(), Error> {
+            let mut emit = |env: &[Option<Val>]| -> Result<(), R::Error> {
                 let get = |c: usize| val(params, &out_terms[c], env).expect("safe select");
                 let hit = if let [c] = group_cols[..] {
                     gi.get(std::slice::from_ref(get(c))).copied()
@@ -1133,7 +915,8 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                 if entries > cap {
                     return Err(Error::Limit(format!(
                         "more than {cap} groups and distinct values while counting"
-                    )));
+                    ))
+                    .into());
                 }
                 Ok(())
             };
@@ -1164,7 +947,7 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
         let mut seen: HashSet<Tuple> = HashSet::new();
         let mut full_stop = false;
         {
-            let mut emit = |env: &[Option<Val>]| -> Result<(), Error> {
+            let mut emit = |env: &[Option<Val>]| -> Result<(), R::Error> {
                 let t: Tuple = out_terms.iter().map(|t| ground(t, env, params)).collect();
                 if !seen.contains(&t) {
                     charge(&held, 2 * tuple_bytes(&t), max_bytes)?;
@@ -1172,13 +955,14 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
                     rows.push(t);
                     if rows.len() >= cap {
                         full_stop = true;
-                        return Err(Error::Limit("rows".into()));
+                        return Err(Error::Limit("rows".into()).into());
                     }
                 }
                 Ok(())
             };
             match exec.join(&s.body, &st, 0, None, &mut env, &rels, &mut emit) {
-                Err(Error::Limit(_)) if full_stop => {}
+                // The sentinel above: nothing runs after `emit` fails.
+                Err(_) if full_stop => {}
                 other => other?,
             }
         }
@@ -1192,8 +976,10 @@ pub fn run(exec: &mut Exec, q: &Query, strata: &[Vec<u32>]) -> Result<Evaluated,
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_schema::Base;
+    use sophia_hash::Digest;
 
-    fn neg(args: Vec<Term>) -> Literal {
+    fn neg(args: Vec<Term>) -> Literal<Base> {
         Literal::Neg(Atom {
             pred: Pred::Base(Base::Refs),
             args,
