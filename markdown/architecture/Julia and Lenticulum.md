@@ -114,6 +114,25 @@ Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching an
 3. **Is a written `.flow.json` enough for graphs built in Julia**, in place of the live graph source of this page's §3? Recommended: yes. Live values already arrive by terminal lines; a source can follow if a graph changes while it runs.
 4. **Which Lenticulum does generated code target**, the registry's snapshot or the development branch? Recommended: the development branch, with the tested commit written into the generated file's header, until Lenticulum makes releases.
 
+## WP-38: what the programs send while they run (2026-12-28)
+
+| program | a step | on blocks | inside subsystems | on wires |
+|---|---|---|---|---|
+| RxInfer (`inference.jl`) | each iteration, from RxInfer's callbacks (one if the model is exact) | `mean`, `var` of latent variables; free energy of the run | yes, by path | no |
+| Lenticulum (`model.jl`) | each sweep | `mean`, `var` of latent variables | the generator takes no subsystems | no |
+| Lux, ModelingToolkit | none | — | — | — |
+
+The RxInfer program needs RxInfer 6 or later: its callbacks take one event, and the free energy has one (`on_free_energy_update`). Tried with RxInfer 6.4.0 and Julia 1.13.1. It writes the lines itself, like Lenticulum's, and does not load `Moonkale.jl`: one way to send is enough, and the program runs without the package. What that costs: the `start` line says no `environment`, `seed` or `params`, so a run's record does not have them (LT-13).
+
+Seen in the app (2026-12-28): a mean-field flow with two subsystem instances, started with the flow's *Run* button with the real RxInfer, showed the beliefs on the blocks, went back through its 30 iterations with the slider and showed the inner variables inside a subsystem. That check was by hand: the `rxinfer` suite runs the program outside the app.
+
+**Still missing:**
+
+- **Messages on wires** (LT-12, [[Messages on Wires]]): no program sends `edges`. RxInfer 6 reports each message rule it calls (`after_message_rule_call`), but the generator has to say which wire a factor node's interface is, through the plate loops, and choose which of the many messages of an iteration to send. Lenticulum keeps the messages in Mycelium's store, which the program would have to read.
+- **Values on factors** (LT-10): no program sends an energy per factor. RxInfer has events for each term of the free energy (`after_factor_bound_free_energy`), Lenticulum has `factor_free_energies`.
+- **Subsystems in Lenticulum:** the generator refuses them.
+- **Lux and ModelingToolkit** send nothing.
+
 ## Not decided
 The wire format between Julia and Moonkale (JSON lines first); whether the factor-graph document is a flow-editor document with a stricter schema or its own; how a schedule is authored (overlay vs. a second, small DAG); what "large" is for a factor graph in practice (measure with Lenticulum's own examples once they exist).
 
