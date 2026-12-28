@@ -396,3 +396,16 @@ text), the view says so and its edits are not saved. Tests: `packages/math/src/p
 
 Lesson: an editor that parses and reserialises a file must not be given syntax
 its parser does not know.
+
+## P-250 — Two adjacent backslash formulas lock Rich mode (2026-12-28)
+
+**Status:** open
+
+A note with `\(a\)\(b\)` (two backslash formulas with nothing between) opens
+locked in Rich mode: its edits are not saved. `moonkale_math::protect` (P-249)
+wraps each formula the view would rewrite in a code span of its own. For two
+adjacent ones the closing backtick of the first and the opening backtick of the
+second merge into one run of two, so Markdown reads something else, `restore`
+does not give the source back and `Protected.faithful` is false. `$a$\(b\)` and
+`\(a\)$b$` are fine. Source mode is not affected, and *Normalise math* refuses
+a rewrite that would create this state.

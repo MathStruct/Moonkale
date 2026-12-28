@@ -42,8 +42,9 @@ pub struct Normalised {
     pub changes: Vec<Change>,
     /// Formulas that stay in another form than the target's.
     pub kept: usize,
-    /// The document is over [`MAX_SOURCE`], or checking its rewrites would
-    /// read too much: nothing changes, and `kept` says nothing.
+    /// The document is over [`MAX_SOURCE`], has too many formulas to rewrite,
+    /// or checking them would read too much: nothing changes, and `kept` says
+    /// nothing.
     pub gave_up: bool,
 }
 
@@ -63,6 +64,10 @@ pub const MAX_SOURCE: usize = 512 << 10;
 /// The most bytes read to check rewrites, over all passes. It keeps the worst
 /// case around half a second in a native release build.
 const MAX_WORK: usize = 12 << 20;
+
+/// The most rewrites: what a reviewed edit can hold. Past it, checking them
+/// would be work for nothing.
+const MAX_EDITS: usize = 4096;
 
 /// The most passes: a rewrite can give a later line another context.
 const MAX_PASSES: usize = 4;
@@ -150,8 +155,8 @@ fn difference(old: &str, new: &str) -> Change {
     }
 }
 
-/// One round of rewrites, checked against `source`; `None` when that would
-/// read too much.
+/// One round of rewrites, checked against `source`; `None` when they are too
+/// many or checking them would read too much.
 fn pass(source: &str, target: Target, work: &mut Work) -> Option<Normalised> {
     if !work.read(source.len()) {
         return None;
@@ -171,6 +176,9 @@ fn pass(source: &str, target: Target, work: &mut Work) -> Option<Normalised> {
             Some(edit) => edits.push(edit),
             None => kept += 1,
         }
+    }
+    if edits.len() > MAX_EDITS {
+        return None;
     }
     if edits.is_empty() {
         return Some(Normalised {
@@ -703,10 +711,14 @@ mod tests {
             assert!(read <= MAX_WORK, "{size}: {read}");
         }
         // What passes takes the source, the result, and the result again.
-        let good = "text \\(x\\) words.\n\n".repeat(MAX_SOURCE / 20);
+        let filler = "some words of prose here.\n\n".repeat(4);
+        let good = format!("text \\(x\\) words.\n\n{filler}").repeat(MAX_EDITS);
         let (read, gave_up) = work(&good);
         assert!(!gave_up);
         assert!(read <= 3 * good.len(), "{read}");
+        // More rewrites than an edit holds are not checked at all.
+        let many = "\\(x\\) w.\n\n".repeat(MAX_EDITS + 1);
+        assert_eq!(work(&many), (many.len(), true));
         // What is known to fail is not tried.
         let digits = "\\(y\\)2 words.\n\n".repeat(MAX_SOURCE / 20);
         assert_eq!(work(&digits), (digits.len(), false));

@@ -80,7 +80,11 @@ Each rewrite is checked by reading the result again (the same formulas, inline o
 - a display formula inside other text of a heading or table cell (no lines to give it);
 - anything that would read differently: `\(x\)2`, `\(x\)` after a price on the same line, a formula with a blank or list-like line in a fence, or a change that would leave two code spans touching.
 
-Documents over 512 KiB or with more than 4096 changes are refused (the bounds of a reviewed edit).
+The command runs on the UI thread, so its work is bounded and nothing changes when a bound is passed:
+
+- a document over 512 KiB (what a reviewed edit holds) is refused before it is read;
+- so is one with more than 4096 formulas to rewrite (the most changes of a reviewed edit);
+- a rewrite that reads differently is found by reading the whole result again, halving until the bad ones are alone. All those readings together are capped at 12 MiB, about half a second natively (slower in wasm). A large document with many such formulas reaches the cap; the status bar says there was too much to check. A digit after the closing `$` is known to fail and costs nothing.
 
 Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, separate command. Normalising changes delimiters only.
 
@@ -106,7 +110,7 @@ What search and the rest of §3 find in place (2026-12-28):
 - **One parser, `packages/math`** (no I/O, builds for wasm). `find` gives every formula with its range, body range, delimiter, display flag and forced language; `Formula::text` strips container prefixes; `split_marker` reads a leading `typst `. `normalise` gives the replacements of §3 without applying them, which is what a diff view or a folder run needs.
 - **Settings:** `math_settings.rs` in `packages/editors/markdown` merges the layers into the classifier's `Preference`. Answers are cached in the view (`packages/js/milkdown/src/math.ts`) by display, marker and source; `mathRedraw` forgets them.
 - **Search, index, diagnostics:** take formulas from `find`. Render errors exist only in the open view today (the answers of `math.rs`); diagnostics need a place that renders without one. Typst: `moonkale_typst::math`, bounded and cached; on the web `POST /api/typst/math`.
-- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`). One known gap: two backslash formulas with nothing between (`\(a\)\(b\)`) do not round-trip, so Rich mode locks the note.
+- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`). One known gap: two backslash formulas with nothing between (`\(a\)\(b\)`) do not round-trip, so Rich mode locks the note (P-250).
 - **Not covered:** names defined in `.moonkale/math.typ` are unknown to the classifier; Android has no compiler and shows a note.
 
 Work package: WP-36 in [[Work Packages]].
