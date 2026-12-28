@@ -43,6 +43,8 @@ A Sophia source already answers `query`: the same syntax over the **store's** re
 `limits()`: 10,000 rows, 100 million join steps, 1 million derived tuples, 256 MiB estimated, 10 s (1 s in a browser), cancellable; the query text at most 64 KiB; at most 100,000 nodes. Over a part of a graph (the source truncated it, or it has more nodes) a query with `!` or `count` is refused and any other answer is marked truncated.
 
 - The estimate of bytes does not count the facts themselves, which hold a copy of the graph's labels, keys and properties.
+- A relation's facts are made when a query first reads it, and nothing is kept between queries: a source gives no version of its graph to check a cache against. Measured on 2026-12-28 on this repository's own index in a release build (cut at 100,000 nodes, 208,000 edges; a temporary test around `IndexSource::build`, `Query::All` and `answer`): `All` 1.3 s, a query over `node` that finds nothing 35 ms, listing every node (10,000 rows) 90 ms, the closure over links 1.7 s. Making all the facts up front had cost 1.8 s for each of them.
+- That index is over the node cap, so on a repository of this size `!` and `count` are refused.
 - A source answers `All` with what it has. A folder source does not answer it (its index does), and a database gives its schema graph, not its rows.
 - An edge to a node the source did not list is not a fact.
 

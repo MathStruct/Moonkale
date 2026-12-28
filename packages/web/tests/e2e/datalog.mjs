@@ -10,7 +10,6 @@ const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
 const logs = [];
 page.on("console", (m) => { const t = m.text(); if (!t.includes("session[")) logs.push(`[${m.type()}] ${t.slice(0, 300)}`); });
 const step = async (n, f) => { process.stdout.write(`- ${n} … `); await f(); console.log("ok"); };
-const rowCount = () => page.$$eval(".mk-table-grid .mk-table-row", (r) => r.length);
 const meta = () => page.$eval(".mk-table-meta", (e) => e.textContent.trim()).catch(() => "");
 const nodes = () => page.$eval(".mk-graph-info", (e) => e.getAttribute("data-nodes"));
 const run = () => control(page, "click", ".mk-table-query button:has-text('Run')");
@@ -42,10 +41,18 @@ try {
   await step("a rule over links answers: what Home.md reaches", async () => {
     await page.fill(".mk-table-sql", 'query reached\n  to(a, b) = edge(a, b, :Links)\n  to(a, c) = to(a, b) && edge(b, c, :Links)\n  select b where key(h, "Home.md") && to(h, b)\nend');
     await run();
-    // Alpha, Beta, Missing, and Home itself over Alpha's link back.
-    await waitMeta(/4 rows/);
+    // Alpha, Beta and Missing; over Alpha's links back also Home itself and lib.rs.
+    await waitMeta(/5 rows/);
     console.log("\n  meta:", await meta());
     await page.screenshot({ path: `${S}/wp20-datalog.png` });
+  });
+  await step("the Example button puts a closure over links in the box, and it runs", async () => {
+    await page.click(".mk-table-example");
+    const q = await page.$eval(".mk-table-sql", (t) => t.value);
+    if (!q.startsWith("query reached")) throw new Error(q);
+    await run();
+    await waitMeta(/\d+ rows · 2 columns/);
+    console.log("\n  meta:", await meta());
   });
   await step("a mistake names the relations of graph@1", async () => {
     await page.fill(".mk-table-sql", "select x where def(x, _)");
@@ -73,13 +80,16 @@ try {
   await step("a database table offers sql and datalog; datalog answers with its columns", async () => {
     await control(page, "click", ".mk-tree-row >> text=data.sqlite");
     await control(page, "click", ".mk-tree-row >> text=users");
-    await page.waitForSelector(".mk-table-dialects", { timeout: 20000 });
-    const dialects = await page.$$eval(".mk-table-dialects:visible button", (l) => l.map((x) => x.textContent.trim())).catch(async () => page.$$eval(".mk-table-dialects button", (l) => l.map((x) => x.textContent.trim())));
+    // The index's query box stays open behind this one (with one dialect, so
+    // no switch): only what is visible counts.
+    const dialectBar = page.locator(".mk-table-dialects");
+    await dialectBar.waitFor({ state: "attached", timeout: 20000 });
+    const dialects = (await dialectBar.locator("button").allTextContents()).map((t) => t.trim());
     if (dialects.join() !== "sql,datalog") throw new Error(dialects.join());
-    await page.click(".mk-table-dialects button:has-text('datalog')");
-    await waitMeta(/3 rows/);
-    const q = await page.$eval(".mk-table-sql", (t) => t.value);
-    console.log("\n  query:", q, "| rows:", await rowCount());
+    await control(dialectBar.locator("button", { hasText: "datalog" }), "click");
+    await page.locator(".mk-table-meta:visible", { hasText: "3 rows · 2 columns" }).waitFor({ timeout: 30000 });
+    const q = await page.locator(".mk-table-sql:visible").inputValue();
+    console.log("\n  query:", q);
     if (!q.includes('key(a, "table:users")')) throw new Error(q);
     await page.screenshot({ path: `${S}/wp20-datalog-sqlite.png` });
   });

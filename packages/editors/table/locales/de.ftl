@@ -54,3 +54,5 @@ table-result-actions = Ergebnisaktionen
 table-datalog-command = Datalog: { $source } abfragen
 table-datalog-title = Datalog · { $source }
 table-relations = Relationen: { $relations }
+table-example = Beispiel
+table-example-title = Ein Beispiel einsetzen: was was über Links erreicht

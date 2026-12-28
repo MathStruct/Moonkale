@@ -47,6 +47,11 @@ fn default_query(node: &Node, dialect: &str) -> String {
     }
 }
 
+/// A `datalog` query that runs on any folder's index: what reaches what over
+/// links.
+const EXAMPLE: &str = "query reached\n  to(a, b) = edge(a, b, :Links)\n  \
+                       to(a, c) = to(a, b) && edge(b, c, :Links)\n  select a, b where to(a, b)\nend";
+
 /// The relations of the two Datalog dialects, as a query writes them.
 fn relations(dialect: &str) -> Option<&'static str> {
     match dialect {
@@ -353,7 +358,7 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
 
                 textarea {
                     class: "mk-table-sql",
-                    rows: 2,
+                    rows: "{text.read().lines().count().clamp(2, 8)}",
                     spellcheck: false,
                     placeholder: "{dialect}",
                     value: "{text}",
@@ -398,7 +403,17 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
             // Which relations a text can ask about: the graph's and a Sophia
             // store's own are different languages beside each other.
             if let Some(relations) = relations(dialect()).filter(|_| !agent_result) {
-                p { class: "mk-table-relations", {t!(ws, L, "table-relations", relations = relations)} }
+                p { class: "mk-table-relations",
+                    {t!(ws, L, "table-relations", relations = relations)}
+                    if dialect() == moonkale_graph_query::DIALECT {
+                        button {
+                            class: "mk-btn mk-table-example",
+                            title: t!(ws, L, "table-example-title"),
+                            onclick: moonkale_ext_api::crash::event(move |_| text.set(EXAMPLE.to_string())),
+                            {t!(ws, L, "table-example")}
+                        }
+                    }
+                }
             }
             if agent_result {
                 details {class:"mk-table-result-menu",summary {"aria-label":t!(ws,L,"table-result-actions"),"⋯"}

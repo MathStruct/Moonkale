@@ -54,3 +54,5 @@ table-result-actions = 结果操作
 table-datalog-command = Datalog：查询 { $source }
 table-datalog-title = Datalog · { $source }
 table-relations = 关系：{ $relations }
+table-example = 示例
+table-example-title = 填入示例：通过链接可以到达哪些内容

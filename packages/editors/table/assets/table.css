@@ -8,6 +8,7 @@
 .mk-table-filter { margin-left: auto; width: 180px; font-size: 11.5px; padding: 2px 6px; border-radius: 3px; border: 1px solid var(--wb-line); background: var(--wb-sunken); color: var(--wb-ink); }
 .mk-table-msg { padding: 12px; opacity: 0.7; }
 .mk-table-relations { margin: 0; padding: 0 12px 4px; font-size: 11px; opacity: 0.65; font-family: 'JetBrains Mono', 'Noto Sans Mono CJK SC', monospace; user-select: text; }
+.mk-table-example { margin-left: 8px; font-size: 11px; padding: 0 6px; }
 .mk-table-error { color: var(--wb-danger); opacity: 1; font-family: 'JetBrains Mono', 'Noto Sans Mono CJK SC', monospace; font-size: 12px; white-space: pre-wrap; }
 /* The virtualised grid (grid.rs): one scroll box; a sizer as tall and wide
    as every row and column; the drawn window positioned inside it. Row and
