@@ -40,3 +40,5 @@ Termination, positivity of a `data`, use exactly once (usage 1), and that a `Pro
 `tests/check.rs`: written programs with the answer expected, one per rule. `tests/sound.rs`: random programs made to fit are typed, run in [[sophialang_eval]], and give a value of the declared type. When a random one is damaged (an expression of another type, one argument more, a missing case) and still called typed, the interpreter does not stop on a mismatch.
 
 **Abstract types** ([[Abstract Types]] §7) are not built here: a difference from one, or from `Below(P)`, is "not decided", never wrong (B-115).
+
+**Structs with type parameters** (B-126): a call with at most the type arguments has the struct's declared type, with more it is the constructor. A bound (`T<:Real`) is not decided, as all of abstract types.

@@ -11,3 +11,5 @@
 `is_incomplete` is true if any hole or unresolved name occurs.
 
 `Place` says where in a definition a subterm is: which of its `terms()`, and the child numbers down as `Term::children` counts them. `Definition::at` finds it. Checkers report places; they are display data and no part of an id.
+
+**Type parameters** (B-126): a layout's declared type is `(T::Type) --> Below(P)`, its parameters and its parent, and its fields stand below the parameters. `type_parameters` gives them, and `struct_constructor` the type of the constructor made from them: `(T::Type) --> field --> … --> Dual(T)`.

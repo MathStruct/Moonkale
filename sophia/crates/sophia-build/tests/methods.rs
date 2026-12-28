@@ -655,6 +655,18 @@ fn type_parameters_choose_methods() {
     assert_eq!(failed, "");
     assert_eq!(ran.split(' ').count(), 14, "{ran}");
     assert_eq!(sophia_build::check_store(&store).unwrap(), []);
+    // Without its parent, `Cell` fits no method for a `Seq`.
+    let moved = DUAL.replace("struct Cell(T::Type) <: Seq(T)", "struct Cell(T::Type)");
+    tree(&[("m.sph", &moved)])
+        .plan()
+        .unwrap()
+        .write(&store)
+        .unwrap();
+    let (ran, failed, _) = run(&store, None);
+    assert_eq!(
+        (ran.as_str(), failed.as_str()),
+        ("parent parent_open", "parent parent_open")
+    );
 }
 
 #[test]

@@ -41,3 +41,5 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 **Abstract types** (B-115): `Below(P)` prints as `<:P` after a binder's name, as ` <: P` after the name of a struct, layout or abstract type, and as `Type <: P` elsewhere, at the level of a comparison.
 
 **Methods of built-ins** (B-123). A method names an operator by itself (`method +(…)`). `print_built_in_checked` prints methods that follow the text of their type, and reads them back ([[read_back]]).
+
+**Type parameters** (B-126): a layout's binders print as a list. A `data` prints with a list when all its constructors begin with the parameters of its declared type, with the same marks, and give the type back at them; otherwise in the long form. Both have the same content id.
