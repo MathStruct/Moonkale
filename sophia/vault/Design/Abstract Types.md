@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Steps 1 and 2 of §8 are built (2026-12-28): programs, `sophia build` and the editor have abstract types. The type checker does not know them yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
+> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Steps 1 and 2 of §8 are built (2026-12-28): programs, `sophia build` and the editor have abstract types. The type checker does not know them yet. Structs and `data` have type parameters (§9).** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[sophia/crates/sophialang-core/src/methods|methods]].
 
@@ -39,7 +39,7 @@ Counted from the signatures at `cf39398`, by pattern matching on the text, so a 
 
 - **Abstract types are extended from other packages.** The nine packages declare 30. 49 subtypes sit in another package than their abstract type: 28 of `AbstractLenticulumFactor`, 15 of `AbstractOpenModel`, 6 of others.
 - **Two parents are never needed.** Julia has no way to write them, and the packages work without.
-- **Type parameters are common:** 200 of 285 structs have some. A `struct` in sophialang has none yet (B-126).
+- **Type parameters are common:** 200 of 285 structs have some. In sophialang a `struct` and a `data` have them since 2026-12-28 (B-126, §9).
 - **Hierarchies are flat:** at most two levels of their own, plus Julia's numbers and arrays.
 
 ## 2. Open or closed? (decided: open)
@@ -67,8 +67,8 @@ struct Circle <: Round
     r::Float64
 end
 
-data Array :: (A::Type) --> Type <: AbstractArray(A)
-    empty :: (A::Type) --> Array(A)
+data Array(A::Type) <: AbstractArray(A)
+    empty :: Array(A)
 end
 ```
 
@@ -158,20 +158,35 @@ Nothing is within `Float64` but `Float64` itself, so this is a method for that o
 4. **Unions,** as several methods.
 5. **Against real Julia:** the same signatures and calls in both, on a committed table; every difference listed. That is what B-115 asks for as a whole.
 
-Type parameters of a `struct` (B-126) are needed for most of Lenticulum's types, and are best built between 2 and 3.
+Type parameters of a `struct` (B-126), which most of Lenticulum's types need, are built between 2 and 3 (§9).
 
 ## 9. Notes for the next steps (2026-12-28)
 
-Written by the session that built steps 1 and 2. These are proposals and pointers; only the syntax of a struct's type parameters is decided.
+Written by the session that built steps 1 and 2. These are proposals and pointers, except for the first part, which is built.
 
-**Type parameters of a `struct` (B-126)**
+**Type parameters of a `struct` and a `data` (B-126, built 2026-12-28)**
 
-- **Syntax (decided by Daniel, 2026-12-28):** round brackets, the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`.
-- **Record:** a layout's declared type is only its parent today, `Below(P)`. With parameters it would be `(T::Type) --> Type <: P(T)`, as a `data` has it, and the fields would stand below those binders. A layout without parameters must keep its content id.
-- **Values:** the constructor would take `T` as an argument, as a `data`'s does, until arguments are inferred (B-130). A run has to keep `T` with the value, or no method can ask for `Dual(Float64)` ([[SP-016 Dispatch on type arguments that are erased]]).
-- **Where it goes in the code:** the text in `parser.rs`, `elab.rs` and `print.rs` of `sophialang-syntax`, beside what `data` and `<:` do there; the call and the `match`, which count a struct's fields, in `well_formed.rs` (`Matched::Struct`); in the interpreter `Machine::type_of`, which gives a `data`'s value its type arguments and a struct's none; `keeps` and `declared` in [[sophia/crates/sophialang-core/src/methods|methods]], the first for which arguments a method may ask about, the second for the parent. The editor and `sophia build` take a layout as it is.
-- **Tests to extend:** `abstract_types_print_as_written` (text), `a_new_parent_runs_what_rests_on_it` (build), `abstract_types_are_edited` (editor), `tests/dispatch.rs` of the interpreter (methods for `Dual(Float64)` and `{T<:Real}, x::Dual(T)`).
-- **Not settled:** whether `T` is erased in the constructor, and how a parent uses it (`struct V(T::Type) <: AbstractArray(T)`).
+```julia
+struct Dual(T<:Real) <: Real        # keeps T
+    value::T
+    slope::T
+end
+
+data Maybe({A::Type})               # erases A
+    none :: Maybe(A)
+    some :: A --> Maybe(A)
+end
+
+method kind({T<:Real}, x::Dual(T))::Int64 …
+method kind(x::Dual(Float64))::Int64 …
+```
+
+- **Syntax (Daniel, 2026-12-28):** round brackets. `(T<:Real)` keeps the type with the value, so that a method can ask for it; `({T<:Real})` erases it ([[SP-016 Dispatch on type arguments that are erased]]). Both are written in calls and patterns until arguments are inferred (B-130): `Dual(Float64, 1.5, 2.0)`, `Dual(_, v, s) => …`.
+- **The parent** is an expression with the parameters in scope: `struct V(T::Type) <: AbstractArray(T)`.
+- **Record of a `struct`:** the declared type of its layout is `(T::Below(Real)) --> Below(P)`, or `… --> Type` without a parent, and the fields stand below those binders. A layout without parameters has the record it had, and its content id.
+- **Record of a `data`:** nothing new. The list is a way to write what could be written before: the declared type gets the parameters, and each constructor's type gets the list in front. So `data List({A::Type})` has the content id of `data List :: Type --> Type` with `{A::Type}` in each constructor, and it is printed with the list whichever way it was written. An index that a constructor chooses comes after the list: `data Vec(A::Type) :: Nat --> Type`. Constructors that do not agree on a list print in the long form.
+- **`Dual(Float64)`** with exactly the type arguments is the type, and it can still be called with the fields. A struct with parameters and no fields is `Tag(Int64)` as a type and `Tag(Int64)()` as a value.
+- **Left open:** a bound in the list is not enforced: `Dual(Bool, …)` runs, and the checker answers *not decided*, as for every abstract type (step 3). The constructor form of SPEC-005 §7, `cons(x::A, xs::List(A)) :: List(A)`, is not read.
 
 **The checker (step 3)**
 

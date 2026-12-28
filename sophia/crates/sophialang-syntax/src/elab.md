@@ -32,3 +32,5 @@ A `struct` becomes `Item::Struct` (B-123): a nominal entity whose one member is 
 A method whose body is a function right under its parameters is refused: that term has one parameter more ([[Generic Functions and Structs]] §3), and only the text still shows the difference.
 
 **Abstract types** (B-115): `abstract` becomes `Item::Abstract`, a nominal entity whose one member is a record of `Kind::Abstract`. A struct's parent is the declared type of its layout. `SKind::Below(P)` is the built-in `Below` applied to `P` ([[well_formed]]).
+
+**Type parameters of a `struct`** (B-126) are in scope in its parent and its fields. A `match` may name the applied type, `match d :: Dual(Float64)`; the names of its cases come from its head.

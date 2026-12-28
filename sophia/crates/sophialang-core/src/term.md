@@ -20,3 +20,5 @@
 **Explicit stacks everywhere on the read path (2026-10-24).** `walk`, `map`, `Clone`, `PartialEq` and `Hash` now use explicit stacks (`children` lists a node's subterms in canonical order; `shallow` copies a node without them; `slots` gives mutable access to them), so they need no stack growth and work at depth 100 000 in a wasm engine (`tests/wasm_deep.rs`, Node and Firefox). `Debug` is iterative too (below).
 
 **`Debug` without recursion (2026-10-24).** `Term`'s `Debug` describes one level at a time to [[debug]]'s renderer, which prints derive's layout for `{:?}` and `{:#?}`. A test compares both modes with a mirror enum that derives `Debug`, on 2 000 random terms (`tests/round_trip.rs`, `debug_like_derive`); the `core` profile, which prints `{:#?}`, is byte-identical to before on the sample and 200 generated definitions. Nothing in `term.rs` recurses on the call stack any more.
+
+`Term::under(n)` is a term as it stands below `n` more binders.

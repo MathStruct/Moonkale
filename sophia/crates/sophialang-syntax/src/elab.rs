@@ -279,6 +279,14 @@ pub(crate) fn resolve_path(
     .path(path)
 }
 
+/// What a type is applied to: `List` of `List(Int64)`.
+pub(crate) fn applied(mut t: &Term) -> &Term {
+    while let Term::App(head, _) = t {
+        t = head;
+    }
+    t
+}
+
 fn any() -> Term {
     Term::Nominal(builtin("Any"))
 }
@@ -371,7 +379,7 @@ impl Elab<'_> {
             }
             SBody::Layout { ty, fields } => Definition {
                 kind: Kind::Layout,
-                ty: ty.as_ref().map(|t| self.part(t)).transpose()?,
+                ty: self.struct_type(ty.as_ref())?,
                 body: Body::Fields(
                     fields
                         .iter()
@@ -393,7 +401,7 @@ impl Elab<'_> {
                 return Ok(Item::Abstract { name, record });
             }
             SBody::Struct { ty, fields } => {
-                let ty = ty.as_ref().map(|t| self.part(t)).transpose()?;
+                let ty = self.struct_type(ty.as_ref())?;
                 let mut seen = std::collections::HashSet::new();
                 let mut out = Vec::new();
                 for (n, t) in fields {
@@ -467,6 +475,17 @@ impl Elab<'_> {
             }
         };
         Ok(Item::Definition { name, def })
+    }
+
+    /// A struct's declared type. Its parameters are in scope from here on.
+    fn struct_type(&mut self, ty: Option<&SExpr>) -> R<Option<Term>> {
+        let Some(mut at) = ty else { return Ok(None) };
+        let ty = self.part(at)?;
+        while let SKind::Pi(b, rest) = &at.kind {
+            self.scope.push(b.name.clone());
+            at = rest;
+        }
+        Ok(Some(ty))
     }
 
     /// [`Elab::expr`] for the next of the definition's terms.
@@ -900,7 +919,7 @@ impl Elab<'_> {
                 if is_bool(d) {
                     return Some(BOOL_CASES.map(String::from).to_vec());
                 }
-                self.ctor_names(d)
+                self.ctor_names(applied(d))
             })
         } else {
             None
@@ -910,7 +929,7 @@ impl Elab<'_> {
             let below = usize::from(motive.is_some());
             vals.iter()
                 .nth_back(below)
-                .and_then(|d| self.struct_case(d))
+                .and_then(|d| self.struct_case(applied(d)))
         });
         let of_struct = of_struct.flatten().unwrap_or_default();
         let mut seq: Vec<Step<'e>> = Vec::new();

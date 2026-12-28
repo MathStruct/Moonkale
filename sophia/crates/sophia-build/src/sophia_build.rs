@@ -21,6 +21,7 @@ use sophialang_core::builtin_methods;
 use sophialang_core::methods::{
     Fault, MethodType, method_type, parameters, table_faults, unseen_message,
 };
+use sophialang_core::well_formed::BELOW;
 use sophialang_core::{
     Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
     normalise_batch, samples::builtin,
@@ -462,12 +463,8 @@ fn dispatch_faults(
         for fault in table_faults(defs, &types) {
             let (i, message) = match fault {
                 Fault::Unseen(i, u) => {
-                    let name = u.erased_by.and_then(|t| {
-                        let names = plan.build.names.iter();
-                        let mut of_t = names.filter(|n| plan.build.records[n.1].id == t);
-                        of_t.next().map(|n| n.0.as_str())
-                    });
-                    let why = unseen_message(&u, name);
+                    let name = u.erased_by.map(|t| plan.name_of(&t));
+                    let why = unseen_message(&u, name.as_deref());
                     (i, format!("a call could not choose this method: {why}"))
                 }
                 Fault::Ambiguous(i, first) => {
@@ -775,6 +772,8 @@ impl Plan {
             .map(|(p, _)| p.clone())
             .or_else(|| nominal().map(|r| r.path.clone()))
             .or_else(|| b.built_ins.iter().find(|n| n.0 == *id).map(|n| n.3.clone()))
+            // No text can name it, and a type parameter's type has it.
+            .or_else(|| (*id == builtin(BELOW)).then(|| BELOW.to_string()))
             .unwrap_or_else(|| id.short(12))
     }
 

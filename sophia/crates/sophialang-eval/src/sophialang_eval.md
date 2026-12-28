@@ -53,3 +53,5 @@ Both operands must have the same type, one of those listed. The meaning is Julia
 Functions and types cannot be compared.
 
 Tests: `tests/eval.rs`. Among them random programs of arithmetic, bindings and branches against the value Rust gives, and recursion 100 000 deep on a 256 KiB stack.
+
+**Structs with type parameters** (B-126): the constructor takes the types before the fields. A value keeps those that are not erased, so `Dual(Float64, 1.0, 2.0)` is of type `Dual(Float64)` for dispatch. `Dual(Float64)` alone is the type, and `Tag(Int64)()` the value of a struct without fields.

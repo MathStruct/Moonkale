@@ -956,6 +956,51 @@ fn a_struct_is_nominal<B: Backend + Sync>(i: Interface<B>) {
 }
 
 /// An abstract type is edited as a struct is, and a struct's parent with it.
+fn type_parameters_are_edited<B: Backend + Sync>(i: Interface<B>) {
+    let text = "struct Dual(T<:Real) <: Real\n    value::T\n    slope::T\nend\n\ndata Maybe({A::Type})\n    none::Maybe(A)\n    some::A --> Maybe(A)\nend\n\ngeneric kind\n\nmethod kind(d::Dual(Float64))::Int64\n    1\nend\n\nmethod kind({T<:Real}, d::Dual(T))::Int64\n    2\nend\n\nfunction slope(d::Dual(Float64))::Float64\n    match d :: Dual(Float64)\n        Dual(_, _, s) => s\n    end\nend\n";
+    let (_, w) = i.create_text(&Key::ns("geo"), "Dual", text).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    for part in text.split("\n\n").filter(|p| !p.contains(" kind")) {
+        let name = part.split([' ', '(']).nth(1).unwrap();
+        assert_eq!(of(&format!("geo.{name}")).0.trim_end(), part.trim_end());
+    }
+    assert!(
+        of("geo.kind")
+            .0
+            .contains("method kind({T<:Real}, d::Dual(T))")
+    );
+
+    // Other fields, with a comment: the same struct.
+    let id = || {
+        i.store()
+            .resolve("geo.Dual")
+            .unwrap()
+            .unwrap()
+            .target
+            .digest()
+    };
+    let before = id();
+    let (dual, token) = of("geo.Dual");
+    let kept = "struct Dual(T<:Real) <: Real\n    # at the point\n    value::T\n    slope::Vector(T)\nend\n";
+    assert_ne!(kept, dual);
+    i.write_text(&Key::name("geo.Dual"), token, kept).unwrap();
+    assert_eq!(of("geo.Dual").0, kept);
+    assert_eq!(id(), before);
+
+    // Another list for the `data`.
+    let (maybe, token) = of("geo.Maybe");
+    let maybe = maybe.replace("({A::Type})", "(A<:Real)");
+    i.write_text(&Key::name("geo.Maybe"), token, &maybe)
+        .unwrap();
+    assert_eq!(of("geo.Maybe").0, maybe);
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    let again = i.propose_text("geo", &e.text, e.token).unwrap();
+    assert!(again.changes_nothing());
+}
+
 fn abstract_types_are_edited<B: Backend + Sync>(i: Interface<B>) {
     let text = "abstract Shape\n\nabstract Round <: Shape\n\nstruct Circle <: Round\n    r::Float64\nend\n\ngeneric name\n\nmethod name(s::Shape)::Int64\n    1\nend\n\nmethod name({T<:Round}, r::T)::Int64\n    2\nend\n";
     let (_, w) = i.create_text(&Key::ns("geo"), "Shape", text).unwrap();
@@ -1897,6 +1942,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 
 both!(
     a_struct_is_nominal,
+    type_parameters_are_edited,
     abstract_types_are_edited,
     abstract_types_have_the_operators_methods,
     annotations_are_nodes_with_their_edges,

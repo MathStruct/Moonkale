@@ -543,6 +543,8 @@ pub enum SBody {
         ty: SExpr,
         value: SExpr,
     },
+    /// The parameters of a list, `data List({A::Type})`, are in `ty` and in
+    /// front of each constructor's type.
     Data {
         ty: SExpr,
         constructors: Vec<(String, SExpr)>,
