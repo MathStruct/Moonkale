@@ -162,11 +162,11 @@ Type parameters of a `struct` (B-126) are needed for most of Lenticulum's types,
 
 ## 9. Notes for the next steps (2026-12-28)
 
-Written by the session that built steps 1 and 2. These are proposals and pointers; none of them is decided.
+Written by the session that built steps 1 and 2. These are proposals and pointers; only the syntax of a struct's type parameters is decided.
 
 **Type parameters of a `struct` (B-126)**
 
-- **Syntax:** the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`. It is new syntax for the user, so it is a question for Daniel before it is built.
+- **Syntax (decided by Daniel, 2026-12-28):** round brackets, the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`.
 - **Record:** a layout's declared type is only its parent today, `Below(P)`. With parameters it would be `(T::Type) --> Type <: P(T)`, as a `data` has it, and the fields would stand below those binders. A layout without parameters must keep its content id.
 - **Values:** the constructor would take `T` as an argument, as a `data`'s does, until arguments are inferred (B-130). A run has to keep `T` with the value, or no method can ask for `Dual(Float64)` ([[SP-016 Dispatch on type arguments that are erased]]).
 - **Not settled:** whether `T` is erased in the constructor, and how a parent uses it (`struct V(T::Type) <: AbstractArray(T)`).
