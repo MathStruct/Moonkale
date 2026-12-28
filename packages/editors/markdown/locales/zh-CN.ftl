@@ -52,5 +52,6 @@ md-math-normal = 公式已使用这些定界符
 md-math-normalised = 已改写公式：{ $count }；保持原样：{ $kept }
 md-math-kept = 未改写任何公式；为保持含义，保持原样：{ $kept }
 md-math-too-large = 文档过大，无法统一定界符
+md-math-too-much = 公式过多，无法一次全部检查；未做任何改动
 md-math-read-only = 此文档无法修改
 md-math-changed = 文档已更改，请重新运行该命令

@@ -19,7 +19,7 @@ mod scan;
 mod tests;
 
 pub use classify::{classify, Choice, Evidence, LatexSignal, Preference, Reason, TypstSignal};
-pub use normalise::{normalise, Change, Normalised, Target};
+pub use normalise::{normalise, Change, Normalised, Target, MAX_SOURCE};
 pub use protect::{protect, restore, unwrap_code, Protected, BLOCK_LANGUAGE, MARK};
 pub use scan::split_marker;
 

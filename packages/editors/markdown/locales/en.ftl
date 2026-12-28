@@ -56,5 +56,6 @@ md-math-normal = The formulas already use these delimiters
 md-math-normalised = Formulas rewritten: { $count }; left as written: { $kept }
 md-math-kept = No formula rewritten; left as written, to keep their meaning: { $kept }
 md-math-too-large = The document is too large to normalise
+md-math-too-much = Too many formulas to check at once; nothing was changed
 md-math-read-only = This document cannot be changed
 md-math-changed = The document changed: run the command again

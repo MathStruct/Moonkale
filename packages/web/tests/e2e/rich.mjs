@@ -386,9 +386,9 @@ try {
     if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer"); // the rail entry toggles
     await page.waitForSelector(".mk-tree-file >> text=Gaps.md", { timeout: 15000 });
     await control(page, 'click', ".mk-tree-file >> text=Gaps.md");
-    const ties = await documentPanel("Gaps.md");
-    await control(ties.locator(".mk-md-modes button:has-text('Rich')"), 'click');
-    await ties.locator(".ProseMirror h1").filter({ hasText: /^Gaps$/ }).waitFor({ timeout: 30000 });
+    const gaps = await documentPanel("Gaps.md");
+    await control(gaps.locator(".mk-md-modes button:has-text('Rich')"), 'click');
+    await gaps.locator(".ProseMirror h1").filter({ hasText: /^Gaps$/ }).waitFor({ timeout: 30000 });
     await new Promise((r) => setTimeout(r, 500));
     if (await page.$(".mk-rich:visible .mk-editor-dirty")) throw new Error("opening a file with <br /> lines marked it dirty");
     await control(page, 'click', ".mk-rich-host:visible .ProseMirror p:has-text('second')");

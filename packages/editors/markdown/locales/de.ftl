@@ -56,5 +56,6 @@ md-math-normal = Die Formeln verwenden diese Begrenzer bereits
 md-math-normalised = Umgeschriebene Formeln: { $count }; unverändert: { $kept }
 md-math-kept = Keine Formel umgeschrieben; zur Wahrung der Bedeutung unverändert: { $kept }
 md-math-too-large = Das Dokument ist zum Vereinheitlichen zu groß
+md-math-too-much = Zu viele Formeln, um sie auf einmal zu prüfen; nichts wurde geändert
 md-math-read-only = Dieses Dokument kann nicht geändert werden
 md-math-changed = Das Dokument wurde geändert: Befehl erneut ausführen

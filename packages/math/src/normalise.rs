@@ -42,6 +42,9 @@ pub struct Normalised {
     pub changes: Vec<Change>,
     /// Formulas that stay in another form than the target's.
     pub kept: usize,
+    /// The document is over [`MAX_SOURCE`], or checking its rewrites would
+    /// read too much: nothing changes, and `kept` says nothing.
+    pub gave_up: bool,
 }
 
 impl Normalised {
@@ -55,15 +58,28 @@ impl Normalised {
     }
 }
 
-/// The largest document that is rewritten.
-const MAX_SOURCE: usize = 4 << 20;
-/// The most times the result is read again while looking for the rewrites that
-/// do not pass. Beyond it nothing changes, so a second run changes nothing
-/// either.
-const MAX_CHECKS: usize = 512;
+/// The largest document that is rewritten: what a reviewed edit can hold.
+pub const MAX_SOURCE: usize = 512 << 10;
+/// The most bytes read to check rewrites, over all passes. It keeps the worst
+/// case around half a second in a native release build.
+const MAX_WORK: usize = 12 << 20;
 
 /// The most passes: a rewrite can give a later line another context.
 const MAX_PASSES: usize = 4;
+
+/// What is left of [`MAX_WORK`].
+struct Work {
+    left: usize,
+}
+
+impl Work {
+    /// Take one reading of `bytes`; `false` when that is too much.
+    fn read(&mut self, bytes: usize) -> bool {
+        let left = self.left.checked_sub(bytes);
+        self.left = left.unwrap_or(self.left);
+        left.is_some()
+    }
+}
 
 /// A rewrite of one formula: line breaks before and after it (with the
 /// container prefix) and the new form.
@@ -77,16 +93,30 @@ struct Edit {
 /// How to rewrite `source` to `target`. Running it on the result changes
 /// nothing more.
 pub fn normalise(source: &str, target: Target) -> Normalised {
+    normalise_within(source, target, &mut Work { left: MAX_WORK })
+}
+
+fn normalise_within(source: &str, target: Target, work: &mut Work) -> Normalised {
+    let gave_up = Normalised {
+        gave_up: true,
+        ..Normalised::default()
+    };
     if source.len() > MAX_SOURCE {
-        return Normalised::default();
+        return gave_up;
     }
-    let mut done = pass(source, target);
+    let Some(mut done) = pass(source, target, work) else {
+        return gave_up;
+    };
     if done.changes.is_empty() {
         return done;
     }
     let mut out = done.apply(source);
     for passes in 1..=MAX_PASSES {
-        let more = pass(&out, target);
+        // A second run is this last pass, with more work left than it has
+        // here.
+        let Some(more) = pass(&out, target, work) else {
+            return gave_up;
+        };
         if more.changes.is_empty() {
             if passes > 1 {
                 done.changes = vec![difference(source, &out)];
@@ -96,10 +126,7 @@ pub fn normalise(source: &str, target: Target) -> Normalised {
         }
         out = more.apply(&out);
     }
-    Normalised {
-        changes: Vec::new(),
-        kept: done.kept,
-    }
+    gave_up
 }
 
 /// `old` to `new` as one replacement.
@@ -123,20 +150,33 @@ fn difference(old: &str, new: &str) -> Change {
     }
 }
 
-/// One round of rewrites, checked against `source`.
-fn pass(source: &str, target: Target) -> Normalised {
+/// One round of rewrites, checked against `source`; `None` when that would
+/// read too much.
+fn pass(source: &str, target: Target, work: &mut Work) -> Option<Normalised> {
+    if !work.read(source.len()) {
+        return None;
+    }
     let formulas = find(source);
     let blocks = blocks(source);
+    let breaks: Vec<usize> = source.match_indices('\n').map(|(at, _)| at).collect();
+    let mut around = Around::new(&blocks);
     let mut edits = Vec::new();
     let mut kept = 0;
     for formula in &formulas {
+        let around = around.at(formula.range.start);
         if in_form(formula, target) {
             continue;
         }
-        match edit(source, formula, target, &blocks) {
+        match edit(source, formula, target, around, &breaks) {
             Some(edit) => edits.push(edit),
             None => kept += 1,
         }
+    }
+    if edits.is_empty() {
+        return Some(Normalised {
+            kept,
+            ..Normalised::default()
+        });
     }
     let wanted = shape(source);
     let mut search = Search {
@@ -145,30 +185,61 @@ fn pass(source: &str, target: Target) -> Normalised {
         wanted: &wanted,
         faithful: crate::protect(source).faithful,
         accepted: vec![false; edits.len()],
-        checks: 0,
+        work,
     };
     let mut pending: Vec<usize> = (0..edits.len()).collect();
     // A rewrite can pass once another is made, so the rest is tried again as
     // long as that gets somewhere.
     loop {
         let before = pending.len();
-        if !pending.is_empty() {
-            search.try_all(&pending);
+        if !search.try_all(&pending) {
+            return None;
         }
         pending.retain(|&i| !search.accepted[i]);
         if pending.len() == before || pending.is_empty() {
             break;
         }
     }
-    if search.checks > MAX_CHECKS {
-        return Normalised {
-            changes: Vec::new(),
-            kept: kept + edits.len(),
-        };
-    }
     kept += pending.len();
     let changes = changes(source, &edits, &search.accepted);
-    Normalised { changes, kept }
+    Some(Normalised {
+        changes,
+        kept,
+        gave_up: false,
+    })
+}
+
+/// The blocks around a position, asked for in source order: one walk, since
+/// looking through all of them for each formula is quadratic.
+struct Around<'a> {
+    blocks: &'a [(Block, Range<usize>)],
+    open: Vec<(Block, Range<usize>)>,
+}
+
+impl<'a> Around<'a> {
+    fn new(blocks: &'a [(Block, Range<usize>)]) -> Self {
+        Around {
+            blocks,
+            open: Vec::new(),
+        }
+    }
+
+    fn at(&mut self, at: usize) -> &[(Block, Range<usize>)] {
+        while let Some((first, rest)) = self.blocks.split_first().filter(|(b, _)| b.1.start <= at) {
+            self.close(first.1.start);
+            self.open.push(first.clone());
+            self.blocks = rest;
+        }
+        self.close(at);
+        &self.open
+    }
+
+    /// Drop the innermost blocks that have ended by `at`; blocks nest.
+    fn close(&mut self, at: usize) {
+        while self.open.last().is_some_and(|(_, r)| r.end <= at) {
+            self.open.pop();
+        }
+    }
 }
 
 /// Whether a formula is written the way `target` writes it.
@@ -219,27 +290,27 @@ struct Search<'a> {
     /// The source survives the rich view (`protect`), so the result has to.
     faithful: bool,
     accepted: Vec<bool>,
-    checks: usize,
+    work: &'a mut Work,
 }
 
 impl Search<'_> {
-    /// Accept as many of `group` as pass, halving what does not.
-    fn try_all(&mut self, group: &[usize]) {
-        if self.checks > MAX_CHECKS {
-            return;
-        }
+    /// Accept as many of `group` as pass, halving what does not; `false` when
+    /// that reads too much.
+    fn try_all(&mut self, group: &[usize]) -> bool {
         for &i in group {
             self.accepted[i] = true;
         }
-        self.checks += 1;
         let made = Normalised {
             changes: changes(self.source, self.edits, &self.accepted),
-            kept: 0,
+            ..Normalised::default()
         }
         .apply(self.source);
+        if !self.work.read(made.len()) {
+            return false;
+        }
         // The rich view must still be able to write the result back.
         if shape(&made) == *self.wanted && (!self.faithful || crate::protect(&made).faithful) {
-            return;
+            return true;
         }
         for &i in group {
             self.accepted[i] = false;
@@ -247,9 +318,9 @@ impl Search<'_> {
         if group.len() > 1 {
             let (a, b) = group.split_at(group.len() / 2);
             // The last first.
-            self.try_all(b);
-            self.try_all(a);
+            return self.try_all(b) && self.try_all(a);
         }
+        true
     }
 }
 
@@ -279,17 +350,14 @@ enum Block {
 
 fn shape(source: &str) -> Shape {
     let blocks = blocks(source);
+    let mut around = Around::new(&blocks);
     let formulas = find(source)
         .iter()
         .map(|f| {
             let text = f.text(source);
             let lines: Vec<&str> = text.trim().lines().map(str::trim).collect();
-            let around = blocks
-                .iter()
-                .filter(|(_, r)| r.start <= f.range.start && f.range.start < r.end)
-                .map(|(b, _)| *b)
-                // A math fence is the formula itself.
-                .collect();
+            // A math fence is the formula itself and not among the blocks.
+            let around = around.at(f.range.start).iter().map(|(b, _)| *b).collect();
             (lines.join("\n"), f.display, f.forced, around)
         })
         .collect();
@@ -339,12 +407,13 @@ fn edit(
     source: &str,
     formula: &Formula,
     target: Target,
-    blocks: &[(Block, Range<usize>)],
+    around: &[(Block, Range<usize>)],
+    breaks: &[usize],
 ) -> Option<Edit> {
     let inside = |kind: Block| {
-        blocks.iter().any(|(b, r)| {
-            *b == kind && r.start <= formula.range.start && formula.range.end <= r.end
-        })
+        around
+            .iter()
+            .any(|(b, r)| *b == kind && formula.range.end <= r.end)
     };
     let end = formula.range.start + source[formula.range.clone()].trim_end().len();
     let range = formula.range.start..end;
@@ -387,11 +456,18 @@ fn edit(
         (Target::Backslashes, false) => ("\\(", "\\)"),
         (Target::Backslashes, true) => ("\\[", "\\]"),
     };
-    let line_start = source[..range.start].rfind('\n').map_or(0, |at| at + 1);
+    // `$x$2` is not math; no need to read the document to find that out.
+    if target == Target::Dollars
+        && !formula.display
+        && source[range.end..].starts_with(|c: char| c.is_ascii_digit())
+    {
+        return None;
+    }
+    let line = breaks.partition_point(|&at| at < range.start);
+    let line_start = line.checked_sub(1).map_or(0, |i| breaks[i] + 1);
     let before = &source[line_start..range.start];
-    let line_end = source[range.end..]
-        .find('\n')
-        .map_or(source.len(), |at| range.end + at);
+    let line = breaks.partition_point(|&at| at < range.end);
+    let line_end = breaks.get(line).copied().unwrap_or(source.len());
     let after = &source[range.end..line_end];
     // What a further line of the same block starts with.
     let container: String = before
@@ -602,6 +678,44 @@ mod tests {
         let (out, kept) = run(r"\(a\) \(b\)2 \(c\)", Target::Dollars);
         assert_eq!(out, r"$a$ \(b\)2 $c$");
         assert_eq!(kept, 1);
+    }
+
+    /// The bytes read for `source`, and whether it was given up.
+    fn work(source: &str) -> (usize, bool) {
+        let mut work = Work { left: MAX_WORK };
+        let done = normalise_within(source, Target::Dollars, &mut work);
+        if done.gave_up {
+            assert_eq!(done.changes, vec![]);
+        } else {
+            let out = done.apply(source);
+            assert_eq!(normalise(&out, Target::Dollars).changes, vec![]);
+        }
+        (MAX_WORK - work.left, done.gave_up)
+    }
+
+    #[test]
+    fn the_work_is_bounded() {
+        // Half of these fail in a way only reading again tells.
+        let bad = "\\(x\\) and costs $5 and \\(y\\) words.\n\n";
+        for size in [32 << 10, 128 << 10, MAX_SOURCE] {
+            let (read, gave_up) = work(&bad.repeat(size / bad.len()));
+            assert!(gave_up, "{size}");
+            assert!(read <= MAX_WORK, "{size}: {read}");
+        }
+        // What passes takes the source, the result, and the result again.
+        let good = "text \\(x\\) words.\n\n".repeat(MAX_SOURCE / 20);
+        let (read, gave_up) = work(&good);
+        assert!(!gave_up);
+        assert!(read <= 3 * good.len(), "{read}");
+        // What is known to fail is not tried.
+        let digits = "\\(y\\)2 words.\n\n".repeat(MAX_SOURCE / 20);
+        assert_eq!(work(&digits), (digits.len(), false));
+    }
+
+    #[test]
+    fn a_document_over_the_limit_is_not_read() {
+        let source = "\\(x\\) ".repeat(MAX_SOURCE / 6 + 1);
+        assert_eq!(work(&source), (0, true));
     }
 
     #[test]

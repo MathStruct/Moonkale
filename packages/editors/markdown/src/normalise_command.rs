@@ -6,7 +6,7 @@ use dioxus::prelude::*;
 use moonkale_ext_api::editor::TextChange;
 use moonkale_ext_api::workspace::proposals::ProposalConflict;
 use moonkale_ext_api::{t, Workspace};
-use moonkale_math::{normalise, Target};
+use moonkale_math::{normalise, Target, MAX_SOURCE};
 
 pub fn run(mut ws: Workspace, target: Target) {
     let Some((node, doc)) = ws.active_document() else {
@@ -16,7 +16,15 @@ pub fn run(mut ws: Workspace, target: Target) {
         return;
     }
     let text = doc.peek().text.clone();
+    if text.len() > MAX_SOURCE {
+        ws.set_status(t!(ws, L, "md-math-too-large"));
+        return;
+    }
     let done = normalise(&text, target);
+    if done.gave_up {
+        ws.set_status(t!(ws, L, "md-math-too-much"));
+        return;
+    }
     if done.changes.is_empty() {
         ws.set_status(match done.kept {
             0 => t!(ws, L, "md-math-normal"),
