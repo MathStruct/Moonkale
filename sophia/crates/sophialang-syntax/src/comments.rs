@@ -155,7 +155,7 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 ));
             }
         }
-        SBody::Layout { fields } | SBody::Struct { fields } => {
+        SBody::Layout { fields, .. } | SBody::Struct { fields, .. } => {
             for (i, (_, ty)) in fields.iter().enumerate() {
                 out.push((Anchor::new(Part::Field(i as u32), Vec::new()), ty.span));
             }
@@ -165,7 +165,10 @@ pub fn anchors(item: &SItem) -> Vec<(Anchor, Span)> {
                 out.push((Anchor::new(Part::Premise(i as u32), Vec::new()), p.span));
             }
         }
-        SBody::Relation { .. } | SBody::Postulate { .. } | SBody::Generic => {}
+        SBody::Relation { .. }
+        | SBody::Postulate { .. }
+        | SBody::Abstract { .. }
+        | SBody::Generic => {}
         SBody::Method { .. } => {}
     }
     out

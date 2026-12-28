@@ -237,6 +237,15 @@ impl Parser {
         }
     }
 
+    /// `<: P`, if it is next.
+    fn below(&mut self) -> R<Option<SExpr>> {
+        if !self.sym("<:") {
+            return Ok(None);
+        }
+        let start = self.bump().span;
+        Ok(Some(below(start, self.expr()?)))
+    }
+
     fn open_paren(&mut self, s: &str) -> R<Span> {
         let sp = self.expect_sym(s)?;
         self.parens += 1;
@@ -292,11 +301,24 @@ impl Parser {
                 }
             }
             "layout" => SBody::Layout {
+                ty: self.below()?,
                 fields: self.decl_block()?,
             },
             "struct" => SBody::Struct {
+                ty: self.below()?,
                 fields: self.decl_block()?,
             },
+            "abstract" => {
+                let ty = match self.below()? {
+                    Some(t) => t,
+                    None if self.sym("::") || self.sym(":") => self.ann()?,
+                    None => SExpr {
+                        kind: SKind::Type(0),
+                        span: name_span,
+                    },
+                };
+                SBody::Abstract { ty }
+            }
             "relation" => SBody::Relation { ty: self.ann()? },
             "postulate" => SBody::Postulate { ty: self.ann()? },
             "test" => {
@@ -395,6 +417,8 @@ impl Parser {
         let (name, _) = self.name()?;
         let ty = if typed && (self.sym("::") || self.sym(":")) {
             Some(Box::new(self.ann()?))
+        } else if typed {
+            self.below()?.map(Box::new)
         } else {
             None
         };
@@ -751,6 +775,10 @@ impl Parser {
                 val(SKind::Pi(b, Box::new(v)), span)
             }
             Frame::Cmp => {
+                if self.sym("<:") && matches!(v.kind, SKind::Type(0)) {
+                    self.bump();
+                    return call(frames, Frame::Below(v.span), Goal::Add);
+                }
                 for op in ["==", "!=", "<=", ">=", "<", ">", "≤", "≥", "≠"] {
                     if self.sym(op) {
                         self.bump();
@@ -765,6 +793,7 @@ impl Parser {
                 }
                 Ok(Start::Value(v))
             }
+            Frame::Below(start) => Ok(Start::Value(below(start, v))),
             Frame::BinOp(l, op) => {
                 let span = l.span.to(v.span);
                 val(SKind::BinOp(op.into(), Box::new(l), Box::new(v)), span)
@@ -812,28 +841,30 @@ impl Parser {
                 self.call_args(callee, args, frames)
             }
             Frame::Paren(sp) => {
-                if self.sym("::") || self.sym(":") {
-                    self.bump();
-                    return call(frames, Frame::ParenAnnot(sp, v), Goal::Expr);
+                if self.sym("::") || self.sym(":") || self.sym("<:") {
+                    let bound = self.bump().tok == Tok::Sym("<:");
+                    return call(frames, Frame::ParenAnnot(sp, v, bound), Goal::Expr);
                 }
                 let end = self.close_paren(")")?;
                 let mut e = v;
                 e.span = sp.to(end);
                 Ok(Start::Value(e))
             }
-            Frame::ParenAnnot(sp, e) => {
+            Frame::ParenAnnot(sp, e, bound) => {
+                let v = if bound { below(v.span, v) } else { v };
                 let end = self.close_paren(")")?;
                 val(SKind::Annot(Box::new(e), Box::new(v)), sp.to(end))
             }
             Frame::Brace(sp) => {
-                if self.sym("::") || self.sym(":") {
-                    self.bump();
-                    return call(frames, Frame::BraceAnnot(sp, v), Goal::Expr);
+                if self.sym("::") || self.sym(":") || self.sym("<:") {
+                    let bound = self.bump().tok == Tok::Sym("<:");
+                    return call(frames, Frame::BraceAnnot(sp, v, bound), Goal::Expr);
                 }
                 let end = self.close_paren("}")?;
                 val(SKind::Implicit(Box::new(v)), sp.to(end))
             }
-            Frame::BraceAnnot(sp, e) => {
+            Frame::BraceAnnot(sp, e, bound) => {
+                let v = if bound { below(v.span, v) } else { v };
                 let inner = SExpr {
                     span: e.span.to(v.span),
                     kind: SKind::Annot(Box::new(e), Box::new(v)),
@@ -1049,6 +1080,7 @@ enum Frame {
     Lam(SExpr),
     Pi(SExpr),
     Cmp,
+    Below(Span),
     BinOp(SExpr, &'static str),
     AddLoop,
     AddR(SExpr, &'static str),
@@ -1057,9 +1089,10 @@ enum Frame {
     PostfixLoop,
     Args(SExpr, Vec<SExpr>),
     Paren(Span),
-    ParenAnnot(Span, SExpr),
+    /// The flag: after `<:`, not `::`.
+    ParenAnnot(Span, SExpr, bool),
     Brace(Span),
-    BraceAnnot(Span, SExpr),
+    BraceAnnot(Span, SExpr, bool),
     Hole(Span),
     Usage(Span, Usage),
     Unsafe(Span, Aspect),
@@ -1104,6 +1137,14 @@ impl MatchState {
             braces,
             cases: Vec::new(),
         }
+    }
+}
+
+/// The types within `parent`, written from `start` on.
+fn below(start: Span, parent: SExpr) -> SExpr {
+    SExpr {
+        span: start.to(parent.span),
+        kind: SKind::Below(Box::new(parent)),
     }
 }
 

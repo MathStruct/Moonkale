@@ -3,7 +3,8 @@
 //! thing. See `resolve.md`.
 
 use sophia_hash::{Digest, NominalId};
-use sophialang_core::{Term, samples::builtin};
+use sophialang_core::well_formed::ABSTRACT;
+use sophialang_core::{NominalKind, Term, samples::builtin};
 
 use crate::lexer::is_ident;
 
@@ -85,10 +86,45 @@ impl Env for EmptyEnv {
 }
 
 /// Built-in nominal entities with intrinsic names (types and operators).
-pub const BUILTINS: [&str; 22] = [
-    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "+", "-", "*",
-    "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map",
+pub const BUILTINS: [&str; 26] = [
+    "Int64",
+    "UInt64",
+    "Float64",
+    "Bool",
+    "Char",
+    "String",
+    "Ptr",
+    "Any",
+    "Nothing",
+    "+",
+    "-",
+    "*",
+    "/",
+    "==",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "getindex",
+    "length",
+    "map",
+    "Number",
+    "Real",
+    "Integer",
+    "AbstractFloat",
 ];
+
+/// The kind of nominal entity that a built-in is.
+pub fn builtin_kind(name: &str) -> NominalKind {
+    if ABSTRACT.contains(&name) {
+        NominalKind::Abstract
+    } else if name.starts_with(char::is_uppercase) {
+        NominalKind::Primitive
+    } else {
+        NominalKind::Generic
+    }
+}
 
 /// Infix operators and their precedence (higher binds tighter).
 pub fn infix_prec(op: &str) -> Option<u8> {

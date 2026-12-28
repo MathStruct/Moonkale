@@ -697,9 +697,15 @@ impl<'d> Machine<'d> {
                 self.grow(0, 0)?;
                 return Ok(t);
             }
-            Value::Partial(p) if self.is_struct_name(p) => return Ok(TYPE),
-            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
+            Value::Type(_) | Value::ErasedType | Value::Partial(_)
+                if let Some(t) = self.as_type(v) =>
+            {
+                let t = self.types.itself(t);
+                self.grow(0, 0)?;
+                return Ok(t);
+            }
             Value::Type(_) | Value::ErasedType => return Ok(TYPE),
+            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Erased => return Err(EvalError::Erased),
         };
         Ok(self.types.named(BUILT_IN[built_in]))

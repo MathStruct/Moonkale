@@ -60,7 +60,8 @@ pub(crate) fn around(file: &mut ExportedFile, comments: &NamespaceComments) {
 }
 
 /// The member of a nominal entity that its text is printed from: a
-/// relation's signature, a struct's layout. `None`: it has no text.
+/// relation's signature, a struct's layout, an abstract type's record. `None`:
+/// it has no text.
 pub(crate) fn member_of<T: ReadTx + ?Sized>(
     tx: &T,
     id: &Digest,
@@ -76,6 +77,7 @@ pub(crate) fn member_of<T: ReadTx + ?Sized>(
     let kind = match n.kind.as_str() {
         "relation" => "relation",
         "struct" => "layout",
+        "abstract" => "abstract",
         _ => return Ok(None),
     };
     for e in tx.relation(id)? {

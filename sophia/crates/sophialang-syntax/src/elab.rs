@@ -9,6 +9,7 @@ use crate::places::Places;
 use sophia_hash::Digest;
 use sophialang_core::methods::parameters;
 use sophialang_core::samples::builtin;
+use sophialang_core::well_formed::BELOW;
 use sophialang_core::{
     Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
 };
@@ -46,6 +47,11 @@ pub enum Item {
         generic: Term,
         def: Definition,
     },
+    /// An abstract type is nominal: its record joins the entity.
+    Abstract {
+        name: String,
+        record: Definition,
+    },
     /// A struct is nominal too: its layout joins the entity.
     Struct {
         name: String,
@@ -60,6 +66,7 @@ impl Item {
             | Item::Relation { name, .. }
             | Item::Generic { name, .. }
             | Item::Method { name, .. }
+            | Item::Abstract { name, .. }
             | Item::Struct { name, .. } => name,
         }
     }
@@ -69,6 +76,7 @@ impl Item {
             Item::Definition { def, .. } => def,
             Item::Relation { signature, .. } => signature,
             Item::Struct { layout, .. } => layout,
+            Item::Abstract { record, .. } => record,
             Item::Generic { none, .. } => none,
             Item::Method { def, .. } => def,
         }
@@ -90,6 +98,7 @@ impl Item {
             Item::Generic { .. } => Some(NominalKind::Generic),
             Item::Relation { .. } => Some(NominalKind::Relation),
             Item::Struct { .. } => Some(NominalKind::Struct),
+            Item::Abstract { .. } => Some(NominalKind::Abstract),
         }
     }
 }
@@ -359,9 +368,9 @@ impl Elab<'_> {
                     .collect::<R<Vec<_>>>()?;
                 Definition::data(ty, cs)
             }
-            SBody::Layout { fields } => Definition {
+            SBody::Layout { ty, fields } => Definition {
                 kind: Kind::Layout,
-                ty: None,
+                ty: ty.as_ref().map(|t| self.part(t)).transpose()?,
                 body: Body::Fields(
                     fields
                         .iter()
@@ -374,7 +383,16 @@ impl Elab<'_> {
                         .collect::<R<_>>()?,
                 ),
             },
-            SBody::Struct { fields } => {
+            SBody::Abstract { ty } => {
+                let record = Definition {
+                    kind: Kind::Abstract,
+                    ty: Some(self.part(ty)?),
+                    body: Body::None,
+                };
+                return Ok(Item::Abstract { name, record });
+            }
+            SBody::Struct { ty, fields } => {
+                let ty = ty.as_ref().map(|t| self.part(t)).transpose()?;
                 let mut seen = std::collections::HashSet::new();
                 let mut out = Vec::new();
                 for (n, t) in fields {
@@ -391,7 +409,7 @@ impl Elab<'_> {
                 }
                 let layout = Definition {
                     kind: Kind::Layout,
-                    ty: None,
+                    ty,
                     body: Body::Fields(out),
                 };
                 return Ok(Item::Struct { name, layout });
@@ -785,6 +803,7 @@ impl Elab<'_> {
                 return leaf(vals, term);
             }
             SKind::Hole(t) => seq.extend([Step::Eval(t), Step::Build(Build::Hole, e.span)]),
+            SKind::Below(t) => seq.extend([Step::Eval(t), Step::Build(Build::Below, e.span)]),
             SKind::Unsafe(a, t) => {
                 seq.extend([Step::Eval(t), Step::Build(Build::Unsafe(*a), e.span)])
             }
@@ -922,6 +941,7 @@ impl Elab<'_> {
         let mut pop = || vals.pop().unwrap_or_default();
         match b {
             Build::Hole => Term::Hole(Box::new(pop())),
+            Build::Below => Term::app(Term::Nominal(builtin(BELOW)), [pop()]),
             Build::Unsafe(a) => Term::Unsafe(a, Box::new(pop())),
             Build::Con(j) => Term::Con {
                 ty: Box::new(pop()),
@@ -1020,6 +1040,7 @@ enum Step<'e> {
 /// How to build a node from the subterms on top of the value stack.
 enum Build<'e> {
     Hole,
+    Below,
     Unsafe(Aspect),
     Con(u32),
     App(usize),

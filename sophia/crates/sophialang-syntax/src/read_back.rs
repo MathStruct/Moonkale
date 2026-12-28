@@ -237,6 +237,7 @@ fn check(env: &dyn Env, ns: &str, items: &[ToPrint], text: &str) -> Result<(), R
         }
         let kind = want.nominal.then_some(match want.def.kind {
             Kind::Layout => NominalKind::Struct,
+            Kind::Abstract => NominalKind::Abstract,
             _ => NominalKind::Relation,
         });
         if kind != got.nominal_kind() {
