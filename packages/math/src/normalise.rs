@@ -403,6 +403,7 @@ fn edit(
     let prefix = format!("{container}{}", " ".repeat(marker));
     // Fences and environments hold their formula on lines of its own.
     let own_lines = matches!(formula.delimiter, Delimiter::Fence | Delimiter::Environment);
+    let headed = inside(Block::Heading) || inside(Block::Table);
     let body = if !display {
         // A line cannot hold the break, and the spaces mean nothing.
         let trimmed = inner.trim();
@@ -410,20 +411,23 @@ fn edit(
             return None;
         }
         format!("{open}{trimmed}{close}")
-    } else if own_lines && !inside(Block::Heading) && !inside(Block::Table) {
+    } else if target == Target::Dollars && !headed {
+        // On one line, Markdown's math reads `$$x$$` as inline.
+        dollar_block(&inner, formula.forced, &prefix)
+    } else if own_lines && !headed {
         let marker = match formula.forced {
             Some(Language::Typst) => "typst",
             _ => "",
         };
-        let inner = inner.trim_start_matches(['\n', '\r']);
+        let inner = inner.trim();
         format!("{open}{marker}\n{prefix}{inner}\n{prefix}{close}")
-    } else if own_lines && inner.trim_end().contains('\n') {
-        return None;
+    } else if own_lines {
+        if inner.trim().contains('\n') {
+            return None;
+        }
+        format!("{open}{}{close}", inner.trim())
     } else {
-        format!(
-            "{open}{}{close}",
-            if own_lines { inner.trim_end() } else { &inner }
-        )
+        format!("{open}{inner}{close}")
     };
     let mut edit = Edit {
         range: range.clone(),
@@ -448,6 +452,34 @@ fn edit(
         }
     }
     Some(edit)
+}
+
+/// `$$`, the formula and `$$` on lines of their own, keeping the lines it has.
+fn dollar_block(inner: &str, forced: Option<Language>, prefix: &str) -> String {
+    // A fence holds its marker apart from its text; elsewhere it is in it.
+    let (written, rest) = crate::split_marker(inner);
+    let marker = match written.or(forced) {
+        Some(Language::Typst) => "typst",
+        _ => "",
+    };
+    let mut out = format!("$${marker}");
+    let start = rest.trim_start_matches([' ', '\t']);
+    if start.starts_with(['\n', '\r']) {
+        out.push_str(start);
+    } else {
+        out.push('\n');
+        out.push_str(prefix);
+        out.push_str(start);
+    }
+    // Is the last line only the prefix of the closing delimiter's line?
+    let last = out.rfind('\n').map_or("", |at| &out[at + 1..]);
+    if !last.trim_matches([' ', '\t', '>']).is_empty() {
+        out.truncate(out.trim_end_matches([' ', '\t']).len());
+        out.push('\n');
+        out.push_str(prefix);
+    }
+    out.push_str("$$");
+    out
 }
 
 /// The length of the list marker (with its task box and spaces) that `text`
@@ -508,8 +540,9 @@ mod tests {
             (r"a \\(x\\) b", "a $x$ b"),
             (r"a \( x \) b", "a $x$ b"),
             ("a $`x`$ b", "a $x$ b"),
-            (r"\[x\]", "$$x$$"),
-            (r"\\[x\\]", "$$x$$"),
+            (r"\[x\]", "$$\nx\n$$"),
+            (r"\[typst x\]", "$$typst\nx\n$$"),
+            (r"\\[x\\]", "$$\nx\n$$"),
             ("\\[\nx\n\\]", "$$\nx\n$$"),
             ("```math\nx\n```\n", "$$\nx\n$$\n"),
             ("```math typst\nx\n```", "$$typst\nx\n$$"),
@@ -525,11 +558,14 @@ mod tests {
 
     #[test]
     fn a_display_formula_gets_lines_of_its_own() {
-        assert_eq!(dollars(r"see \[x\] here"), "see\n$$x$$\nhere");
-        assert_eq!(dollars(r"\[a\] \[b\]"), "$$a$$\n$$b$$");
-        assert_eq!(dollars(r"- see \[x\]"), "- see\n  $$x$$");
-        assert_eq!(dollars(r"- \[x\]"), "- $$x$$");
-        assert_eq!(dollars(r"> see \[x\] here"), "> see\n> $$x$$\n> here");
+        assert_eq!(dollars(r"see \[x\] here"), "see\n$$\nx\n$$\nhere");
+        assert_eq!(dollars(r"\[a\] \[b\]"), "$$\na\n$$\n$$\nb\n$$");
+        assert_eq!(dollars(r"- see \[x\]"), "- see\n  $$\n  x\n  $$");
+        assert_eq!(dollars(r"- \[x\]"), "- $$\n  x\n  $$");
+        assert_eq!(
+            dollars(r"> see \[x\] here"),
+            "> see\n> $$\n> x\n> $$\n> here"
+        );
     }
 
     #[test]
@@ -636,6 +672,78 @@ mod tests {
                             assert!(crate::protect(&out).faithful, "{source:?} -> {out:?}");
                         }
                     }
+                }
+            }
+        }
+    }
+
+    /// Longer runs, picked at random from a fixed seed. `MATH_STRESS` sets
+    /// how many.
+    #[test]
+    fn random_runs_reach_a_fixed_point() {
+        const FRAGMENTS: [&str; 36] = [
+            r"\(a\)",
+            r"\[b\]",
+            r"\\(c\\)",
+            r"\\[",
+            r"\]",
+            r"\(",
+            r"\)",
+            "$d$",
+            "$$",
+            "$`f`$",
+            r"\begin{align}",
+            r"\end{align}",
+            "\n```math\nm\n```\n",
+            "```math typst\n",
+            "```\n",
+            "$5",
+            "2",
+            " ",
+            "\n",
+            "\n\n",
+            "- ",
+            "> ",
+            "# ",
+            "|",
+            "`",
+            "x",
+            "**",
+            "\\",
+            "$",
+            "===",
+            "1. ",
+            "typst ",
+            "    ",
+            "---\n",
+            r"\[typst y\]",
+            r"\[z ",
+        ];
+        let runs = std::env::var("MATH_STRESS")
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(3000);
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        for _ in 0..runs {
+            let source: String = (0..1 + next(12))
+                .map(|_| FRAGMENTS[next(FRAGMENTS.len())])
+                .collect();
+            for target in [Target::Dollars, Target::Backslashes] {
+                let out = normalise(&source, target).apply(&source);
+                assert!(shape(&out) == shape(&source), "{source:?} -> {out:?}");
+                assert_eq!(
+                    normalise(&out, target).changes,
+                    vec![],
+                    "{source:?} -> {out:?}"
+                );
+                if crate::protect(&source).faithful {
+                    assert!(crate::protect(&out).faithful, "{source:?} -> {out:?}");
                 }
             }
         }

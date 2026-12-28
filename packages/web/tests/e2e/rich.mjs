@@ -386,9 +386,9 @@ try {
     if (!(await page.isVisible(".mk-explorer"))) await control(page, 'click', "#mk-rail-explorer"); // the rail entry toggles
     await page.waitForSelector(".mk-tree-file >> text=Gaps.md", { timeout: 15000 });
     await control(page, 'click', ".mk-tree-file >> text=Gaps.md");
-    const gaps = await documentPanel("Gaps.md");
-    await control(gaps.locator(".mk-md-modes button:has-text('Rich')"), 'click');
-    await gaps.locator(".ProseMirror h1").filter({ hasText: /^Gaps$/ }).waitFor({ timeout: 30000 });
+    const ties = await documentPanel("Gaps.md");
+    await control(ties.locator(".mk-md-modes button:has-text('Rich')"), 'click');
+    await ties.locator(".ProseMirror h1").filter({ hasText: /^Gaps$/ }).waitFor({ timeout: 30000 });
     await new Promise((r) => setTimeout(r, 500));
     if (await page.$(".mk-rich:visible .mk-editor-dirty")) throw new Error("opening a file with <br /> lines marked it dirty");
     await control(page, 'click', ".mk-rich-host:visible .ProseMirror p:has-text('second')");
@@ -427,17 +427,17 @@ try {
     if (fs.readFileSync(`${ROOT}/Reload.md`, "utf8") !== "# Reload\n\n- one\n- two\n- three\n") throw new Error("file changed");
   });
   await step("WP-36: the settings, markdown.json and the front matter pick the renderer, and an open view redraws", async () => {
-    fs.writeFileSync(`${ROOT}/Gaps.md`, "# Gaps\n\nTie $x^2 + y^2$ here.\n");
+    fs.writeFileSync(`${ROOT}/Ties.md`, "# Ties\n\nTie $x^2 + y^2$ here.\n");
     await control(page, 'click', ".mk-explorer-open button[type=submit]");
-    await page.waitForSelector(".mk-tree-file >> text=Gaps.md", { timeout: 15000 });
-    await control(page, 'click', ".mk-tree-file >> text=Gaps.md");
-    const gaps = await sourcePanel("Gaps.md", "# Gaps");
-    await control(gaps.locator(".mk-md-modes button:has-text('Rich')"), 'click');
-    const drawn = (how) => gaps.locator(`.mk-math[data-value="x^2 + y^2"][data-math="${how}"]`).waitFor({ timeout: 60000 });
+    await page.waitForSelector(".mk-tree-file >> text=Ties.md", { timeout: 15000 });
+    await control(page, 'click', ".mk-tree-file >> text=Ties.md");
+    const ties = await documentPanel("Ties.md");
+    await control(ties.locator(".mk-md-modes button:has-text('Rich')"), 'click');
+    const drawn = (how) => ties.locator(`.mk-math[data-value="x^2 + y^2"][data-math="${how}"]`).waitFor({ timeout: 60000 });
     await drawn("katex");
     // The front matter, edited in the Properties bar.
-    await control(gaps.locator(".mk-props-head"), 'click');
-    const yaml = gaps.locator(".mk-props-yaml");
+    await control(ties.locator(".mk-props-head"), 'click');
+    const yaml = ties.locator(".mk-props-yaml");
     await control(yaml, 'fill', "math:\n  force: typst");
     await drawn("svg");
     await control(yaml, 'fill', "math:\n  force: latex");
@@ -448,36 +448,41 @@ try {
     await drawn("katex");
     // The folder's markdown.json, changed outside; saving any note reads it.
     fs.writeFileSync(`${ROOT}/.moonkale/markdown.json`, JSON.stringify({ math: { force: "typst" } }));
-    await control(gaps.locator(".ProseMirror h1"), 'click');
+    await control(ties.locator(".ProseMirror h1"), 'click');
     await page.keyboard.press("End");
     await page.keyboard.type(" Y");
-    await control(gaps.locator("button:has-text('Save')"), 'click');
+    await page.keyboard.press("Control+s");
     await drawn("svg");
     fs.rmSync(`${ROOT}/.moonkale/markdown.json`);
     await page.keyboard.type("Z");
-    await control(gaps.locator("button:has-text('Save')"), 'click');
+    await page.keyboard.press("Control+s");
     await drawn("katex");
-    // The setting, in the folder's scope.
-    await control(page.locator("#mk-rail-extensions"), "click");
-    await page.waitForSelector(".mk-extensions", { timeout: 10000 });
-    await page.selectOption(".mk-extensions .mk-settings-target select", "workspace");
-    const row = page.locator(".mk-extensions .mk-settings-ext:has(.mk-settings-ext-name:text-is('Markdown'))").first();
-    await row.locator(".mk-settings-math-force").selectOption("typst");
+    // The setting, in the folder's scope. The Extensions view covers the tab.
+    const choose = async (value) => {
+      await control(page.locator("#mk-rail-extensions"), "click");
+      await page.waitForSelector(".mk-extensions", { timeout: 10000 });
+      await page.selectOption(".mk-extensions .mk-settings-target select", "workspace");
+      const row = page.locator(".mk-extensions .mk-settings-ext:has(.mk-settings-ext-name:text-is('Markdown'))").first();
+      await row.locator(".mk-settings-math-force").selectOption(value);
+      await page.click("#mk-rail-explorer");
+      await control(page, 'click', ".wb-tab:has-text('Ties.md')");
+    };
+    await choose("typst");
     await drawn("svg");
     const settings = JSON.parse(fs.readFileSync(`${ROOT}/.moonkale/settings.json`, "utf8"));
     if (settings.math?.force !== "typst") throw new Error("setting not saved: " + JSON.stringify(settings));
-    await row.locator(".mk-settings-math-force").selectOption("auto");
+    await choose("auto");
     await drawn("katex");
-    await page.click("#mk-rail-explorer");
   });
   await step("WP-36: Normalise math rewrites the delimiters as one undo step, and a second run changes nothing", async () => {
     const source = "# Norm\n\nInline \\(a+b\\) and $`c`$ cost $5.\n\n\\[\nd\n\\]\n\nSee \\[e\\] here, and `\\(code\\)`.\n\n| t |\n|---|\n| \\(f\\|g\\) |\n";
-    const wanted = "# Norm\n\nInline $a+b$ and $c$ cost $5.\n\n$$\nd\n$$\n\nSee\n$$e$$\nhere, and `\\(code\\)`.\n\n| t |\n|---|\n| $f\\|g$ |\n";
-    fs.writeFileSync(`${ROOT}/Norm.md`, source);
+    const wanted = "# Norm\n\nInline $a+b$ and $c$ cost $5.\n\n$$\nd\n$$\n\nSee\n$$\ne\n$$\nhere, and `\\(code\\)`.\n\n| t |\n|---|\n| $f\\|g$ |\n";
+    fs.writeFileSync(`${ROOT}/Delims.md`, source);
     await control(page, 'click', ".mk-explorer-open button[type=submit]");
-    await page.waitForSelector(".mk-tree-file >> text=Norm.md", { timeout: 15000 });
-    await control(page, 'click', ".mk-tree-file >> text=Norm.md");
-    const norm = await sourcePanel("Norm.md", "# Norm");
+    await page.waitForSelector(".mk-tree-file >> text=Delims.md", { timeout: 15000 });
+    await control(page, 'click', ".mk-tree-file >> text=Delims.md");
+    await control((await documentPanel("Delims.md")).locator(".mk-md-modes button:has-text('Source')"), 'click');
+    const norm = await sourcePanel("Delims.md", "# Norm");
     const normalise = async () => {
       await page.keyboard.press("Control+Shift+P");
       await page.waitForSelector(".mk-palette-input", { timeout: 10000 });
@@ -489,7 +494,7 @@ try {
       await control(norm.locator(".cm-content"), 'click');
       await page.keyboard.press("Control+s");
       await norm.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
-      return fs.readFileSync(`${ROOT}/Norm.md`, "utf8");
+      return fs.readFileSync(`${ROOT}/Delims.md`, "utf8");
     };
     const status = (re) => page.waitForFunction((re) => new RegExp(re).test(document.querySelector(".wb-status-bar").textContent), re, { timeout: 10000 });
     await control(norm.locator(".cm-content"), 'click');
@@ -513,9 +518,10 @@ try {
     await normalise();
     await status("Formulas rewritten: 5; left as written: 0");
     await norm.locator(".mk-math-block[data-value='e'][data-math='katex']").waitFor({ state: "attached", timeout: 30000 });
-    await control(norm.locator("button:has-text('Save')"), 'click');
+    await control(norm.locator(".ProseMirror h1"), 'click');
+    await page.keyboard.press("Control+s");
     await norm.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
-    saved = fs.readFileSync(`${ROOT}/Norm.md`, "utf8");
+    saved = fs.readFileSync(`${ROOT}/Delims.md`, "utf8");
     if (saved !== wanted) throw new Error("normalised in Rich to " + JSON.stringify(saved));
   });
   console.log("\nRICH E2E: PASS");
