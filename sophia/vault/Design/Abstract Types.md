@@ -169,6 +169,8 @@ Written by the session that built steps 1 and 2. These are proposals and pointer
 - **Syntax (decided by Daniel, 2026-12-28):** round brackets, the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`.
 - **Record:** a layout's declared type is only its parent today, `Below(P)`. With parameters it would be `(T::Type) --> Type <: P(T)`, as a `data` has it, and the fields would stand below those binders. A layout without parameters must keep its content id.
 - **Values:** the constructor would take `T` as an argument, as a `data`'s does, until arguments are inferred (B-130). A run has to keep `T` with the value, or no method can ask for `Dual(Float64)` ([[SP-016 Dispatch on type arguments that are erased]]).
+- **Where it goes in the code:** the text in `parser.rs`, `elab.rs` and `print.rs` of `sophialang-syntax`, beside what `data` and `<:` do there; the call and the `match`, which count a struct's fields, in `well_formed.rs` (`Matched::Struct`); in the interpreter `Machine::type_of`, which gives a `data`'s value its type arguments and a struct's none; `keeps` and `declared` in [[sophia/crates/sophialang-core/src/methods|methods]], the first for which arguments a method may ask about, the second for the parent. The editor and `sophia build` take a layout as it is.
+- **Tests to extend:** `abstract_types_print_as_written` (text), `a_new_parent_runs_what_rests_on_it` (build), `abstract_types_are_edited` (editor), `tests/dispatch.rs` of the interpreter (methods for `Dual(Float64)` and `{T<:Real}, x::Dual(T)`).
 - **Not settled:** whether `T` is erased in the constructor, and how a parent uses it (`struct V(T::Type) <: AbstractArray(T)`).
 
 **The checker (step 3)**
