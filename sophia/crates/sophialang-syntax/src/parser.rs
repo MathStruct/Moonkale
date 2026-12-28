@@ -258,6 +258,15 @@ impl Parser {
         }
     }
 
+    /// `<: P`, if it is next.
+    fn below(&mut self) -> R<Option<SExpr>> {
+        if !self.sym("<:") {
+            return Ok(None);
+        }
+        let start = self.bump().span;
+        Ok(Some(below(start, self.expr()?)))
+    }
+
     fn open_paren(&mut self, s: &str) -> R<Span> {
         let sp = self.expect_sym(s)?;
         self.parens += 1;
@@ -311,18 +320,47 @@ impl Parser {
                 }
             }
             "data" => {
-                let ty = self.ann()?;
-                SBody::Data {
-                    ty,
-                    constructors: self.decl_block()?,
+                let before = self.nodes;
+                let params = self.type_parameters()?;
+                let size = self.nodes - before + params.len();
+                let ty = match self.below()? {
+                    _ if params.is_empty() => self.ann()?,
+                    Some(t) => t,
+                    None if self.sym("::") || self.sym(":") => self.ann()?,
+                    None => universe(name_span),
+                };
+                // The type takes each of them by position; a constructor
+                // takes them first, with the marks that are written.
+                let plain = params.iter().map(|p| SBinder {
+                    usage: Usage::Many,
+                    implicit: false,
+                    ..p.clone()
+                });
+                let ty = under(&plain.collect::<Vec<_>>(), ty);
+                let mut constructors = self.decl_block()?;
+                // Each has its own copy of the list.
+                self.count(size.saturating_mul(constructors.len()))?;
+                for (_, t) in &mut constructors {
+                    *t = under(&params, std::mem::take(t));
                 }
+                SBody::Data { ty, constructors }
             }
             "layout" => SBody::Layout {
+                ty: self.struct_type(name_span)?,
                 fields: self.decl_block()?,
             },
             "struct" => SBody::Struct {
+                ty: self.struct_type(name_span)?,
                 fields: self.decl_block()?,
             },
+            "abstract" => {
+                let ty = match self.below()? {
+                    Some(t) => t,
+                    None if self.sym("::") || self.sym(":") => self.ann()?,
+                    None => universe(name_span),
+                };
+                SBody::Abstract { ty }
+            }
             "relation" => SBody::Relation { ty: self.ann()? },
             "postulate" => SBody::Postulate { ty: self.ann()? },
             "test" => {
@@ -382,6 +420,45 @@ impl Parser {
         })
     }
 
+    /// `(T<:Real, {n::Int64})` after a type's name, if it is there.
+    fn type_parameters(&mut self) -> R<Vec<SBinder>> {
+        let mut out = Vec::new();
+        if !self.sym("(") {
+            return Ok(out);
+        }
+        self.open_paren("(")?;
+        loop {
+            let p = self.binder(true)?;
+            if p.ty.is_none() {
+                return Err(Diagnostic::error(
+                    p.span,
+                    format!(
+                        "the type parameter `{0}` needs a type: `{0}::Type`, or `{0}<:P` for the types within `P`",
+                        p.name
+                    ),
+                ));
+            }
+            out.push(p);
+            if self.sym(")") {
+                break;
+            }
+            self.expect_sym(",")?;
+        }
+        self.close_paren(")")?;
+        Ok(out)
+    }
+
+    /// What stands between a struct's name and its fields, as its declared
+    /// type.
+    fn struct_type(&mut self, name: Span) -> R<Option<SExpr>> {
+        let params = self.type_parameters()?;
+        let parent = self.below()?;
+        if params.is_empty() {
+            return Ok(parent);
+        }
+        Ok(Some(under(&params, parent.unwrap_or(universe(name)))))
+    }
+
     /// What follows a function's or a method's name.
     fn function(&mut self) -> R<SBody> {
         if !self.sym("(") {
@@ -421,6 +498,8 @@ impl Parser {
         let (name, _) = self.name()?;
         let ty = if typed && (self.sym("::") || self.sym(":")) {
             Some(Box::new(self.ann()?))
+        } else if typed {
+            self.below()?.map(Box::new)
         } else {
             None
         };
@@ -566,14 +645,20 @@ impl Parser {
         }
     }
 
-    fn atom(&mut self, frames: &mut Vec<Frame>) -> R<Start> {
-        self.nodes += 1;
+    /// Counts `n` more expression nodes.
+    fn count(&mut self, n: usize) -> R<()> {
+        self.nodes = self.nodes.saturating_add(n);
         if self.nodes > self.limits.max_nodes {
             return self.err(format!(
                 "more than {} expression nodes",
                 self.limits.max_nodes
             ));
         }
+        Ok(())
+    }
+
+    fn atom(&mut self, frames: &mut Vec<Frame>) -> R<Start> {
+        self.count(1)?;
         let t = self.tok().clone();
         let sp = self.span();
         let val = |kind, span| Ok(Start::Value(SExpr { kind, span }));
@@ -786,6 +871,10 @@ impl Parser {
                 val(SKind::Pi(b, Box::new(v)), span)
             }
             Frame::Cmp => {
+                if self.sym("<:") && matches!(v.kind, SKind::Type(0)) {
+                    self.bump();
+                    return call(frames, Frame::Below(v.span), Goal::Add);
+                }
                 for op in ["==", "!=", "<=", ">=", "<", ">", "≤", "≥", "≠"] {
                     if self.sym(op) {
                         self.bump();
@@ -800,6 +889,7 @@ impl Parser {
                 }
                 Ok(Start::Value(v))
             }
+            Frame::Below(start) => Ok(Start::Value(below(start, v))),
             Frame::BinOp(l, op) => {
                 let span = l.span.to(v.span);
                 val(SKind::BinOp(op.into(), Box::new(l), Box::new(v)), span)
@@ -866,28 +956,30 @@ impl Parser {
                 self.list_args(head, args, frames)
             }
             Frame::Paren(sp) => {
-                if self.sym("::") || self.sym(":") {
-                    self.bump();
-                    return call(frames, Frame::ParenAnnot(sp, v), Goal::Expr);
+                if self.sym("::") || self.sym(":") || self.sym("<:") {
+                    let bound = self.bump().tok == Tok::Sym("<:");
+                    return call(frames, Frame::ParenAnnot(sp, v, bound), Goal::Expr);
                 }
                 let end = self.close_paren(")")?;
                 let mut e = v;
                 e.span = sp.to(end);
                 Ok(Start::Value(e))
             }
-            Frame::ParenAnnot(sp, e) => {
+            Frame::ParenAnnot(sp, e, bound) => {
+                let v = if bound { below(v.span, v) } else { v };
                 let end = self.close_paren(")")?;
                 val(SKind::Annot(Box::new(e), Box::new(v)), sp.to(end))
             }
             Frame::Brace(sp) => {
-                if self.sym("::") || self.sym(":") {
-                    self.bump();
-                    return call(frames, Frame::BraceAnnot(sp, v), Goal::Expr);
+                if self.sym("::") || self.sym(":") || self.sym("<:") {
+                    let bound = self.bump().tok == Tok::Sym("<:");
+                    return call(frames, Frame::BraceAnnot(sp, v, bound), Goal::Expr);
                 }
                 let end = self.close_paren("}")?;
                 val(SKind::Implicit(Box::new(v)), sp.to(end))
             }
-            Frame::BraceAnnot(sp, e) => {
+            Frame::BraceAnnot(sp, e, bound) => {
+                let v = if bound { below(v.span, v) } else { v };
                 let inner = SExpr {
                     span: e.span.to(v.span),
                     kind: SKind::Annot(Box::new(e), Box::new(v)),
@@ -1119,6 +1211,7 @@ enum Frame {
     Lam(SExpr),
     Pi(SExpr),
     Cmp,
+    Below(Span),
     BinOp(SExpr, &'static str),
     AddLoop,
     AddR(SExpr, &'static str),
@@ -1129,9 +1222,10 @@ enum Frame {
     /// The inside of `[…]`.
     List(SExpr, Vec<SExpr>),
     Paren(Span),
-    ParenAnnot(Span, SExpr),
+    /// The flag: after `<:`, not `::`.
+    ParenAnnot(Span, SExpr, bool),
     Brace(Span),
-    BraceAnnot(Span, SExpr),
+    BraceAnnot(Span, SExpr, bool),
     Hole(Span),
     Usage(Span, Usage),
     Unsafe(Span, Aspect),
@@ -1176,6 +1270,29 @@ impl MatchState {
             braces,
             cases: Vec::new(),
         }
+    }
+}
+
+fn universe(span: Span) -> SExpr {
+    SExpr {
+        kind: SKind::Type(0),
+        span,
+    }
+}
+
+/// `end` below the parameters `params`.
+fn under(params: &[SBinder], end: SExpr) -> SExpr {
+    params.iter().rev().fold(end, |end, p| SExpr {
+        span: end.span,
+        kind: SKind::Pi(p.clone(), Box::new(end)),
+    })
+}
+
+/// The types within `parent`, written from `start` on.
+fn below(start: Span, parent: SExpr) -> SExpr {
+    SExpr {
+        span: start.to(parent.span),
+        kind: SKind::Below(Box::new(parent)),
     }
 }
 

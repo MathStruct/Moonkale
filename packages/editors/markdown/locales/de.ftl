@@ -42,3 +42,5 @@ typst-unsafe-svg = Diese Seite wurde nicht angezeigt: das erzeugte SVG enthielt 
 
 md-toggle-mode = Markdown: Quelltext / Rich umschalten
 md-rich-locked = Diese Notiz enthält Formeln, die der Rich-Modus nicht zurückschreiben kann. Änderungen hier werden nicht gespeichert: bitte den Quelltext-Modus verwenden.
+md-math-no-typst = Typst-Formel: kein Compiler erreichbar, Quelltext wird angezeigt
+md-math-preamble-large = { $file } ignoriert: größer als 16 KiB

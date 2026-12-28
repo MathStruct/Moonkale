@@ -2,6 +2,7 @@
 //! arguments is given, and what dispatch asks for. See `sophialang_eval.md`.
 
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use sophia_hash::Digest;
 use sophialang_core::methods::Ty;
@@ -46,6 +47,9 @@ pub(crate) struct Types {
     /// Names and arguments held.
     pub size: usize,
 }
+
+/// Stands for "the type itself" before its one argument. No type has it.
+static ITSELF: LazyLock<Digest> = LazyLock::new(|| Digest::of(b"sophialang the type itself"));
 
 /// The first id of `Types::applied`.
 const FIRST: TypeId = 3;
@@ -117,6 +121,11 @@ impl Types {
         self.intern(name, args)
     }
 
+    /// What dispatch is told of the type `t` as an argument.
+    pub fn itself(&mut self, t: TypeId) -> TypeId {
+        self.intern(*ITSELF, vec![t])
+    }
+
     pub fn arguments(&self, t: TypeId) -> usize {
         self.get(t).map_or(0, |t| t.args.len())
     }
@@ -182,6 +191,9 @@ impl Types {
         match (t, self.get(t)) {
             (TYPE, _) => Ty::types(),
             (FUNCTION, _) => Ty::functions(),
+            (_, Some(t)) if t.name == *ITSELF => {
+                Ty::type_itself(self.unfold(t.args[0], left, depth + 1))
+            }
             (_, Some(t)) if t.name == builtin("Any") => Ty::Any,
             (_, Some(t)) if t.args.is_empty() => Ty::values_of(&t.name),
             (_, Some(t)) => {

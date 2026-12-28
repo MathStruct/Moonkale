@@ -55,6 +55,13 @@ pub trait Source: MaybeSendSync {
     /// queries come later.
     async fn query(&self, query: Query) -> Result<QueryResult, SourceError>;
 
+    /// Whether `query` is answered by another process (a source on a
+    /// server). A caller that answers a text query itself, as Datalog over a
+    /// graph is (`moonkale-graph-query`), sends it on instead. Default: no.
+    fn forwards_queries(&self) -> bool {
+        false
+    }
+
     /// The text body plus its exact content version. Use this version for
     /// `WriteText.expected`; a query node may carry only a metadata hint.
     async fn fetch_text(&self, node: NodeId) -> Result<(String, Version), SourceError>;

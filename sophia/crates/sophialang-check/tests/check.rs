@@ -368,6 +368,86 @@ fn bounded() {
     small.spawn(run).unwrap().join().unwrap();
 }
 
+/// Structs with a list of type parameters (B-126). A bound stays open.
+#[test]
+fn type_parameters_of_structs() {
+    const TYPES: &str = "
+struct Pair(A::Type, B::Type)
+    a::A
+    b::B
+end
+struct Quiet({A::Type})
+    held::List(A)
+end
+struct Tag(A::Type)
+end
+data Tree(A::Type)
+    leaf :: Tree(A)
+    node :: Tree(A) --> A --> Tree(A)
+end
+function first({A::Type}, {B::Type}, p::Pair(A, B))::A
+    match p :: Pair
+        Pair(_, _, a, _) => a
+    end
+end
+";
+    for (name, v) in program(&format!("{PRELUDE}\n{TYPES}")).verdicts() {
+        assert!(v.is_typed(), "{name}: {v:?}");
+    }
+    let cases = [
+        (
+            "const c::Pair(Int64, Bool) = Pair(Int64, Bool, 1, true)",
+            "typed",
+        ),
+        ("const c::Type = Pair(Int64, Bool)", "typed"),
+        ("const c::Type --> Type --> Type = Pair", "typed"),
+        ("const c::Type --> Type = Pair(Int64)", "typed"),
+        (
+            "const c::Bool --> Pair(Int64, Bool) = Pair(Int64, Bool, 1)",
+            "typed",
+        ),
+        (
+            "const c::Int64 = first(Int64, Bool, Pair(Int64, Bool, 1, true))",
+            "typed",
+        ),
+        (
+            "const c::Quiet(Int64) = Quiet(Int64, List.nil(Int64))",
+            "typed",
+        ),
+        ("const c::Type = Tag(Int64)", "typed"),
+        ("const c::Tag(Int64) = Tag(Int64)()", "typed"),
+        (
+            "const c::Tree(Int64) = Tree.node(Int64, Tree.leaf(Int64), 1)",
+            "typed",
+        ),
+        (
+            "const c::Pair(Int64, Bool) = Pair(Int64, Bool, true, 1)",
+            "wrong: `true` has type `Bool`, where `Int64` is expected\nwrong: `1` has type `Int64`, where `Bool` is expected",
+        ),
+        (
+            "const c::Quiet(Bool) = Quiet(Int64, List.nil(Int64))",
+            "wrong: `Quiet(Int64, List.nil(Int64))` has type `Quiet(Int64)`, where `Quiet(Bool)` is expected",
+        ),
+        (
+            "const c::Tag(Bool) = Tag(Int64)()",
+            "wrong: `Tag(Int64)()` has type `Tag(Int64)`, where `Tag(Bool)` is expected",
+        ),
+        (
+            "function f(p::Pair(Int64, Bool))::Bool\n match p :: Pair\n Pair(_, _, a, _) => a\n end\nend",
+            "wrong: `a` has type `Int64`, where `Bool` is expected",
+        ),
+        (
+            "struct Bad(n::Int64)\n a::n\nend",
+            "wrong: `n` is used as a type, and has type `Int64`",
+        ),
+    ];
+    all(&cases
+        .map(|(text, says)| (format!("{TYPES}\n{text}"), says))
+        .iter()
+        .map(|(t, s)| (t.as_str(), *s))
+        .collect::<Vec<_>>());
+}
+
 /// The rule that a value of `Real` may be an `Int64` is not built (B-115).
 /// Until then the checker calls nothing about abstract types wrong.
 #[test]
@@ -418,6 +498,73 @@ fn abstract_types_are_left_open() {
         .map(|r| !checker.check(&r.id).wrong.is_empty());
     let wrong: Vec<bool> = wrong.collect();
     assert_eq!(wrong, [false, false, false, false, false, false, true]);
+}
+
+/// `[a, b]`, `T[a]`, `v[i]` and `length` (Design/Array Values).
+#[test]
+fn vectors() {
+    all(&[
+        ("const c::Vector(Int64) = [1, 2]", "typed"),
+        ("const c::Vector(Vector(Float64)) = [[1.0], [2.0]]", "typed"),
+        ("const c::Vector(Any) = []", "typed"),
+        ("const c::Vector(Float64) = Float64[]", "typed"),
+        ("const c::Vector(Any) = Any[1, 2.0]", "typed"),
+        (
+            "const c::Vector(List(Int64)) = List(Int64)[List.nil(Int64)]",
+            "typed",
+        ),
+        (
+            "function f({A::Type}, x::A)::Vector(A)\n    [x, x]\nend",
+            "typed",
+        ),
+        (
+            "function f(A::Type, x::A)::Vector(A)\n    A[x]\nend",
+            "typed",
+        ),
+        (
+            "function f(v::Vector(Float64))::Int64\n    length(v)\nend",
+            "typed",
+        ),
+        ("const c::Bool = [1] == [1]", "typed"),
+        (
+            "const c::Int64 = [1, 2]",
+            "wrong: `vect(1, 2)` has type `Vector(Int64)`, where `Int64` is expected",
+        ),
+        (
+            "const c::Vector(Int64) = [1, 2.0]",
+            "wrong: a vector of `Int64` and `Float64`",
+        ),
+        (
+            "const c::Vector(Float64) = Float64[1]",
+            "wrong: `1` has type `Int64`, where `Float64` is expected",
+        ),
+        (
+            "function f(v::Vector(Float64))::Float64\n    v[1]\nend",
+            "wrong: a vector is indexed by an `Index`, not by `Int64`",
+        ),
+        (
+            "const c::Int64 = length(\"a\")",
+            "open: `length` needs dispatch (B-131)",
+        ),
+        (
+            "const c::Vector(List(Int64)) = [List.nil(Int64)]",
+            "open: whether it is one type: a vector of `List(Int64)` and `List(Int64)`",
+        ),
+    ]);
+}
+
+/// `v[i]` gives the element type, for the `Index` that the program knows.
+#[test]
+fn an_element_has_the_type_of_the_vector() {
+    let index = "data Index :: Type\n    offset :: Int64 --> Index\nend";
+    let answer = says(&format!(
+        "{index}\nfunction f(v::Vector(Float64), i::Index)::Float64\n    v[i]\nend"
+    ));
+    assert_eq!(answer, "typed");
+    let answer = says(&format!(
+        "{index}\nfunction f(v::Vector(Float64), i::Index)::Int64\n    v[i]\nend"
+    ));
+    assert!(answer.starts_with("wrong:"), "{answer}");
 }
 
 /// A signature may name `Vector(A)` (Design/Array Values).

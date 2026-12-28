@@ -1,9 +1,9 @@
 # Lists, first element first.
 namespace std.list
 
-data List :: Type --> Type
-    nil :: {A::Type} --> List(A)
-    cons :: {A::Type} --> A --> List(A) --> List(A)
+data List({A::Type})
+    nil :: List(A)
+    cons :: A --> List(A) --> List(A)
 end
 
 function append({A::Type}, xs::List(A), ys::List(A))::List(A)

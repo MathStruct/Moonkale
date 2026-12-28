@@ -1,5 +1,15 @@
 # Changelog — the library crates
 
+## Unreleased — Datalog over a source's graph (WP-20, 2026-12-28)
+
+- `TextDialect::Datalog` (`"datalog"`). Exhaustive matches on `TextDialect` need the new arm.
+- `risk::classify` reads `datalog` as `Risk::Read`.
+- `Source::forwards_queries` (default: `false`): a source that answers in another process says so.
+
+## Unreleased — math in Markdown (WP-36, 2026-12-27)
+
+- `Runtimes::math` (`CompileMath`, `MathSource`) compiles Typst formulas; `Workspace::compile_math()` reads it. Full `Runtimes { … }` literals add `math: None`; literals finished with `..Default::default()` keep compiling.
+
 ## ext-api-2026-12-26 — edge directions, records of runs, reviews (WP-09a, WP-38, WP-81)
 
 - `flow::Wire` gains `direction: Option<Direction>` (`Emitting`, `Absorbing`, seen from the factor; omitted from JSON when `None`, so every older file reads and writes unchanged). Full `Wire { … }` literals add `direction: None`.

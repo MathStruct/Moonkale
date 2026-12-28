@@ -386,9 +386,12 @@ edited); or hide what the editor would rewrite from its parser. Chosen: the
 last. `moonkale_math::protect` puts such a formula into a code span or a
 `math-raw` block, marked with U+2063; `restore` takes it out of what the view
 reports. No state is kept, so an edit inside the code is saved as typed. Those
-formulas show as source until Rich mode renders them. Where the source cannot
-be given back exactly (math in an image's alt text), the view says so and its
-edits are not saved. Tests: `packages/math/src/protect.rs`, the P-249 step of
+formulas show as source until Rich mode renders them. An alt text holds no code,
+so one with a formula has its punctuation shown to the editor as private-use
+characters. The invisible mark can be deleted by Backspace; an
+`appendTransaction` puts it back while some of the formula stays. Where the
+source cannot be given back exactly (a formula in a reference image's alt
+text), the view says so and its edits are not saved. Tests: `packages/math/src/protect.rs`, the P-249 step of
 `rich.mjs`.
 
 Lesson: an editor that parses and reserialises a file must not be given syntax

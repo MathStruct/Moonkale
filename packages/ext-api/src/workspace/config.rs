@@ -54,6 +54,23 @@ pub type CompileTypstFuture = Pin<Box<dyn Future<Output = Result<Vec<String>, Ve
 /// `(root, main file relative to root, its text)` → SVG pages, or diagnostics.
 pub type CompileTypst = fn(String, String, String) -> CompileTypstFuture;
 
+/// One Typst formula of a document (math in Markdown, WP-36).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MathSource {
+    /// The formula's source, without delimiters or language marker.
+    pub tex: String,
+    /// Set on its own line, not within text.
+    pub display: bool,
+}
+
+/// `(formulas, the folder's Typst preamble)` → one SVG or message per formula,
+/// in order; `Err`: no compiler could be reached. Desktop compiles in-process,
+/// web asks the server.
+pub type CompileMathFuture =
+    Pin<Box<dyn Future<Output = Result<Vec<Result<String, String>>, String>>>>;
+/// The platform's compiler for [`MathSource`]s.
+pub type CompileMath = fn(Vec<MathSource>, String) -> CompileMathFuture;
+
 /// Builds the LLM provider for this platform (in-process on desktop, the
 /// server relay on web). Async because the web build asks the server which
 /// model it runs.
@@ -276,6 +293,8 @@ pub struct Runtimes {
     pub wasm_module_url: Option<fn(String) -> String>,
     /// Typst compiler (`None`: no preview).
     pub typst: Option<CompileTypst>,
+    /// Typst formulas (`None`: they are shown as source).
+    pub math: Option<CompileMath>,
 }
 
 /// `(program, args, cols, rows)` → a terminal backend running it.

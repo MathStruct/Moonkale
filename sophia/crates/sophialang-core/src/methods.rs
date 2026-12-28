@@ -539,6 +539,9 @@ pub(crate) fn is_function(name: &str) -> bool {
     name == FUNCTION
 }
 
+/// The name of [`Ty::type_itself`].
+const TYPE_ITSELF: &str = "TypeOf";
+
 /// Why a run cannot see what a parameter asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Unseen {
@@ -585,6 +588,22 @@ impl Ty {
     /// The types themselves.
     pub fn types() -> Ty {
         Ty::concrete("Type")
+    }
+
+    /// The type `t` as an argument: one of [`Ty::types`].
+    pub fn type_itself(t: Ty) -> Ty {
+        Ty::Applied {
+            name: TYPE_ITSELF.into(),
+            args: vec![t],
+        }
+    }
+
+    /// `t` of [`Ty::type_itself`].
+    pub fn type_of_type(&self) -> Option<&Ty> {
+        match self {
+            Ty::Applied { name, args } if name == TYPE_ITSELF => args.first(),
+            _ => None,
+        }
     }
 
     /// Every function.
@@ -640,8 +659,8 @@ impl Lattice {
                     Some(id) => declared(defs, &id),
                     // The types of types and of functions.
                     None => Some(Declared {
-                        abstract_: false,
-                        parent: None,
+                        abstract_: name == "Type",
+                        parent: (name == TYPE_ITSELF).then(Ty::types),
                     }),
                 };
                 let Some(d) = found else { continue };
@@ -726,11 +745,11 @@ pub fn table_faults(defs: &dyn Definitions, table: &[MethodType]) -> Vec<Fault> 
 }
 
 /// What `u` says of a method, for a message. `erased_by` is the name of the
-/// type whose constructors would have to keep the argument, if there is one.
+/// type that would have to keep the argument, if there is one.
 pub fn unseen_message(u: &Unseen, erased_by: Option<&str>) -> String {
     let keep = erased_by.map(|name| {
         format!(
-            " (`{name}` keeps it when each of its constructors takes it as `(A::Type)` instead of `{{A::Type}}`)"
+            " (`{name}` keeps it when it is declared with `(A::Type)` instead of `{{A::Type}}`)"
         )
     });
     format!("its parameters name {}{}", u.why, keep.unwrap_or_default())
@@ -775,7 +794,12 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
     let read = |k: usize| -> Result<Ty, Unseen> {
         let (binder, domain) = params[k];
         if is_sort(domain) {
-            return Ok(Ty::types());
+            // Only one with a bound asks which type it is.
+            let asks = binder.usage != Usage::Zero && below(domain).is_some();
+            return Ok(match asks {
+                true => Ty::type_itself(Ty::Param(k as u32)),
+                false => Ty::types(),
+            });
         }
         if binder.usage == Usage::Zero {
             return Err("an erased parameter that is no type".into());
@@ -815,6 +839,9 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
             return Ok(t);
         };
         if args.iter().all(free) {
+            return Ok(t);
+        }
+        if name == TYPE_ITSELF {
             return Ok(t);
         }
         let id: Option<Digest> = name.parse().ok();
@@ -893,21 +920,19 @@ pub fn keeps(defs: &dyn Definitions, ty: &Digest) -> Vec<bool> {
     if *ty == builtin("Vector") {
         return vec![true];
     }
-    let Some((def, group)) = defs.load(ty) else {
+    let Some((def, group)) = defs.load(&defs.declaration(ty).unwrap_or(*ty)) else {
         return Vec::new();
     };
-    let Body::Constructors(cs) = &def.body else {
-        return Vec::new();
+    let constructors: Vec<Term> = match &def.body {
+        Body::Constructors(cs) => cs.iter().map(|c| c.ty.clone()).collect(),
+        _ => def.struct_constructor(*ty).into_iter().collect(),
     };
-    let mut takes = 0;
-    let mut t = def.ty.as_ref();
-    while let Some(Term::Pi { codomain, .. }) = t {
-        takes += 1;
-        t = Some(codomain);
+    if constructors.is_empty() && def.kind != Kind::Data {
+        return Vec::new();
     }
-    let mut kept = vec![true; takes];
-    for c in cs {
-        let args = match constructed(defs, &c.ty, &group) {
+    let mut kept = vec![true; def.type_parameters().len()];
+    for c in &constructors {
+        let args = match constructed(defs, c, &group) {
             Ty::Applied { args, .. } => args,
             _ => Vec::new(),
         };

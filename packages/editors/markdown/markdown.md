@@ -46,3 +46,11 @@ WP-63 (2026-10-28): panel actions use `icons::ToolbarActions` for the Simple/Det
 ## P-249: delimiters kept on save
 
 Rich mode gets the body through `moonkale_math::protect` and its changes go through `restore` (`rich.rs`). Formulas in forms Milkdown does not write back show as code. A note that cannot be given back exactly shows a notice, and Rich mode's edits to it are not taken. E2E: the P-249 step of `rich.mjs`.
+
+## WP-36: formulas in Rich mode
+
+Inline formulas and formula blocks (`latex` and `math` code blocks, and the wrapped forms of P-249, which `moonkale-math` reads) are drawn by KaTeX or as a Typst SVG, per formula. The view (`packages/js/milkdown/src/math.ts`) tries KaTeX and sends the formula with its error, if any; `src/math.rs` classifies it (`moonkale-math`), compiles what Typst should draw, one request in flight holding up to 64 formulas, and answers KaTeX, SVG, error (both messages on hover) or a note when no compiler is reached (then KaTeX draws what it can). Compiles go through `Runtimes::math`: `moonkale_typst::math` in process on the desktop, `POST /api/typst/math` for the web and a connected desktop. No file is read for a formula; the folder's `.moonkale/math.typ` is sent as text. Android has no hook and shows the note.
+
+The classifier does not know names the preamble defines: a formula using only such a name reads as LaTeX. Mark it (`$typst …$`) or use any Typst signal.
+
+A wrapped formula in a line is drawn in place of its code (a click shows the source); a `math-raw` block shows its source and the drawing below. The invisible mark of a wrapped formula is put back when an edit removes it. An alt text with a formula is kept as written.

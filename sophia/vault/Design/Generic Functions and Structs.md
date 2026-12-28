@@ -144,7 +144,7 @@ a. `struct`: parser, elaborator, printers, build, the interface's text. b. `gene
 
 ## Left out
 
-Abstract types and `<:` ([[Abstract Types]]), type parameters of a `struct` (with B-126), `mutable`, keyword and default arguments, `where`.
+Abstract types and `<:`, and type parameters of a `struct` (both built since: [[Abstract Types]]), `mutable`, keyword and default arguments, `where`.
 
 ## As built: step a (2026-12-27)
 
@@ -174,7 +174,7 @@ method +(i: Index, k: Int64) -> Index {
 ```
 
 **What is refused** (by `sophia build` and by a save):
-- no parameter whose outermost type, after shorthands, is a `data` or a struct (Julia would call that piracy);
+- no parameter whose outermost type, after shorthands, is a `data`, a struct or an abstract type of the program (Julia would call that piracy);
 - an operator's method with other than two parameters;
 - a method of `==` or `!=`: they compare values by structure, also inside other values, and a method would have to hold there too;
 - a method of any other built-in (`Int64`, `Any`);

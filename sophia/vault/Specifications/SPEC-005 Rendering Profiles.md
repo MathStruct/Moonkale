@@ -94,18 +94,25 @@ end
 
 area(c::Circle)::Float64 = π * c.r^2          # short method form
 
-data Vec(A::Type, n::Nat)
-    nil :: Vec(A, zero)
-    cons(x::A, xs::Vec(A, n)) :: Vec(A, succ(n))
+data Vec(A::Type) :: Nat --> Type
+    nil :: Vec(A, Nat.zero)
+    cons :: (n::Nat) --> A --> Vec(A, n) --> Vec(A, Nat.succ(n))
 end
 
 struct Circle
     r::Float64
 end
 
+struct Dual(T<:Real) <: Real
+    value::T
+    slope::T
+end
+
 relation parent(::Person, ::Person)
 rule ancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)
 ```
+
+**Type parameters** (B-126, 2026-12-28) stand in round brackets after the name of a `struct` or a `data`: `(T::Type)` and `(T<:Real)` are kept with a value, `({T::Type})` is erased ([[Abstract Types]] §9). What a constructor chooses for itself, as the length of a `Vec`, is no parameter and comes after the list. A constructor may later be written as `cons(x::A, xs::List(A)) :: List(A)`; that form is a proposal and not read yet.
 
 The same `add` in the `rust` profile is `fn add(x: Int64, y: Int64) -> Int64 { x + y }`, and in the `python` profile it is `def add(x: Int64, y: Int64) -> Int64:` followed by an indented `return x + y`. In the `python` profile a final expression prints as `return`, which is printing sugar and parses back to the same term.
 

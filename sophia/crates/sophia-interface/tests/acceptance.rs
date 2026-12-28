@@ -955,6 +955,147 @@ fn a_struct_is_nominal<B: Backend + Sync>(i: Interface<B>) {
     }
 }
 
+/// An abstract type is edited as a struct is, and a struct's parent with it.
+fn type_parameters_are_edited<B: Backend + Sync>(i: Interface<B>) {
+    let text = "struct Dual(T<:Real) <: Real\n    value::T\n    slope::T\nend\n\ndata Maybe({A::Type})\n    none::Maybe(A)\n    some::A --> Maybe(A)\nend\n\ngeneric kind\n\nmethod kind(d::Dual(Float64))::Int64\n    1\nend\n\nmethod kind({T<:Real}, d::Dual(T))::Int64\n    2\nend\n\nfunction slope(d::Dual(Float64))::Float64\n    match d :: Dual(Float64)\n        Dual(_, _, s) => s\n    end\nend\n";
+    let (_, w) = i.create_text(&Key::ns("geo"), "Dual", text).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    for part in text.split("\n\n").filter(|p| !p.contains(" kind")) {
+        let name = part.split([' ', '(']).nth(1).unwrap();
+        assert_eq!(of(&format!("geo.{name}")).0.trim_end(), part.trim_end());
+    }
+    assert!(
+        of("geo.kind")
+            .0
+            .contains("method kind({T<:Real}, d::Dual(T))")
+    );
+
+    // Other fields, with a comment: the same struct.
+    let id = || {
+        i.store()
+            .resolve("geo.Dual")
+            .unwrap()
+            .unwrap()
+            .target
+            .digest()
+    };
+    let before = id();
+    let (dual, token) = of("geo.Dual");
+    let kept = "struct Dual(T<:Real) <: Real\n    # at the point\n    value::T\n    slope::Vector(T)\nend\n";
+    assert_ne!(kept, dual);
+    i.write_text(&Key::name("geo.Dual"), token, kept).unwrap();
+    assert_eq!(of("geo.Dual").0, kept);
+    assert_eq!(id(), before);
+
+    // Another list for the `data`.
+    let (maybe, token) = of("geo.Maybe");
+    let maybe = maybe.replace("({A::Type})", "(A<:Real)");
+    i.write_text(&Key::name("geo.Maybe"), token, &maybe)
+        .unwrap();
+    assert_eq!(of("geo.Maybe").0, maybe);
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    let again = i.propose_text("geo", &e.text, e.token).unwrap();
+    assert!(again.changes_nothing());
+}
+
+fn abstract_types_are_edited<B: Backend + Sync>(i: Interface<B>) {
+    let text = "abstract Shape\n\nabstract Round <: Shape\n\nstruct Circle <: Round\n    r::Float64\nend\n\ngeneric name\n\nmethod name(s::Shape)::Int64\n    1\nend\n\nmethod name({T<:Round}, r::T)::Int64\n    2\nend\n";
+    let (_, w) = i.create_text(&Key::ns("geo"), "Shape", text).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let id = |p: &str| i.store().resolve(p).unwrap().unwrap().target.digest();
+    assert_eq!(
+        i.store().nominal(&id("geo.Round")).unwrap().unwrap().kind,
+        "abstract"
+    );
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    assert_eq!(of("geo.Shape").0, "abstract Shape\n");
+    assert_eq!(of("geo.Round").0, "abstract Round <: Shape\n");
+    let (circle, token) = of("geo.Circle");
+    assert_eq!(circle, "struct Circle <: Round\n    r::Float64\nend\n");
+    assert!(of("geo.name").0.contains("method name({T<:Round}, r::T)"));
+
+    // Another parent, with a comment: the same struct, a new layout.
+    let before = id("geo.Circle");
+    let layout = i.store().methods(&before).unwrap();
+    let moved = circle
+        .replace("<: Round", "<: Shape")
+        .replace("    r", "    # radius\n    r");
+    i.write_text(&Key::name("geo.Circle"), token, &moved)
+        .unwrap();
+    assert_eq!(of("geo.Circle").0, moved);
+    assert_eq!(id("geo.Circle"), before);
+    assert_ne!(i.store().methods(&before).unwrap(), layout);
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert!(
+        i.propose_text("geo", &e.text, e.token)
+            .unwrap()
+            .changes_nothing()
+    );
+    // A rule about a stored abstract type is no member of it.
+    let members = i.store().methods(&id("geo.Shape")).unwrap();
+    let rule = i.create_text(&Key::ns("geo"), "shapes", "rule shapes(X) = Shape(X)\n");
+    assert!(rule.is_ok(), "{rule:?}");
+    assert_eq!(i.store().methods(&id("geo.Shape")).unwrap(), members);
+
+    let (_, token) = of("geo.Shape");
+    let r = i.write_text(&Key::name("geo.Shape"), token, "struct Shape\nend\n");
+    let Err(EditError::Refused(why)) = r else {
+        panic!("{r:?}")
+    };
+    assert!(why.contains("is an abstract type"), "{why}");
+}
+
+/// An operator's method for an abstract type is in that type's text, and
+/// guarded by its token (B-115 with B-123).
+fn abstract_types_have_the_operators_methods<B: Backend + Sync>(i: Interface<B>) {
+    let plus = "method +(a::Shape, b::Shape)::Int64\n    1\nend\n";
+    let itself = "method length(T<:Shape)::Int64\n    3\nend\n";
+    let text = format!("abstract Shape\n\nstruct Dot <: Shape\nend\n\n{plus}\n{itself}");
+    i.create_text(&Key::ns("geo"), "Shape", &text).unwrap();
+    let methods = |f: &str| {
+        i.store()
+            .methods(&sophialang_core::samples::builtin(f))
+            .unwrap()
+    };
+    assert_eq!((methods("+").len(), methods("length").len()), (1, 1));
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    let (shape, token) = of("geo.Shape");
+    assert_eq!(shape, format!("abstract Shape\n\n{plus}\n{itself}"));
+    assert_eq!(of("geo.Dot").0, "struct Dot <: Shape\nend\n");
+
+    // Another body: a new method in the old one's place.
+    let key = Key::name("geo.Shape");
+    let old = methods("+");
+    i.write_text(&key, token, &shape.replace("    1\n", "    2\n"))
+        .unwrap();
+    assert_ne!(methods("+"), old);
+    assert_eq!(methods("+").len(), 1);
+    // The token names the methods: what was read before is too old now.
+    let late = i.write_text(&key, token, &shape);
+    assert!(late.is_err(), "{late:?}");
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert_eq!(e.text.matches("method +(").count(), 1, "{}", e.text);
+    assert!(
+        i.propose_text("geo", &e.text, e.token)
+            .unwrap()
+            .changes_nothing()
+    );
+
+    // Left out of the text, a method leaves the built-in.
+    let (_, token) = of("geo.Shape");
+    i.write_text(&key, token, &format!("abstract Shape\n\n{itself}"))
+        .unwrap();
+    assert_eq!((methods("+").len(), methods("length").len()), (0, 1));
+    assert_eq!(of("geo.Shape").0, format!("abstract Shape\n\n{itself}"));
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -1801,6 +1942,9 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 
 both!(
     a_struct_is_nominal,
+    type_parameters_are_edited,
+    abstract_types_are_edited,
+    abstract_types_have_the_operators_methods,
     annotations_are_nodes_with_their_edges,
     annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,

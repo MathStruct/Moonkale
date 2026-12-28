@@ -1,5 +1,7 @@
 //! sophialang definitions and their kinds (SPEC-003 §1). See `definition.md`.
 
+use sophia_hash::NominalId;
+
 use crate::term::{Binder, Lit, Term};
 
 /// The kinds of content-addressed sophialang definitions. Nominal entities
@@ -13,8 +15,9 @@ pub enum Kind {
     /// A structural inductive type: equal declarations are one type.
     Data,
     /// The field layout of a nominal struct.
-    /// Its declared type, if any, is `Below(P)`: the struct is within the
-    /// abstract type `P`.
+    /// Its declared type, if any, has its type parameters and its parent:
+    /// `(T::Below(Real)) --> Below(P(T))`, with `Type` at the end when it has
+    /// no parent. The fields stand below the parameters.
     Layout,
     /// The parameters and the parent of a nominal abstract type, in its
     /// declared type: `(A::Type) --> Below(P(A))`, or `Type` at the end when
@@ -170,6 +173,49 @@ impl Definition {
             ty: None,
             body: Body::Term(body),
         }
+    }
+
+    /// The parameters of its declared type, outermost first. A struct's
+    /// fields stand below them.
+    pub fn type_parameters(&self) -> Vec<(&Binder, &Term)> {
+        let mut out = Vec::new();
+        let mut t = self.ty.as_ref();
+        while let Some(Term::Pi {
+            binder,
+            domain,
+            codomain,
+        }) = t
+        {
+            out.push((binder, domain.as_ref()));
+            t = Some(codomain);
+        }
+        out
+    }
+
+    /// The type of the constructor of the struct `id`, whose layout this is:
+    /// `(T::Type) --> T --> T --> Dual(T)`. It takes the type parameters as
+    /// the declared type has them, then the fields.
+    pub fn struct_constructor(&self, id: NominalId) -> Option<Term> {
+        let Body::Fields(fields) = &self.body else {
+            return None;
+        };
+        let params = self.type_parameters();
+        let (n, m) = (params.len() as u32, fields.len() as u32);
+        let mut ty = Term::Nominal(id);
+        if n > 0 {
+            ty = Term::app(ty, (0..n).rev().map(|i| Term::Var(m + i)));
+        }
+        for (i, f) in fields.iter().enumerate().rev() {
+            ty = Term::arrow(f.ty.clone().under(i as u32), ty);
+        }
+        for (binder, domain) in params.into_iter().rev() {
+            ty = Term::Pi {
+                binder: binder.clone(),
+                domain: Box::new(domain.clone()),
+                codomain: Box::new(ty),
+            };
+        }
+        Some(ty)
     }
 
     /// Every top-level term of the definition, in canonical stream order.

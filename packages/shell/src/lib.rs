@@ -42,11 +42,12 @@ pub use moonkale_ext_api::presence::{Member as PresenceMember, PresenceLink, Pre
 pub use moonkale_ext_api::remote;
 pub use moonkale_ext_api::{installed_local_state, local_state};
 pub use moonkale_ext_api::{
-    AttachFuture, AttachSource, Command, CompileTypst, CompileTypstFuture, FolderAccess,
-    LlmProvider, LlmProviderFuture, Network, OpenFolder, OpenFolderFuture, OpenOptions,
-    Persistence, PickFolder, PickFolderFuture, Processes, Reveal, Runtimes, SecretStore,
-    ServerClient, SessionBus, SessionMessage, SettingsFile, SettingsFuture, SettingsStore,
-    StateAccess, WasmExtensions, WindowId, WorkspaceConfig,
+    AttachFuture, AttachSource, Command, CompileMath, CompileMathFuture, CompileTypst,
+    CompileTypstFuture, FolderAccess, LlmProvider, LlmProviderFuture, MathSource, Network,
+    OpenFolder, OpenFolderFuture, OpenOptions, Persistence, PickFolder, PickFolderFuture,
+    Processes, Reveal, Runtimes, SecretStore, ServerClient, SessionBus, SessionMessage,
+    SettingsFile, SettingsFuture, SettingsStore, StateAccess, WasmExtensions, WindowId,
+    WorkspaceConfig,
 };
 pub use moonkale_lsp::{LspTransport, LspTransportFuture, SpawnLsp};
 pub use moonkale_terminal::{SpawnTerminal, SpawnTerminalFuture, TerminalBackend};

@@ -20,7 +20,7 @@ SR-163 (files and a configuration), SR-13 (the core can be replaced), SR-29 (Jul
 namespace std.list
 
 # Comments stay, because a person or an agent writes this file.
-data List(A::Type)
+data List({A::Type})
     nil :: List(A)
     cons :: A --> List(A) --> List(A)
 end
@@ -142,9 +142,11 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 | e | `sophia freeze` | c; not before the language is near stable |
 | f | writing files back from a store | B-041, B-110 |
 
-**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Since B-130 a build of it also checks types. Writing them showed two gaps in the language: branching on a `Bool` (B-125, closed since) and parameters of a `data` (B-126).
+**As built (B-121):** `sophia/lang/` holds `sophialang.toml`, `sample.sph` and `std/` (`bool`, `nat`, `option`, `list`). `norm` of the sample is left out, because it calls `math.sqrt`, which does not exist. CI shows that the files build, that every text reads back, and, since B-127, that every `test` passes. Since B-130 a build of it also checks types. Writing them showed two gaps in the language: branching on a `Bool` (B-125) and parameters of a `data` (B-126), both closed since.
 
 A `struct` has a text since 2026-12-27 (B-123, step a) and is nominal as a relation is, by its full name. Text has no form yet for a generic function's methods; they need syntax before `std` can use dispatch (B-039). See [[Generic Functions and Structs]].
+
+**Abstract types** have a text since 2026-12-28 (B-115): `abstract Shape`, `abstract Round <: Shape`, `struct Circle <: Round`, `data Vec(A::Type) <: Seq(A)`, `struct Dual(T<:Real) <: Real`, and the bound `T<:Real` of a type parameter. They are nominal, by their full name. `Number`, `Real`, `Integer` and `AbstractFloat` are built in. See [[Abstract Types]].
 
 ## Decided with the acceptance (Daniel, 2026-12-26)
 

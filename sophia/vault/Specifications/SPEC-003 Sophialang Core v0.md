@@ -80,7 +80,8 @@ Not in v0: effects in the type, mutation, `ccall`, macros. They need their own d
   - learned weights: they are parameter artifacts, data in their own right (SPEC-006 §4).
 - **Nominal entities** hash nothing about their body. Their id is fresh (SPEC-001 §4.3). A `struct` additionally has a content-addressed **layout** definition (its field types in order). The struct's nominal id is related to its layout by a relation, so that a change of fields is a new layout under the same nominal type. For a struct, that is what an edit means.
 
-- **What a type is within** ([[Abstract Types]] §4) is part of its own record, as `Below(P)`: the declared type of a `struct`'s layout, and the end of the declared type of a `data` or an `abstract` record. A layout without a parent has no declared type, as before, so no id changed when this was added. `P` has to be an abstract type, and no type is within itself.
+- **What a type is within** ([[Abstract Types]] §4) is part of its own record, as `Below(P)`: the declared type of a `struct`'s layout, and the end of the declared type of a `data` or an `abstract` record. A layout without a parent and without type parameters has no declared type, as before, so no id changed when this was added. `P` has to be an abstract type, and no type is within itself.
+- **Type parameters of a `struct`** (B-126) are the binders of its layout's declared type, `(T::Below(Real)) --> Below(P)`, or `… --> Type` without a parent. The fields' types stand below them. The usage and the braces of each are hashed, as in any function type: `(T::Type)` is kept by a value, `{T::Type}` is erased. The constructor takes the parameters and then the fields.
 
 The normaliser's name is `sophialang-core`, version `0`.
 
@@ -114,9 +115,9 @@ data Nat
     succ(n::Nat)
 end
 
-data Vec(A::Type, n::Nat)
-    nil :: Vec(A, zero)
-    cons(x::A, xs::Vec(A, n)) :: Vec(A, succ(n))
+data Vec(A::Type) :: Nat --> Type
+    nil :: Vec(A, Nat.zero)
+    cons :: (n::Nat) --> A --> Vec(A, n) --> Vec(A, Nat.succ(n))
 end
 
 relation parent(::Person, ::Person)
@@ -146,7 +147,7 @@ Every stored complete definition must satisfy these rules, whatever optional che
 
 [[well_formed]] implements them (B-129), as a step of its own: it reads hashed definitions and changes no id. `sophia build` refuses a tree that breaks one. A store that holds such a definition stays readable, and `sophia check` reports it.
 
-**Type arguments at run time** (SP-016, Daniel, 2026-12-27; built the same day): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
+**Type arguments at run time** (SP-016, Daniel, 2026-12-27; built the same day): a constructor that takes its type as `(A::Type)` keeps it, one that takes `{A::Type}` erases it. The same holds for the type parameters of a `struct`. A method may ask for a type argument, as in `Array(Float64)`, only where the type keeps it; any other such method is refused. See [[SP-016 Dispatch on type arguments that are erased]].
 
 Holes and unresolved names make a definition incomplete, which is allowed in the store but not executable (§4).
 

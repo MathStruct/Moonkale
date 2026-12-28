@@ -54,6 +54,8 @@ pub enum SKind {
         motive: Option<Box<SExpr>>,
         cases: Vec<SCase>,
     },
+    /// `Type <: P`, and the type of `T` in `{T<:P}`: the types within `P`.
+    Below(Box<SExpr>),
     /// `(x::T)` and friends: only meaningful as a binder before `->`/`-->`.
     Annot(Box<SExpr>, Box<SExpr>),
     /// `{…}`: implicit binder.
@@ -89,6 +91,7 @@ impl SExpr {
             SKind::Hole(e)
             | SKind::Unsafe(_, e)
             | SKind::ConIndex(e, _)
+            | SKind::Below(e)
             | SKind::Implicit(e)
             | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_ref()).chain(args.iter()).collect(),
@@ -125,6 +128,7 @@ impl SExpr {
             SKind::Hole(e)
             | SKind::Unsafe(_, e)
             | SKind::ConIndex(e, _)
+            | SKind::Below(e)
             | SKind::Implicit(e)
             | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_mut()).chain(args.iter_mut()).collect(),
@@ -214,6 +218,7 @@ impl SExpr {
                     .collect(),
             },
             SKind::Annot(_, _) => SKind::Annot(p(), p()),
+            SKind::Below(_) => SKind::Below(p()),
             SKind::Implicit(_) => SKind::Implicit(p()),
             SKind::Usage(u, _) => SKind::Usage(*u, p()),
         };
@@ -236,6 +241,7 @@ impl SExpr {
             && match (&self.kind, &o.kind) {
                 (SKind::Hole(_), SKind::Hole(_))
                 | (SKind::Annot(..), SKind::Annot(..))
+                | (SKind::Below(_), SKind::Below(_))
                 | (SKind::Implicit(_), SKind::Implicit(_)) => true,
                 (SKind::Unsafe(a, _), SKind::Unsafe(b, _)) => a == b,
                 (SKind::ConIndex(_, a), SKind::ConIndex(_, b)) => a == b,
@@ -488,6 +494,7 @@ impl std::fmt::Debug for SExpr {
                     ],
                 ),
                 SKind::Annot(a, b) => DNode::Tuple("Annot", vec![c(a), c(b)]),
+                SKind::Below(x) => DNode::Tuple("Below", vec![c(x)]),
                 SKind::Implicit(x) => DNode::Tuple("Implicit", vec![c(x)]),
                 SKind::Usage(u, x) => DNode::Tuple("Usage", vec![l(u), c(x)]),
             };
@@ -536,16 +543,25 @@ pub enum SBody {
         ty: SExpr,
         value: SExpr,
     },
+    /// The parameters of a list, `data List({A::Type})`, are in `ty` and in
+    /// front of each constructor's type.
     Data {
         ty: SExpr,
         constructors: Vec<(String, SExpr)>,
     },
+    /// `ty`: what follows `<:`, as [`SKind::Below`].
     Layout {
+        ty: Option<SExpr>,
         fields: Vec<(String, SExpr)>,
     },
-    /// `struct Name fields end`: a nominal type and its layout.
+    /// `struct Name <: Parent fields end`: a nominal type and its layout.
     Struct {
+        ty: Option<SExpr>,
         fields: Vec<(String, SExpr)>,
+    },
+    /// `abstract Name`, `abstract Name <: Parent`, `abstract Name :: T`.
+    Abstract {
+        ty: SExpr,
     },
     Relation {
         ty: SExpr,

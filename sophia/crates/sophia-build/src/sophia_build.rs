@@ -21,13 +21,14 @@ use sophialang_core::builtin_methods;
 use sophialang_core::methods::{
     Fault, MethodType, method_type, parameters, table_faults, unseen_message,
 };
+use sophialang_core::well_formed::BELOW;
 use sophialang_core::{
     Body, Checker, Definition, Definitions, Kind, LANG, NominalKind, Term, named_nominal,
     normalise_batch, samples::builtin,
 };
 use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
-use sophialang_syntax::resolve::{BUILTINS, builtin_name, builtin_named, candidates};
+use sophialang_syntax::resolve::{BUILTINS, builtin_kind, builtin_name, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
@@ -462,12 +463,8 @@ fn dispatch_faults(
         for fault in table_faults(defs, &types) {
             let (i, message) = match fault {
                 Fault::Unseen(i, u) => {
-                    let name = u.erased_by.and_then(|t| {
-                        let names = plan.build.names.iter();
-                        let mut of_t = names.filter(|n| plan.build.records[n.1].id == t);
-                        of_t.next().map(|n| n.0.as_str())
-                    });
-                    let why = unseen_message(&u, name);
+                    let name = u.erased_by.map(|t| plan.name_of(&t));
+                    let why = unseen_message(&u, name.as_deref());
                     (i, format!("a call could not choose this method: {why}"))
                 }
                 Fault::Ambiguous(i, first) => {
@@ -530,6 +527,9 @@ fn unmatched_calls(items: &[TreeItem]) -> Vec<String> {
                     {
                         builtin_methods::extensible(id)
                             .filter(|n| builtin_methods::FUNCTIONS.contains(n))
+                            // Vectors take these without a method (Array
+                            // Values): `T[…]` has any number of arguments.
+                            .filter(|n| *n != "getindex" && (*n != "length" || args.len() != 1))
                     }
                     _ => None,
                 };
@@ -713,11 +713,7 @@ fn hash(
     let built_ins = BUILTINS
         .iter()
         .map(|b| {
-            let kind = if config::is_type(b) {
-                "primitive"
-            } else {
-                "generic"
-            };
+            let kind = builtin_kind(b).as_str();
             (builtin(b), LANG.into(), kind.into(), b.to_string())
         })
         .collect();
@@ -776,6 +772,8 @@ impl Plan {
             .map(|(p, _)| p.clone())
             .or_else(|| nominal().map(|r| r.path.clone()))
             .or_else(|| b.built_ins.iter().find(|n| n.0 == *id).map(|n| n.3.clone()))
+            // No text can name it, and a type parameter's type has it.
+            .or_else(|| (*id == builtin(BELOW)).then(|| BELOW.to_string()))
             .unwrap_or_else(|| id.short(12))
     }
 

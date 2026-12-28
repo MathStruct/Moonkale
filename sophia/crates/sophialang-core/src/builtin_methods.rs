@@ -34,8 +34,9 @@ fn parts(signature: &Ty) -> (&[Ty], &[(u32, Ty)]) {
 }
 
 /// The type of the tree that a method belongs with: the first parameter whose
-/// outermost type, after shorthands, is a `data` or a struct that is not built
-/// in. For a type parameter, that is the type of its bound. A built-in has no
+/// outermost type, after shorthands, is a `data`, a struct or an abstract type
+/// that is not built in. For a type parameter, that is the type of its bound,
+/// also where the type itself is the argument. A built-in has no
 /// text of its own, so its method is printed with this type.
 pub fn home_type(method: &MethodType) -> Option<Digest> {
     let (params, bounds) = parts(&method.ty);
@@ -46,13 +47,15 @@ pub fn home_type(method: &MethodType) -> Option<Digest> {
         }
         _ => None,
     };
-    params.iter().find_map(|p| match p {
-        Ty::Param(k) | Ty::Within(k) => {
-            let bound = bounds.iter().find(|b| b.0 == *k)?;
-            of_tree(&bound.1)
-        }
-        t => of_tree(t),
-    })
+    params
+        .iter()
+        .find_map(|p| match p.type_of_type().unwrap_or(p) {
+            Ty::Param(k) | Ty::Within(k) => {
+                let bound = bounds.iter().find(|b| b.0 == *k)?;
+                of_tree(&bound.1)
+            }
+            t => of_tree(t),
+        })
 }
 
 /// Why `method` cannot be a method of the built-in `id`.
@@ -66,7 +69,7 @@ pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
     }
     if home_type(method).is_none() {
         return Some(format!(
-            "`{name}` is built in: a method of it needs a parameter whose type is a `data` or a struct"
+            "`{name}` is built in: a method of it needs a parameter whose type is a `data`, a struct or an abstract type of the program"
         ));
     }
     (name == "getindex" && built_in_wins(method)).then(|| {
@@ -86,7 +89,8 @@ fn built_in_wins(method: &MethodType) -> bool {
         t => Some(t.clone()),
     };
     let params: Vec<Option<Ty>> = params.iter().map(within).collect();
-    if params.first() == Some(&Some(Ty::types())) {
+    let is_type = |t: &Ty| *t == Ty::types() || t.type_of_type().is_some();
+    if matches!(params.first(), Some(Some(t)) if is_type(t)) {
         return true;
     }
     let [Some(first), Some(second)] = &params[..] else {

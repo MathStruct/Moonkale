@@ -269,6 +269,51 @@ impl Term {
         done.pop().unwrap_or_default()
     }
 
+    /// The term under `by` more binders, which it does not name: its free
+    /// variables are numbered past them. Any depth.
+    pub fn under(mut self, by: u32) -> Term {
+        let mut work = vec![(&mut self, 0)];
+        while let Some((t, inner)) = work.pop() {
+            match t {
+                Term::Var(i) if *i >= inner => *i = i.saturating_add(by),
+                Term::Lam { domain, body, .. } => {
+                    work.extend(domain.iter_mut().map(|d| (&mut **d, inner)));
+                    work.push((body, inner + 1));
+                }
+                Term::Pi {
+                    domain, codomain, ..
+                } => {
+                    work.push((domain, inner));
+                    work.push((codomain, inner + 1));
+                }
+                Term::Let {
+                    ty, value, body, ..
+                } => {
+                    work.extend(ty.iter_mut().map(|t| (&mut **t, inner)));
+                    work.push((value, inner));
+                    work.push((body, inner + 1));
+                }
+                Term::Match {
+                    scrutinee,
+                    data,
+                    motive,
+                    cases,
+                } => {
+                    work.push((scrutinee, inner));
+                    let types = data.iter_mut().chain(motive);
+                    work.extend(types.map(|t| (&mut **t, inner)));
+                    work.extend(
+                        cases
+                            .iter_mut()
+                            .map(|c| (&mut c.body, inner + c.binders.len() as u32)),
+                    );
+                }
+                t => work.extend(slots(t).into_iter().map(|t| (t, inner))),
+            }
+        }
+        self
+    }
+
     /// Moves every direct subterm into `out`, leaving cheap leaves: the
     /// step of the iterative `Drop`.
     fn take_children(&mut self, out: &mut Vec<Term>) {

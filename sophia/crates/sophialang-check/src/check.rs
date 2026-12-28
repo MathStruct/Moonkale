@@ -6,9 +6,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use sophia_hash::Digest;
+use sophialang_core::methods::keeps;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Kind, Lit, Place, Term, Usage};
+use sophialang_core::{Body, INDEX_ID, Kind, Lit, Place, Term, Usage};
 
 use crate::code::{Node, NodeId};
 use crate::types::{Clo, Env, Head, NIL, Same, Types, Value, Whnf};
@@ -24,10 +25,19 @@ struct Global {
 #[derive(Clone)]
 enum Nominal {
     Type,
-    /// The type of its constructor, as a function of the fields.
-    Struct(Clo),
+    Struct(Struct),
     Relation(Clo),
     Other,
+}
+
+#[derive(Clone)]
+struct Struct {
+    /// The type of its constructor, as a function of its type parameters and
+    /// the fields.
+    makes: Clo,
+    /// Its own type: `(T::Type) --> Type`, `None` without parameters.
+    ty: Option<Clo>,
+    params: usize,
 }
 
 /// An application in progress.
@@ -36,12 +46,39 @@ struct Call {
     /// The application itself, for messages.
     node: NodeId,
     args: Rc<Vec<NodeId>>,
+    /// Whether there is an empty group of arguments, `Unit()`.
+    made: bool,
     next: usize,
     env: Env,
+    /// How many of `args` the innermost application has: `[a, b]`, `v[i]`.
+    group: usize,
 }
 
 /// What waits for a type. `goal` is the expected type of a whole term.
 enum Frame {
+    /// An element of `[a, b]`; `first` is the type of the first.
+    Literal {
+        call: Call,
+        first: Option<Clo>,
+    },
+    /// The first argument of `getindex`: a vector, or a type.
+    Indexed {
+        call: Call,
+    },
+    /// The index of `v[i]`, where `v` is a vector of `element`.
+    Index {
+        call: Call,
+        element: Clo,
+    },
+    /// An element of `T[a, b]`.
+    Elements {
+        call: Call,
+        element: Clo,
+    },
+    /// The argument of `length`.
+    Length {
+        call: Call,
+    },
     /// The type must fit the goal.
     Fits {
         at: Clo,
@@ -271,7 +308,16 @@ impl Machine<'_, '_> {
                     }
                 }
             }
-            Body::Fields(_) => (0..roots.len()).for_each(|i| self.is_type(roots[i], i)),
+            Body::Fields(fs) => {
+                let first = roots.len() - fs.len();
+                let env = match first {
+                    0 => NIL,
+                    _ => self.parameters(roots[0]).1,
+                };
+                for (i, r) in roots.iter().enumerate().skip(first) {
+                    self.is_type(Clo { env, ..*r }, i);
+                }
+            }
             Body::Rule { vars, .. } => {
                 // The variables have no written types: their first use gives
                 // them one.
@@ -288,23 +334,39 @@ impl Machine<'_, '_> {
         }
     }
 
-    /// The declared type of a `data` ends in a universe, a relation's in `Prop`.
-    fn gives_universe(&mut self, ty: Clo, kind: Kind) {
+    /// Goes below the parameters of a declared type: what it gives, and the
+    /// environment there.
+    fn parameters(&mut self, ty: Clo) -> (Whnf, Env) {
         let mut end = ty;
-        let w = loop {
+        loop {
             let w = self.t.whnf(end);
             let Head::Pi(pi) = w.head else {
-                break w;
+                return (w, end.env);
             };
-            let Node::Pi { name, codomain, .. } = self.t.node(pi.node).clone() else {
-                break w;
+            let Node::Pi {
+                name,
+                domain,
+                codomain,
+                ..
+            } = self.t.node(pi.node).clone()
+            else {
+                return (w, end.env);
             };
-            let v = self.t.local(&name, None);
+            let domain = Clo {
+                node: domain,
+                env: pi.env,
+            };
+            let v = self.t.local(&name, Some(domain));
             end = Clo {
                 node: codomain,
                 env: self.t.bind(pi.env, v, None),
             };
-        };
+        }
+    }
+
+    /// The declared type of a `data` ends in a universe, a relation's in `Prop`.
+    fn gives_universe(&mut self, ty: Clo, kind: Kind) {
+        let w = self.parameters(ty).0;
         let fits = match w.head {
             Head::Prop | Head::Unknown => true,
             Head::Type(_) => kind == Kind::Data,
@@ -383,19 +445,22 @@ impl Machine<'_, '_> {
         let n = match declared.and_then(|d| self.c.defs.load(&d)) {
             _ if is_builtin_type(&id) => Nominal::Type,
             Some((def, group)) => match (&def.body, &def.ty) {
-                (Body::Fields(fs), _) => {
-                    fs.iter().for_each(|f| self.t.see_mentioned(&f.ty, &group));
-                    let mut ty = self.t.code.add(Node::Nominal(id));
-                    for f in fs.iter().rev() {
-                        let domain = self.t.code.compile(&f.ty, &group);
-                        ty = self.t.code.add(Node::Pi {
-                            name: "_".into(),
-                            usage: Usage::Many,
-                            domain,
-                            codomain: ty,
-                        });
-                    }
-                    Nominal::Struct(Clo { node: ty, env: NIL })
+                (Body::Fields(_), ty) => {
+                    let makes = def.struct_constructor(id).unwrap_or_default();
+                    let params = def.type_parameters().len();
+                    let ty = ty.as_ref().filter(|_| params > 0);
+                    let mut read = |t: &Term| {
+                        self.t.see_mentioned(t, &group);
+                        Clo {
+                            node: self.t.code.compile(t, &group),
+                            env: NIL,
+                        }
+                    };
+                    Nominal::Struct(Struct {
+                        makes: read(&makes),
+                        ty: ty.map(read),
+                        params,
+                    })
                 }
                 (_, Some(ty)) if def.kind == Kind::Relation => {
                     self.t.see_mentioned(ty, &group);
@@ -422,7 +487,7 @@ impl Machine<'_, '_> {
             return self.global(ty).map(|g| g.constructors.clone());
         }
         match self.nominal(ty) {
-            Nominal::Struct(c) => Some(Rc::new(vec![((self.c.names)(&ty), c)])),
+            Nominal::Struct(s) => Some(Rc::new(vec![((self.c.names)(&ty), s.makes)])),
             _ => None,
         }
     }
@@ -464,6 +529,7 @@ impl Machine<'_, '_> {
             // Built in, so there is no declaration to read it from.
             Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
             Node::Nominal(id) => match self.nominal(id) {
+                Nominal::Struct(Struct { ty: Some(ty), .. }) => ty,
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
                 Nominal::Relation(ty) => ty,
                 Nominal::Other => self.generic(at),
@@ -668,9 +734,11 @@ impl Machine<'_, '_> {
     fn application(&mut self, at: Clo) -> State {
         let mut head = at.node;
         let mut groups = Vec::new();
+        let mut made = false;
         loop {
             match self.t.node(head) {
                 Node::App { head: h, args } => {
+                    made |= args.is_empty();
                     groups.push(args.clone());
                     head = *h;
                 }
@@ -678,12 +746,15 @@ impl Machine<'_, '_> {
                 _ => break,
             }
         }
+        let group = groups.last().map_or(0, Vec::len);
         let args: Vec<NodeId> = groups.into_iter().rev().flatten().collect();
         let call = Call {
             node: at.node,
             args: Rc::new(args),
+            made,
             next: 0,
             env: at.env,
+            group,
         };
         self.call(Clo { node: head, ..at }, call)
     }
@@ -710,6 +781,23 @@ impl Machine<'_, '_> {
                 self.frames.push(Frame::Sort { at: d });
                 State::Infer(d)
             }
+            Node::Nominal(id) if id == builtin("vect") => self.literal(call, None),
+            Node::Nominal(id) if id == builtin("getindex") && call.group >= 1 => {
+                let first = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Indexed { call });
+                State::Infer(first)
+            }
+            Node::Nominal(id) if id == builtin("length") && call.group == 1 => {
+                let first = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Length { call });
+                State::Infer(first)
+            }
             Node::Nominal(id) => {
                 let op = OPERATORS.into_iter().find(|n| builtin(n) == id);
                 match (op, self.nominal(id)) {
@@ -722,7 +810,11 @@ impl Machine<'_, '_> {
                         State::Infer(first)
                     }
                     // `Point(1, 2)`, and `Unit()` without a field.
-                    (_, Nominal::Struct(ty)) => {
+                    // With its type arguments only, `Dual(Float64)`, it is
+                    // the type.
+                    (_, Nominal::Struct(s)) => {
+                        let is_type = !call.made && call.args.len() - call.next <= s.params;
+                        let ty = s.ty.filter(|_| is_type).unwrap_or(s.makes);
                         self.frames.push(Frame::Function { call });
                         State::Return(ty)
                     }
@@ -737,6 +829,143 @@ impl Machine<'_, '_> {
                 State::Infer(f)
             }
         }
+    }
+
+    /// The next element of `[a, b]`, or the vector of them.
+    fn literal(&mut self, call: Call, first: Option<Clo>) -> State {
+        if call.next < call.group {
+            let element = Clo {
+                node: call.args[call.next],
+                env: call.env,
+            };
+            self.frames.push(Frame::Literal { call, first });
+            return State::Infer(element);
+        }
+        let element = first.unwrap_or_else(|| self.t.builtin("Any"));
+        let result = self.vector_of(element);
+        self.built_in_gives(call, result)
+    }
+
+    /// Whether the element of type `ty` goes with the `first`, which is what
+    /// the run asks: one type, that it sees whole. Otherwise the literal's
+    /// type is what this returns.
+    fn element(&mut self, call: &Call, first: Clo, ty: Clo) -> Option<State> {
+        let w = self.t.whnf(ty);
+        if w.head == Head::Unknown {
+            return Some(self.built_in_gives(call.clone(), self.unknown));
+        }
+        // Not the type itself: a value of it says more, or nothing.
+        let open = self.is_open(&w) || matches!(w.head, Head::Pi(_)) || self.erases(&w);
+        let same = match open {
+            true => Same::Unsure,
+            false => self.t.same(first, ty, false),
+        };
+        let message = match same {
+            Same::Yes => return None,
+            _ => format!(
+                "a vector of `{}` and `{}`",
+                self.t.show(first),
+                self.t.show(ty)
+            ),
+        };
+        let node = call.args[call.next];
+        let result = match same {
+            Same::No => self.wrong(message, node),
+            _ => self.undecided(format!("whether it is one type: {message}"), node),
+        };
+        Some(self.built_in_gives(call.clone(), result))
+    }
+
+    /// Whether a value of this type does not say all of it (SP-016).
+    fn erases(&mut self, w: &Whnf) -> bool {
+        match w.head {
+            Head::Ref(d) if !w.args.is_empty() => !keeps(self.c.defs, &d).iter().all(|kept| *kept),
+            _ => false,
+        }
+    }
+
+    /// `getindex` after its first argument, of type `ty`.
+    fn indexed(&mut self, call: Call, ty: Clo) -> State {
+        let w = self.t.whnf(ty);
+        match w.head {
+            // `T[a, b]`.
+            Head::Type(_) => {
+                let element = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                let call = Call { next: 1, ..call };
+                self.elements(call, element)
+            }
+            Head::Nominal(d) if d == builtin("Vector") && call.group == 2 => {
+                let element = w.args.first().copied().unwrap_or(self.unknown);
+                let index = Clo {
+                    node: call.args[1],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Index { call, element });
+                State::Infer(index)
+            }
+            Head::Unknown => self.built_in_gives(call, self.unknown),
+            _ => {
+                let result = self.undecided("`getindex` needs dispatch (B-131)", call.node);
+                self.built_in_gives(call, result)
+            }
+        }
+    }
+
+    /// The next element of `T[a, b]`, or the vector of them.
+    fn elements(&mut self, call: Call, element: Clo) -> State {
+        if call.next < call.group {
+            let at = Clo {
+                node: call.args[call.next],
+                env: call.env,
+            };
+            self.frames.push(Frame::Elements { call, element });
+            return State::Check(at, element);
+        }
+        let result = self.vector_of(element);
+        self.built_in_gives(call, result)
+    }
+
+    /// `v[i]`, where `i` has type `ty`.
+    fn index(&mut self, call: Call, element: Clo, ty: Clo) -> State {
+        let w = self.t.whnf(ty);
+        let node = call.args[1];
+        let result = match w.head {
+            Head::Ref(d) if d.to_hex() == INDEX_ID => element,
+            Head::Unknown => self.unknown,
+            Head::Nominal(d) if d == builtin("Int64") || d == builtin("UInt64") => {
+                let ty = self.t.show(ty);
+                let message = format!("a vector is indexed by an `Index`, not by `{ty}`");
+                self.wrong(message, node)
+            }
+            // A method may take it.
+            _ => self.undecided("`getindex` needs dispatch (B-131)", call.node),
+        };
+        self.built_in_gives(call, result)
+    }
+
+    /// `Vector(element)`.
+    fn vector_of(&mut self, element: Clo) -> Clo {
+        let env = self.t.bind(NIL, Value::Is(element), None);
+        let head = self.t.code.add(Node::Nominal(builtin("Vector")));
+        let arg = self.t.code.add(Node::Var(0));
+        let node = self.t.code.add(Node::App {
+            head,
+            args: vec![arg],
+        });
+        Clo { node, env }
+    }
+
+    /// The result of a built-in function, which further arguments may be
+    /// given to.
+    fn built_in_gives(&mut self, call: Call, result: Clo) -> State {
+        let call = Call {
+            next: call.group,
+            ..call
+        };
+        self.next_argument(call, result)
     }
 
     /// Whether more knowledge could make the type another one.
@@ -971,6 +1200,35 @@ impl Machine<'_, '_> {
             Frame::SecondOperand { op, call, first } => {
                 State::Return(self.operator(op, &call, first, ty))
             }
+            Frame::Literal { call, first } => {
+                let first = first.unwrap_or(ty);
+                if let Some(state) = self.element(&call, first, ty) {
+                    return state;
+                }
+                let call = Call {
+                    next: call.next + 1,
+                    ..call
+                };
+                self.literal(call, Some(first))
+            }
+            Frame::Indexed { call } => self.indexed(call, ty),
+            Frame::Index { call, element } => self.index(call, element, ty),
+            Frame::Elements { call, element } => {
+                let call = Call {
+                    next: call.next + 1,
+                    ..call
+                };
+                self.elements(call, element)
+            }
+            Frame::Length { call } => {
+                let w = self.t.whnf(ty);
+                let result = match w.head {
+                    Head::Nominal(d) if d == builtin("Vector") => self.t.builtin("Int64"),
+                    Head::Unknown => self.unknown,
+                    _ => self.undecided("`length` needs dispatch (B-131)", call.node),
+                };
+                self.built_in_gives(call, result)
+            }
             Frame::Scrutinee { at, goal } => self.scrutinee(at, goal, ty),
             Frame::Case(c) => self.next_case(c, ty),
         }
@@ -1038,6 +1296,8 @@ impl Machine<'_, '_> {
             _ if m.is_open(w) => None,
             Head::Nominal(d) if numbers.contains(&d) => Some(true),
             Head::Nominal(d) if ordered.contains(&d) => Some(is_comparison),
+            // Element by element; a method may take it for another operator.
+            Head::Nominal(d) if d == builtin("Vector") => equality.then_some(true),
             // Its structure is compared. A method may take it for another
             // operator, and a struct, or a type that is a parameter.
             Head::Ref(d) if m.t.kinds.get(&d) == Some(&Kind::Data) => equality.then_some(true),
@@ -1078,6 +1338,7 @@ impl Machine<'_, '_> {
             }
             match w.head {
                 Head::Nominal(d) if COMPARED.map(builtin).contains(&d) => {}
+                Head::Nominal(d) if d == builtin("Vector") => work.extend(w.args),
                 Head::Ref(d) if self.t.kinds.get(&d) == Some(&Kind::Data) => {
                     work.extend(w.args);
                     if !seen.insert(d) {

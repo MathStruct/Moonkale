@@ -82,11 +82,12 @@ pub use session::{SessionBus, SessionMessage, WindowId};
 pub use settings::{ExtensionsSettings, Scope, SecretRef, Settings, SettingsFile};
 pub use workspace::{installed_local_state, local_state};
 pub use workspace::{
-    AgentSessions, AttachFuture, AttachSource, Command, CompileTypst, CompileTypstFuture,
-    EditorAction, FolderAccess, ForeignDrag, GraphRequest, LlmProvider, LlmProviderFuture, Network,
-    OpenFolder, OpenFolderFuture, OpenOptions, Persistence, PickFolder, PickFolderFuture,
-    Processes, Reveal, Runtimes, SecretStore, ServerClient, SettingsFuture, SettingsStore,
-    SourceHandle, StateAccess, WasmExtensions, WasmList, WasmRun, Workspace, WorkspaceConfig,
+    AgentSessions, AttachFuture, AttachSource, Command, CompileMath, CompileMathFuture,
+    CompileTypst, CompileTypstFuture, EditorAction, FolderAccess, ForeignDrag, GraphRequest,
+    LlmProvider, LlmProviderFuture, MathSource, Network, OpenFolder, OpenFolderFuture, OpenOptions,
+    Persistence, PickFolder, PickFolderFuture, Processes, Reveal, Runtimes, SecretStore,
+    ServerClient, SettingsFuture, SettingsStore, SourceHandle, StateAccess, WasmExtensions,
+    WasmList, WasmRun, Workspace, WorkspaceConfig,
 };
 
 /// Everything an extension typically needs.

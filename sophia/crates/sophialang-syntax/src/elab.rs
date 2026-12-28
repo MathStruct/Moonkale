@@ -10,6 +10,7 @@ use sophia_hash::Digest;
 use sophialang_core::builtin_methods::extensible;
 use sophialang_core::methods::parameters;
 use sophialang_core::samples::builtin;
+use sophialang_core::well_formed::BELOW;
 use sophialang_core::{
     Aspect, Binder, Body, Case, Constructor, Definition, Field, Kind, Lit, NominalKind, Term,
 };
@@ -47,6 +48,11 @@ pub enum Item {
         generic: Term,
         def: Definition,
     },
+    /// An abstract type is nominal: its record joins the entity.
+    Abstract {
+        name: String,
+        record: Definition,
+    },
     /// A struct is nominal too: its layout joins the entity.
     Struct {
         name: String,
@@ -61,6 +67,7 @@ impl Item {
             | Item::Relation { name, .. }
             | Item::Generic { name, .. }
             | Item::Method { name, .. }
+            | Item::Abstract { name, .. }
             | Item::Struct { name, .. } => name,
         }
     }
@@ -70,6 +77,7 @@ impl Item {
             Item::Definition { def, .. } => def,
             Item::Relation { signature, .. } => signature,
             Item::Struct { layout, .. } => layout,
+            Item::Abstract { record, .. } => record,
             Item::Generic { none, .. } => none,
             Item::Method { def, .. } => def,
         }
@@ -91,6 +99,7 @@ impl Item {
             Item::Generic { .. } => Some(NominalKind::Generic),
             Item::Relation { .. } => Some(NominalKind::Relation),
             Item::Struct { .. } => Some(NominalKind::Struct),
+            Item::Abstract { .. } => Some(NominalKind::Abstract),
         }
     }
 }
@@ -270,6 +279,14 @@ pub(crate) fn resolve_path(
     .path(path)
 }
 
+/// What a type is applied to: `List` of `List(Int64)`.
+pub(crate) fn applied(mut t: &Term) -> &Term {
+    while let Term::App(head, _) = t {
+        t = head;
+    }
+    t
+}
+
 fn any() -> Term {
     Term::Nominal(builtin("Any"))
 }
@@ -360,9 +377,9 @@ impl Elab<'_> {
                     .collect::<R<Vec<_>>>()?;
                 Definition::data(ty, cs)
             }
-            SBody::Layout { fields } => Definition {
+            SBody::Layout { ty, fields } => Definition {
                 kind: Kind::Layout,
-                ty: None,
+                ty: self.struct_type(ty.as_ref())?,
                 body: Body::Fields(
                     fields
                         .iter()
@@ -375,7 +392,16 @@ impl Elab<'_> {
                         .collect::<R<_>>()?,
                 ),
             },
-            SBody::Struct { fields } => {
+            SBody::Abstract { ty } => {
+                let record = Definition {
+                    kind: Kind::Abstract,
+                    ty: Some(self.part(ty)?),
+                    body: Body::None,
+                };
+                return Ok(Item::Abstract { name, record });
+            }
+            SBody::Struct { ty, fields } => {
+                let ty = self.struct_type(ty.as_ref())?;
                 let mut seen = std::collections::HashSet::new();
                 let mut out = Vec::new();
                 for (n, t) in fields {
@@ -392,7 +418,7 @@ impl Elab<'_> {
                 }
                 let layout = Definition {
                     kind: Kind::Layout,
-                    ty: None,
+                    ty,
                     body: Body::Fields(out),
                 };
                 return Ok(Item::Struct { name, layout });
@@ -449,6 +475,17 @@ impl Elab<'_> {
             }
         };
         Ok(Item::Definition { name, def })
+    }
+
+    /// A struct's declared type. Its parameters are in scope from here on.
+    fn struct_type(&mut self, ty: Option<&SExpr>) -> R<Option<Term>> {
+        let Some(mut at) = ty else { return Ok(None) };
+        let ty = self.part(at)?;
+        while let SKind::Pi(b, rest) = &at.kind {
+            self.scope.push(b.name.clone());
+            at = rest;
+        }
+        Ok(Some(ty))
     }
 
     /// [`Elab::expr`] for the next of the definition's terms.
@@ -796,6 +833,7 @@ impl Elab<'_> {
                 return leaf(vals, term);
             }
             SKind::Hole(t) => seq.extend([Step::Eval(t), Step::Build(Build::Hole, e.span)]),
+            SKind::Below(t) => seq.extend([Step::Eval(t), Step::Build(Build::Below, e.span)]),
             SKind::Unsafe(a, t) => {
                 seq.extend([Step::Eval(t), Step::Build(Build::Unsafe(*a), e.span)])
             }
@@ -881,7 +919,7 @@ impl Elab<'_> {
                 if is_bool(d) {
                     return Some(BOOL_CASES.map(String::from).to_vec());
                 }
-                self.ctor_names(d)
+                self.ctor_names(applied(d))
             })
         } else {
             None
@@ -891,7 +929,7 @@ impl Elab<'_> {
             let below = usize::from(motive.is_some());
             vals.iter()
                 .nth_back(below)
-                .and_then(|d| self.struct_case(d))
+                .and_then(|d| self.struct_case(applied(d)))
         });
         let of_struct = of_struct.flatten().unwrap_or_default();
         let mut seq: Vec<Step<'e>> = Vec::new();
@@ -933,6 +971,7 @@ impl Elab<'_> {
         let mut pop = || vals.pop().unwrap_or_default();
         match b {
             Build::Hole => Term::Hole(Box::new(pop())),
+            Build::Below => Term::app(Term::Nominal(builtin(BELOW)), [pop()]),
             Build::Unsafe(a) => Term::Unsafe(a, Box::new(pop())),
             Build::Con(j) => Term::Con {
                 ty: Box::new(pop()),
@@ -1031,6 +1070,7 @@ enum Step<'e> {
 /// How to build a node from the subterms on top of the value stack.
 enum Build<'e> {
     Hole,
+    Below,
     Unsafe(Aspect),
     Con(u32),
     App(usize),
