@@ -123,18 +123,19 @@ const setParams = async (id, values) => {
   }
   await clickCanvas(6, 6);
 };
-// Select the wire between two pins: try points along its right-angled route.
-const selectWire = async (fromId, fromPort, toId, toPort) => {
-  const a = await view("port_screen_position", fromId, fromPort);
-  const b = await view("port_screen_position", toId, toPort);
-  const at = (i, t) => a[i] + (b[i] - a[i]) * t;
-  for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-    for (const [x, y] of [[at(0, t), a[1]], [at(0, t), b[1]], [at(0, 0.5), at(1, t)], [a[0], at(1, t)], [b[0], at(1, t)]]) {
-      await clickCanvas(x, y);
-      if ((await selectedWires()).length === 1 && await page.locator(".mk-flow-direction").count()) return;
+const savedWires = () => fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, "utf8")).wires ?? [] : [];
+// Select one wire by its id, next to a factor's pin: only that channel's wire
+// leaves there, while wires share their stretches towards a variable.
+const selectWire = async (id, factor, port) => {
+  for (const d of [10, 16, 24]) {
+    for (const [dx, dy] of [[d, 0], [-d, 0], [0, -d], [0, d]]) {
+      const pin = await view("port_screen_position", factor, port);
+      await clickCanvas(pin[0] + dx, pin[1] + dy);
+      if ((await selectedWires()).join() === id && await page.locator(".mk-flow-direction").count()) return;
+      await clickCanvas(6, 6);
     }
   }
-  throw new Error(`could not select the wire ${fromId}.${fromPort} → ${toId}.${toPort}`);
+  throw new Error(`could not select the wire at ${factor}.${port}`);
 };
 const openFolder = async () => {
   await page.waitForSelector(".wb-workspace");
@@ -185,10 +186,17 @@ try {
     equal(now.issues, 0, "issues");
     equal(await arrows(), 0, "arrows before a direction is set");
   });
+  let priorWire;
+  await step("Ctrl+S writes the flow", async () => {
+    await clickCanvas(6, 6);
+    await page.keyboard.press("Control+s");
+    await until("the saved file", () => savedWires().length === 5);
+    priorWire = savedWires().find((w) => [w.from_block, w.to_block].includes(p)).id;
+  });
   // The prior only ever sends to its variable, so this direction states what
   // happens anyway and leaves the dense solve's answer as it is.
   await step("give the prior's wire a direction with the toolbar control; it draws an arrow", async () => {
-    await selectWire(p, "x", x0, "x");
+    await selectWire(priorWire, p, "x");
     await control(page, 'selectOption', ".mk-flow-direction", "emitting");
     await until("the arrow", async () => await arrows() === 1);
     await page.screenshot({ path: `${S}/lenticulum-direction.png` });
@@ -196,13 +204,13 @@ try {
   await step("Ctrl+S writes the direction on that wire only", async () => {
     // The key must reach the panel, so the focus stays inside it.
     await page.locator(".mk-flow-direction").press("Control+s");
-    await until("the saved file", () => fs.existsSync(FILE) && JSON.parse(fs.readFileSync(FILE, "utf8")).wires?.some((w) => w.direction));
-    const wires = JSON.parse(fs.readFileSync(FILE, "utf8")).wires;
+    await until("the saved direction", () => savedWires().some((w) => w.direction));
+    const wires = savedWires();
     equal(wires.length, 5, "saved wires");
     const directed = wires.filter((w) => w.direction);
     equal(directed.length, 1, "wires with a direction");
     equal(directed[0].direction, "emitting", "the direction");
-    equal([directed[0].from_block, directed[0].to_block].sort().join(), [p, x0].sort().join(), "the directed wire's ends");
+    equal(directed[0].id, priorWire, "the directed wire");
   });
   await step("reload the page: the direction and its arrow are still there", async () => {
     await page.reload({ waitUntil: "networkidle" });
@@ -212,7 +220,7 @@ try {
     await page.waitForFunction(() => document.querySelector(".mk-flow-status")?.dataset.wires === "5", null, { timeout: 20000 });
     await until("the view", () => arrows().then((n) => n === 1, () => false));
     await sleep(600); // the camera settles
-    await selectWire(p, "x", x0, "x");
+    await selectWire(priorWire, p, "x");
     equal(await page.locator(".mk-flow-direction").inputValue(), "emitting", "the control after the reload");
     await clickCanvas(6, 6);
     await page.screenshot({ path: `${S}/lenticulum-reloaded.png` });
