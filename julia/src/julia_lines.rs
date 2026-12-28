@@ -17,3 +17,17 @@ moonkale_send("start", ",\"v\":1,\"kind\":\"{kind}\",\"title\":\"factor graph\""
 "#
     )
 }
+
+/// Showing a value never stops the model: `write` runs in this, which
+/// leaves the value out, says so once per name, and lets only an interrupt
+/// through.
+pub(crate) const TRY: &str = r#"# Showing a value never stops the model: one that cannot be written is left out.
+function moonkale_try(write, name)
+    try
+        write()
+    catch err
+        err isa InterruptException && rethrow()
+        @warn "Moonkale cannot show $name" exception = err maxlog = 1 _id = Symbol(:moonkale_, name)
+    end
+end
+"#;
