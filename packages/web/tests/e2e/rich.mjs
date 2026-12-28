@@ -124,6 +124,7 @@ try {
     const text = fs.readFileSync(`${ROOT}/Math.md`, "utf8");
     if (!text.includes("$\\alpha + \\beta^2$") || !text.includes("\\frac{1}{3}")) throw new Error("math source changed on disk: " + text);
   });
+  let formsPanel;
   await step("P-249: every delimiter form survives open, an edit elsewhere and Save byte for byte", async () => {
     const forms = [
       "Paren \\(a\\,b\\) and escaped \\\\(c\\_d\\\\) and ticked $`e_f`$ and $g$ here.",
@@ -138,13 +139,14 @@ try {
       "```math typst\no\n```",
       "~~~math\np\n~~~",
       "> quoted \\(q\\)\n>\n> \\[\n> r\n> \\]",
+      "![alt $s$ and \\(t\\)](p.png)",
     ];
     const source = "# Forms\n\n" + forms.join("\n\n") + "\n\nLast paragraph.\n";
     fs.writeFileSync(`${ROOT}/Forms.md`, source);
     await control(page, 'click', ".mk-explorer-open button[type=submit]");
     await page.waitForSelector(".mk-tree-file >> text=Forms.md", { timeout: 15000 });
     await control(page, 'click', ".mk-tree-file >> text=Forms.md");
-    const panel = await sourcePanel("Forms.md", "# Forms");
+    const panel = formsPanel = await sourcePanel("Forms.md", "# Forms");
     await control(panel.locator(".mk-md-modes button:has-text('Rich')"), 'click');
     const last = panel.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
     await last.waitFor({ timeout: 30000 });
@@ -161,6 +163,114 @@ try {
     console.log("\n  saved:", JSON.stringify(saved));
     if (!saved.includes("Last paragraph. Edited.")) throw new Error("edit lost");
     for (const form of forms) if (!saved.includes(form)) throw new Error("formula changed: " + JSON.stringify(form));
+    // Every form is drawn, wrapped or not. Code blocks are mounted only near
+    // the viewport, so each one is scrolled to and its drawing collected.
+    const seen = new Map();
+    const collect = async () => {
+      for (const d of await page.evaluate(() => [...document.querySelectorAll(".mk-rich-host .mk-math[data-math], .mk-rich-host .mk-math-block[data-math]")].filter((e) => e.offsetParent).map((e) => [e.dataset.value, e.dataset.math]))) seen.set(d[0] + d[1], d);
+    };
+    const host = page.locator(".mk-rich-host:visible");
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < await host.locator(".milkdown-code-block, p").count(); i++) {
+        await host.locator(".milkdown-code-block, p").nth(i).scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await collect();
+      }
+    }
+    const all = [...seen.values()];
+    console.log("  drawn:", JSON.stringify(all));
+    await page.screenshot({ path: `${S}/wp36-forms.png` });
+    const values = all.map((d) => d[0].trim());
+    for (const tex of ["a\\,b", "c\\_d", "e_f", "g", "\\frac{1}{2} \\\\", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]) {
+      if (!values.includes(tex)) throw new Error("not drawn: " + tex);
+    }
+    if (!values.some((v) => v.startsWith("\\begin{align}"))) throw new Error("environment not drawn");
+    if (all.some((d) => d[1] === "error" || d[1] === "note")) throw new Error("a valid formula failed: " + JSON.stringify(all));
+    const alt = await host.locator('img[alt^="alt"]').getAttribute("alt");
+    if (alt !== "alt $s$ and \\(t\\)") throw new Error("alt text shown as " + JSON.stringify(alt));
+  });
+  await step("typing in a formula block redraws it, one request per state that stays", async () => {
+    const host = page.locator(".mk-rich-host:visible");
+    // The canonical `$$ l $$` block, the fifth code block of Forms.md.
+    const block = host.locator(".milkdown-code-block").nth(4);
+    await block.scrollIntoViewIfNeeded();
+    await block.locator(".cm-content .cm-line").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("+z^2", { delay: 30 });
+    await block.locator('.mk-math-block[data-value="l+z^2"][data-math="katex"] .katex').waitFor({ state: "attached", timeout: 15000 });
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+    await block.locator('.mk-math-block[data-value="l"][data-math="katex"] .katex').waitFor({ state: "attached", timeout: 15000 });
+  });
+  await step("P-249: Backspace over the invisible mark of a wrapped formula changes nothing", async () => {
+    const panel = formsPanel;
+    const host = page.locator(".mk-rich-host:visible");
+    // A click on the drawing puts the caret right after the mark.
+    const inline = host.locator(".mk-math-wrapped").first();
+    await inline.scrollIntoViewIfNeeded();
+    await inline.click();
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    // In a block, the mark is the first character.
+    const block = host.locator(".milkdown-code-block").first();
+    await block.scrollIntoViewIfNeeded();
+    await block.locator(".cm-content .cm-line").first().click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Backspace");
+    await page.waitForTimeout(500);
+    const last = host.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Again.");
+    await page.waitForTimeout(800);
+    await panel.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
+    await control(panel.locator("button:has-text('Save')"), 'click');
+    await panel.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
+    const saved = fs.readFileSync(`${ROOT}/Forms.md`, "utf8");
+    console.log("\n  saved:", JSON.stringify(saved));
+    if (!saved.includes("Again.")) throw new Error("edit lost");
+    for (const form of ["Paren \\(a\\,b\\)", "\\[\n\\frac{1}{2} \\\\\n\\]"]) {
+      if (!saved.includes(form)) throw new Error("formula changed: " + JSON.stringify(form));
+    }
+  });
+  await step("WP-36: Typst formulas render as SVG, LaTeX stays KaTeX, both failing shows both messages", async () => {
+    const source = "# Both\n\nTypst $integral_0^1 x^2 dif x$ and LaTeX $\\int_0^1 x^2 \\, dx$ and $half + alpha$.\n\n$$typst\nsum_(i=1)^n i\n$$\n\n```math\nfrac(a, b)\n```\n\nBroken $\\frac{a}{$ here.\n";
+    fs.writeFileSync(`${ROOT}/Both.md`, source);
+    fs.writeFileSync(`${ROOT}/.moonkale/math.typ`, "#let half = $1/2$\n");
+    await control(page, 'click', ".mk-explorer-open button[type=submit]");
+    await page.waitForSelector(".mk-tree-file >> text=Both.md", { timeout: 15000 });
+    await control(page, 'click', ".mk-tree-file >> text=Both.md");
+    const both = await sourcePanel("Both.md", "# Both");
+    await control(both.locator(".mk-md-modes button:has-text('Rich')"), 'click');
+    const inline = both.locator(".mk-math[data-math]");
+    await both.locator(".mk-math-block[data-math='svg']").nth(1).waitFor({ timeout: 60000 });
+    await page.waitForFunction(() => document.querySelectorAll(".mk-rich-host .mk-math[data-math]").length >= 4, null, { timeout: 30000 });
+    const got = await inline.evaluateAll((els) => els.map((e) => [e.dataset.value, e.dataset.math, !!e.querySelector("svg"), !!e.querySelector(".katex"), e.title]));
+    console.log("\n  inline:", JSON.stringify(got));
+    const by = Object.fromEntries(got.map((g) => [g[0], g]));
+    if (by["integral_0^1 x^2 dif x"][1] !== "svg" || !by["integral_0^1 x^2 dif x"][2]) throw new Error("Typst formula not an SVG");
+    if (by["\\int_0^1 x^2 \\, dx"][1] !== "katex" || !by["\\int_0^1 x^2 \\, dx"][3]) throw new Error("LaTeX formula not KaTeX");
+    if (by["half + alpha"][1] !== "svg") throw new Error("math.typ preamble not applied");
+    const broken = by["\\frac{a}{"];
+    if (broken[1] !== "error" || !/LaTeX: .+\nTypst: .+/.test(broken[4])) throw new Error("broken formula not an error with both messages: " + JSON.stringify(broken));
+    // The glyphs survive Milkdown's preview sanitizer and take the text colour.
+    const block = await both.locator(".mk-math-block[data-math='svg'] svg").first().evaluate((e) => ({ uses: e.querySelectorAll("use").length, width: e.getBoundingClientRect().width, current: e.outerHTML.includes("currentColor") }));
+    if (!block.uses || block.width < 5 || !block.current) throw new Error("block SVG is empty: " + JSON.stringify(block));
+    await page.screenshot({ path: `${S}/wp36-math.png` });
+    await page.waitForTimeout(500);
+    if (await page.$(".mk-rich:visible .mk-editor-dirty")) throw new Error("drawing formulas marked the file dirty");
+    await control(both.locator(".ProseMirror h1"), 'click');
+    await page.keyboard.press("End");
+    await page.keyboard.type(" X");
+    await both.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
+    await control(both.locator("button:has-text('Save')"), 'click');
+    await both.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
+    const saved = fs.readFileSync(`${ROOT}/Both.md`, "utf8");
+    console.log("  saved:", JSON.stringify(saved));
+    for (const kept of ["$$typst\nsum_(i=1)^n i\n$$", "$integral_0^1 x^2 dif x$", "```math\nfrac(a, b)\n```"]) {
+      if (!saved.includes(kept)) throw new Error("formula source changed: " + kept);
+    }
   });
   await step("front matter (spec 019): hidden from the rich view, shown as Properties, editable, saved intact", async () => {
     fs.writeFileSync(`${ROOT}/Front.md`, "---\ntitle: \"Front\"\ntags: [demo]\n---\n# Front\n\nBody text.\n");

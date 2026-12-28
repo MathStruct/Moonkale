@@ -93,6 +93,8 @@ WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the stru
 - **Julia in a cloud session:** Julia 1.12/1.13 comes with `nix develop ./sophia`. `pkg.julialang.org` is refused: set `JULIA_PKG_SERVER=""`. Lenticulum is not registered: add the repository `MathStruct/lenticulum.jl` to the session (tested at `e5881a5`), then in a new project `Pkg.develop` the paths `lib/LenticulumCore.jl`, `lib/Lenticulum.jl`, `lib/Mycelium.jl`, `lib/MyceliumLearning.jl` and `lib/ImplicitSolvers.jl`, and add `LuxCore`.
 - **09c:** copy the shape of `packages/web/tests/e2e/rxinfer.mjs` (serve with `SERVE_FEATURES=julia`; `RX_ENV` names the Julia project there, so take a variable of its own for Lenticulum's, and skip the run step without it). The direction control is `.mk-flow-direction`, shown when one wire of a directed factor is selected; it sits in the toolbar's overflow menu when the window is narrow. Wires are drawn with right angles, and a change is on disk only after Ctrl+S.
 
+**09c is built** (`packages/web/tests/e2e/lenticulum.mjs`, opt-in; its entry in the suites' README says how to make the Julia project). It draws the chain, gives the prior's wire a direction, saves, reloads, generates `model.jl`, runs it from *Run* and compares the values at x0 and x1 with a dense solve. Without Julia or Lenticulum everything but the run is checked, and the last line says so. It found one fault: `x` of a Linear-Gaussian, being the first channel, was drawn on the right and `y` on the left, so a chain's wires ran back over each other. The library's symbols now anchor what a factor relates on the left and what it gives on the right.
+
 **09d is built** (2026-12-28). `Moonkale.write_flow(path, g; ps)` writes a Mycelium graph as a `.flow.json` (`julia/README.md` says how). Choices made, each the smaller one:
 
 - A file, written once; no live source and no way back into the Julia code (LT-04's override of an instance stays open).
@@ -111,6 +113,25 @@ Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching an
 2. **May WP-09b and 09d change `moonkale-julia`, with new tags there and in Moonkale?** Recommended: yes.
 3. **Is a written `.flow.json` enough for graphs built in Julia**, in place of the live graph source of this page's §3? Recommended: yes. Live values already arrive by terminal lines; a source can follow if a graph changes while it runs.
 4. **Which Lenticulum does generated code target**, the registry's snapshot or the development branch? Recommended: the development branch, with the tested commit written into the generated file's header, until Lenticulum makes releases.
+
+## WP-38: what the programs send while they run (2026-12-28)
+
+| program | a step | on blocks | inside subsystems | on wires |
+|---|---|---|---|---|
+| RxInfer (`inference.jl`) | each iteration, from RxInfer's callbacks (one if the model is exact) | `mean`, `var` of latent variables; free energy of the run | yes, by path | no |
+| Lenticulum (`model.jl`) | each sweep | `mean`, `var` of latent variables | the generator takes no subsystems | no |
+| Lux, ModelingToolkit | none | — | — | — |
+
+The RxInfer program needs RxInfer 6 or later: its callbacks take one event, and the free energy has one (`on_free_energy_update`). Tried with RxInfer 6.4.0 and Julia 1.13.1. It writes the lines itself, like Lenticulum's, and does not load `Moonkale.jl`: one way to send is enough, and the program runs without the package. What that costs: the `start` line says no `environment`, `seed` or `params`, so a run's record does not have them (LT-13).
+
+Seen in the app (2026-12-28): a mean-field flow with two subsystem instances, started with the flow's *Run* button with the real RxInfer, showed the beliefs on the blocks, went back through its 30 iterations with the slider and showed the inner variables inside a subsystem. That check was by hand: the `rxinfer` suite runs the program outside the app.
+
+**Still missing:**
+
+- **Messages on wires** (LT-12, [[Messages on Wires]]): no program sends `edges`. RxInfer 6 reports each message rule it calls (`after_message_rule_call`), but the generator has to say which wire a factor node's interface is, through the plate loops, and choose which of the many messages of an iteration to send. Lenticulum keeps the messages in Mycelium's store, which the program would have to read.
+- **Values on factors** (LT-10): no program sends an energy per factor. RxInfer has events for each term of the free energy (`after_factor_bound_free_energy`), Lenticulum has `factor_free_energies`.
+- **Subsystems in Lenticulum:** the generator refuses them.
+- **Lux and ModelingToolkit** send nothing.
 
 ## Not decided
 The wire format between Julia and Moonkale (JSON lines first); whether the factor-graph document is a flow-editor document with a stricter schema or its own; how a schedule is authored (overlay vs. a second, small DAG); what "large" is for a factor graph in practice (measure with Lenticulum's own examples once they exist).

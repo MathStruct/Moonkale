@@ -4,6 +4,7 @@
 //! it this is the client stub plus [`remote_typst`].
 
 use dioxus::prelude::*;
+use moonkale_ext_api::MathSource;
 
 /// Compile a Typst document on the server. `root` must be inside
 /// `MOONKALE_ROOT`; `main_rel` is `/`-rooted relative to it.
@@ -36,5 +37,31 @@ pub fn remote_typst(
         compile_typst(root, main_rel, text)
             .await
             .unwrap_or_else(|e| Err(vec![e.to_string()]))
+    })
+}
+
+/// Compile Typst formulas on the server: several per request, capped, cached
+/// and bounded (`moonkale_typst::math`). No file is read: the folder's preamble
+/// comes as text.
+#[post("/api/typst/math")]
+pub async fn compile_math(
+    formulas: Vec<MathSource>,
+    preamble: String,
+) -> Result<Vec<Result<String, String>>, ServerFnError> {
+    let formulas = formulas.into_iter().map(|f| (f.tex, f.display)).collect();
+    moonkale_typst::math::compile_math(preamble, formulas)
+        .await
+        .map_err(ServerFnError::new)
+}
+
+/// A `CompileMath` over [`compile_math`].
+pub fn remote_math(
+    formulas: Vec<MathSource>,
+    preamble: String,
+) -> moonkale_ext_api::CompileMathFuture {
+    Box::pin(async move {
+        compile_math(formulas, preamble)
+            .await
+            .map_err(|e| e.to_string())
     })
 }

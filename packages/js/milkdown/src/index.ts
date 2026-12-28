@@ -7,7 +7,9 @@
 import { Crepe } from "@milkdown/crepe"
 import { imageSchema } from "@milkdown/kit/preset/commonmark"
 import { $view, $prose, replaceAll } from "@milkdown/kit/utils"
+import { codeBlockConfig } from "@milkdown/kit/component/code-block"
 import { dropEmptyLineBreaks } from "./clean"
+import { MathState, altText, inlineMathPlugin, wrappedMathPlugin, blockPreview, watchBlocks, type MathAnswer, type OnMath, type OnUnwrap } from "./math"
 import { WikiState, wikiPlugin, setStatus as wikiSetStatus, complete as wikiComplete, type WikiCandidate } from "./wiki"
 import "@milkdown/crepe/theme/common/style.css"
 import "@milkdown/crepe/theme/frame-dark.css"
@@ -15,8 +17,8 @@ import "@milkdown/crepe/theme/frame-dark.css"
 type OnChange = (markdown: string) => void
 type OnWikiLink = (target: string) => void
 type OnWikiQuery = (id: number, query: string) => void
-type MountOptions = { onImage?: (id: number, path: string) => void; katexMacros?: Record<string, string>; onWikiQuery?: OnWikiQuery }
-type Entry = { crepe: Crepe; suppress: boolean; last: string; wiki: WikiState; images: Map<number, (url: string | null) => void> }
+type MountOptions = { onMath?: OnMath; onUnwrap?: OnUnwrap; mathNote?: string; onImage?: (id: number, path: string) => void; katexMacros?: Record<string, string>; onWikiQuery?: OnWikiQuery }
+type Entry = { crepe: Crepe; suppress: boolean; last: string; wiki: WikiState; images: Map<number, (url: string | null) => void>; math: MathState; unwatch: () => void }
 
 const views = new WeakMap<HTMLElement, Entry>()
 
@@ -32,7 +34,7 @@ function clean(md: string): string {
 
 async function mount(el: HTMLElement, markdown: string, onChange: OnChange, onWikiLink?: OnWikiLink, opts: MountOptions = {}): Promise<void> {
   destroy(el)
-  const entry: Entry = { crepe: undefined as unknown as Crepe, suppress: false, last: markdown, wiki: new WikiState(), images: new Map() }
+  const entry: Entry = { crepe: undefined as unknown as Crepe, suppress: false, last: markdown, wiki: new WikiState(), images: new Map(), math: new MathState(opts.katexMacros ?? {}, opts.mathNote ?? "", opts.onMath, opts.onUnwrap), unwatch: () => {} }
   const crepe = new Crepe({
     root: el,
     defaultValue: markdown,
@@ -49,6 +51,17 @@ async function mount(el: HTMLElement, markdown: string, onChange: OnChange, onWi
   })
   entry.crepe = crepe
   views.set(el, entry)
+  // Formulas (WP-36): inline nodes and formula blocks are drawn by `math.ts`
+  // with the renderer Rust picks. Registered after Crepe's own, so it wins.
+  crepe.editor.use($prose(() => inlineMathPlugin(entry.math)))
+  crepe.editor.use($prose(() => wrappedMathPlugin(entry.math)))
+  crepe.editor.config((ctx) => {
+    ctx.update(codeBlockConfig.key, (prev) => ({
+      ...prev,
+      renderPreview: (language, content, apply) => blockPreview(language, content) ?? prev.renderPreview(language, content, apply),
+    }))
+  })
+  entry.unwatch = watchBlocks(el, entry.math)
   // [[wiki-links]]: decorations, click-to-follow, `[[` completion (spec 012).
   crepe.editor.use($prose(() => wikiPlugin(entry.wiki, el, {
     onFollow: (target) => onWikiLink?.(target),
@@ -59,7 +72,7 @@ async function mount(el: HTMLElement, markdown: string, onChange: OnChange, onWi
   let nextImage = 0
   crepe.editor.use($view(imageSchema.node, () => (node) => {
     const dom = document.createElement("img")
-    dom.alt = node.attrs.alt || ""
+    dom.alt = altText(node.attrs.alt || "")
     dom.title = node.attrs.title || ""
     const id = ++nextImage
     if (nextImage <= 128 && String(node.attrs.src).length <= 4096) {
@@ -110,6 +123,10 @@ function imageResult(el: HTMLElement, id: number, url: string | null): void {
   if (done) { e!.images.delete(id); done(url) }
 }
 
+function mathResult(el: HTMLElement, id: number, answer: MathAnswer): void {
+  views.get(el)?.math.result(id, answer)
+}
+
 function getText(el: HTMLElement): string | undefined {
   const e = views.get(el)
   return e ? clean(e.crepe.getMarkdown()) : undefined
@@ -122,7 +139,7 @@ function focus(el: HTMLElement): void {
 
 function destroy(el: HTMLElement): void {
   const e = views.get(el)
-  if (e) { e.crepe.destroy(); views.delete(el) }
+  if (e) { e.unwatch(); e.crepe.destroy(); views.delete(el) }
 }
 
 declare global { interface Window { moonkale?: Record<string, unknown> } }
@@ -139,4 +156,4 @@ function wikiCandidates(el: HTMLElement, id: number, items: WikiCandidate[]): vo
   if (e) wikiComplete(e.wiki, el, id, items)
 }
 
-window.moonkale.milkdown = { mount, imageResult, setText, getText, focus, destroy, setWikiStatus, wikiCandidates }
+window.moonkale.milkdown = { mount, mathResult, imageResult, setText, getText, focus, destroy, setWikiStatus, wikiCandidates }
