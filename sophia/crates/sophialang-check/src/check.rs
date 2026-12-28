@@ -6,9 +6,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use sophia_hash::Digest;
+use sophialang_core::methods::keeps;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{Body, Kind, Lit, Place, Term, Usage};
+use sophialang_core::{Body, INDEX_ID, Kind, Lit, Place, Term, Usage};
 
 use crate::code::{Node, NodeId};
 use crate::types::{Clo, Env, Head, NIL, Same, Types, Value, Whnf};
@@ -38,10 +39,35 @@ struct Call {
     args: Rc<Vec<NodeId>>,
     next: usize,
     env: Env,
+    /// How many of `args` the innermost application has: `[a, b]`, `v[i]`.
+    group: usize,
 }
 
 /// What waits for a type. `goal` is the expected type of a whole term.
 enum Frame {
+    /// An element of `[a, b]`; `first` is the type of the first.
+    Literal {
+        call: Call,
+        first: Option<Clo>,
+    },
+    /// The first argument of `getindex`: a vector, or a type.
+    Indexed {
+        call: Call,
+    },
+    /// The index of `v[i]`, where `v` is a vector of `element`.
+    Index {
+        call: Call,
+        element: Clo,
+    },
+    /// An element of `T[a, b]`.
+    Elements {
+        call: Call,
+        element: Clo,
+    },
+    /// The argument of `length`.
+    Length {
+        call: Call,
+    },
     /// The type must fit the goal.
     Fits {
         at: Clo,
@@ -461,6 +487,8 @@ impl Machine<'_, '_> {
                     None => self.undecided("a definition without a type", at.node),
                 }
             }
+            // Built in, so there is no declaration to read it from.
+            Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
             Node::Nominal(id) => match self.nominal(id) {
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
                 Nominal::Relation(ty) => ty,
@@ -527,6 +555,19 @@ impl Machine<'_, '_> {
             Node::Unsafe(t) => return State::Infer(Clo { node: t, ..at }),
             Node::Unknown => self.unknown,
         })
+    }
+
+    /// `Vector : Type --> Type`.
+    fn type_of_vector(&mut self) -> Clo {
+        let domain = self.t.code.add(Node::Type(0));
+        let codomain = self.t.code.add(Node::Type(0));
+        let node = self.t.code.add(Node::Pi {
+            name: "A".into(),
+            usage: Usage::Many,
+            domain,
+            codomain,
+        });
+        Clo { node, env: NIL }
     }
 
     fn generic(&mut self, at: Clo) -> Clo {
@@ -663,12 +704,14 @@ impl Machine<'_, '_> {
                 _ => break,
             }
         }
+        let group = groups.last().map_or(0, Vec::len);
         let args: Vec<NodeId> = groups.into_iter().rev().flatten().collect();
         let call = Call {
             node: at.node,
             args: Rc::new(args),
             next: 0,
             env: at.env,
+            group,
         };
         self.call(Clo { node: head, ..at }, call)
     }
@@ -694,6 +737,23 @@ impl Machine<'_, '_> {
                 self.frames.push(Frame::BetaDomain { lam: f, call });
                 self.frames.push(Frame::Sort { at: d });
                 State::Infer(d)
+            }
+            Node::Nominal(id) if id == builtin("vect") => self.literal(call, None),
+            Node::Nominal(id) if id == builtin("getindex") && call.group >= 1 => {
+                let first = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Indexed { call });
+                State::Infer(first)
+            }
+            Node::Nominal(id) if id == builtin("length") && call.group == 1 => {
+                let first = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Length { call });
+                State::Infer(first)
             }
             Node::Nominal(id) => {
                 let op = OPERATORS.into_iter().find(|n| builtin(n) == id);
@@ -722,6 +782,143 @@ impl Machine<'_, '_> {
                 State::Infer(f)
             }
         }
+    }
+
+    /// The next element of `[a, b]`, or the vector of them.
+    fn literal(&mut self, call: Call, first: Option<Clo>) -> State {
+        if call.next < call.group {
+            let element = Clo {
+                node: call.args[call.next],
+                env: call.env,
+            };
+            self.frames.push(Frame::Literal { call, first });
+            return State::Infer(element);
+        }
+        let element = first.unwrap_or_else(|| self.t.builtin("Any"));
+        let result = self.vector_of(element);
+        self.built_in_gives(call, result)
+    }
+
+    /// Whether the element of type `ty` goes with the `first`, which is what
+    /// the run asks: one type, that it sees whole. Otherwise the literal's
+    /// type is what this returns.
+    fn element(&mut self, call: &Call, first: Clo, ty: Clo) -> Option<State> {
+        let w = self.t.whnf(ty);
+        if w.head == Head::Unknown {
+            return Some(self.built_in_gives(call.clone(), self.unknown));
+        }
+        // Not the type itself: a value of it says more, or nothing.
+        let open = self.is_open(&w) || matches!(w.head, Head::Pi(_)) || self.erases(&w);
+        let same = match open {
+            true => Same::Unsure,
+            false => self.t.same(first, ty, false),
+        };
+        let message = match same {
+            Same::Yes => return None,
+            _ => format!(
+                "a vector of `{}` and `{}`",
+                self.t.show(first),
+                self.t.show(ty)
+            ),
+        };
+        let node = call.args[call.next];
+        let result = match same {
+            Same::No => self.wrong(message, node),
+            _ => self.undecided(format!("whether it is one type: {message}"), node),
+        };
+        Some(self.built_in_gives(call.clone(), result))
+    }
+
+    /// Whether a value of this type does not say all of it (SP-016).
+    fn erases(&mut self, w: &Whnf) -> bool {
+        match w.head {
+            Head::Ref(d) if !w.args.is_empty() => !keeps(self.c.defs, &d).iter().all(|kept| *kept),
+            _ => false,
+        }
+    }
+
+    /// `getindex` after its first argument, of type `ty`.
+    fn indexed(&mut self, call: Call, ty: Clo) -> State {
+        let w = self.t.whnf(ty);
+        match w.head {
+            // `T[a, b]`.
+            Head::Type(_) => {
+                let element = Clo {
+                    node: call.args[0],
+                    env: call.env,
+                };
+                let call = Call { next: 1, ..call };
+                self.elements(call, element)
+            }
+            Head::Nominal(d) if d == builtin("Vector") && call.group == 2 => {
+                let element = w.args.first().copied().unwrap_or(self.unknown);
+                let index = Clo {
+                    node: call.args[1],
+                    env: call.env,
+                };
+                self.frames.push(Frame::Index { call, element });
+                State::Infer(index)
+            }
+            Head::Unknown => self.built_in_gives(call, self.unknown),
+            _ => {
+                let result = self.undecided("`getindex` needs dispatch (B-131)", call.node);
+                self.built_in_gives(call, result)
+            }
+        }
+    }
+
+    /// The next element of `T[a, b]`, or the vector of them.
+    fn elements(&mut self, call: Call, element: Clo) -> State {
+        if call.next < call.group {
+            let at = Clo {
+                node: call.args[call.next],
+                env: call.env,
+            };
+            self.frames.push(Frame::Elements { call, element });
+            return State::Check(at, element);
+        }
+        let result = self.vector_of(element);
+        self.built_in_gives(call, result)
+    }
+
+    /// `v[i]`, where `i` has type `ty`.
+    fn index(&mut self, call: Call, element: Clo, ty: Clo) -> State {
+        let w = self.t.whnf(ty);
+        let node = call.args[1];
+        let result = match w.head {
+            Head::Ref(d) if d.to_hex() == INDEX_ID => element,
+            Head::Unknown => self.unknown,
+            Head::Nominal(d) if d == builtin("Int64") || d == builtin("UInt64") => {
+                let ty = self.t.show(ty);
+                let message = format!("a vector is indexed by an `Index`, not by `{ty}`");
+                self.wrong(message, node)
+            }
+            // A method may take it.
+            _ => self.undecided("`getindex` needs dispatch (B-131)", call.node),
+        };
+        self.built_in_gives(call, result)
+    }
+
+    /// `Vector(element)`.
+    fn vector_of(&mut self, element: Clo) -> Clo {
+        let env = self.t.bind(NIL, Value::Is(element), None);
+        let head = self.t.code.add(Node::Nominal(builtin("Vector")));
+        let arg = self.t.code.add(Node::Var(0));
+        let node = self.t.code.add(Node::App {
+            head,
+            args: vec![arg],
+        });
+        Clo { node, env }
+    }
+
+    /// The result of a built-in function, which further arguments may be
+    /// given to.
+    fn built_in_gives(&mut self, call: Call, result: Clo) -> State {
+        let call = Call {
+            next: call.group,
+            ..call
+        };
+        self.next_argument(call, result)
     }
 
     /// Whether more knowledge could make the type another one.
@@ -956,6 +1153,35 @@ impl Machine<'_, '_> {
             Frame::SecondOperand { op, call, first } => {
                 State::Return(self.operator(op, &call, first, ty))
             }
+            Frame::Literal { call, first } => {
+                let first = first.unwrap_or(ty);
+                if let Some(state) = self.element(&call, first, ty) {
+                    return state;
+                }
+                let call = Call {
+                    next: call.next + 1,
+                    ..call
+                };
+                self.literal(call, Some(first))
+            }
+            Frame::Indexed { call } => self.indexed(call, ty),
+            Frame::Index { call, element } => self.index(call, element, ty),
+            Frame::Elements { call, element } => {
+                let call = Call {
+                    next: call.next + 1,
+                    ..call
+                };
+                self.elements(call, element)
+            }
+            Frame::Length { call } => {
+                let w = self.t.whnf(ty);
+                let result = match w.head {
+                    Head::Nominal(d) if d == builtin("Vector") => self.t.builtin("Int64"),
+                    Head::Unknown => self.unknown,
+                    _ => self.undecided("`length` needs dispatch (B-131)", call.node),
+                };
+                self.built_in_gives(call, result)
+            }
             Frame::Scrutinee { at, goal } => self.scrutinee(at, goal, ty),
             Frame::Case(c) => self.next_case(c, ty),
         }
@@ -1023,6 +1249,8 @@ impl Machine<'_, '_> {
             _ if m.is_open(w) => None,
             Head::Nominal(d) if numbers.contains(&d) => Some(true),
             Head::Nominal(d) if ordered.contains(&d) => Some(is_comparison),
+            // Element by element; a method may take it for another operator.
+            Head::Nominal(d) if d == builtin("Vector") => equality.then_some(true),
             // Its structure is compared. A method may take it for another
             // operator, and a struct, or a type that is a parameter.
             Head::Ref(d) if m.t.kinds.get(&d) == Some(&Kind::Data) => equality.then_some(true),
@@ -1063,6 +1291,7 @@ impl Machine<'_, '_> {
             }
             match w.head {
                 Head::Nominal(d) if COMPARED.map(builtin).contains(&d) => {}
+                Head::Nominal(d) if d == builtin("Vector") => work.extend(w.args),
                 Head::Ref(d) if self.t.kinds.get(&d) == Some(&Kind::Data) => {
                     work.extend(w.args);
                     if !seen.insert(d) {

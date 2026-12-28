@@ -539,6 +539,9 @@ pub(crate) fn is_function(name: &str) -> bool {
     name == FUNCTION
 }
 
+/// The name of [`Ty::type_itself`].
+const TYPE_ITSELF: &str = "TypeOf";
+
 /// Why a run cannot see what a parameter asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Unseen {
@@ -585,6 +588,22 @@ impl Ty {
     /// The types themselves.
     pub fn types() -> Ty {
         Ty::concrete("Type")
+    }
+
+    /// The type `t` as an argument: one of [`Ty::types`].
+    pub fn type_itself(t: Ty) -> Ty {
+        Ty::Applied {
+            name: TYPE_ITSELF.into(),
+            args: vec![t],
+        }
+    }
+
+    /// `t` of [`Ty::type_itself`].
+    pub fn type_of_type(&self) -> Option<&Ty> {
+        match self {
+            Ty::Applied { name, args } if name == TYPE_ITSELF => args.first(),
+            _ => None,
+        }
     }
 
     /// Every function.
@@ -640,8 +659,8 @@ impl Lattice {
                     Some(id) => declared(defs, &id),
                     // The types of types and of functions.
                     None => Some(Declared {
-                        abstract_: false,
-                        parent: None,
+                        abstract_: name == "Type",
+                        parent: (name == TYPE_ITSELF).then(Ty::types),
                     }),
                 };
                 let Some(d) = found else { continue };
@@ -775,7 +794,12 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
     let read = |k: usize| -> Result<Ty, Unseen> {
         let (binder, domain) = params[k];
         if is_sort(domain) {
-            return Ok(Ty::types());
+            // Only one with a bound asks which type it is.
+            let asks = binder.usage != Usage::Zero && below(domain).is_some();
+            return Ok(match asks {
+                true => Ty::type_itself(Ty::Param(k as u32)),
+                false => Ty::types(),
+            });
         }
         if binder.usage == Usage::Zero {
             return Err("an erased parameter that is no type".into());
@@ -815,6 +839,9 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
             return Ok(t);
         };
         if args.iter().all(free) {
+            return Ok(t);
+        }
+        if name == TYPE_ITSELF {
             return Ok(t);
         }
         let id: Option<Digest> = name.parse().ok();
@@ -889,6 +916,10 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
 /// each of its constructors has it: as a parameter `(A::Type)`, which it
 /// keeps while the program runs, or written out, as `Array(Int64)`.
 pub fn keeps(defs: &dyn Definitions, ty: &Digest) -> Vec<bool> {
+    // Built in, so there is no definition to read it from.
+    if *ty == builtin("Vector") {
+        return vec![true];
+    }
     let Some((def, group)) = defs.load(ty) else {
         return Vec::new();
     };

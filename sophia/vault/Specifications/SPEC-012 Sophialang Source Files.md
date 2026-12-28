@@ -146,6 +146,8 @@ One last `sophia build` into a store that is then switched to store truth. Ids d
 
 A `struct` has a text since 2026-12-27 (B-123, step a) and is nominal as a relation is, by its full name. Text has no form yet for a generic function's methods; they need syntax before `std` can use dispatch (B-039). See [[Generic Functions and Structs]].
 
+**Abstract types** have a text since 2026-12-28 (B-115): `abstract Shape`, `abstract Round <: Shape`, `struct Circle <: Round`, `data Vec :: (A::Type) --> Type <: Seq(A)`, and the bound `T<:Real` of a type parameter. They are nominal, by their full name. `Number`, `Real`, `Integer` and `AbstractFloat` are built in. See [[Abstract Types]].
+
 ## Decided with the acceptance (Daniel, 2026-12-26)
 
 1. **The namespace comes from the first line of the file, not from the folder,** since folders are to disappear.

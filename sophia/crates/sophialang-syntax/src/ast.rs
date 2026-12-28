@@ -31,6 +31,9 @@ pub enum SKind {
     Type(u32),
     Prop,
     Prim(String),
+    /// A built-in function that the syntax itself calls, whatever a namespace
+    /// calls by its name: `[a]` is `vect(a)`, `v[i]` is `getindex(v, i)`.
+    Builtin(&'static str),
     Hole(Box<SExpr>),
     Unsafe(Aspect, Box<SExpr>),
     /// `@con(T, j)`: a constructor by index, when it has no printable name.
@@ -51,6 +54,8 @@ pub enum SKind {
         motive: Option<Box<SExpr>>,
         cases: Vec<SCase>,
     },
+    /// `Type <: P`, and the type of `T` in `{T<:P}`: the types within `P`.
+    Below(Box<SExpr>),
     /// `(x::T)` and friends: only meaningful as a binder before `->`/`-->`.
     Annot(Box<SExpr>, Box<SExpr>),
     /// `{…}`: implicit binder.
@@ -86,6 +91,7 @@ impl SExpr {
             SKind::Hole(e)
             | SKind::Unsafe(_, e)
             | SKind::ConIndex(e, _)
+            | SKind::Below(e)
             | SKind::Implicit(e)
             | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_ref()).chain(args.iter()).collect(),
@@ -122,6 +128,7 @@ impl SExpr {
             SKind::Hole(e)
             | SKind::Unsafe(_, e)
             | SKind::ConIndex(e, _)
+            | SKind::Below(e)
             | SKind::Implicit(e)
             | SKind::Usage(_, e) => vec![e],
             SKind::Call(h, args) => std::iter::once(h.as_mut()).chain(args.iter_mut()).collect(),
@@ -178,6 +185,7 @@ impl SExpr {
             SKind::Type(x) => SKind::Type(*x),
             SKind::Prop => SKind::Prop,
             SKind::Prim(x) => SKind::Prim(x.clone()),
+            SKind::Builtin(x) => SKind::Builtin(x),
             SKind::Hole(_) => SKind::Hole(p()),
             SKind::Unsafe(a, _) => SKind::Unsafe(*a, p()),
             SKind::ConIndex(_, j) => SKind::ConIndex(p(), *j),
@@ -210,6 +218,7 @@ impl SExpr {
                     .collect(),
             },
             SKind::Annot(_, _) => SKind::Annot(p(), p()),
+            SKind::Below(_) => SKind::Below(p()),
             SKind::Implicit(_) => SKind::Implicit(p()),
             SKind::Usage(u, _) => SKind::Usage(*u, p()),
         };
@@ -232,6 +241,7 @@ impl SExpr {
             && match (&self.kind, &o.kind) {
                 (SKind::Hole(_), SKind::Hole(_))
                 | (SKind::Annot(..), SKind::Annot(..))
+                | (SKind::Below(_), SKind::Below(_))
                 | (SKind::Implicit(_), SKind::Implicit(_)) => true,
                 (SKind::Unsafe(a, _), SKind::Unsafe(b, _)) => a == b,
                 (SKind::ConIndex(_, a), SKind::ConIndex(_, b)) => a == b,
@@ -288,6 +298,7 @@ impl SKind {
                 | SKind::Type(_)
                 | SKind::Prop
                 | SKind::Prim(_)
+                | SKind::Builtin(_)
                 | SKind::Member(_)
                 | SKind::Index(_)
         )
@@ -303,6 +314,7 @@ impl SKind {
             (SKind::HashRef(a), SKind::HashRef(b))
             | (SKind::NominalRef(a), SKind::NominalRef(b)) => a == b,
             (SKind::Str(a), SKind::Str(b)) | (SKind::Prim(a), SKind::Prim(b)) => a == b,
+            (SKind::Builtin(a), SKind::Builtin(b)) => a == b,
             (SKind::Int(a), SKind::Int(b)) => a == b,
             (SKind::UInt(a), SKind::UInt(b)) | (SKind::Float(a), SKind::Float(b)) => a == b,
             (SKind::Char(a), SKind::Char(b)) => a == b,
@@ -427,6 +439,7 @@ impl std::fmt::Debug for SExpr {
                 SKind::Type(x) => DNode::Tuple("Type", vec![l(x)]),
                 SKind::Prop => DNode::Tuple("Prop", vec![]),
                 SKind::Prim(x) => DNode::Tuple("Prim", vec![l(x)]),
+                SKind::Builtin(x) => DNode::Tuple("Builtin", vec![l(x)]),
                 SKind::Hole(x) => DNode::Tuple("Hole", vec![c(x)]),
                 SKind::Unsafe(a, x) => DNode::Tuple("Unsafe", vec![l(a), c(x)]),
                 SKind::ConIndex(x, j) => DNode::Tuple("ConIndex", vec![c(x), l(j)]),
@@ -481,6 +494,7 @@ impl std::fmt::Debug for SExpr {
                     ],
                 ),
                 SKind::Annot(a, b) => DNode::Tuple("Annot", vec![c(a), c(b)]),
+                SKind::Below(x) => DNode::Tuple("Below", vec![c(x)]),
                 SKind::Implicit(x) => DNode::Tuple("Implicit", vec![c(x)]),
                 SKind::Usage(u, x) => DNode::Tuple("Usage", vec![l(u), c(x)]),
             };
@@ -533,12 +547,19 @@ pub enum SBody {
         ty: SExpr,
         constructors: Vec<(String, SExpr)>,
     },
+    /// `ty`: what follows `<:`, as [`SKind::Below`].
     Layout {
+        ty: Option<SExpr>,
         fields: Vec<(String, SExpr)>,
     },
-    /// `struct Name fields end`: a nominal type and its layout.
+    /// `struct Name <: Parent fields end`: a nominal type and its layout.
     Struct {
+        ty: Option<SExpr>,
         fields: Vec<(String, SExpr)>,
+    },
+    /// `abstract Name`, `abstract Name <: Parent`, `abstract Name :: T`.
+    Abstract {
+        ty: SExpr,
     },
     Relation {
         ty: SExpr,

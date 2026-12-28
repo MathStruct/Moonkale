@@ -10,7 +10,7 @@ use sophia_hash::Digest;
 use sophialang_core::prims::{self, Prim, PrimValue};
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::TYPES;
-use sophialang_core::{Lit, Term};
+use sophialang_core::{INDEX_ID, Lit, Term};
 
 use crate::code::{Code, Constructor, Erasure, Global, Matched, Node, NodeId};
 use crate::dispatch::{Choice, NoMethods, Refused, Tables, Trace, World};
@@ -56,6 +56,8 @@ pub enum Value {
     Closure(u32),
     #[doc(hidden)]
     Partial(u32),
+    #[doc(hidden)]
+    Vector(u32),
     /// A generic function.
     #[doc(hidden)]
     Generic(u32),
@@ -217,6 +219,8 @@ struct Machine<'d> {
     /// (constructor, first field, number of fields)
     data: Vec<(u32, u32, u32)>,
     fields: Vec<Value>,
+    /// (element type, first element in `fields`, length)
+    vectors: Vec<(TypeId, u32, u32)>,
     generics: Vec<Digest>,
     types: Types,
     /// What each constructor makes.
@@ -252,6 +256,7 @@ impl<'d> Machine<'d> {
             partials: Vec::new(),
             data: Vec::new(),
             fields: Vec::new(),
+            vectors: Vec::new(),
             generics: Vec::new(),
             types: Types::default(),
             makes: Vec::new(),
@@ -319,7 +324,8 @@ impl<'d> Machine<'d> {
     /// Checks that a table may grow by `n`, and gives the next index.
     fn grow(&self, len: usize, n: usize) -> R<u32> {
         let made = self.envs.len() + self.closures.len() + self.partials.len() + self.fields.len();
-        if made + self.data.len() + self.types.size + n > self.limits.values {
+        let made = made + self.data.len() + self.vectors.len() + self.types.size;
+        if made + n > self.limits.values {
             return Err(EvalError::Memory(self.limits.values));
         }
         // `NIL` stays free, whatever the limit is.
@@ -628,7 +634,10 @@ impl<'d> Machine<'d> {
         // The number of methods does not count: one that is never reached
         // must not change what a run gives.
         self.tick(args.len())?;
-        let types = args.iter().map(|v| self.type_of(*v)).collect::<R<_>>()?;
+        if let Some(v) = self.built_in(generic, &args)? {
+            return Ok(State::Return(v));
+        }
+        let types = args.iter().map(|v| self.argument(*v)).collect::<R<_>>()?;
         let caller = self.code.owner(self.at);
         let choice = match self.tables.choose(caller, generic, types, &self.types) {
             Ok(c) => c,
@@ -652,6 +661,118 @@ impl<'d> Machine<'d> {
         self.global(method)
     }
 
+    /// What `vect`, `getindex` and `length` mean for their own operands:
+    /// vectors, and a type before `[…]`. `None` for any other, which the
+    /// methods of the world may take.
+    fn built_in(&mut self, function: Digest, args: &[Value]) -> R<Option<Value>> {
+        static IDS: LazyLock<[Digest; 3]> =
+            LazyLock::new(|| ["vect", "getindex", "length"].map(builtin));
+        let [vect, getindex, length] = *IDS;
+        if function == vect {
+            return self.literal(args).map(Some);
+        }
+        let Some(&first) = args.first() else {
+            return Ok(None);
+        };
+        if function == length {
+            let (Value::Vector(v), 1) = (first, args.len()) else {
+                return Ok(None);
+            };
+            return Ok(Some(Value::Int64(i64::from(self.vectors[v as usize].2))));
+        }
+        if function != getindex {
+            return Ok(None);
+        }
+        if let Some(t) = self.as_type(first) {
+            return self.typed(t, &args[1..]).map(Some);
+        }
+        let (Value::Vector(v), [_, index]) = (first, args) else {
+            return Ok(None);
+        };
+        if matches!(index, Value::Int64(_) | Value::UInt64(_)) {
+            return Err(EvalError::NotAnIndex(self.show(*index)));
+        }
+        let Some(offset) = self.offset(*index) else {
+            return Ok(None);
+        };
+        let (_, start, len) = self.vectors[v as usize];
+        match u32::try_from(offset).ok().filter(|i| *i < len) {
+            Some(i) => Ok(Some(self.fields[(start + i) as usize])),
+            None => Err(EvalError::Bounds {
+                position: offset.saturating_add(1),
+                length: len,
+            }),
+        }
+    }
+
+    /// The offset that a value of `std.index.Index` holds.
+    fn offset(&self, v: Value) -> Option<i64> {
+        static INDEX: LazyLock<Option<Digest>> = LazyLock::new(|| INDEX_ID.parse().ok());
+        let Value::Data(d) = v else { return None };
+        let (c, first, _) = self.data[d as usize];
+        if Some(self.constructors[c as usize].0) != *INDEX {
+            return None;
+        }
+        match self.fields.get(first as usize) {
+            Some(Value::Int64(k)) => Some(*k),
+            _ => None,
+        }
+    }
+
+    /// `[a, b]`: a vector of the type that all its elements have; `[]` of
+    /// `Any`. There is no promotion, so elements of two types are refused.
+    fn literal(&mut self, elements: &[Value]) -> R<Value> {
+        let mut element = None;
+        for &v in elements {
+            let t = self.type_of(v)?;
+            if !self.types.is_known(t) {
+                return Err(EvalError::UnknownElement(self.show(v)));
+            }
+            match element {
+                None => element = Some((t, v)),
+                Some((first, _)) if first == t => {}
+                Some((_, a)) => {
+                    let elements = format!("{} and {}", self.show(a), self.show(v));
+                    return Err(EvalError::MixedElements(elements));
+                }
+            }
+        }
+        let element = match element {
+            Some((t, _)) => t,
+            None => self.types.named(builtin("Any")),
+        };
+        self.vector(element, elements)
+    }
+
+    /// `T[a, b]`. The vector says `T`; an element must not show that it is
+    /// of another type.
+    fn typed(&mut self, element: TypeId, elements: &[Value]) -> R<Value> {
+        if !self.types.is_known(element) {
+            return Err(EvalError::ElementTypeUnknown);
+        }
+        // The last type that fits: most elements have one type.
+        let mut fits = None;
+        for &v in elements {
+            let seen = self.type_of(v)?;
+            if fits != Some(seen) && !self.tables.fits(seen, element, &self.types) {
+                return Err(EvalError::NotAnElement {
+                    value: self.show(v),
+                    of: self.show(Value::Type(element)),
+                });
+            }
+            fits = Some(seen);
+        }
+        self.vector(element, elements)
+    }
+
+    fn vector(&mut self, element: TypeId, elements: &[Value]) -> R<Value> {
+        let first = self.grow(self.fields.len(), elements.len() + 1)?;
+        self.fields.extend_from_slice(elements);
+        let length = elements.len() as u32;
+        self.vectors.push((element, first, length));
+        Ok(Value::Vector((self.vectors.len() - 1) as u32))
+    }
+
     fn no_method(&self, generic: Digest, args: &[Value], choice: Choice) -> EvalError {
         let shown: Vec<String> = args.iter().map(|v| self.show(*v)).collect();
         let call = format!("`{}`({})", self.name(generic), shown.join(", "));
@@ -673,6 +794,19 @@ impl<'d> Machine<'d> {
             .unwrap_or_else(|| generic.short(12))
     }
 
+    /// What a method is chosen by: the type of a value, and of a type which
+    /// one it is.
+    fn argument(&mut self, v: Value) -> R<TypeId> {
+        let t = self.type_of(v)?;
+        if t != TYPE {
+            return Ok(t);
+        }
+        let of = self.as_type(v).unwrap_or(UNKNOWN);
+        let t = self.types.itself(of);
+        self.grow(0, 0)?;
+        Ok(t)
+    }
+
     /// The type of a value, as far as the value says it.
     fn type_of(&mut self, v: Value) -> R<TypeId> {
         static BUILT_IN: LazyLock<[Digest; 6]> =
@@ -684,6 +818,11 @@ impl<'d> Machine<'d> {
             Value::Bool(_) => 3,
             Value::Char(_) => 4,
             Value::String(_) => 5,
+            Value::Vector(v) => {
+                let t = self.types.vector(self.vectors[v as usize].0);
+                self.grow(0, 0)?;
+                return Ok(t);
+            }
             Value::Data(d) => {
                 let (c, first, count) = self.data[d as usize];
                 if let Made::Is(t) = self.makes[c as usize] {
@@ -698,8 +837,8 @@ impl<'d> Machine<'d> {
                 return Ok(t);
             }
             Value::Partial(p) if self.is_struct_name(p) => return Ok(TYPE),
-            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Type(_) | Value::ErasedType => return Ok(TYPE),
+            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Erased => return Err(EvalError::Erased),
         };
         Ok(self.types.named(BUILT_IN[built_in]))
@@ -997,6 +1136,23 @@ impl<'d> Machine<'d> {
         let mut work = vec![(a, b)];
         while let Some((a, b)) = work.pop() {
             self.tick(1)?;
+            // Elementwise; vectors of two element types cannot be compared.
+            if let (Value::Vector(x), Value::Vector(y)) = (a, b) {
+                let (tx, fx, n) = self.vectors[x as usize];
+                let (ty, fy, m) = self.vectors[y as usize];
+                if tx != ty {
+                    return Err(self.operands(op, a, b));
+                }
+                if n != m {
+                    return Ok(false);
+                }
+                self.tick(n as usize)?;
+                for i in (0..n).rev() {
+                    let at = |first: u32| self.fields[(first + i) as usize];
+                    work.push((at(fx), at(fy)));
+                }
+                continue;
+            }
             let (Value::Data(x), Value::Data(y)) = (a, b) else {
                 match self.order(a, b) {
                     Some(Some(Ordering::Equal)) => continue,
@@ -1120,6 +1276,26 @@ impl<'d> Machine<'d> {
                 }
                 Value::Type(t) => work.push(Piece::Type(t)),
                 Value::Erased | Value::ErasedType => out.push('_'),
+                Value::Vector(v) => {
+                    let (element, first, length) = self.vectors[v as usize];
+                    let any = self
+                        .types
+                        .name(element)
+                        .is_some_and(|(n, _)| n == builtin("Any"));
+                    work.push(Piece::Text("]"));
+                    let shown = (length as usize).min(SHOWN);
+                    for i in (0..shown).rev() {
+                        work.push(Piece::Value(self.fields[first as usize + i]));
+                        if i > 0 {
+                            work.push(Piece::Text(", "));
+                        }
+                    }
+                    work.push(Piece::Text("["));
+                    // As Julia writes it: `Float64[]`, `Any[1, 2]`.
+                    if any || length == 0 {
+                        work.push(Piece::Type(element));
+                    }
+                }
                 Value::Data(d) => {
                     let (c, first, _) = self.data[d as usize];
                     let c = &self.constructors[c as usize].2;

@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (a worker session), 2026-12-28. Nothing here is built.** The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
+> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §6: 1 and 2 are built; what step 3 needs is at the end of [[The Ladder to Lenticulum]]. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §2, §7; [[Abstract Types]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Generic Functions and Structs]]; Julia 1.13.4 (the behaviour below was run on it). code: [[sophialang_eval]] (`code.rs`, `machine.rs`), [[sophia/crates/sophialang-core/src/methods|methods]] (`keeps`), [[sophialang_syntax]].
 
@@ -55,6 +55,10 @@ The rule: all elements have one type that the run knows completely; otherwise th
 
 **The typed form `Float64[1.0, 2.0]`** is Julia's, and in Julia it is the same operation as indexing: `getindex(Float64, 1.0, 2.0)`. Sophialang does the same, so it needs nothing of its own: `getindex` with a type first makes a vector. An element not of that type is an error (Julia converts `Float64[1, 2]`; sophialang has no conversion). `Float64[]`, `Any[1, 2.0]`.
 
+**A type that a run does not see whole.** `List` erases its argument ([[SP-016 Dispatch on type arguments that are erased]]), so `[List.nil(Int64)]` cannot say what it is of, and a function has no type to name. The untyped literal is refused, with a message that names both ways out. The typed form `List(Int64)[List.nil(Int64)]` is accepted when nothing a run sees in an element differs from the written type, and the vector says the written type. A method chosen by it is the one for what the program says. A program that says wrongly, such as a list of floats written as `List(Int64)`, is not caught by a run; it is no different from giving a constructor a wrong type argument today, and the checker's business. An erased `T` in `T[…]` is a fault of the definition.
+
+**Abstract element types** ([[Abstract Types]]): `Real[1, 2.0]` is Julia's `Vector{Real}`. Since 2026-12-28 an element may be of a type *within* the written one: `Real[1, 2.0]`, `Shape[Circle(1.0), Square(2.0)]`. The run asks the code that chooses methods (`Lattice`), and a kept test result names the types it asked about. Without the type, `[1, 2.0]` stays an error. Below the element nothing gives way: `Vector(Real)[[1]]` is refused.
+
 **Ruled out:**
 - *The type of the first element:* `[1, 2.0]` would silently mean something else than in Julia.
 - *The checker:* checkers are optional and may not change meaning (SR-78), so what a value is cannot depend on one.
@@ -74,7 +78,7 @@ The rule: all elements have one type that the run knows completely; otherwise th
 - **`v[1]` with an `Int64` is an error** that says to write `v[@index(1)]`. A Julia reader means the first element; the literal `1` is the same number in every profile, while the rust profile counts from 0. So it is refused and never guessed (B-042).
 - **`length(v)`** is an `Int64`.
 - **`==`** compares elementwise (`[NaN] != [NaN]`, as in Julia). Vectors of two element types are an error, where Julia says `[1, 2] == [1.0, 2.0]`.
-- **Methods:** these are generic functions (B-123 step d). The built-in meaning comes first, for its own operands; other operands go to the methods of the world. A method that takes what the built-in takes, such as `getindex(v::Vector(Float64), i::Index)`, would never run; `sophia build` should refuse it.
+- **Methods:** these are generic functions (B-123 step d). The built-in meaning comes first, for its own operands; other operands go to the methods of the world. A method that takes what the built-in takes, such as `getindex(v::Vector(Float64), i::Index)`, would never run; `sophia build` and a save refuse it.
 - **Values are immutable.** `setindex!` waits for the decision on effects (B-114).
 - **Limits:** every element counts against `Limits::values`; making a vector takes a step per element.
 
@@ -87,7 +91,7 @@ The rule: all elements have one type that the run knows completely; otherwise th
 
 ## 6. Order of building
 
-1. **Interpreter and text:** `vect`, `Vector`, `getindex`, `length`, `==`, the parser and printer, well-formedness (an erased `T` given to `getindex` is used, not erased). Interpreter VERSION `8`.
+1. **Interpreter and text:** `vect`, `Vector`, `getindex`, `length`, `==`, the parser and printer, well-formedness (an erased `T` given to `getindex` is used, not erased). Interpreter VERSION `9`.
 2. **`sophia build`, the editor's text, the checker:** `Vector(A)` for a literal whose elements have the type `A`, `A` for `getindex`, `Int64` for `length`; otherwise *not decided*.
 3. **`logdet`** in `sophia/lang`, on a `SmallCholesky` whose factor is its diagonal for now, against Julia's value.
 

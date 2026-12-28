@@ -26,11 +26,13 @@ tags: [status, moc]
 
 A tree can also add its own methods to `+` and other built-ins, and `std` does so for `Index` (B-123).
 
+Later that day: vectors are values in sophialang, with `[a, b]`, `v[i]` and `length`. A factor graph built in Julia is written for the flow editor with `Moonkale.write_flow` (WP-09d). The rich Markdown editor keeps math in every delimiter form when it saves (P-249); forms it cannot render yet show as source.
+
 Test results kept by an older build are not reused; the tests run once more.
 
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
 
-**Known, still open:** The rich Markdown editor drops the backslashes of `\(…\)` and `\[…\]` when it saves (P-249, being fixed). P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
+**Known, still open:** P-247 (the Windows CI job hung while a folder watch started) has a time limit; its cause is suspected, not shown. The Review and Runs extensions have not been tried on a desktop or a phone.
 
 Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 📝 designed only, no code
 

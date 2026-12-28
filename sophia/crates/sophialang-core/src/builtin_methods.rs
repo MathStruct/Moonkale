@@ -3,6 +3,7 @@
 
 use sophia_hash::{Digest, NominalId};
 
+use crate::INDEX_ID;
 use crate::methods::{MethodType, Ty};
 use crate::samples::builtin;
 use crate::well_formed::is_builtin_type;
@@ -33,8 +34,9 @@ fn parts(signature: &Ty) -> (&[Ty], &[(u32, Ty)]) {
 }
 
 /// The type of the tree that a method belongs with: the first parameter whose
-/// outermost type, after shorthands, is a `data` or a struct that is not built
-/// in. For a type parameter, that is the type of its bound. A built-in has no
+/// outermost type, after shorthands, is a `data`, a struct or an abstract type
+/// that is not built in. For a type parameter, that is the type of its bound,
+/// also where the type itself is the argument. A built-in has no
 /// text of its own, so its method is printed with this type.
 pub fn home_type(method: &MethodType) -> Option<Digest> {
     let (params, bounds) = parts(&method.ty);
@@ -45,13 +47,15 @@ pub fn home_type(method: &MethodType) -> Option<Digest> {
         }
         _ => None,
     };
-    params.iter().find_map(|p| match p {
-        Ty::Param(k) | Ty::Within(k) => {
-            let bound = bounds.iter().find(|b| b.0 == *k)?;
-            of_tree(&bound.1)
-        }
-        t => of_tree(t),
-    })
+    params
+        .iter()
+        .find_map(|p| match p.type_of_type().unwrap_or(p) {
+            Ty::Param(k) | Ty::Within(k) => {
+                let bound = bounds.iter().find(|b| b.0 == *k)?;
+                of_tree(&bound.1)
+            }
+            t => of_tree(t),
+        })
 }
 
 /// Why `method` cannot be a method of the built-in `id`.
@@ -63,11 +67,39 @@ pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
             "a method of the operator `{name}` takes two parameters"
         ));
     }
-    home_type(method).is_none().then(|| {
-        format!(
-            "`{name}` is built in: a method of it needs a parameter whose type is a `data` or a struct"
-        )
+    if home_type(method).is_none() {
+        return Some(format!(
+            "`{name}` is built in: a method of it needs a parameter whose type is a `data`, a struct or an abstract type of the program"
+        ));
+    }
+    (name == "getindex" && built_in_wins(method)).then(|| {
+        "`getindex` already means this, so the method would never be reached: \
+         `T[…]` with a type first makes a vector, and `v[i]` reads a `Vector` at an `Index`"
+            .into()
     })
+}
+
+/// Whether the built-in `getindex` takes every call that this method would
+/// (Array Values): a type first, or a vector and an index. `length` of a vector
+/// needs no such case: it has no parameter of the tree.
+fn built_in_wins(method: &MethodType) -> bool {
+    let (params, bounds) = parts(&method.ty);
+    let within = |t: &'_ Ty| match t {
+        Ty::Param(k) | Ty::Within(k) => bounds.iter().find(|b| b.0 == *k).map(|b| b.1.clone()),
+        t => Some(t.clone()),
+    };
+    let params: Vec<Option<Ty>> = params.iter().map(within).collect();
+    let is_type = |t: &Ty| *t == Ty::types() || t.type_of_type().is_some();
+    if matches!(params.first(), Some(Some(t)) if is_type(t)) {
+        return true;
+    }
+    let [Some(first), Some(second)] = &params[..] else {
+        return false;
+    };
+    let vector = builtin("Vector").to_hex();
+    let index = INDEX_ID.parse().ok();
+    matches!(first, Ty::Named { name, .. } | Ty::Applied { name, .. } if *name == vector)
+        && index.is_some_and(|id| *second == Ty::values_of(&id))
 }
 
 #[cfg(test)]

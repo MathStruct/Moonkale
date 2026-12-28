@@ -3,7 +3,8 @@
 //! thing. See `resolve.md`.
 
 use sophia_hash::{Digest, NominalId};
-use sophialang_core::{Term, samples::builtin};
+use sophialang_core::well_formed::ABSTRACT;
+use sophialang_core::{NominalKind, Term, samples::builtin};
 
 use crate::lexer::is_ident;
 
@@ -39,7 +40,7 @@ pub trait Env: Sync {
 /// this id (B-042): a type of the same name with other contents is another
 /// type. A test over `sophia/lang` says when the constant must change.
 pub const INDEX_TYPE: &str = "std.index.Index";
-pub const INDEX_ID: &str = "e2e972654369c7a11786480493231f5f873227712974fc3f6e26d8aeb3274e23";
+pub use sophialang_core::INDEX_ID;
 
 pub fn is_index_type(id: &Digest) -> bool {
     id.to_hex() == INDEX_ID
@@ -85,10 +86,47 @@ impl Env for EmptyEnv {
 }
 
 /// Built-in nominal entities with intrinsic names (types and operators).
-pub const BUILTINS: [&str; 22] = [
-    "Int64", "UInt64", "Float64", "Bool", "Char", "String", "Ptr", "Any", "Nothing", "+", "-", "*",
-    "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map",
+pub const BUILTINS: [&str; 28] = [
+    "Int64",
+    "UInt64",
+    "Float64",
+    "Bool",
+    "Char",
+    "String",
+    "Ptr",
+    "Any",
+    "Nothing",
+    "Vector",
+    "Number",
+    "Real",
+    "Integer",
+    "AbstractFloat",
+    "+",
+    "-",
+    "*",
+    "/",
+    "==",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "getindex",
+    "length",
+    "map",
+    "vect",
 ];
+
+/// The kind of nominal entity that a built-in is.
+pub fn builtin_kind(name: &str) -> NominalKind {
+    if ABSTRACT.contains(&name) {
+        NominalKind::Abstract
+    } else if name.starts_with(char::is_uppercase) {
+        NominalKind::Primitive
+    } else {
+        NominalKind::Generic
+    }
+}
 
 /// Infix operators and their precedence (higher binds tighter).
 pub fn infix_prec(op: &str) -> Option<u8> {

@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Step 1 of §8, the core, is built (2026-12-28); a program cannot write any of it yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
+> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Steps 1 and 2 of §8 are built (2026-12-28): programs, `sophia build` and the editor have abstract types. The type checker does not know them yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[sophia/crates/sophialang-core/src/methods|methods]].
 
@@ -152,10 +152,37 @@ Nothing is within `Float64` but `Float64` itself, so this is a method for that o
 
 ## 8. Order of building
 
-1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[sophia/crates/sophialang-core/src/methods|methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was. Not in it: `zero(T<:Float64)`, a bound on a type that is itself the argument. Such a method is refused, since a run does not compare that type with the bound yet; it comes with the text.
-2. **The text:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor.
+1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[sophia/crates/sophialang-core/src/methods|methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was.
+2. **The text** (built, 2026-12-28)**:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor. With it, `zero(T<:Float64)`: a type that is itself the argument is compared with its bound. In `{T<:Real}` the type is erased, so a run sees it only through another argument, `x::T`; a method where none shows it is refused. An element of `Shape[…]` may be of any type within `Shape` ([[Array Values]]). Open: when an editor gives a type another parent, the methods that become ambiguous by it are found by the next `sophia build` or by a call, not by that save.
 3. **The checker** (§7).
 4. **Unions,** as several methods.
 5. **Against real Julia:** the same signatures and calls in both, on a committed table; every difference listed. That is what B-115 asks for as a whole.
 
 Type parameters of a `struct` (B-126) are needed for most of Lenticulum's types, and are best built between 2 and 3.
+
+## 9. Notes for the next steps (2026-12-28)
+
+Written by the session that built steps 1 and 2. These are proposals and pointers; only the syntax of a struct's type parameters is decided.
+
+**Type parameters of a `struct` (B-126)**
+
+- **Syntax (decided by Daniel, 2026-12-28):** round brackets, the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`.
+- **Record:** a layout's declared type is only its parent today, `Below(P)`. With parameters it would be `(T::Type) --> Type <: P(T)`, as a `data` has it, and the fields would stand below those binders. A layout without parameters must keep its content id.
+- **Values:** the constructor would take `T` as an argument, as a `data`'s does, until arguments are inferred (B-130). A run has to keep `T` with the value, or no method can ask for `Dual(Float64)` ([[SP-016 Dispatch on type arguments that are erased]]).
+- **Where it goes in the code:** the text in `parser.rs`, `elab.rs` and `print.rs` of `sophialang-syntax`, beside what `data` and `<:` do there; the call and the `match`, which count a struct's fields, in `well_formed.rs` (`Matched::Struct`); in the interpreter `Machine::type_of`, which gives a `data`'s value its type arguments and a struct's none; `keeps` and `declared` in [[sophia/crates/sophialang-core/src/methods|methods]], the first for which arguments a method may ask about, the second for the parent. The editor and `sophia build` take a layout as it is.
+- **Tests to extend:** `abstract_types_print_as_written` (text), `a_new_parent_runs_what_rests_on_it` (build), `abstract_types_are_edited` (editor), `tests/dispatch.rs` of the interpreter (methods for `Dual(Float64)` and `{T<:Real}, x::Dual(T)`).
+- **Not settled:** whether `T` is erased in the constructor, and how a parent uses it (`struct V(T::Type) <: AbstractArray(T)`).
+
+**The checker (step 3)**
+
+- It answers *not decided* for every abstract type. `sophialang-check/src/types.rs` is where two types are compared, and it leaves out `Kind::Abstract` on purpose.
+- "Within" is already written, `Lattice` in [[sophia/crates/sophialang-core/src/methods|methods]]. The checker should ask that code and not have a second rule.
+- A verdict that used a type's parent read that type's record. It has to name it, or a new parent leaves an old verdict standing (B-111).
+
+**Against real Julia (step 5)**
+
+- Differences known now, to list and not to repair: `Bool` is no number (§4); a bound on an erased type that no argument shows is refused; the methods of a set may not be ambiguous, where Julia reports it at the call.
+
+**Waiting for Daniel:** choice 2 of [[Generic Functions and Structs]] (a struct is taken apart by position), and with it `c.r`. Both have a default that works, so nothing stops on them.
+
+**How this was tested:** after the tests pass, the new code is broken on purpose, one place at a time, and each time a test has to fail. Two gaps in the tests of steps 1 and 2 were found that way. New `*.proptest-regressions` files come from it and are not committed.

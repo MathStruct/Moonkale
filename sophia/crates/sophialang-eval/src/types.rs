@@ -2,6 +2,7 @@
 //! arguments is given, and what dispatch asks for. See `sophialang_eval.md`.
 
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use sophia_hash::Digest;
 use sophialang_core::methods::Ty;
@@ -47,6 +48,9 @@ pub(crate) struct Types {
     pub size: usize,
 }
 
+/// Stands for "the type itself" before its one argument. No type has it.
+static ITSELF: LazyLock<Digest> = LazyLock::new(|| Digest::of(b"sophialang the type itself"));
+
 /// The first id of `Types::applied`.
 const FIRST: TypeId = 3;
 
@@ -80,6 +84,33 @@ impl Types {
         }
     }
 
+    /// `Vector(element)`.
+    pub fn vector(&mut self, element: TypeId) -> TypeId {
+        self.intern(builtin("Vector"), vec![element])
+    }
+
+    /// Whether a value whose type is seen as `seen` may be of the type
+    /// `written`: they differ nowhere that the value shows.
+    pub fn agrees(&self, written: TypeId, seen: TypeId) -> bool {
+        let mut work = vec![(written, seen)];
+        while let Some((w, s)) = work.pop() {
+            if w == s || s == UNKNOWN || self.is_any(w) {
+                continue;
+            }
+            match (self.get(w), self.get(s)) {
+                (Some(w), Some(s)) if w.name == s.name && w.args.len() == s.args.len() => {
+                    work.extend(w.args.iter().copied().zip(s.args.iter().copied()));
+                }
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    fn is_any(&self, t: TypeId) -> bool {
+        self.get(t).is_some_and(|t| t.name == builtin("Any"))
+    }
+
     /// `t` with one more argument.
     pub fn apply(&mut self, t: TypeId, arg: TypeId) -> TypeId {
         let Some(Applied { name, args }) = self.get(t) else {
@@ -88,6 +119,11 @@ impl Types {
         let (name, mut args) = (*name, args.clone());
         args.push(arg);
         self.intern(name, args)
+    }
+
+    /// What dispatch is told of the type `t` as an argument.
+    pub fn itself(&mut self, t: TypeId) -> TypeId {
+        self.intern(*ITSELF, vec![t])
     }
 
     pub fn arguments(&self, t: TypeId) -> usize {
@@ -155,6 +191,9 @@ impl Types {
         match (t, self.get(t)) {
             (TYPE, _) => Ty::types(),
             (FUNCTION, _) => Ty::functions(),
+            (_, Some(t)) if t.name == *ITSELF => {
+                Ty::type_itself(self.unfold(t.args[0], left, depth + 1))
+            }
             (_, Some(t)) if t.name == builtin("Any") => Ty::Any,
             (_, Some(t)) if t.args.is_empty() => Ty::values_of(&t.name),
             (_, Some(t)) => {

@@ -16,7 +16,7 @@ Names are resolved in this order:
 
 `@unresolved("a", "b")` skips this order: it is always `Unresolved`. The printer writes it where the plain name would resolve or does not lex. `@motive(M)` after a match's scrutinee type sets the match's motive. Binders of patterns and rules keep their usage and implicitness.
 
-`function f(params)::R body` becomes a Π chain plus a λ chain. An untyped parameter has type `Any` (Julia's rule, SR-29). Binary operators become calls of the built-in generic functions. `match e :: T` takes its constructor names from `T`.
+`function f(params)::R body` becomes a Π chain plus a λ chain. An untyped parameter has type `Any` (Julia's rule, SR-29). Binary operators become calls of the built-in generic functions, and so do the brackets: `[a, b]` is `vect(a, b)`, `v[i]` and `T[a]` are `getindex`, whatever a namespace calls by these names. `match e :: T` takes its constructor names from `T`.
 
 A `relation` becomes `Item::Relation`. The interface creates the nominal entity (S-ADR-0009).
 
@@ -30,3 +30,5 @@ A `struct` becomes `Item::Struct` (B-123): a nominal entity whose one member is 
 
 **`generic` and `method`** (B-123). `generic f` is an item with no definition. `method path(…)` is a function's text; its path must name a `generic` of the same text or tree, or, in an editor's text, a nominal entity of the store (which [[generic_text]] checks is a generic function). A built-in operator or function may be named too (`method +(…)`, [[builtin_methods]]); `==` and `!=` not yet. A method has no name: the parser calls it `path#k` in its text, which keys its comments, and `signature` gives the parameter types that tell the methods of one generic function apart.
 A method whose body is a function right under its parameters is refused: that term has one parameter more ([[Generic Functions and Structs]] §3), and only the text still shows the difference.
+
+**Abstract types** (B-115): `abstract` becomes `Item::Abstract`, a nominal entity whose one member is a record of `Kind::Abstract`. A struct's parent is the declared type of its layout. `SKind::Below(P)` is the built-in `Below` applied to `P` ([[well_formed]]).
