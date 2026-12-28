@@ -1273,7 +1273,6 @@ impl MatchState {
     }
 }
 
-/// The types within `parent`, written from `start` on.
 fn universe(span: Span) -> SExpr {
     SExpr {
         kind: SKind::Type(0),
@@ -1289,6 +1288,7 @@ fn under(params: &[SBinder], end: SExpr) -> SExpr {
     })
 }
 
+/// The types within `parent`, written from `start` on.
 fn below(start: Span, parent: SExpr) -> SExpr {
     SExpr {
         span: start.to(parent.span),

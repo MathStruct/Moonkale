@@ -704,7 +704,6 @@ mod debug_like_derive {
     }
 }
 
-/// Abstract types, parents and bounds print as they are written.
 /// The definitions of `text`, and `text` as `p` prints it.
 fn printed(p: &Profile, text: &str) -> (Vec<Definition>, String) {
     let (items, warnings) = parse_text(&EmptyEnv, "", text, Limits::default())
@@ -864,6 +863,7 @@ fn a_long_list_with_many_constructors_is_refused() {
     assert!(parse_text(&EmptyEnv, "", &text, limits(2_000_000)).is_ok());
 }
 
+/// Abstract types, parents and bounds print as they are written.
 #[test]
 fn abstract_types_print_as_written() {
     let text = "abstract Shape
