@@ -664,6 +664,16 @@ fn matrices() {
         let answer = says(&format!("{index}\nfunction f({m})::{ty}\n    {body}\nend"));
         assert!(answer.starts_with(expected), "{body}: {answer}");
     }
+    // One mistake, one message.
+    for body in [
+        "size(nope, 1)",
+        "length(nope)",
+        "reshape(nope, 1, 1)",
+        "m[i, nope]",
+    ] {
+        let answer = says(&format!("{index}\nfunction f({m})::Any\n    {body}\nend"));
+        assert_eq!(answer, "open: `nope` is not defined", "{body}");
+    }
     all(&[(
         "const c::Matrix(1) = c",
         "wrong: `1` has type `Int64`, where `Type` is expected",

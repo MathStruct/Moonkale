@@ -297,6 +297,9 @@ end
 #[test]
 fn a_method_with_matrices_round_trips() {
     let (_d, i) = open();
+    let library = "data Index :: Type\n    offset :: Int64 --> Index\nend\n";
+    i.create_text(&Key::ns("std.index"), "Index", library)
+        .unwrap();
     let n = "function corner(m::Matrix(Float64), i::std.index.Index)::Float64
     m[i, i] + reshape([1.0, 2.0], size(m, 1), 1)[@index(2), @index(1)]
 end
