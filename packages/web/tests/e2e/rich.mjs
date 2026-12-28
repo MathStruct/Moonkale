@@ -140,6 +140,8 @@ try {
       "~~~math\np\n~~~",
       "> quoted \\(q\\)\n>\n> \\[\n> r\n> \\]",
       "![alt $s$ and \\(t\\)](p.png)",
+      // P-250: nothing between two formulas, or a code span and a formula.
+      "Touching \\(u\\)\\(v\\) and `w`\\(x\\).",
     ];
     const source = "# Forms\n\n" + forms.join("\n\n") + "\n\nLast paragraph.\n";
     fs.writeFileSync(`${ROOT}/Forms.md`, source);
@@ -181,7 +183,7 @@ try {
     console.log("  drawn:", JSON.stringify(all));
     await page.screenshot({ path: `${S}/wp36-forms.png` });
     const values = all.map((d) => d[0].trim());
-    for (const tex of ["a\\,b", "c\\_d", "e_f", "g", "\\frac{1}{2} \\\\", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]) {
+    for (const tex of ["a\\,b", "c\\_d", "e_f", "g", "\\frac{1}{2} \\\\", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "u", "v", "x"]) {
       if (!values.includes(tex)) throw new Error("not drawn: " + tex);
     }
     if (!values.some((v) => v.startsWith("\\begin{align}"))) throw new Error("environment not drawn");

@@ -8,7 +8,8 @@
 //! the text alone, so what the writer changes inside the code is kept too.
 //!
 //! - A formula inside a line becomes a code span holding its source as written,
-//!   line ends shown as `␤`.
+//!   line ends shown as `␤`. Where its backticks would touch another span's
+//!   (`\(a\)\(b\)`), an invisible separator stands between them (P-250).
 //! - A display formula on lines of its own becomes a ```` ```math-raw ````
 //!   block holding its source without the container prefixes, which [`restore`]
 //!   takes from the closing fence's line.
@@ -25,6 +26,9 @@ use std::ops::Range;
 pub const MARK: char = '\u{2063}';
 /// Keeps `\[\[` from reading as the editor's escaped wiki-link brackets.
 const JOINT: char = '\u{2060}';
+/// Keeps the backticks of a code span [`protect`] made apart from a
+/// neighbour's, which Markdown would read as one longer run (P-250).
+const SEPARATOR: &str = "\u{2063}\u{2060}";
 /// A line end inside a code span.
 const NEWLINE: char = '\u{2424}';
 /// Added to an ASCII punctuation byte of an alt text with a formula.
@@ -97,7 +101,13 @@ pub fn protect(source: &str) -> Protected {
             } else {
                 ""
             };
+            if text.ends_with('`') {
+                text.push_str(SEPARATOR);
+            }
             text.push_str(&format!("{tick}{pad}{MARK}{line}{pad}{tick}"));
+            if source[range.end..].starts_with('`') {
+                text.push_str(SEPARATOR);
+            }
         }
         at = range.end;
     }
@@ -122,7 +132,7 @@ pub fn restore(view: &str) -> String {
                 Event::End(TagEnd::Table) => table = false,
                 Event::Code(code) => {
                     if let Some(raw) = code.strip_prefix(MARK) {
-                        let mut raw = unjoined(&raw.replace(NEWLINE, "\n"));
+                        let mut raw = unmarked(&unjoined(&raw.replace(NEWLINE, "\n")));
                         if table {
                             raw = raw.replace('|', "\\|");
                         }
@@ -161,12 +171,24 @@ pub fn restore(view: &str) -> String {
     let mut out = String::with_capacity(view.len());
     let mut at = 0;
     for (range, raw) in edits {
-        out.push_str(&view[at..range.start]);
+        let gap = &view[at..range.start];
+        // What is left of a separator goes with it (the editor lets one of
+        // its two characters be deleted).
+        if at == 0 || !gap.chars().all(|c| c == MARK || c == JOINT) {
+            out.push_str(gap);
+        }
         out.push_str(&raw);
         at = range.end;
     }
     out.push_str(&view[at..]);
-    out.chars().map(decode).collect()
+    out.replace(SEPARATOR, "").chars().map(decode).collect()
+}
+
+/// Without the marks of further formulas: deleting the separator between two
+/// code spans makes the editor join them into one.
+fn unmarked(raw: &str) -> String {
+    raw.replace("\u{2063}\\", "\\")
+        .replace("\u{2063}$", "$")
 }
 
 /// The alt text of the inline image at `image`, as written.
@@ -344,7 +366,9 @@ mod tests {
         "- item \\(s\\)\n\n  \\[\n  t\n  \\]\n\n",
         "| u | v |\n|---|---|\n| $`a\\|b`$ | \\(w\\) |\n\n",
         "Mid line \\[\nx\n\\] stays.\n\n",
-        "Links \\(\\[\\[z\\]\\]\\).\n",
+        "Links \\(\\[\\[z\\]\\]\\).\n\n",
+        "Touching \\(a\\)\\(b\\)\\(c\\) and `d`\\(e\\)`f` and $`g`$\\(h\\)$i$.\n\n",
+        "| \\(j\\)\\(k\\) |\n|---|\n| \\[l\\]\\[m\\] |\n",
     );
 
     #[test]
@@ -366,6 +390,25 @@ mod tests {
         let protected = protect("a \\(x\\)\n\n\\[\ny\n\\]\n");
         let edited = protected.text.replace('x', "x+1").replace('y', "y+2");
         assert_eq!(restore(&edited), "a \\(x+1\\)\n\n\\[\ny+2\n\\]\n");
+    }
+
+    #[test]
+    fn touching_formulas_survive_the_editor_joining_them() {
+        let source = "\\(a\\)\\(b\\) and `c`\\(d\\)\n";
+        let protected = protect(source);
+        assert!(protected.faithful, "{}", restore(&protected.text));
+        // One or both characters of a separator deleted.
+        for left in [String::from(MARK), String::from(JOINT), String::new()] {
+            let view = protected.text.replacen(SEPARATOR, &left, 1);
+            assert_ne!(view, protected.text);
+            // Where no backticks merge, the separator is not needed.
+            if !left.is_empty() {
+                assert_eq!(restore(&view), source);
+            }
+        }
+        // Without any, the two spans are read as one.
+        let joined = format!("``{MARK}\\(a\\){MARK}\\(b\\)``\n");
+        assert_eq!(restore(&joined), "\\(a\\)\\(b\\)\n");
     }
 
     #[test]
