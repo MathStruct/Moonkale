@@ -611,7 +611,7 @@ method kind(x::Tag(Int64))::Int64
     6
 end
 function slope(d::Dual(Float64))::Float64
-    match d :: Dual
+    match d :: Dual(Float64)
         Dual(_, _, s) => s
     end
 end
@@ -697,6 +697,14 @@ fn type_parameters_are_checked() {
         (
             "function f(q::Quiet(Float64))::Type\n match q :: Quiet\n Quiet(t, _) => t\n end\nend\n",
             "`t` is erased (usage 0)",
+        ),
+        (
+            "function f({T<:Real})::Type\n Dual(T)\nend\n",
+            "`T` is erased (usage 0)",
+        ),
+        (
+            "function f({T<:Real})::Any\n Tag(Dual(T))()\nend\n",
+            "`T` is erased (usage 0)",
         ),
         (
             "generic g\nmethod g(q::Quiet(Int64))::Int64\n 1\nend\n",

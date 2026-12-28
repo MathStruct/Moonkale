@@ -818,12 +818,15 @@ fn a_list_is_the_long_form() {
     let kept = id("data L(A::Type)\n nil::L(A)\nend\n");
     assert_ne!(kept, id("data L({A::Type})\n nil::L(A)\nend\n"));
     // Constructors that do not share a list keep the long form.
-    let mixed = "data M::Type --> Type
-    a::(A::Type) --> M(A)
-    b::{A::Type} --> M(A)
-end
-";
-    assert_eq!(printed(&Profile::julia(), mixed).1, mixed);
+    for cases in [
+        "    a::(A::Type) --> M(A)\n    b::{A::Type} --> M(A)\n",
+        "    a::(A<:Real) --> M(A)\n",
+        "    a::Type --> M(Int64)\n",
+        "    a::(A::Type) --> (B::Type) --> M(B)\n",
+    ] {
+        let long = format!("data M::Type --> Type\n{cases}end\n");
+        assert_eq!(printed(&Profile::julia(), &long).1, long);
+    }
 }
 
 #[test]

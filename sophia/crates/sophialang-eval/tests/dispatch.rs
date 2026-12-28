@@ -800,6 +800,9 @@ end
         ("Dual(Int64, 1) == Dual(Int64, 2)", "false"),
         ("Tag(Int64)() == Tag(Bool)()", "false"),
         ("Dual(Int64, 1)", "Dual(Int64, 1)"),
+        ("Dual(Int64, 1) == Dual(Real, 1)", "false"),
+        // An erased one is no part of the value.
+        ("Quiet(Int64, 1) == Quiet(Real, 1)", "true"),
     ] {
         assert_eq!(value(text, e), v, "{e}");
     }

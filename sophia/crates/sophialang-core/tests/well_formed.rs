@@ -480,6 +480,41 @@ fn a_fault_says_where_it_is() {
     }
 }
 
+/// `under` raises what is free, below every kind of binder.
+#[test]
+fn a_term_stands_under_more_binders() {
+    let term = |free: u32| {
+        let b = || Binder::named("b");
+        // Each has a bound variable, and the free one as seen from there.
+        let both = |n: u32| Term::app(v(n - 1), [v(free + n)]);
+        let let_ = Term::Let {
+            binder: b(),
+            ty: Some(Box::new(v(free))),
+            value: Box::new(v(free)),
+            body: Box::new(both(1)),
+        };
+        let match_ = Term::Match {
+            scrutinee: Box::new(v(free)),
+            data: Some(Box::new(v(free))),
+            motive: Some(Box::new(v(free))),
+            cases: vec![Case {
+                constructor: 0,
+                binders: vec![b(), b()],
+                body: both(2),
+            }],
+        };
+        let lam_ = Term::Lam {
+            binder: b(),
+            domain: Some(Box::new(v(free))),
+            body: Box::new(both(1)),
+        };
+        let pi = Term::pi("b", v(free), both(1));
+        Term::app(Term::hole(con(v(free), 0)), [let_, match_, lam_, pi])
+    };
+    assert_eq!(term(0).under(3), term(3));
+    assert_eq!(term(2).under(0), term(2));
+}
+
 /// A struct with type parameters `(T::Type, {U::Type})` and fields `T`, `U`.
 #[test]
 fn a_struct_binds_its_type_parameters() {
