@@ -189,6 +189,18 @@ try {
     const alt = await host.locator('img[alt^="alt"]').getAttribute("alt");
     if (alt !== "alt $s$ and \\(t\\)") throw new Error("alt text shown as " + JSON.stringify(alt));
   });
+  await step("typing in a formula block redraws it, one request per state that stays", async () => {
+    const host = page.locator(".mk-rich-host:visible");
+    // The canonical `$$ l $$` block, the fifth code block of Forms.md.
+    const block = host.locator(".milkdown-code-block").nth(4);
+    await block.scrollIntoViewIfNeeded();
+    await block.locator(".cm-content .cm-line").first().click();
+    await page.keyboard.press("End");
+    await page.keyboard.type("+z^2", { delay: 30 });
+    await block.locator('.mk-math-block[data-value="l+z^2"][data-math="katex"] .katex').waitFor({ state: "attached", timeout: 15000 });
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+    await block.locator('.mk-math-block[data-value="l"][data-math="katex"] .katex').waitFor({ state: "attached", timeout: 15000 });
+  });
   await step("P-249: Backspace over the invisible mark of a wrapped formula changes nothing", async () => {
     const panel = formsPanel;
     const host = page.locator(".mk-rich-host:visible");

@@ -26,11 +26,19 @@ export const MARK = "\u2063"
 
 /** The renderers' bound on one formula's source. */
 const MAX_TEX = 16384
-/** The most different formulas one view asks about; later ones stay source. */
-const MAX_ASKED = 4096
+/** The most formulas waiting or kept at once; further ones stay source. */
+const MAX_LIVE = 4096
+/** A changed formula is asked for once it has stood this long, in ms. */
+export const SETTLE = 150
 const MARKER = /^typst\s+/
 
-type Entry = { hosts: HTMLElement[]; html: string; answer?: MathAnswer }
+/** A formula asked for: the elements that show it, and the answer once there. */
+type Entry = { hosts: HTMLElement[]; html: string; answer?: MathAnswer; sent: boolean }
+
+/** Answers beyond these are forgotten, unless the page shows them. */
+export type Limits = { count: number; bytes: number }
+
+const shows = (host: HTMLElement, key: string) => host.isConnected && host.dataset.mathKey === key
 
 export class MathState {
   private entries = new Map<string, Entry>()
@@ -38,12 +46,15 @@ export class MathState {
   private next = 0
   private unwrapped = new Map<string, Formula | null>()
   private unwrapping = new Map<number, { code: string; hosts: { host: HTMLElement; block: boolean }[] }>()
+  private bytes = 0
+  private pruning = false
 
   constructor(
     private macros: Record<string, string>,
     private note: string,
     private onMath?: OnMath,
     private onUnwrap?: OnUnwrap,
+    private limits: Limits = { count: 512, bytes: 8 << 20 },
   ) {}
 
   /**
@@ -55,31 +66,61 @@ export class MathState {
     host.dataset.mathKey = key
     const known = this.unwrapped.get(code)
     if (known) return this.render(host, known.tex, block, known.marker)
-    host.textContent = code.replace(MARK, "")
+    // A host that shows a drawing keeps it until the new one is there.
+    const drawn = host.dataset.math !== undefined
+    if (!drawn) host.textContent = code.replace(MARK, "")
     if (known === null || !this.onUnwrap) return
     for (const waiting of this.unwrapping.values()) {
       if (waiting.code === code) { waiting.hosts.push({ host, block }); return }
     }
-    if (this.next >= MAX_ASKED) return
-    const id = ++this.next
-    this.unwrapping.set(id, { code, hosts: [{ host, block }] })
-    this.onUnwrap(id, code.slice(0, MAX_TEX + 64))
+    if (this.unwrapping.size >= MAX_LIVE) return
+    const ask = () => {
+      const id = ++this.next
+      this.unwrapping.set(id, { code, hosts: [{ host, block }] })
+      this.onUnwrap!(id, code.slice(0, MAX_TEX + 64))
+    }
+    if (drawn) setTimeout(() => { if (shows(host, key)) ask() }, SETTLE)
+    else ask()
   }
 
-  /** Draw `tex` into `host`: its source until the answer arrives. */
-  render(host: HTMLElement, tex: string, display: boolean, marker: string | null = null): void {
+  /**
+   * Draw `tex` into `host`: its source until the answer arrives, or, when the
+   * host shows a formula already, that drawing.
+   */
+  render(host: HTMLElement, tex: string, display: boolean, marker: string | null = null, settle = true): void {
     const key = (display ? "D" : "I") + (marker ?? "") + "\u0000" + tex
+    const drawn = host.dataset.math !== undefined
     host.dataset.value = tex
     host.dataset.mathKey = key
-    host.classList.remove("mk-math-error")
-    host.removeAttribute("title")
     const known = this.entries.get(key)
-    if (known?.answer) return this.paint(host, known, tex)
-    host.textContent = tex
+    if (known?.answer) {
+      known.hosts = known.hosts.filter((h) => shows(h, key))
+      known.hosts.push(host)
+      return this.paint(host, known, tex)
+    }
+    if (!drawn) {
+      host.classList.remove("mk-math-error")
+      host.removeAttribute("title")
+      host.textContent = tex
+    }
     if (known) { known.hosts.push(host); return }
-    if (!this.onMath || this.next >= MAX_ASKED) return
-    const entry: Entry = { hosts: [host], html: "" }
+    if (!this.onMath) return
+    if (this.entries.size >= MAX_LIVE) this.prune()
+    if (this.entries.size >= MAX_LIVE) { host.textContent = tex; return }
+    const entry: Entry = { hosts: [host], html: "", sent: false }
     this.entries.set(key, entry)
+    this.schedulePrune()
+    if (!drawn || !settle) return this.send(key, entry, tex, display, marker)
+    // While someone types, only a state that stays is sent.
+    setTimeout(() => {
+      if (entry.sent || this.entries.get(key) !== entry) return
+      entry.hosts = entry.hosts.filter((h) => shows(h, key))
+      if (entry.hosts.length === 0) this.entries.delete(key)
+      else this.send(key, entry, tex, display, marker)
+    }, SETTLE)
+  }
+
+  private send(key: string, entry: Entry, tex: string, display: boolean, marker: string | null): void {
     let katexError: string | null = null
     // A marked formula is Typst's alone: KaTeX is not asked.
     if (marker !== "typst" && !MARKER.test(tex)) {
@@ -93,9 +134,10 @@ export class MathState {
         katexError = String(e instanceof Error ? e.message : e).slice(0, 500)
       }
     }
+    entry.sent = true
     const id = ++this.next
     this.keys.set(id, key)
-    this.onMath(id, tex.slice(0, MAX_TEX + 1), display, marker, katexError)
+    this.onMath!(id, tex.slice(0, MAX_TEX + 1), display, marker, katexError)
   }
 
   /** Rust's answer to request `id`. */
@@ -105,8 +147,14 @@ export class MathState {
       this.unwrapping.delete(id)
       const formula = answer.use === "formula" ? answer : null
       this.unwrapped.set(wrapped.code, formula)
+      // Forgetting one costs a question the next time it is drawn.
+      for (const code of this.unwrapped.keys()) {
+        if (this.unwrapped.size <= this.limits.count) break
+        this.unwrapped.delete(code)
+      }
       for (const { host, block } of wrapped.hosts) {
-        if (formula && host.dataset.mathKey === (block ? "B" : "S") + wrapped.code) this.render(host, formula.tex, block, formula.marker)
+        // It waited already, so the formula is asked for at once.
+        if (formula && host.dataset.mathKey === (block ? "B" : "S") + wrapped.code) this.render(host, formula.tex, block, formula.marker, false)
       }
       return
     }
@@ -115,10 +163,43 @@ export class MathState {
     if (key === undefined || !entry) return
     this.keys.delete(id)
     entry.answer = answer
+    if (answer.use !== "katex") entry.html = ""
+    this.bytes += this.size(key, entry)
     const tex = key.slice(key.indexOf("\u0000") + 1)
     // A host that was redrawn with another formula meanwhile keeps that one.
-    for (const host of entry.hosts) if (host.dataset.mathKey === key) this.paint(host, entry, tex)
-    entry.hosts = []
+    entry.hosts = entry.hosts.filter((h) => h.dataset.mathKey === key)
+    for (const host of entry.hosts) this.paint(host, entry, tex)
+    this.schedulePrune()
+  }
+
+  /** How many formulas are waiting or kept. */
+  get held(): number {
+    return this.entries.size
+  }
+
+  private size(key: string, entry: Entry): number {
+    return key.length + entry.html.length + (entry.answer?.use === "svg" ? entry.answer.svg.length : 0)
+  }
+
+  private over(): boolean {
+    return this.entries.size > this.limits.count || this.bytes > this.limits.bytes
+  }
+
+  /** Later, when the elements just drawn are on the page. */
+  private schedulePrune(): void {
+    if (this.pruning || !this.over()) return
+    this.pruning = true
+    setTimeout(() => { this.pruning = false; this.prune() }, 0)
+  }
+
+  /** Forget the oldest answers that nothing on the page shows. */
+  private prune(): void {
+    for (const [key, entry] of this.entries) {
+      if (!this.over() && this.entries.size < MAX_LIVE) break
+      if (!entry.answer || entry.hosts.some((h) => shows(h, key))) continue
+      this.bytes -= this.size(key, entry)
+      this.entries.delete(key)
+    }
   }
 
   private paint(host: HTMLElement, entry: Entry, tex: string): void {
@@ -312,9 +393,19 @@ export function blockPreview(language: string, content: string): string | null {
 
 /** Fill the placeholders of `blockPreview` under `root` as they appear. */
 export function watchBlocks(root: HTMLElement, math: MathState): () => void {
+  // The preview element of a block stays while its content is replaced.
+  const last = new WeakMap<Element, HTMLElement>()
   const fill = () => {
     for (const host of Array.from(root.querySelectorAll<HTMLElement>(".mk-math-block[data-mk-math]:not([data-math-key])"))) {
       const content = decodeURIComponent(host.dataset.mkMath ?? "")
+      const slot = host.parentElement
+      const before = slot && last.get(slot)
+      // Keep the block's old drawing until the new one is there.
+      if (before?.dataset.math) {
+        host.innerHTML = before.innerHTML
+        host.dataset.math = before.dataset.math
+      }
+      if (slot) last.set(slot, host)
       if (host.dataset.mkKind === "math-raw") math.renderWrapped(host, content, true)
       else math.render(host, content, true)
     }
