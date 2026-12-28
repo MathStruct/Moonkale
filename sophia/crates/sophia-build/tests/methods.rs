@@ -718,7 +718,10 @@ fn type_parameters_are_checked() {
         "{DUAL}function f(d::Dual(Float64))::Type\n match d :: Dual\n Dual(t, _, _) => t\n end\nend\n"
     );
     assert_eq!(refusals(&text), [""; 0]);
-    // No parameters: what a struct is does not change.
+    // A type is given to a generic function also when it names an erased one.
+    let text =
+        format!("{DUAL}function f({{T<:Real}}, x::Tree(Dual(T)))::Int64\n kind(Dual(T), x)\nend\n");
+    assert_eq!(refusals(&text), [""; 0]);
     let bare = tree(&[(
         "m.sph",
         "namespace m\nconst c::Dual = 1\nstruct Dual(T<:Real)\nend\n",

@@ -822,7 +822,7 @@ fn a_list_is_the_long_form() {
         "    a::(A::Type) --> M(A)\n    b::{A::Type} --> M(A)\n",
         "    a::(A<:Real) --> M(A)\n",
         "    a::Type --> M(Int64)\n",
-        "    a::(A::Type) --> (B::Type) --> M(B)\n",
+        "    a::Type --> (B::Type) --> M(B)\n",
     ] {
         let long = format!("data M::Type --> Type\n{cases}end\n");
         assert_eq!(printed(&Profile::julia(), &long).1, long);
