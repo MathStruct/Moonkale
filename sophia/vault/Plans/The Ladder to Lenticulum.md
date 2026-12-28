@@ -83,3 +83,29 @@ What a session starting it needs, as of 2026-12-28. The design proposed for it: 
 - **A new primitive** is a row of `PRIMS` with an arm of `apply`, a line in `prim_oracle.jl` and a new table ([[prim_oracle]]), the names in [[SPEC-003 Sophialang Core v0]], and two digests.
 - **The full Sophia tests take about 13 minutes** here; `set_oriented::duckdb::tunings_agree` alone takes about three.
 - **The first target** stays `logdet` above, on the diagonal: `i = 1:n`, a tail-recursive sum of `log`, times 2.
+
+## Next: `logdet` of a `SmallCholesky` (slice 3 of [[Array Values]])
+
+What a session starting it needs, as of 2026-12-28. Slices 1 and 2 are the array value: the interpreter, the text, `sophia build`, the editor and the checker. Nothing of the language should be missing; the last bullets say what has not been tried.
+
+- **The task:** a file in `sophia/lang` with a `SmallCholesky` whose factor is its diagonal for now (a `Vector(Float64)`), its `logdet`, and a test against Julia's value. For `[1.0, 2.0, 3.0]`, Julia 1.13.4 gives `3.58351893845611` with `s = 0.0; for i in 1:3 s += log(d[i]) end; 2.0 * s`. Add in that order, from the first element: floating-point sums depend on it.
+- **The shape**, from [[Array Values]] (its example, with the struct around it). There is no field access (`c.factor`): a `match` on the constructor. There is no `for` and no `&&`: a tail-recursive function, and one test per comparison.
+
+```julia
+struct SmallCholesky
+    factor::Vector(Float64)
+end
+
+function logdet_from(d::Vector(Float64), k::Int64, s::Float64)::Float64
+    match k < length(d) :: Bool
+        true => logdet_from(d, k + 1, s + std.float.log(d[std.index.Index.offset(k)]))
+        false => 2.0 * s
+    end
+end
+```
+
+- **Julia's `log`** is `std.float.log` (`lang/std/float.sph`). An index is a `std.index.Index`, never an `Int64` (B-042): `Index.offset(0)` is the first element, `@index(1)` in source files.
+- **`sophia/lang` is checked with `types = "simple"`**, and `sophia-build/tests/lang.rs` asserts the exact list of what the checker leaves undecided. A new entry means either a gap in the checker or a line to add there, with the reason.
+- **Run it** with `sophia test sophia/lang` and `cargo test -p sophia-build --test lang`.
+- **Tried** on a copy of `sophia/lang`: the code above, with a `logdet` that matches the struct and a test for `[1.0, 2.0, 3.0]`, passes `sophia test`, and `sophia build` leaves nothing open in it. **Not tried:** reading its text back from a store.
+- **Not part of it:** the failure case (`issuccess`, a result `data` until B-114), `T` other than `Float64`, matrices. Lenticulum reads the diagonal of a matrix, `U[i, i]`, which is the rung `Matrix(A)` ([[Array Values]] §1).

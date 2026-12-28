@@ -530,6 +530,9 @@ fn unmatched_calls(items: &[TreeItem]) -> Vec<String> {
                     {
                         builtin_methods::extensible(id)
                             .filter(|n| builtin_methods::FUNCTIONS.contains(n))
+                            // Vectors take these without a method (Array
+                            // Values): `T[…]` has any number of arguments.
+                            .filter(|n| *n != "getindex" && (*n != "length" || args.len() != 1))
                     }
                     _ => None,
                 };

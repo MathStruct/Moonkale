@@ -703,13 +703,13 @@ fn what_a_method_of_a_built_in_may_not_be() {
     assert_eq!(refused(short), "");
     let plan = tree(&[(
         "m.sph",
-        "namespace m\nfunction f(x::Int64)::Int64\n    length(x)\nend",
+        "namespace m\nfunction f(x::Int64)::Int64\n    length(x, x)\nend",
     )])
     .plan()
     .unwrap();
     assert_eq!(
         plan.unmatched,
-        ["`m.f` calls `length` with 1 argument, which no method of it takes"]
+        ["`m.f` calls `length` with 2 arguments, which no method of it takes"]
     );
 }
 

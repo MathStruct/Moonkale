@@ -1076,3 +1076,49 @@ end
         ["`geo.total` calls `geo.area` with 2 arguments, which no method of it takes"]
     );
 }
+
+/// Vectors from files, with the type checker on (Array Values): they run, the
+/// checker changes no id and knows what it can, and a wrong one is refused.
+#[test]
+fn vectors_from_files() {
+    let with = |text: &str| {
+        let index = include_str!("../../../lang/std/index.sph");
+        let text = format!("namespace v\n{text}");
+        let mut t = tree(&[("index.sph", index), ("v.sph", &text)]);
+        t.config = include_str!("../../../lang/sophialang.toml").into();
+        t
+    };
+    let good = "const xs::Vector(Float64) = [1.0, 2.0, 3.0]
+const ys::Vector(Float64) = Float64[]
+function at(v::Vector(Float64), i::std.index.Index)::Float64
+    v[i]
+end
+const two::Float64 = at(xs, std.index.Index.offset(1))
+const n::Int64 = length(xs)
+test reads = two == 2.0
+test counts = n == 3
+test none = length(ys) == 0
+test same = xs == [1.0, 2.0, 3.0]
+";
+    let plan = with(good).plan().unwrap_or_else(|e| panic!("{e}"));
+    // `std.index` calls methods of `+` and `-`, which the checker leaves open.
+    let open: Vec<_> = plan
+        .undecided
+        .iter()
+        .filter(|e| e.file != "index.sph")
+        .collect();
+    assert!(open.is_empty(), "{open:?}");
+    assert!(plan.unmatched.is_empty(), "{:?}", plan.unmatched);
+    for t in plan.run_tests(Default::default()) {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+    let bad = "const xs::Vector(Float64) = [1, 2]
+const x::Float64 = [1.0][1]
+const b::Bool = length(xs)
+";
+    let e = refusal(&with(bad));
+    assert!(
+        e.contains("v.sph:2:") && e.contains("v.sph:3:") && e.contains("v.sph:4:"),
+        "{e}"
+    );
+}
