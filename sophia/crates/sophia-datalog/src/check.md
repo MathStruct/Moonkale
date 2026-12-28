@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/check]
+---
 #implementation
 
 > Static checks of a query: arity, sorts by unification, safety, stratification. Source: `check.rs`.

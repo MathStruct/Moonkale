@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/magic]
+---
 #implementation
 
 > The magic-set rewrite: an IR-to-IR optimisation that makes bottom-up evaluation goal-directed. Source: `magic.rs`.

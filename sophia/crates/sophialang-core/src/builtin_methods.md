@@ -2,7 +2,7 @@
 
 > Which methods a built-in operator or function may have, and which type of the tree such a method belongs with (B-123). Source: `builtin_methods.rs`.
 >
-> Sources: [[Generic Functions and Structs]] §5.6. code: [[methods]], [[sophia_build]], [[generic_text]]
+> Sources: [[Generic Functions and Structs]] §5.6. code: [[sophia/crates/sophialang-core/src/methods|methods]], [[sophia_build]], [[generic_text]]
 
 - `OPERATORS` and `FUNCTIONS` may have methods. `==` and `!=` may not yet ([[Generic Functions and Structs]] §5.6).
 - `home_type`: the first parameter whose outermost type, after shorthands, is a `data` or a struct. A built-in has no declaration and no name of its own, so a text and an export print the method with this type.
