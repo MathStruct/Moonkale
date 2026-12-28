@@ -450,3 +450,116 @@ fn the_checker_leaves_room_for_methods() {
     assert_eq!(with("n + 1").unwrap(), 1);
     assert!(with("true + true").is_err());
 }
+
+const METERS: &str = "namespace m
+struct Meter
+    n::Int64
+end
+function count(a::Meter)::Int64
+    match a :: Meter
+        Meter(x) => x
+    end
+end
+method +(a::Meter, b::Meter)::Meter
+    Meter(count(a) + count(b))
+end
+method -(a::Meter, b::Int64)::Meter
+    Meter(count(a) - b)
+end
+method <(a::Meter, b::Meter)::Bool
+    count(a) < count(b)
+end
+method length(a::Meter)::Int64
+    count(a)
+end
+method getindex(a::Meter, k::Int64)::Int64
+    count(a) * k
+end
+method map(f::Any, a::Meter)::Meter
+    Meter(f(count(a)))
+end
+function double(x::Int64)::Int64
+    x + x
+end
+test plus = Meter(1) + Meter(2) == Meter(3)
+test minus = Meter(5) - 2 == Meter(3)
+test less = Meter(1) < Meter(2)
+test long = length(Meter(4)) == 4
+test at = getindex(Meter(4), 3) == 12
+test mapped = map(double, Meter(4)) == Meter(8)
+test plain = 1 + 1 == 2
+";
+
+/// Methods of built-ins run, and leave the operators' own meaning alone.
+#[test]
+fn a_folder_runs_methods_of_built_ins() {
+    let plan = tree(&[("m.sph", METERS)]).plan().unwrap();
+    assert!(plan.unmatched.is_empty(), "{:?}", plan.unmatched);
+    for r in plan.run_tests(Default::default()) {
+        assert_eq!(r.problem, None, "{}", r.name);
+    }
+    let s = store();
+    plan.write(&s).unwrap();
+    let again = tree(&[("m.sph", METERS)])
+        .plan()
+        .unwrap()
+        .write(&s)
+        .unwrap();
+    assert_eq!(again.store.members_changed, 0);
+    // A method that is gone leaves the built-in.
+    let less = METERS.replace("method length(a::Meter)::Int64\n    count(a)\nend\n", "");
+    let less = less.replace("test long = length(Meter(4)) == 4\n", "");
+    let report = tree(&[("m.sph", &less)]).plan().unwrap().write(&s).unwrap();
+    assert_eq!(report.store.members_changed, 1);
+    let length = sophialang_core::samples::builtin("length");
+    assert!(s.methods(&length).unwrap().is_empty());
+}
+
+#[test]
+fn what_a_method_of_a_built_in_may_not_be() {
+    let refused = |m: &str| refusals(&format!("namespace geo\n{m}")).join("\n");
+    for (method, why) in [
+        (
+            "method +(a::Int64, b::Int64)::Int64\n    a\nend",
+            "`+`: `+` is built in: a method of it needs a parameter whose type is a `data` or a struct",
+        ),
+        (
+            "const Number::Type = Int64\nmethod *(a::Number, b::Any)::Int64\n    1\nend",
+            "needs a parameter whose type",
+        ),
+        (
+            "method <(a::Circle)::Bool\n    true\nend",
+            "a method of the operator `<` takes two parameters",
+        ),
+        (
+            "method ==(a::Circle, b::Circle)::Bool\n    true\nend",
+            "methods of `==` are not supported yet",
+        ),
+        (
+            "method +(a::Circle, b::Any)::Int64\n    1\nend\n\
+             method +(a::Any, b::Circle)::Int64\n    2\nend",
+            "neither is more specific",
+        ),
+        (
+            "method +(a::Circle, b::Circle)::Int64\n    1\nend\n\
+             method +(x::Circle, y::Circle)::Int64\n    2\nend",
+            "has a method with these parameter types already",
+        ),
+    ] {
+        let e = refused(method);
+        assert!(e.contains(why), "{method}: {e}");
+    }
+    // A shorthand for a type of the tree counts as it.
+    let short = "const C::Type = Circle\nmethod +(a::C, b::Int64)::Int64\n    1\nend";
+    assert_eq!(refused(short), "");
+    let plan = tree(&[(
+        "m.sph",
+        "namespace m\nfunction f(x::Int64)::Int64\n    length(x)\nend",
+    )])
+    .plan()
+    .unwrap();
+    assert_eq!(
+        plan.unmatched,
+        ["`m.f` calls `length` with 1 argument, which no method of it takes"]
+    );
+}

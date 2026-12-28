@@ -4,7 +4,7 @@
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §7 (call by value over the erased term); [[Backlog Sophialang]] B-127 and B-131. code: `sophialang-core`.
 
-**What runs:** functions, `data` and its constructors, structs, `match` (on a `data`, a struct or a `Bool`), `let`, recursion alone and in groups, constants, generic functions, and the operators below. **What does not yet,** and says so: `getindex`, `length`, `map`, every `@prim`, relations and rules. There are no effects in the core, so this slice decides nothing of B-114.
+**What runs:** functions, `data` and its constructors, structs, `match` (on a `data`, a struct or a `Bool`), `let`, recursion alone and in groups, constants, generic functions, the operators below, and `getindex`, `length` and `map`, which are generic functions with no methods of their own (B-123). **What does not yet,** and says so: every `@prim`, relations and rules. There are no effects in the core, so this slice decides nothing of B-114.
 
 - **Strict, left to right.** `f(a, b)` runs `f`, then `a`, applies, then `b`, applies. In a language without effects the difference to "all arguments first" shows only when something does not end.
 - **Erased means not run.** An argument with usage 0 is never computed. The declared type decides which these are: for a constructor its type, for a function its signature. (The text form stores a parameter's usage in the signature only, not on the function term. The well-formedness checks ([[well_formed]]) compare them.) Using an erased value is an error.
