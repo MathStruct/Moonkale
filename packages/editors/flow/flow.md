@@ -64,7 +64,7 @@ source refusals, including stale versions, before reporting a generated file.
 
 ## Directed wires (WP-09a, 2026-12-26)
 
-A library may mark a factor kind `directed` ([[ADR-0022 Bipartite factor graphs]], amendment). Selecting one wire between such a factor and a variable shows *direction* in the toolbar (both ways, factor → variable, variable → factor); `Wire.direction` stores it, undo covers it, and `to_scene` swaps the edge's ends so that the engine's arrowhead points the way the messages travel. No library in the repository is directed yet: Lenticulum's (WP-09b) is the first, and brings the browser check.
+A library may mark a factor kind `directed` ([[ADR-0022 Bipartite factor graphs]], amendment). Selecting one wire between such a factor and a variable shows *direction* in the toolbar (both ways, factor → variable, variable → factor); `Wire.direction` stores it, undo covers it, and `to_scene` swaps the edge's ends so that the engine's arrowhead points the way the messages travel. Lenticulum's library (WP-09b, `julia/`) is the one that is directed.
 
 ## Run (WP-10, 2026-12-26)
 

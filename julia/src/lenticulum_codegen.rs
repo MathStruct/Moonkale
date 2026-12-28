@@ -257,6 +257,7 @@ pub fn generate(flow: &Flow, lib: &FlowLibrary) -> Result<Generated, String> {
     text.push_str("    g = build(b)\n");
     text.push_str("    ps, st = LuxCore.setup(Xoshiro(0), g)\n");
     text.push_str("    cache = init(Mycelium.InferenceProblem(g, ps, st), flooding_schedule(g); maxsweeps = 1)\n");
+    text.push_str("    converged = false\n");
     text.push_str(&format!("    for n in 1:{SWEEPS}\n"));
     text.push_str("        report, _ = solve!(cache)\n");
     text.push_str("        m = Mycelium.marginals(cache)\n");
@@ -268,7 +269,8 @@ pub fn generate(flow: &Flow, lib: &FlowLibrary) -> Result<Generated, String> {
         ));
     }
     text.push_str("        moonkale_send(\"step\", \",\\\"n\\\":$n,\\\"nodes\\\":{\" * join(nodes, \",\") * \"}\")\n");
-    text.push_str("        report.converged && break\n");
+    text.push_str("        converged = report.converged\n");
+    text.push_str("        converged && break\n");
     text.push_str("    end\n");
     text.push_str("    m = Mycelium.marginals(cache)\n");
     for (_, v) in &latent {
@@ -287,7 +289,12 @@ pub fn generate(flow: &Flow, lib: &FlowLibrary) -> Result<Generated, String> {
             )),
         }
     }
-    text.push_str("    moonkale_send(\"end\", \",\\\"ok\\\":true\")\n");
+    // A run that stops at the last sweep says so, here and to Moonkale.
+    let open = format!("not converged after {SWEEPS} sweeps, the values are the last sweep's");
+    text.push_str(&format!("    converged || println(\"{open}\")\n"));
+    text.push_str(&format!(
+        "    moonkale_send(\"end\", converged ? \",\\\"ok\\\":true\" : \",\\\"ok\\\":true,\\\"message\\\":\\\"{open}\\\"\")\n"
+    ));
     text.push_str("catch err\n    moonkale_fail(err)\n    rethrow()\nend\n");
 
     Ok(Generated {
@@ -511,5 +518,37 @@ mod tests {
             .params
             .insert("data".into(), "1); run(`id`".into());
         assert!(generate(&hostile, &lib).is_err());
+    }
+
+    #[test]
+    fn a_run_that_does_not_converge_says_so() {
+        let lib = crate::lenticulum::library();
+        let text = generate(&chain(), &lib).unwrap().text;
+        assert!(
+            text.contains("        converged = report.converged\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("converged || println(\"not converged after 200 sweeps"),
+            "{text}"
+        );
+        assert!(text.contains(r#"\"message\":\"not converged"#), "{text}");
+    }
+
+    /// Variables, factors and plates are separate names to Lenticulum
+    /// (tried with real runs), so a variable may be called like a factor;
+    /// a Julia keyword may not, as `:end` is no name in an index.
+    #[test]
+    fn a_variable_may_share_a_factors_name_but_not_be_a_keyword() {
+        let lib = crate::lenticulum::library();
+        let mut f = chain();
+        f.blocks[1].params.insert("name".into(), "prior_1".into());
+        let text = generate(&f, &lib).unwrap().text;
+        assert!(
+            text.contains("connect!(b, :prior_1, :x, :prior_1)\n"),
+            "{text}"
+        );
+        f.blocks[1].params.insert("name".into(), "end".into());
+        assert!(generate(&f, &lib).unwrap_err().contains("\"end\""));
     }
 }
