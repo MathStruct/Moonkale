@@ -1,6 +1,6 @@
 #design
 
-> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §6: all three are built; the rung after them is at the end of [[The Ladder to Lenticulum]]. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
+> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §7: all four are built, the last of them `Matrix(A)` (§5); the rung after them is at the end of [[The Ladder to Lenticulum]]. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §2, §7; [[Abstract Types]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Generic Functions and Structs]]; Julia 1.13.4 (the behaviour below was run on it). code: [[sophialang_eval]] (`code.rs`, `machine.rs`), [[sophia/crates/sophialang-core/src/methods|methods]] (`keeps`), [[sophialang_syntax]].
 
@@ -34,7 +34,7 @@ Matrices are as common as vectors, so the forms chosen now must extend to them. 
 
 - A new built-in type name, `Vector`, with Julia's meaning. It is nominal like `Int64`, so `Vector(Float64)` is an ordinary application, and **no new term and no new encoding**.
 - It **keeps** its argument (SP-016, option 3): a value says of what it is, also when empty, and a method may ask for `Vector(Float64)`.
-- **`Matrix(A)`** follows as a second name, column-major, with `m[i, j]` as `getindex(m, i, j)`. Nothing of `Vector` changes.
+- **`Matrix(A)`** is a second name, column-major, with `m[i, j]` as `getindex(m, i, j)` (§5). Nothing of `Vector` changed.
 - **`Array(A, N)`** needs numbers as type arguments that dispatch can read, which SP-016 leaves open. When it comes, `Array(A, 1)` with a written `1` is elaborated *to* `Vector(A)`, the same term, so no id changes. `Vector` stays a name of its own.
 - **Abstract types:** `Vector(A)` is concrete. Julia has `Vector{T} <: AbstractVector{T}` = `AbstractArray{T,1}`. A built-in has no declaration of its own to name a parent in, so the program's table has to say it, once the abstract names it refers to exist (as `std.index.Index` is known by id). Not part of this rung; to settle with the sophia session.
 
@@ -67,7 +67,7 @@ The rule: all elements have one type that the run knows completely; otherwise th
 ## 3. In the store
 
 - `[a, b]` is `App(Nominal(vect), [a, b])`; `v[i]` is `App(Nominal(getindex), [v, i])`; `T[a]` is the same with `T` first. The literal and `[…]` always mean the built-ins, whatever a namespace calls `getindex`.
-- **No existing content id changes:** only new built-in names (`Vector` in `identity.types`, `vect` in `identity.functions`). Every `sophialang.toml` has to list them, or the build refuses it. A user's own `Vector` or `vect` still wins by name.
+- **No existing content id changes:** only new built-in names (`Vector` in `identity.types`, `vect` in `identity.functions`; those of matrices in §5). Every `sophialang.toml` has to list them, or the build refuses it. A user's own `Vector` or `vect` still wins by name.
 - One node per element plus one. A literal is bounded by the parser's node limit, like any expression.
 - `[` indexes only when it touches what is before it, as in Julia (`v [1]` is an error there too). The printer writes `v[i]`, `T[a, b]` and `[a, b]` back.
 
@@ -82,18 +82,37 @@ The rule: all elements have one type that the run knows completely; otherwise th
 - **Values are immutable.** `setindex!` waits for the decision on effects (B-114).
 - **Limits:** every element counts against `Limits::values`; making a vector takes a step per element.
 
-## 5. Later, not built
+## 5. Matrices (2026-12-28)
+
+```julia
+const m::Matrix(Float64) = reshape([1.0, 2.0, 3.0, 4.0], 2, 2)
+test corner = m[@index(1), @index(2)] == 3.0
+```
+
+- **`reshape(v, m, n)`** makes a matrix of a vector's elements, column by column, as in Julia. `m` and `n` are plain `Int64`. A shape with another number of places is refused, so is a negative size, and the product is computed without wrapping around. In Julia the result shares memory with the vector; here nothing changes a value, so the difference cannot be seen. The interpreter does share the elements: a `reshape` costs one value, whatever its size.
+- **`m[i, j]`** takes two `Index`, each checked against its own dimension: `(3, 1)` of a 2×2 matrix stops, though there is a third element. An `Int64` or `UInt64` in the place of one is an error, as for `v[1]`.
+- **`size(m, d)`** with an `Int64`, a dimension and not a position: `size(m, 1)` rows, `size(m, 2)` columns, and `1` for a larger `d`, as in Julia. `size(m, 0)` is an error. `length(m)` is the number of elements.
+- **`==`** compares the shape, then the elements. Matrices of two element types are an error, and so is a vector beside a matrix, where Julia says `false`.
+- **A value is shown** as `reshape([1.0, 2.0, 3.0, 4.0], 2, 2)`: this reads back today, for an empty matrix too (`reshape(Float64[], 0, 3)`).
+- **Methods:** a method can ask for `Matrix(Float64)`. `size` and `reshape` can have methods for other operands (§4); a `getindex(m::Matrix, i, j)` whose indices are each an `Index` or an integer would never run and is refused.
+- **Three new names**, no new term and no changed id: `Matrix` in `identity.types`, `reshape` and `size` in `identity.functions`. As for every built-in name, a user's own wins; and a parameter called `size` is now printed as `size_1` or the like, which is no part of an id. Interpreter VERSION `11`.
+- **Compared with Julia 1.13.1** (`nix develop ./sophia`): every position of a 2×3 matrix, those outside it, the shapes that are refused, `size`, `length` and `==`. The values are in `sophialang-eval/tests/arrays.rs`.
+
+**Not built:** the literal `[1.0 0.0; 0.0 1.0]`; `size(m)` alone, which is a tuple in Julia; `size(v, 1)` of a vector; `m[i]` with one index; `reshape` of a matrix, or to another number of dimensions. The run gives these calls to methods, and stops when there is none.
+
+## 6. Later, not built
 
 - **`push`:** Julia's `push!` mutates. Without B-114 only a copy (`vcat`) is possible, which makes building element by element quadratic.
 - **`map(f, v)`:** runs with what is here, but the element type of an empty result is not known without inference.
 - **Loops:** tail recursion runs today.
-- **`size`, `zeros`, `fill`, matrices:** the next rungs.
+- **`zeros`, `fill`**, and a matrix whose elements are computed: the next rungs.
 
-## 6. Order of building
+## 7. Order of building
 
 1. **Interpreter and text:** `vect`, `Vector`, `getindex`, `length`, `==`, the parser and printer, well-formedness (an erased `T` given to `getindex` is used, not erased). Interpreter VERSION `9`.
 2. **`sophia build`, the editor's text, the checker:** `Vector(A)` for a literal whose elements have the type `A`, `A` for `getindex`, `Int64` for `length`; otherwise *not decided*.
-3. **`logdet`** in `sophia/lang`, on a `SmallCholesky` whose factor is its diagonal for now, against Julia's value.
+3. **`logdet`** in `sophia/lang`, on a `SmallCholesky` whose factor was its diagonal at first, against Julia's value.
+4. **`Matrix(A)`** (§5), and `logdet` on a matrix factor.
 
 **Files others work on:** `keeps` in `methods.rs` (the sophia session) has to say that `Vector` keeps its argument, one line; the refusal in §4 belongs to `builtin_methods.rs` (B-123).
 

@@ -917,7 +917,7 @@ pub fn method_type(defs: &dyn Definitions, def: &Definition, group: &[Digest]) -
 /// keeps while the program runs, or written out, as `Array(Int64)`.
 pub fn keeps(defs: &dyn Definitions, ty: &Digest) -> Vec<bool> {
     // Built in, so there is no definition to read it from.
-    if *ty == builtin("Vector") {
+    if ["Vector", "Matrix"].map(builtin).contains(ty) {
         return vec![true];
     }
     let Some((def, group)) = defs.load(&defs.declaration(ty).unwrap_or(*ty)) else {

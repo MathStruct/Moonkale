@@ -1,33 +1,44 @@
 # `logdet` of LenticulumCore's `SmallCholesky` (small_cholesky.jl): the first
-# function of the ladder to Lenticulum. The factor is its diagonal for now, `T`
-# is `Float64`, and there is no failure case: see the plan in
+# function of the ladder to Lenticulum. `T` is `Float64`, and there is no
+# failure case: see the plan in
 # `sophia/vault/Plans/The Ladder to Lenticulum.md`.
 namespace lenticulum.small_cholesky
 
+# The factor `U` of `A = U'U`, in the upper triangle. What is below the
+# diagonal is not read.
 struct SmallCholesky
-    factor::Vector(Float64)
+    factors::Matrix(Float64)
 end
 
-# `s` and the logarithms of the elements from the `k`th on, `k` counted from 0.
+# `s` and the logarithms of the diagonal from the `k`th on, `k` counted from 0.
 # Julia's loop, from the first element: a floating-point sum depends on the order.
-function logdet_from(d::Vector(Float64), k::Int64, s::Float64)::Float64
-    match k < length(d) :: Bool
-        true => logdet_from(d, k + 1, s + std.float.log(d[std.index.Index.offset(k)]))
+function logdet_from(u::Matrix(Float64), k::Int64, s::Float64)::Float64
+    match k < size(u, 1) :: Bool
+        true => logdet_from(u, k + 1, s + std.float.log(u[std.index.Index.offset(k), std.index.Index.offset(k)]))
         false => 2.0 * s
     end
 end
 
 function logdet(c::SmallCholesky)::Float64
     match c :: SmallCholesky
-        SmallCholesky(d) => logdet_from(d, 0, 0.0)
+        SmallCholesky(u) => logdet_from(u, 0, 0.0)
     end
 end
 
-# Julia 1.13.4: `s = 0.0; for i in 1:3 s += log(d[i]) end; 2.0 * s`.
-test logdet_of_three = logdet(SmallCholesky([1.0, 2.0, 3.0])) == 3.58351893845611
+# The values are what Julia 1.13.1 gives for
+# `s = 0.0; for i in 1:size(U, 1) s += log(U[i, i]) end; 2.0 * s`.
+
+# U = [2.0 0.5 0.25; 0.0 3.0 1.5; 0.0 0.0 5.0], column by column.
+test logdet_of_upper = logdet(SmallCholesky(reshape([2.0, 0.0, 0.0, 0.5, 3.0, 0.0, 0.25, 1.5, 5.0], 3, 3))) == 6.80239476332431
+
+# The factor of A = [4.0 2.0; 2.0 3.0] as LAPACK leaves it, with a 2.0 of `A`
+# below the diagonal. `logdet(cholesky(A))` gives the same.
+test logdet_of_factor = logdet(SmallCholesky(reshape([2.0, 2.0, 1.0, 1.4142135623730951], 2, 2))) == 2.079441541679836
+
+test logdet_of_diagonal = logdet(SmallCholesky(reshape([1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0], 3, 3))) == 3.58351893845611
 
 # No element: the loop does not run.
-test logdet_of_empty = logdet(SmallCholesky(Float64[])) == 0.0
+test logdet_of_empty = logdet(SmallCholesky(reshape(Float64[], 0, 0))) == 0.0
 
 # One element: twice `log(2.0)`.
-test logdet_of_one = logdet(SmallCholesky([2.0])) == 1.3862943611198906
+test logdet_of_one = logdet(SmallCholesky(reshape([2.0], 1, 1))) == 1.3862943611198906

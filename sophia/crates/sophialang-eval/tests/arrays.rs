@@ -1,4 +1,4 @@
-//! Vectors: literals, `length`, `getindex` (Design/Array Values). What Julia
+//! Vectors: literals, `length`, `getindex`, and matrices (Design/Array Values). What Julia
 //! 1.13 gives for the same expressions is said beside the expected values.
 
 use std::collections::HashMap;
@@ -172,4 +172,138 @@ fn every_element_counts_against_the_limits() {
     ));
     let steps = |e| run("Any", e, Limits::default()).unwrap().steps;
     assert!(steps("[1, 2, 3, 4]") > steps("[1]") + 3);
+}
+
+/// Two rows and three columns.
+const SIX: &str = "reshape([1, 2, 3, 4, 5, 6], 2, 3)";
+
+/// The element at a row and a column counted from 0.
+fn at(row: i64, column: i64) -> String {
+    format!("{SIX}[Index.offset(({row})), Index.offset(({column}))]")
+}
+
+/// The values are those of Julia 1.13.1, positions one higher.
+#[test]
+fn a_matrix_is_column_major() {
+    let rows = [["1", "3", "5"], ["2", "4", "6"]];
+    for (i, row) in rows.iter().enumerate() {
+        for (j, x) in row.iter().enumerate() {
+            assert_eq!(value(&at(i as i64, j as i64)), *x, "{i}, {j}");
+        }
+    }
+    let size = |d: i64| value(&format!("size({SIX}, {d})"));
+    assert_eq!([1, 2, 3, 9].map(size), ["2", "3", "1", "1"]);
+    // Julia: `BoundsError`.
+    assert_eq!(error(&format!("size({SIX}, 0)")), EvalError::Dimension(0));
+    assert_eq!(value(&format!("length({SIX})")), "6");
+}
+
+/// Each index is checked against its own dimension: `(3, 1)` is not the third
+/// element. Julia: `BoundsError` for each.
+#[test]
+fn both_indices_are_checked() {
+    for (row, column) in [
+        (2, 0),
+        (0, 3),
+        (-1, 0),
+        (0, -1),
+        (2, 3),
+        (-1, 1),
+        (1, i64::MAX),
+    ] {
+        let expected = EvalError::MatrixBounds {
+            row: row + 1,
+            column: column.saturating_add(1),
+            rows: 2,
+            columns: 3,
+        };
+        assert_eq!(error(&at(row, column)), expected);
+    }
+    for index in ["1, 1", "Index.offset(0), 1", "0x1, Index.offset(0)"] {
+        let e = error(&format!("{SIX}[{index}]"));
+        assert!(matches!(e, EvalError::NotAnIndex(_)), "{index}: {e}");
+    }
+    // A method may take these.
+    for index in ["Index.offset(0)", "Index.offset(0), \"a\"", "1, \"a\""] {
+        let e = error(&format!("{SIX}[{index}]"));
+        assert!(matches!(e, EvalError::NoGeneric(_)), "{index}: {e}");
+    }
+}
+
+/// Julia: `DimensionMismatch` for the first two, `ArgumentError` for the rest.
+#[test]
+fn a_shape_has_as_many_places_as_there_are_elements() {
+    for (elements, rows, columns) in [
+        ("[1, 2, 3]", 2, 2),
+        ("[1, 2, 3]", 1, 2),
+        ("[1, 2]", -1, -2),
+        ("[]", -1, 0),
+        ("[]", 0, -1),
+        ("[]", 0, i64::MAX),
+        // The products are 0 when they wrap around.
+        ("[]", 1_i64 << 32, 1 << 32),
+        ("[1, 2]", (1_i64 << 62) + 1, 2),
+    ] {
+        let e = error(&format!("reshape({elements}, ({rows}), ({columns}))"));
+        assert!(matches!(e, EvalError::Shape { .. }), "{e}");
+    }
+    // Julia: `(0, 1099511627776)`.
+    let wide = "reshape(Float64[], 0, 1099511627776)";
+    assert_eq!(value(&format!("size({wide}, 2)")), "1099511627776");
+    assert_eq!(value(&format!("length({wide})")), "0");
+    assert_eq!(value("size(reshape(Float64[], 5, 0), 1)"), "5");
+}
+
+#[test]
+fn a_matrix_is_shown_as_it_is_made() {
+    assert_eq!(value(SIX), SIX);
+    assert_eq!(value("reshape([], 0, 2)"), "reshape(Any[], 0, 2)");
+    assert_eq!(value("[reshape([1.0], 1, 1)]"), "[reshape([1.0], 1, 1)]");
+    // Its type is known whole, also when it is empty.
+    let of = "Matrix(Float64)";
+    assert_eq!(value(&format!("{of}[]")), "Matrix(Float64)[]");
+    let empty = "reshape(Float64[], 0, 0)";
+    assert_eq!(value(&format!("{of}[{empty}]")), format!("[{empty}]"));
+    for other in ["reshape([1], 1, 1)", "[1.0]"] {
+        let e = error(&format!("{of}[{other}]"));
+        assert!(matches!(e, EvalError::NotAnElement { .. }), "{e}");
+    }
+}
+
+/// Julia's answers, but for the last three, which it says `false` or `true` to.
+#[test]
+fn matrices_are_equal_by_shape_and_elements() {
+    let eq = |a: &str, b: &str| format!("reshape({a}) == reshape({b})");
+    assert_eq!(value(&eq("[1, 2], 1, 2", "[1, 2], 1, 2")), "true");
+    assert_eq!(value(&eq("[1, 2], 1, 2", "[1, 3], 1, 2")), "false");
+    assert_eq!(value(&eq("[1, 2], 1, 2", "[1, 2], 2, 1")), "false");
+    assert_eq!(value(&eq("Int64[], 0, 5", "Int64[], 0, 4")), "false");
+    assert_eq!(value(&eq("[NaN], 1, 1", "[NaN], 1, 1")), "false");
+    for refused in [
+        eq("[1], 1, 1", "[1.0], 1, 1"),
+        "[1] == reshape([1], 1, 1)".into(),
+        "reshape([1], 1, 1) == [1]".into(),
+    ] {
+        let e = error(&refused);
+        assert!(matches!(e, EvalError::Operands { .. }), "{refused}: {e}");
+    }
+}
+
+/// Nine: five arguments, two elements, the vector and the type `Int64`. The
+/// matrix is the tenth.
+#[test]
+fn a_matrix_counts_against_the_limits() {
+    let least = |e: &str| {
+        let ends = |values: &usize| {
+            let limits = Limits {
+                values: *values,
+                ..Limits::default()
+            };
+            !matches!(run("Any", e, limits), Err(EvalError::Memory(_)))
+        };
+        (1..100).find(ends).unwrap()
+    };
+    // The first stops for its shape, just before it would make the matrix.
+    let made = ["reshape([1, 2], 1, 3)", "reshape([1, 2], 1, 2)"].map(least);
+    assert_eq!(made, [9, 10]);
 }

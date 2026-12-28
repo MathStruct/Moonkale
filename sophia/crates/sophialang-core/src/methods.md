@@ -7,7 +7,7 @@
 - **`Ty`, `Lattice`** (from the store, 2026-12-27, B-131): a signature type and the small nominal hierarchy. `overlap` errs towards yes, `subtype` says yes only when sure. A type read from stored tokens may nest 64 deep.
 - **`reaches`, `may_change`:** the two halves of the rule, pure functions. "Strictly more specific" means `subtype` one way and not the other, so equivalent signatures written differently never shadow each other.
 - **`parameters`:** a method takes as many arguments as its body names, that is its leading lambdas, each with its type from the signature. So `method f(x::Int64)::(Int64 --> Int64)` takes one and gives a function. A body `y -> …` directly under the parameters is the same term as a second parameter, and counts as one. The front end's `signature` is this too.
-- **`keeps`** says which type arguments a value shows. The built-in `Vector` keeps its one.
+- **`keeps`** says which type arguments a value shows. The built-in `Vector` and `Matrix` keep their one.
 - **`method_type`** reads a stored method's declared type. A run sees `Any`, a built-in type, a `data`, a struct, a shorthand for one of these, and a type parameter: `f({A::Type}, x::A, y::A)` takes two values of one type.
 - **`keeps`:** a run also sees the type arguments that a `data` keeps (SP-016, option 3): each constructor takes it as `(A::Type)`, or writes it out (`ints :: Array(Int64)`). Then `Array(Float64)`, `Array(Array(A))` and `Array(A)` twice can be asked for. Only the outermost type has to keep its argument: `Array(List(Int64))` is seen, though a `List` erases. Of an argument that is erased, `List(A)` with an `A` that is named nowhere else asks for nothing.
 - **`constructed`:** what a value says of its own type, from its constructor's type.

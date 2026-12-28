@@ -540,7 +540,7 @@ fn vectors() {
         ),
         (
             "function f(v::Vector(Float64))::Float64\n    v[1]\nend",
-            "wrong: a vector is indexed by an `Index`, not by `Int64`",
+            "wrong: an array is indexed by an `Index`, not by `Int64`",
         ),
         (
             "const c::Int64 = length(\"a\")",
@@ -584,4 +584,98 @@ fn vector_is_a_type_of_types() {
             "wrong: `1` has type `Int64`, where `Type` is expected",
         ),
     ]);
+}
+
+/// `reshape`, `size`, `length`, `m[i, j]` and `==` (Design/Array Values).
+#[test]
+fn matrices() {
+    let one = "reshape([1.0, 2.0], 1, 2)";
+    let index = "data Index :: Type\n    offset :: Int64 --> Index\nend";
+    let m = "m::Matrix(Float64), i::Index, k::Int64";
+    let cases = [
+        ("Matrix(Float64)", one, "typed"),
+        ("Matrix(Any)", "reshape([], 0, 0)", "typed"),
+        ("Vector(Matrix(Float64))", "[m, m]", "typed"),
+        ("Int64", "size(m, 1) + size(m, k)", "typed"),
+        ("Int64", "length(m)", "typed"),
+        ("Float64", "m[i, i]", "typed"),
+        ("Bool", "m == m", "typed"),
+        (
+            "Int64",
+            "m[i, i]",
+            "wrong: `getindex(m, i, i)` has type `Float64`",
+        ),
+        (
+            "Float64",
+            "size(m, 1)",
+            "wrong: `size(m, 1)` has type `Int64`",
+        ),
+        ("Matrix(Int64)", one, "wrong: `reshape("),
+        (
+            "Vector(Float64)",
+            "m",
+            "wrong: `m` has type `Matrix(Float64)`",
+        ),
+        (
+            "Float64",
+            "m[i, 1]",
+            "wrong: an array is indexed by an `Index`, not by `Int64`",
+        ),
+        (
+            "Float64",
+            "m[k, i]",
+            "wrong: an array is indexed by an `Index`, not by `Int64`",
+        ),
+        (
+            "Bool",
+            "m == [1.0]",
+            "wrong: `==` on `Matrix(Float64)` and `Vector(Float64)`",
+        ),
+        // The run gives these to a method.
+        ("Float64", "m[i]", "open: `getindex` needs dispatch (B-131)"),
+        (
+            "Float64",
+            "[1.0][i, i]",
+            "open: `getindex` needs dispatch (B-131)",
+        ),
+        (
+            "Float64",
+            "m[1, true]",
+            "open: `getindex` needs dispatch (B-131)",
+        ),
+        (
+            "Int64",
+            "size([1.0], 1)",
+            "open: `size` needs dispatch (B-131)",
+        ),
+        ("Int64", "size(m, i)", "open: `size` needs dispatch (B-131)"),
+        (
+            "Any",
+            "reshape(m, 1, 1)",
+            "open: `reshape` needs dispatch (B-131)",
+        ),
+        (
+            "Any",
+            "reshape([1.0], 1, i)",
+            "open: `reshape` needs dispatch (B-131)",
+        ),
+    ];
+    for (ty, body, expected) in cases {
+        let answer = says(&format!("{index}\nfunction f({m})::{ty}\n    {body}\nend"));
+        assert!(answer.starts_with(expected), "{body}: {answer}");
+    }
+    // One mistake, one message.
+    for body in [
+        "size(nope, 1)",
+        "length(nope)",
+        "reshape(nope, 1, 1)",
+        "m[i, nope]",
+    ] {
+        let answer = says(&format!("{index}\nfunction f({m})::Any\n    {body}\nend"));
+        assert_eq!(answer, "open: `nope` is not defined", "{body}");
+    }
+    all(&[(
+        "const c::Matrix(1) = c",
+        "wrong: `1` has type `Int64`, where `Type` is expected",
+    )]);
 }
