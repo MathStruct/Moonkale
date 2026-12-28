@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use moonkale_core::{Query, QueryResult, Source, SourceError, Value};
-use moonkale_graph_query::{answer, limits, query_source};
+use moonkale_graph_query::{answer, limits, offered, query, query_source};
 use moonkale_index::IndexSource;
 use moonkale_project_fs::FolderSource;
 
@@ -88,6 +88,35 @@ async fn a_closure_over_links_gives_rows_and_their_subgraph() {
     assert_eq!(got.edges.len(), 1, "{:?}", got.edges);
     let all = whole(&index).await;
     assert!(got.edges.iter().all(|e| all.edges.contains(e)));
+}
+
+/// The one function every caller asks: a `datalog` text is answered, another
+/// dialect is the source's own, and a folder is told where its graph is.
+#[tokio::test]
+async fn a_datalog_text_is_answered_where_the_source_is() {
+    let (dir, index) = index().await;
+    let text = |dialect: &str, text: &str| Query::Text {
+        dialect: dialect.into(),
+        text: text.into(),
+    };
+    let got = query(&index, text("datalog", REACHED)).await.unwrap();
+    assert_eq!(rows(&got).len(), 3);
+    let own = query(&index, text("search", "nothing")).await.unwrap();
+    assert_eq!(own.table.unwrap().columns[0], "path");
+
+    let folder = FolderSource::open(dir.path()).unwrap();
+    assert!(!offered(&folder.descriptor()) && offered(&index.descriptor()));
+    let e = query(&folder, text("datalog", REACHED)).await.unwrap_err();
+    assert!(e.to_string().contains("ask its index"), "{e}");
+
+    let e = query(&index, text("datalog", "select x where def(x, _)"))
+        .await
+        .unwrap_err()
+        .to_string();
+    assert!(
+        e.contains("`def`") && e.contains("graph@1 are node(n, kind)"),
+        "{e}"
+    );
 }
 
 #[tokio::test]

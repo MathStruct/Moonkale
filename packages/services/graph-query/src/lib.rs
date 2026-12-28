@@ -6,9 +6,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::AtomicBool;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::Duration;
 
-use moonkale_core::{Query, QueryResult, Source, SourceError, Table, Value};
+use moonkale_core::{
+    Query, QueryResult, Source, SourceDescriptor, SourceError, SourceFamily, Table, Value,
+};
 use sophia_datalog::eval::{self, Exec, Limits};
 use sophia_datalog::ir::{Literal, Output, Val};
 use sophia_datalog::{check, magic, syntax};
@@ -25,14 +30,49 @@ pub const SCHEMA: &str = "graph@1";
 /// The most nodes a query reads.
 pub const MAX_NODES: usize = 100_000;
 
-/// The bounds of one query.
+/// The relations of [`SCHEMA`], as a query writes them: what a person who
+/// writes a query is told.
+pub const RELATIONS: &str = "node(n, kind), label(n, text), key(n, text), \
+     edge(from, to, kind), prop(n, name, text), num(n, name, int)";
+
+/// Whether `source` can be asked in [`DIALECT`]: every source that has a
+/// graph of its own. A folder has none (`Query::All` is its index's to
+/// answer).
+pub fn offered(source: &SourceDescriptor) -> bool {
+    source.family != SourceFamily::Folder
+}
+
+/// What every caller that lets someone write a query asks instead of
+/// `Source::query`: a `datalog` text is answered here, where the source is,
+/// or sent on by a source that lives elsewhere; anything else is the
+/// source's.
+pub async fn query(source: &dyn Source, query: Query) -> Result<QueryResult, SourceError> {
+    match query {
+        Query::Text { dialect, text } if dialect == DIALECT && !source.forwards_queries() => {
+            if !offered(&source.descriptor()) {
+                return Err(SourceError::Unsupported(
+                    "a folder has no graph of its own; ask its index".into(),
+                ));
+            }
+            query_source(source, &text, limits(), None).await
+        }
+        query => source.query(query).await,
+    }
+}
+
+/// The bounds of one query. In a browser the executor runs on the page's
+/// thread, so the deadline there is short.
 pub fn limits() -> Limits {
     Limits {
         max_rows: 10_000,
         max_steps_k: 100_000,
         max_derived: 1_000_000,
         max_bytes: 256 << 20,
-        deadline: Some(Duration::from_secs(10)),
+        deadline: Some(Duration::from_secs(if cfg!(target_arch = "wasm32") {
+            1
+        } else {
+            10
+        })),
     }
 }
 
@@ -41,7 +81,7 @@ pub async fn query_source(
     source: &dyn Source,
     text: &str,
     limits: Limits,
-    cancel: Option<&AtomicBool>,
+    cancel: Option<Arc<AtomicBool>>,
 ) -> Result<QueryResult, SourceError> {
     let graph = source
         .query(Query::All {
@@ -49,7 +89,40 @@ pub async fn query_source(
             kinds: None,
         })
         .await?;
-    answer(&graph, text, limits, cancel)
+    run_apart(graph, text.to_string(), limits, cancel).await
+}
+
+/// [`answer`] on a thread of its own, so that a long run holds up neither a
+/// server's requests nor a window. Dropping the future cancels the run.
+#[cfg(not(target_arch = "wasm32"))]
+async fn run_apart(
+    graph: QueryResult,
+    text: String,
+    limits: Limits,
+    cancel: Option<Arc<AtomicBool>>,
+) -> Result<QueryResult, SourceError> {
+    struct CancelOnDrop(Arc<AtomicBool>);
+    impl Drop for CancelOnDrop {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::Relaxed);
+        }
+    }
+    let cancel = CancelOnDrop(cancel.unwrap_or_default());
+    let flag = cancel.0.clone();
+    tokio::task::spawn_blocking(move || answer(&graph, &text, limits, Some(&flag)))
+        .await
+        .map_err(|e| SourceError::Io(e.to_string()))?
+}
+
+/// A browser has one thread.
+#[cfg(target_arch = "wasm32")]
+async fn run_apart(
+    graph: QueryResult,
+    text: String,
+    limits: Limits,
+    cancel: Option<Arc<AtomicBool>>,
+) -> Result<QueryResult, SourceError> {
+    answer(&graph, &text, limits, cancel.as_deref())
 }
 
 /// Runs `text` over a graph. Over a part of a graph (`graph.truncated`, or
@@ -62,8 +135,8 @@ pub fn answer(
     limits: Limits,
     cancel: Option<&AtomicBool>,
 ) -> Result<QueryResult, SourceError> {
-    let (query, names) = syntax::parse::<Graph>(text).map_err(error)?;
-    let checked = check::check(&query, &names).map_err(error)?;
+    let (query, names) = syntax::parse::<Graph>(text).map_err(mistake)?;
+    let checked = check::check(&query, &names).map_err(mistake)?;
 
     let partial = graph.truncated || graph.nodes.len() > MAX_NODES;
     let needs_all = query
@@ -98,6 +171,10 @@ pub fn answer(
     let mut exec = Exec::new(&facts, &[], limits);
     if let Some(cancel) = cancel {
         exec = exec.with_cancel(cancel);
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        exec = exec.with_clock(|| Duration::from_secs_f64(js_sys::Date::now() / 1000.0));
     }
     let out = eval::run(&mut exec, &program, &strata).map_err(error)?;
 
@@ -150,4 +227,10 @@ pub fn answer(
 
 fn error(e: sophia_datalog::Error) -> SourceError {
     SourceError::Invalid(e.to_string())
+}
+
+/// A mistake in the query says which relations there are: a source may have a
+/// query language of its own beside this one, with other relations.
+fn mistake(e: sophia_datalog::Error) -> SourceError {
+    SourceError::Invalid(format!("{e}. The relations of {SCHEMA} are {RELATIONS}"))
 }

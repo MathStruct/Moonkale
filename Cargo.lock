@@ -7308,6 +7308,7 @@ dependencies = [
  "gloo-timers 0.3.0",
  "moonkale-core",
  "moonkale-ext-api",
+ "moonkale-graph-query",
  "moonkale-llm",
  "moonkale-project-fs",
  "moonkale-state",
@@ -7376,6 +7377,7 @@ dependencies = [
  "moonkale-core",
  "moonkale-ext-api",
  "moonkale-graph-assets",
+ "moonkale-graph-query",
  "moonkale-sources-sophia",
  "moonkale-sources-unison",
  "moonkale-trace",
@@ -7420,6 +7422,7 @@ dependencies = [
  "dioxus",
  "moonkale-core",
  "moonkale-ext-api",
+ "moonkale-graph-query",
  "serde_json",
 ]
 
@@ -7609,6 +7612,7 @@ dependencies = [
 name = "moonkale-graph-query"
 version = "0.1.0"
 dependencies = [
+ "js-sys",
  "moonkale-core",
  "moonkale-index",
  "moonkale-project-fs",
@@ -7786,6 +7790,7 @@ dependencies = [
  "moonkale-core",
  "moonkale-ext-api",
  "moonkale-ext-host",
+ "moonkale-graph-query",
  "moonkale-index",
  "moonkale-llm",
  "moonkale-lsp",

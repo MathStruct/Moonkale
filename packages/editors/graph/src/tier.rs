@@ -64,7 +64,8 @@ pub(crate) async fn load(
 ) -> Result<(QueryResult, Measurement), SourceError> {
     // Query/schema/local views retain their explicit meaning.
     if !matches!(query, Query::All { .. }) {
-        let result = source.query(query).await?;
+        // A `datalog` text is answered here or where the source is.
+        let result = moonkale_graph_query::query(source, query).await?;
         let measurement = Measurement {
             tier: Tier::measured(result.nodes.len()),
             nodes: result.nodes.len(),

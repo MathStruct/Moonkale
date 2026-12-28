@@ -563,7 +563,15 @@ pub fn parse<B: Schema>(text: &str) -> Result<(Query<B>, Names), Error> {
     if let Some((name, _, at)) = p.preds.iter().find(|(_, _, at)| *at != usize::MAX) {
         return Err(Error::parse(
             *at,
-            format!("`{name}` is neither a base relation nor defined by a rule"),
+            format!(
+                "`{name}` is neither a base relation nor defined by a rule; the base \
+                 relations are {}",
+                B::ALL
+                    .iter()
+                    .map(|b| b.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         ));
     }
     names.params = p.params.iter().map(|(n, _)| n.clone()).collect();

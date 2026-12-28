@@ -23,6 +23,14 @@ fn default_query(node: &Node, dialect: &str) -> String {
         }
         // Sophia's own language: every name and what it points at.
         "query" => "select p, d where name(p, d)".to_string(),
+        // A view of a whole source: every node; a table: what hangs on it.
+        "datalog" if node.native_key == crate::extension::GRAPH_KEY => {
+            "select n, k where node(n, k)".to_string()
+        }
+        "datalog" => format!(
+            "select b, l where key(a, \"{}\") && edge(a, b, _) && label(b, l)",
+            node.native_key.replace('\\', "\\\\").replace('"', "\\\"")
+        ),
         // Milestone 17: key/value tables and Helix labels.
         "kv" => format!("scan {} limit 1000", quote_word(table)),
         "helix" => {
@@ -36,6 +44,24 @@ fn default_query(node: &Node, dialect: &str) -> String {
             "SELECT * FROM \"{}\" LIMIT 1000",
             table.replace('"', "\"\"")
         ),
+    }
+}
+
+/// A `datalog` query that runs on any folder's index: what reaches what over
+/// links.
+const EXAMPLE: &str = "query reached\n  to(a, b) = edge(a, b, :Links)\n  \
+                       to(a, c) = to(a, b) && edge(b, c, :Links)\n  select a, b where to(a, b)\nend";
+
+/// The relations of the two Datalog dialects, as a query writes them.
+fn relations(dialect: &str) -> Option<&'static str> {
+    match dialect {
+        "datalog" => Some(moonkale_graph_query::RELATIONS),
+        // Sophia's `store-base-v0` (SPEC-007 §2).
+        "query" => Some(
+            "def(d, kind), refs(a, b), name(path, target), member(n, d), nominal(n, kind), \
+             uses(d, n), annotation(a, kind, subject), fact(f, kind, subject)",
+        ),
+        _ => None,
     }
 }
 
@@ -69,6 +95,7 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
     let instance = use_hook(|| moonkale_ext_api::links::panel_instance(ws.content_panel(node.id)));
     // Every dialect the source answers, its main one first (a Sophia store
     // offers `sql` and `query`); one button each when there are several.
+    // `datalog` is every graph source's, so no source declares it.
     let dialects: Vec<&'static str> = ws
         .sources
         .open
@@ -77,7 +104,10 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
         .find(|s| s.descriptor.id == source_id)
         .map(|s| {
             let caps = s.descriptor.capabilities;
-            let all: Vec<_> = caps.text_dialects().map(TextDialect::name).collect();
+            let mut all: Vec<_> = caps.text_dialects().map(TextDialect::name).collect();
+            if moonkale_graph_query::offered(&s.descriptor) {
+                all.push(TextDialect::Datalog.name());
+            }
             if all.is_empty() {
                 vec![dialect_name(None)]
             } else {
@@ -214,13 +244,17 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
                     all.remove(&owner);
                 });
                 let out = match ws.source(&source_id) {
-                    Some(s) => s.query(Query::Text { dialect, text }).await.and_then(|r| {
-                        if r.table.is_none() {
-                            Err(SourceError::Invalid("query returned no rows".into()))
-                        } else {
-                            Ok(r)
-                        }
-                    }),
+                    Some(s) => {
+                        moonkale_graph_query::query(s.as_ref(), Query::Text { dialect, text })
+                            .await
+                            .and_then(|r| {
+                                if r.table.is_none() {
+                                    Err(SourceError::Invalid("query returned no rows".into()))
+                                } else {
+                                    Ok(r)
+                                }
+                            })
+                    }
                     None => Err(SourceError::NotFound),
                 };
                 let out = out.map(Rc::new);
@@ -324,7 +358,7 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
 
                 textarea {
                     class: "mk-table-sql",
-                    rows: 2,
+                    rows: "{text.read().lines().count().clamp(2, 8)}",
                     spellcheck: false,
                     placeholder: "{dialect}",
                     value: "{text}",
@@ -365,6 +399,21 @@ pub fn TablePanel(ws: Workspace, node: Node) -> Element {
                 }
                 }
             }
+            }
+            // Which relations a text can ask about: the graph's and a Sophia
+            // store's own are different languages beside each other.
+            if let Some(relations) = relations(dialect()).filter(|_| !agent_result) {
+                p { class: "mk-table-relations",
+                    {t!(ws, L, "table-relations", relations = relations)}
+                    if dialect() == moonkale_graph_query::DIALECT {
+                        button {
+                            class: "mk-btn mk-table-example",
+                            title: t!(ws, L, "table-example-title"),
+                            onclick: moonkale_ext_api::crash::event(move |_| text.set(EXAMPLE.to_string())),
+                            {t!(ws, L, "table-example")}
+                        }
+                    }
+                }
             }
             if agent_result {
                 details {class:"mk-table-result-menu",summary {"aria-label":t!(ws,L,"table-result-actions"),"⋯"}
