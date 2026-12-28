@@ -126,7 +126,11 @@ fn the_sample_and_the_library_are_well_formed() {
 
 #[test]
 fn shape() {
-    let terms = [None, Some(int())];
+    let real = Term::app(
+        Term::Nominal(builtin("Below")),
+        [Term::Nominal(builtin("Real"))],
+    );
+    let terms = [None, Some(int()), Some(real)];
     let bodies = [
         Body::None,
         Body::Term(one()),
@@ -149,22 +153,33 @@ fn shape() {
                     body: body.clone(),
                 }]);
                 match f[..] {
-                    [] => good.push((kind, ty.is_some(), i)),
+                    [] => good.push((kind, terms.iter().position(|t| t == ty).unwrap(), i)),
                     [Fault::Shape { kind: k, .. }] => assert_eq!(k, kind),
+                    // `Int64` says no parent.
+                    [Fault::NoParent] => {
+                        assert!(matches!(kind, Kind::Layout | Kind::Abstract) && *ty == terms[1])
+                    }
                     _ => panic!("{f:?}"),
                 }
             }
         }
     }
     let expected = [
-        (Kind::Method, true, 1),
-        (Kind::Constant, true, 1),
-        (Kind::Data, true, 2),
-        (Kind::Layout, false, 3),
-        (Kind::Relation, true, 0),
-        (Kind::Rule, false, 4),
-        (Kind::Test, false, 1),
-        (Kind::Postulate, true, 0),
+        (Kind::Method, 1, 1),
+        (Kind::Method, 2, 1),
+        (Kind::Constant, 1, 1),
+        (Kind::Constant, 2, 1),
+        (Kind::Data, 1, 2),
+        (Kind::Data, 2, 2),
+        (Kind::Layout, 0, 3),
+        (Kind::Layout, 2, 3),
+        (Kind::Abstract, 2, 0),
+        (Kind::Relation, 1, 0),
+        (Kind::Relation, 2, 0),
+        (Kind::Rule, 0, 4),
+        (Kind::Test, 0, 1),
+        (Kind::Postulate, 1, 0),
+        (Kind::Postulate, 2, 0),
     ];
     assert_eq!(good, expected);
 }
@@ -462,5 +477,63 @@ fn a_fault_says_where_it_is() {
             panic!("{f:?}");
         };
         assert_eq!(def.at(&f.at.unwrap()), Some(&v(i)));
+    }
+}
+
+/// A parent is an abstract type, and no type is within itself.
+#[test]
+fn parents_are_abstract_and_make_no_circle() {
+    let id = |n: &str| sophialang_core::named_nominal("abstract", n);
+    let name = |n: &str| Term::Nominal(id(n));
+    let below = |t: Term| Term::app(Term::Nominal(builtin("Below")), [t]);
+    let abstract_ = |ty: Term| Definition {
+        kind: Kind::Abstract,
+        ty: Some(ty),
+        body: Body::None,
+    };
+    let with = |body: Body, kind: Kind, parent: Term| Definition {
+        kind,
+        ty: Some(below(parent)),
+        body,
+    };
+    let fields = || Body::Fields(Vec::new());
+    // `Shape`, `Round <: Shape`, `Seq(A)`, and `Left <: Right <: Left`.
+    let types = [
+        ("Shape", abstract_(Term::Type(0))),
+        ("Round", abstract_(below(name("Shape")))),
+        ("Seq", abstract_(Term::arrow(Term::Type(0), Term::Type(0)))),
+        ("Left", abstract_(below(name("Right")))),
+        ("Right", abstract_(below(name("Left")))),
+        ("Point", with(fields(), Kind::Layout, name("Shape"))),
+    ];
+    let check = |def: Definition| {
+        let mut defs: Vec<Definition> = types.iter().map(|t| t.1.clone()).collect();
+        defs.push(def);
+        let records = normalise_batch(&defs, &mut Default::default()).unwrap();
+        let declared = types.iter().zip(&records).map(|(t, r)| (id(t.0), r.id));
+        let all = Records::new(&records).with_declarations(declared.collect());
+        Checker::new(&all).check(&records.last().unwrap().id)
+    };
+    for kind in [Kind::Layout, Kind::Data, Kind::Abstract] {
+        let def = |parent: Term| {
+            let body = match kind {
+                Kind::Layout => fields(),
+                Kind::Data => Body::Constructors(Vec::new()),
+                _ => Body::None,
+            };
+            with(body, kind, parent)
+        };
+        for parent in [
+            name("Shape"),
+            name("Round"),
+            Term::Nominal(builtin("Real")),
+            Term::app(name("Seq"), [int()]),
+        ] {
+            assert_eq!(check(def(parent.clone())), [], "{kind:?} {parent:?}");
+        }
+        for parent in [int(), name("Point"), Term::Type(0)] {
+            assert_eq!(check(def(parent)), [Fault::NoParent], "{kind:?}");
+        }
+        assert_eq!(check(def(name("Left"))), [Fault::ParentCycle], "{kind:?}");
     }
 }

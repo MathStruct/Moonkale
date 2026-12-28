@@ -1,11 +1,11 @@
 //! Which method a call runs, in the world the run was given. The rule is
 //! [`sophialang_core::methods`]. See `sophialang_eval.md`.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
 use sophialang_core::Definitions;
-use sophialang_core::methods::{Lattice, MethodType, Ty, Unseen, method_type, reaches};
+use sophialang_core::methods::{Declared, Lattice, MethodType, Ty, Unseen, method_type, reaches};
 
 use crate::types::{TypeId, Types};
 
@@ -39,6 +39,8 @@ pub struct Dispatched {
     pub generic: NominalId,
     /// The types of the arguments, as a tuple.
     pub args: Ty,
+    /// These types and those above them.
+    pub types: BTreeMap<String, Declared>,
     /// One method, unless the run stopped here.
     pub reached: Vec<Digest>,
 }
@@ -51,7 +53,8 @@ pub struct Trace {
     /// Generic functions it asked for and the world does not have, operators
     /// without a method included.
     pub absent: BTreeSet<NominalId>,
-    /// The structs whose layout it used.
+    /// The structs whose layout it used, and the structs and abstract types
+    /// whose parent it looked at.
     pub structs: BTreeSet<NominalId>,
 }
 
@@ -123,13 +126,25 @@ impl<'d> Tables<'d> {
         }
         let call = Ty::Tuple(args.iter().map(|t| types.ty(*t)).collect());
         let mut lattice = Lattice::default();
-        lattice.insert_concrete(&call);
-        methods
+        // The call rests on its own types and those above them.
+        let above = lattice.declare_from(self.defs, &call);
+        self.trace.structs.extend(&above);
+        let types = lattice.declarations();
+        let types = types.map(|(n, d)| (n.to_string(), d.clone())).collect();
+        let named: Vec<_> = methods
             .iter()
-            .for_each(|m| lattice.insert_concrete(&m.ty.ty));
+            .map(|m| lattice.declare_from(self.defs, &m.ty.ty))
+            .collect();
         let signatures: Vec<(Digest, Option<&Ty>)> =
             methods.iter().map(|m| (m.id, Some(&m.ty.ty))).collect();
         let reached = reaches(&lattice, &call, false, &signatures);
+        // Those of a method that fits are among them, unless the call does
+        // not say all of its types.
+        for (m, named) in methods.iter().zip(named) {
+            if reached.contains(&m.id) {
+                self.trace.structs.extend(named);
+            }
+        }
         let unseen = methods
             .iter()
             .filter(|m| reached.contains(&m.id))
@@ -151,6 +166,7 @@ impl<'d> Tables<'d> {
             caller,
             generic,
             args: call,
+            types,
             reached,
         });
         Ok(choice)
