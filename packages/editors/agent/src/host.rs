@@ -81,11 +81,18 @@ impl WorkspaceHost {
                 for s in ws.sources.open.peek().iter() {
                     let d = &s.descriptor;
                     // Every dialect, the main one first (`sql,query` for Sophia).
-                    let names: Vec<_> = d.capabilities.text_dialects().map(|d| d.name()).collect();
-                    let dialect = match (names.is_empty(), &d.family) {
-                        (false, _) => names.join(","),
-                        (true, SourceFamily::Index) => "search".into(),
-                        (true, _) => "-".into(),
+                    let mut names: Vec<_> =
+                        d.capabilities.text_dialects().map(|d| d.name()).collect();
+                    if d.family == SourceFamily::Index {
+                        names.push("search");
+                    }
+                    if moonkale_graph_query::offered(d) {
+                        names.push(moonkale_graph_query::DIALECT);
+                    }
+                    let dialect = if names.is_empty() {
+                        "-".to_string()
+                    } else {
+                        names.join(",")
                     };
                     let _ = writeln!(
                         out,
@@ -164,11 +171,11 @@ impl WorkspaceHost {
             }
             "source.text_query" => {
                 let (source, _) = source_of(ws, &call)?;
-                let res = source
-                    .query(Query::Text {
-                        dialect: call.str("dialect").unwrap_or("sql").to_string(),
-                        text: call.str("text").unwrap_or_default().to_string(),
-                    })
+                let query = Query::Text {
+                    dialect: call.str("dialect").unwrap_or("sql").to_string(),
+                    text: call.str("text").unwrap_or_default().to_string(),
+                };
+                let res = moonkale_graph_query::query(source.as_ref(), query)
                     .await
                     .map_err(|e| e.to_string())?;
                 Ok(table_text(&res))

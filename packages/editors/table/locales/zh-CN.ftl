@@ -1,5 +1,5 @@
 extension-name = 表格
-extension-description = 数据库来源的 SQL / Cypher 查询框和结果表格。
+extension-description = SQL / Cypher / Datalog 查询框和结果表格。
 table-running = 运行中…
 table-run = 运行（Ctrl+Enter）
 table-graph-title = 在图面板中绘制此查询返回的节点和边
@@ -51,3 +51,8 @@ table-op-null = 为空
 table-schema-changed = 表的列已更改。请刷新以加载新结构。
 
 table-result-actions = 结果操作
+table-datalog-command = Datalog：查询 { $source }
+table-datalog-title = Datalog · { $source }
+table-relations = 关系：{ $relations }
+table-example = 示例
+table-example-title = 填入示例：通过链接可以到达哪些内容

@@ -6,6 +6,7 @@
 
 | id | task | closed | commit | verified |
 |---|---|---|---|---|
+| Array Values (slice 3) | `logdet` of a `SmallCholesky` in `sophia/lang/lenticulum`, the first function of Lenticulum: on a diagonal, `Float64`, without the failure case ([[The Ladder to Lenticulum]]) | 2026-12-28 | [PR 182](https://github.com/MathStruct/Moonkale/pull/182) | three tests against Julia 1.13.4's values; read back from a store with the same ids |
 | B-115 (step 2) | Abstract types in the text: `abstract`, `<:` and bounds in both profiles, in `sophia build` and in the editor ([[Abstract Types]] §8). Left: step 3, the checker, after B-126 | 2026-12-28 | [PR 175](https://github.com/MathStruct/Moonkale/pull/175) | the tests of all Sophia crates and `sophia test sophia/lang`; no content id changed |
 | Array Values (slice 2) | The type checker knows vectors: `[a, b]`, `v[i]`, `length` and `==`; `sophia build` no longer lists their calls as without a method ([[Array Values]]) | 2026-12-28 | [PR 176](https://github.com/MathStruct/Moonkale/pull/176) | the tests of all Sophia crates and `sophia test sophia/lang` |
 | B-113 | A table of 21 `Prim` operations with stated meanings and a Rust reference, compared with Julia 1.13.1, all 8-bit integer operands included ([[prims]]) | 2026-12-27 | the pull request of B-113 | `cargo test -p sophialang-core --test prims`; a changed operation made two tests fail |
