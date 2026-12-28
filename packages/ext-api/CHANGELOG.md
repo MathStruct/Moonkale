@@ -1,5 +1,11 @@
 # Changelog — the library crates
 
+## Unreleased — Datalog over a source's graph (WP-20, 2026-12-28)
+
+- `TextDialect::Datalog` (`"datalog"`). Exhaustive matches on `TextDialect` need the new arm.
+- `risk::classify` reads `datalog` as `Risk::Read`.
+- `Source::forwards_queries` (default: `false`): a source that answers in another process says so.
+
 ## Unreleased — records of runs (WP-38, 2026-12-25)
 
 - `Extension::background` (default: none) is an unseen element, mounted once per window while the extension is on.

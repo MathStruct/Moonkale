@@ -1,5 +1,5 @@
 extension-name = Tabellen
-extension-description = SQL-/Cypher-Abfragefeld und Ergebnistabelle für Datenbankquellen.
+extension-description = SQL-, Cypher- und Datalog-Abfragefeld mit Ergebnistabelle.
 table-running = Läuft …
 table-run = Ausführen (Strg+Enter)
 table-graph-title = Die Knoten und Kanten dieser Abfrage im Graph-Panel zeichnen
@@ -51,3 +51,6 @@ table-op-null = Ist NULL
 table-schema-changed = Die Tabellenspalten wurden geändert. Zum Laden des neuen Schemas aktualisieren.
 
 table-result-actions = Ergebnisaktionen
+table-datalog-command = Datalog: { $source } abfragen
+table-datalog-title = Datalog · { $source }
+table-relations = Relationen: { $relations }

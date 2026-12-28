@@ -7,13 +7,16 @@ use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::ir::*;
 use crate::plan;
 use crate::{Error, Relations, Schema};
 
 type Tuple = Vec<Val>;
+
+/// A monotonic clock for the deadline: the time since some fixed point.
+pub type Clock = fn() -> Duration;
 
 /// Memoised lookups of one access path: key value → tuples.
 type Memo = HashMap<Val, Rc<Vec<Tuple>>>;
@@ -242,8 +245,10 @@ pub struct Exec<'a, R: Relations> {
     /// join's solutions: base reads in the middle of a join and the tuples
     /// the solutions add are counted against one budget.
     held: Rc<Cell<u64>>,
-    /// When the run started, if a deadline is to be enforced; see [`clock`].
-    started: Option<Instant>,
+    /// The clock the deadline is measured by; see [`system_clock`].
+    clock: Option<Clock>,
+    /// What `clock` read when the run started.
+    started: Duration,
     cancel: Option<&'a AtomicBool>,
     pub stats: Stats,
 }
@@ -267,17 +272,21 @@ fn val<'v>(params: &'v [Val], t: &'v Term, env: &'v [Option<Val>]) -> Option<&'v
     }
 }
 
-/// The start of a run, for the deadline. `wasm32-unknown-unknown` has no
-/// clock in `std` (`Instant::now` panics), so there the deadline is not
-/// enforced and the step and row budgets bound the work alone. A browser
-/// clock (`performance.now()`) can replace this placeholder (SPEC-009 §4).
+/// The clock a run starts with. `wasm32-unknown-unknown` has none in `std`
+/// (`Instant::now` panics), so there the deadline is not enforced unless the
+/// caller supplies one ([`Exec::with_clock`]); the step and row budgets still
+/// bound the work.
 #[cfg(not(target_arch = "wasm32"))]
-fn clock() -> Option<Instant> {
-    Some(Instant::now())
+fn system_clock() -> Option<Clock> {
+    fn now() -> Duration {
+        static EPOCH: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        EPOCH.get_or_init(std::time::Instant::now).elapsed()
+    }
+    Some(now)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn clock() -> Option<Instant> {
+fn system_clock() -> Option<Clock> {
     None
 }
 
@@ -294,10 +303,19 @@ impl<'a, R: Relations> Exec<'a, R> {
             anti: Vec::new(),
             trail: Vec::new(),
             held: Rc::new(Cell::new(0)),
-            started: clock(),
+            clock: system_clock(),
+            started: system_clock().map_or(Duration::ZERO, |c| c()),
             cancel: None,
             stats: Stats::default(),
         }
+    }
+
+    /// A run whose deadline is measured by `clock`, from now: for a target
+    /// without a clock in `std` (a browser's `performance.now()`).
+    pub fn with_clock(mut self, clock: Clock) -> Self {
+        self.clock = Some(clock);
+        self.started = clock();
+        self
     }
 
     /// A run with other set-at-a-time choices ([`Tuning`]).
@@ -446,11 +464,10 @@ impl<'a, R: Relations> Exec<'a, R> {
             if self.cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
                 return Err(Error::Limit("cancelled".into()));
             }
-            if self
-                .limits
-                .deadline
-                .is_some_and(|d| self.started.is_some_and(|s| s.elapsed() > d))
-            {
+            if self.limits.deadline.is_some_and(|d| {
+                self.clock
+                    .is_some_and(|now| now().saturating_sub(self.started) > d)
+            }) {
                 return Err(Error::Limit(format!(
                     "over the deadline of {:?}",
                     self.limits.deadline.unwrap()
@@ -989,6 +1006,45 @@ mod tests {
     /// An anti-join answers a negation only when its unbound arguments are
     /// distinct variables: `!refs(x, x)` with `x` unbound asks for a
     /// self-reference, which the projection on no columns cannot see.
+    /// The deadline is read from the clock the caller gives.
+    #[test]
+    fn a_caller_s_clock_bounds_a_run() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        /// Each reading is a second after the last.
+        fn ticking() -> Duration {
+            static SECONDS: AtomicU64 = AtomicU64::new(0);
+            Duration::from_secs(SECONDS.fetch_add(1, Ordering::Relaxed))
+        }
+        struct Many;
+        impl Relations for Many {
+            type Schema = Base;
+            type Error = Error;
+            fn probe(&self, _: Base, _: usize, _: &Val) -> Result<Vec<Tuple>, Error> {
+                Ok(Vec::new())
+            }
+            fn scan(&self, _: Base) -> Result<Vec<Tuple>, Error> {
+                Ok((0..100)
+                    .map(|i| vec![Val::Id(Digest::of(&[i])), Val::Text("k".to_string())])
+                    .collect())
+            }
+            fn prefix(&self, _: Base, _: &str) -> Result<Vec<Tuple>, Error> {
+                Ok(Vec::new())
+            }
+        }
+        let text = "select a, b where def(a, _) && def(b, _)";
+        let (query, names) = crate::syntax::parse::<Base>(text).unwrap();
+        let strata = crate::check::check(&query, &names).unwrap().strata;
+        let limits = Limits {
+            deadline: Some(Duration::from_millis(1)),
+            ..Limits::default()
+        };
+        let mut exec = Exec::new(&Many, &[], limits).with_clock(ticking);
+        let Err(e) = run(&mut exec, &query, &strata) else {
+            panic!("the deadline is past")
+        };
+        assert!(e.to_string().contains("deadline"), "{e}");
+    }
+
     #[test]
     fn anti_join_needs_distinct_free_variables() {
         let def = Literal::Pos(Atom {

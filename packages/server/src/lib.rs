@@ -367,7 +367,8 @@ pub async fn query_source(
     let s = state::registry()
         .get(&source)
         .ok_or_else(|| server_error("unknown source"))?;
-    Ok(s.query(q).await)
+    // A `datalog` text is answered here, where the source is (ADR-0038).
+    Ok(moonkale_graph_query::query(s.as_ref(), q).await)
 }
 
 #[post("/api/sources/fetch_text")]
