@@ -81,6 +81,7 @@ data Array :: Type --> Type          # example only
 - **`sophia build` refuses** a method that names an erased argument, and says which type to change. The interpreter stops at such a method in a store that was built otherwise.
 - **A kept type is computed,** so what it is made of cannot be erased: `Array.empty(List(A))` needs an `A` that is not erased ([[well_formed]]).
 - No content id changed.
+- **Written shorter since 2026-12-28** (B-126): `data Array(A::Type)` keeps its argument and `data List({A::Type})` erases it, with the constructors written without it. A `struct` has the same list: `struct Dual(T<:Real)`.
 
 ## How much of Lenticulum needs it
 

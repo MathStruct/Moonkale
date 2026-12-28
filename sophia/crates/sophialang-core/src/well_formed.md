@@ -32,3 +32,5 @@ The checks run on definitions that already have an id, so they cannot change one
 A definition is walked with a list of work and one shared environment, so any depth works. The interfaces read (not the bodies) are kept for the next definition. At most 20 faults are given for one definition.
 
 Tests: `tests/well_formed.rs`, a refused and an accepted example for each rule, and all combinations of kind, type and body.
+
+**A struct's type parameters** (B-126) are bound in its fields. Its constructor takes them before the fields, a case of a `match` names both, and `Dual(Float64)` with exactly the parameters is a type. An erased one (`{T::Type}`) follows the rules of any erased argument.

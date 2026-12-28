@@ -35,7 +35,8 @@ pub fn classify(dialect: &str, text: &str) -> Risk {
     match dialect {
         "sql" => classify_sql(text),
         "cypher" => classify_cypher(text),
-        "kv" | "helix" => Risk::Read,
+        // Datalog has no statement that writes.
+        "kv" | "helix" | "datalog" => Risk::Read,
         _ => Risk::Unknown,
     }
 }

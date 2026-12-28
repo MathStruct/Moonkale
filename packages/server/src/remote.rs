@@ -53,6 +53,10 @@ impl Source for RemoteSource {
         self.descriptor.clone()
     }
 
+    fn forwards_queries(&self) -> bool {
+        true
+    }
+
     async fn query(&self, query: Query) -> Result<QueryResult, SourceError> {
         crate::query_source(self.id(), query)
             .await

@@ -115,18 +115,11 @@ fn edge_kind(kind: &EdgeKind) -> String {
 #[derive(Default)]
 struct Rel {
     tuples: Vec<Tuple>,
-    seen: HashSet<Tuple>,
     by: [OnceCell<HashMap<Val, Vec<usize>>>; 2],
     sorted: OnceCell<BTreeMap<String, Vec<usize>>>,
 }
 
 impl Rel {
-    fn push(&mut self, t: Tuple) {
-        if self.seen.insert(t.clone()) {
-            self.tuples.push(t);
-        }
-    }
-
     fn pick(&self, at: Option<&Vec<usize>>) -> Vec<Tuple> {
         at.map_or_else(Vec::new, |at| {
             at.iter().map(|&i| self.tuples[i].clone()).collect()
@@ -134,52 +127,86 @@ impl Rel {
     }
 }
 
-pub(crate) struct Facts {
-    rels: [Rel; 6],
+/// The facts of one graph. A relation is made when a query first reads it:
+/// over a large graph making them costs more than most queries, and a query
+/// reads few of the six.
+pub(crate) struct Facts<'a> {
+    /// Each node once.
+    nodes: Vec<&'a Node>,
+    edges: &'a [Edge],
+    rels: [OnceCell<Rel>; 6],
 }
 
-impl Facts {
-    pub(crate) fn new(nodes: &[Node], edges: &[Edge]) -> Facts {
-        let mut rels: [Rel; 6] = Default::default();
-        for n in nodes {
-            let id = id_of(n.id);
-            let text = |s: &str| Val::Text(s.to_string());
-            rels[Graph::Node as usize].push(vec![id.clone(), Val::Text(node_kind(&n.kind))]);
-            rels[Graph::Label as usize].push(vec![id.clone(), text(&n.label)]);
-            rels[Graph::Key as usize].push(vec![id.clone(), text(&n.native_key)]);
-            for (name, value) in &n.props {
-                let (rel, value) = match value {
-                    Value::Text(s) => (Graph::Prop, text(s)),
-                    Value::Bool(_) | Value::DateTime(_) => (Graph::Prop, text(&value.to_string())),
-                    Value::Int(i) => (Graph::Num, Val::Int(*i)),
-                    _ => continue,
-                };
-                rels[rel as usize].push(vec![id.clone(), text(name), value]);
+impl<'a> Facts<'a> {
+    pub(crate) fn new(nodes: &'a [Node], edges: &'a [Edge]) -> Facts<'a> {
+        let mut seen = HashSet::with_capacity(nodes.len());
+        Facts {
+            nodes: nodes.iter().filter(|n| seen.insert(n.id)).collect(),
+            edges,
+            rels: Default::default(),
+        }
+    }
+
+    fn rel(&self, relation: Graph) -> &Rel {
+        self.rels[relation as usize].get_or_init(|| Rel {
+            tuples: self.tuples(relation),
+            ..Rel::default()
+        })
+    }
+
+    fn tuples(&self, relation: Graph) -> Vec<Tuple> {
+        let text = |s: &str| Val::Text(s.to_string());
+        let of_each = |column: &dyn Fn(&Node) -> Val| {
+            self.nodes
+                .iter()
+                .map(|n| vec![id_of(n.id), column(n)])
+                .collect()
+        };
+        match relation {
+            Graph::Node => of_each(&|n| Val::Text(node_kind(&n.kind))),
+            Graph::Label => of_each(&|n| text(&n.label)),
+            Graph::Key => of_each(&|n| text(&n.native_key)),
+            Graph::Prop | Graph::Num => {
+                let mut tuples = Vec::new();
+                for n in &self.nodes {
+                    for (name, value) in &n.props {
+                        let (of, value) = match value {
+                            Value::Text(s) => (Graph::Prop, text(s)),
+                            Value::Bool(_) | Value::DateTime(_) => {
+                                (Graph::Prop, text(&value.to_string()))
+                            }
+                            Value::Int(i) => (Graph::Num, Val::Int(*i)),
+                            _ => continue,
+                        };
+                        if of == relation {
+                            tuples.push(vec![id_of(n.id), text(name), value]);
+                        }
+                    }
+                }
+                tuples
+            }
+            Graph::Edge => {
+                // An edge to a node that is not listed (a cut graph) is no
+                // fact: its end would have no `node`, `label` or `key`.
+                let listed: HashSet<NodeId> = self.nodes.iter().map(|n| n.id).collect();
+                let mut seen = HashSet::new();
+                self.edges
+                    .iter()
+                    .filter(|e| listed.contains(&e.from) && listed.contains(&e.to))
+                    .filter(|e| seen.insert((e.from, e.to, &e.kind)))
+                    .map(|e| vec![id_of(e.from), id_of(e.to), Val::Text(edge_kind(&e.kind))])
+                    .collect()
             }
         }
-        // An edge to a node that is not listed (a cut graph) is no fact: its
-        // end would have no `node`, `label` or `key`.
-        let listed: HashSet<NodeId> = nodes.iter().map(|n| n.id).collect();
-        for e in edges {
-            if !(listed.contains(&e.from) && listed.contains(&e.to)) {
-                continue;
-            }
-            rels[Graph::Edge as usize].push(vec![
-                id_of(e.from),
-                id_of(e.to),
-                Val::Text(edge_kind(&e.kind)),
-            ]);
-        }
-        Facts { rels }
     }
 }
 
-impl Relations for Facts {
+impl Relations for Facts<'_> {
     type Schema = Graph;
     type Error = Error;
 
     fn probe(&self, relation: Graph, col: usize, key: &Val) -> Result<Vec<Tuple>, Error> {
-        let rel = &self.rels[relation as usize];
+        let rel = self.rel(relation);
         let index = rel.by[col].get_or_init(|| {
             let mut index: HashMap<Val, Vec<usize>> = HashMap::new();
             for (i, t) in rel.tuples.iter().enumerate() {
@@ -191,11 +218,11 @@ impl Relations for Facts {
     }
 
     fn scan(&self, relation: Graph) -> Result<Vec<Tuple>, Error> {
-        Ok(self.rels[relation as usize].tuples.clone())
+        Ok(self.rel(relation).tuples.clone())
     }
 
     fn prefix(&self, relation: Graph, prefix: &str) -> Result<Vec<Tuple>, Error> {
-        let rel = &self.rels[relation as usize];
+        let rel = self.rel(relation);
         let sorted = rel.sorted.get_or_init(|| {
             let mut sorted: BTreeMap<String, Vec<usize>> = BTreeMap::new();
             for (i, t) in rel.tuples.iter().enumerate() {

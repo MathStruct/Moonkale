@@ -81,3 +81,47 @@ fn the_committed_source_builds() {
         assert!(!e.spans.is_empty(), "{ns}");
     }
 }
+
+/// The `logdet` of the ladder to Lenticulum, printed from a store and built
+/// again, is the same definitions.
+#[test]
+fn the_logdet_reads_back_from_a_store() {
+    const NS: &str = "lenticulum.small_cholesky";
+    const FILE: &str = "lenticulum/small_cholesky.sph";
+    let lang = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../lang");
+    let mut tree = Tree::read(&lang).unwrap_or_else(|e| panic!("{e}"));
+    let plan = tree.plan().unwrap_or_else(|e| panic!("{e}"));
+
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("s");
+    plan.write(&Store::new(Sqlite::open(&file).unwrap()))
+        .unwrap();
+    let i = Interface::open(Sqlite::open(&file).unwrap(), "ci").unwrap();
+    let e = i.export(NS).unwrap();
+    assert_eq!(e.left_out, []);
+    assert_eq!(e.aliases, []);
+    drop(i);
+
+    // The file as the store prints it, among the other files as they are.
+    let text = format!("namespace {NS}\n\n{}", e.text);
+    let old = tree.files.insert(FILE.into(), text.clone());
+    assert!(old.is_some(), "{FILE} is not among the files");
+    let again = tree.plan().unwrap_or_else(|e| panic!("{e}\n{text}"));
+    assert_eq!(again.ids(), plan.ids(), "{text}");
+    // A struct keeps its id when its fields change; its layout is a member,
+    // which the store compares too.
+    let report = again
+        .write(&Store::new(Sqlite::open(&file).unwrap()))
+        .unwrap()
+        .store;
+    assert!(report.added.is_empty(), "{:?}", report.added);
+    assert!(report.changed.is_empty(), "{:?}", report.changed);
+    assert_eq!(report.members_changed, 0, "{text}");
+    let bad: Vec<_> = again
+        .run_tests(Default::default())
+        .into_iter()
+        .filter(|t| t.problem.is_some())
+        .collect();
+    assert!(bad.is_empty(), "{bad:#?}");
+    println!("{text}");
+}

@@ -62,6 +62,10 @@ pub enum TextDialect {
     /// Sophia's own query language (Sophia SPEC-007): `select p, d where
     /// name(p, d)`, read-only.
     SophiaQuery,
+    /// Datalog over a source's graph, read-only (ADR-0038). No source declares
+    /// it: whoever holds a source answers it from the source's answer to
+    /// `Query::All` (`moonkale-graph-query`).
+    Datalog,
 }
 
 impl TextDialect {
@@ -74,6 +78,7 @@ impl TextDialect {
             TextDialect::Kv => "kv",
             TextDialect::Helix => "helix",
             TextDialect::SophiaQuery => "query",
+            TextDialect::Datalog => "datalog",
         }
     }
 }

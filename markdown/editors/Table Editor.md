@@ -21,6 +21,23 @@ Not yet: "open as table" for other sources.
 
 Prior art for what comes next (the Supabase table editor) will be studied for requirements only; what Moonkale rejects goes to [[Scrutiny]].
 
+## Datalog over a source's graph (WP-20, 2026-12-28)
+Every source with a graph of its own also answers `datalog`: rules and one `select` over `node`, `label`, `key`, `edge`, `prop` and `num` ([[ADR-0038 One Datalog engine for Sophia and the graph]], `packages/services/graph-query/graph-query.md`). It is read-only.
+
+```
+query reached
+  to(a, b) = edge(a, b, :Links)
+  to(a, c) = to(a, b) && edge(b, c, :Links)
+  select b where key(h, "Home.md") && to(h, b)
+end
+```
+
+- On a database table it is a second dialect button; its default asks what hangs on the table (a SQL table's columns).
+- A folder index, a Sophia store and a database open the box from the command palette: **Datalog: query …** (one command per source). A folder itself has none; its index does.
+- The relations of the chosen dialect are written under the text.
+- Node cells are links; **Show in Graph** draws the nodes the rows name with the source's edges among them, the folder index's too.
+- A database gives its schema graph, not its rows.
+
 ## Pushdown
 SQLite, DuckDB and Turso advertise `Capabilities::table_query` and accept
 `Source::query_rows(table, TableQuery)`. Sort names/directions, typed column

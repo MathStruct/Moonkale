@@ -1036,7 +1036,14 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
             .as_ref()
             .and_then(|pid| indices.iter().find(|s| &s.descriptor.id == pid).cloned());
         // A database source: draw its schema (or the requested query's result).
-        if let (Some(pid), None) = (picked_id.clone(), &picked_index) {
+        // A folder's index is drawn this way too while a query on it is shown.
+        let index_queried = request
+            .as_ref()
+            .is_some_and(|r| picked_id.as_ref() == Some(&r.source));
+        if let Some(pid) = picked_id
+            .clone()
+            .filter(|_| picked_index.is_none() || index_queried)
+        {
             let Some(handle) = ws
                 .sources
                 .open
@@ -1494,6 +1501,14 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
     let mut three_d = use_signal(|| false);
     let mut paste_text = use_signal(String::new);
     let has_request = ws.docs.graph_request.read().is_some();
+    // A query on the picked folder index, and whether it is what is shown.
+    let request_here = ws
+        .docs
+        .graph_request
+        .read()
+        .as_ref()
+        .is_some_and(|r| picked() == Some(r.source.clone()));
+    let index_query = request_here && db_mode() == DbMode::Query;
     let picked_str = picked().map(|p| p.to_string()).unwrap_or_default();
     let choice_source = picked().or_else(|| {
         ws.sources
@@ -1582,8 +1597,11 @@ pub fn GraphPanel(ws: Workspace, panel_id: String) -> Element {
                         span { class: "mk-graph-modes", span { class: "mk-muted", {t!(ws, L, "graph-trace-modes")} } }
                     } else if is_index {
                         span { class: "mk-graph-modes",
-                            button { class: if mode() == Mode::Whole { "mk-btn mk-btn-on" } else { "mk-btn" }, onclick: moonkale_ext_api::crash::event(move |_| mode.set(Mode::Whole)), {t!(ws, L, "graph-whole")} }
-                            button { class: if mode() == Mode::Local { "mk-btn mk-btn-on" } else { "mk-btn" }, onclick: moonkale_ext_api::crash::event(move |_| mode.set(Mode::Local)), title: t!(ws, L, "graph-local-title"), {t!(ws, L, "graph-local")} }
+                            button { class: if mode() == Mode::Whole && !index_query { "mk-btn mk-btn-on" } else { "mk-btn" }, onclick: moonkale_ext_api::crash::event(move |_| { if db_mode() == DbMode::Query { db_mode.set(DbMode::Data); } mode.set(Mode::Whole); }), {t!(ws, L, "graph-whole")} }
+                            button { class: if mode() == Mode::Local && !index_query { "mk-btn mk-btn-on" } else { "mk-btn" }, onclick: moonkale_ext_api::crash::event(move |_| { if db_mode() == DbMode::Query { db_mode.set(DbMode::Data); } mode.set(Mode::Local); }), title: t!(ws, L, "graph-local-title"), {t!(ws, L, "graph-local")} }
+                            if request_here {
+                                button { class: if index_query { "mk-btn mk-btn-on" } else { "mk-btn" }, onclick: moonkale_ext_api::crash::event(move |_| db_mode.set(DbMode::Query)), title: t!(ws, L, "graph-query-title"), {t!(ws, L, "graph-query")} }
+                            }
                         }
                     } else {
                         span { class: "mk-graph-modes",

@@ -29,18 +29,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09c | The Lenticulum library from end to end: draw a chain, set a direction, generate, run with real Julia, compare the values. WP-09a and b are done | `packages/web/tests/e2e` | S | WP-09c |
-| 2 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser, the choice of LaTeX or Typst, and keeping every delimiter on save are built. Next: the rich editor renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
-| 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
-| 4 | Arrays | `[a, b]`, `v[i]`, `T[a]` and `length` ([[Array Values]]). The interpreter and the text are built; next `sophia build`, the checker and the editor | `sophialang-check`, `sophia-build` | L | arrays |
-| 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8. The core is built; next the text: `abstract` and `<:` | `sophialang-syntax`, `sophia-interface` | L | sophia |
-| 6 | WP-38 | RxInfer runs send their values at each iteration ([[Backlog Flow and Julia]]) | `julia/` | L | RxInfer |
+| 1 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). Every delimiter form is kept and drawn with KaTeX or Typst. Next: the settings `order` and `force`, and the normaliser | `packages/js/milkdown`, `editors/markdown`, `packages/math` | M | math settings |
+| 2 | WP-38 | Lenticulum's generated program sends the messages on the wires and an energy per factor ([[Julia and Lenticulum]], *WP-38*) | `julia/` | M | Lenticulum messages |
+| 3 | — | `Matrix(A)` in sophialang, made with `reshape(v, 2, 2)`, and `logdet` on a matrix ([[The Ladder to Lenticulum]]; the literal comes later) | the Sophia crates, `sophia/lang` | M | matrices |
 
 **Next, when what they wait for is merged:**
 
-- after 4 and 5: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
-- after 5, step 2: type parameters of a `struct`, `struct Dual(T<:Real) <: Real` (B-126; round brackets, Daniel 2026-12-28).
-- after 4: `logdet` of a `SmallCholesky`, the first function of Lenticulum ([[The Ladder to Lenticulum]]).
+- after 3: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2 and type parameters (B-126) are built. It also enforces bounds.
+- after 3: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
+- after 1: diagnostics, index and search over formulas (WP-36, the rest).
+- after 2: RxInfer's messages on wires. WP-45, statistical logic programs in the flow model, waits for nothing any more; split it first ([[Backlog Flow and Julia]]).
 
 ## Sections
 
@@ -62,9 +60,7 @@ The open rows that need another open row. A dotted line means "goes better after
 ```mermaid
 graph LR
   WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
-  WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
-  WP19[WP-19 annotations<br/>layer] -.-> WP20
-  WP19 --> WP30[WP-30 rendering<br/>settings]
+  WP19[WP-19 annotations<br/>layer] --> WP30[WP-30 rendering<br/>settings]
   WP18[WP-18 Unison source] --> WP30
   WP19 -.-> WP50[WP-50 comments]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]

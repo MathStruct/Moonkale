@@ -1,5 +1,5 @@
 extension-name = Tables
-extension-description = SQL / Cypher query box and result grid for database sources.
+extension-description = SQL / Cypher / Datalog query box and result grid.
 table-running = Running…
 table-run = Run (Ctrl+Enter)
 table-graph-title = Draw the nodes and edges this query returns in the Graph panel
@@ -51,3 +51,8 @@ table-op-null = Is NULL
 table-schema-changed = The table columns changed. Refresh to load the new schema.
 
 table-result-actions = Result actions
+table-datalog-command = Datalog: query { $source }
+table-datalog-title = Datalog · { $source }
+table-relations = Relations: { $relations }
+table-example = Example
+table-example-title = Put an example in the box: what reaches what over links
