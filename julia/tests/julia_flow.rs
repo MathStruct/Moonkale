@@ -18,7 +18,9 @@ fn kinds(f: &Flow) -> Vec<&str> {
 /// variable and one linear factor. The data factors are the variable's data.
 #[test]
 fn a_graph_with_a_plate_opens_whole_and_generates_again() {
-    let f = flow(include_str!("../Moonkale.jl/test/fixtures/plated.flow.json"));
+    let f = flow(include_str!(
+        "../Moonkale.jl/test/fixtures/plated.flow.json"
+    ));
     let lib = lenticulum_library();
     assert_eq!(validate(&f, std::slice::from_ref(&lib)), vec![]);
     assert_eq!(
@@ -66,7 +68,10 @@ fn a_factor_without_a_block_is_named_not_dropped() {
     assert_eq!((f.blocks.len(), f.wires.len()), (9, 10));
     let issues = validate(&f, std::slice::from_ref(&lib));
     assert_eq!(
-        issues.iter().map(|i| i.message.as_str()).collect::<Vec<_>>(),
+        issues
+            .iter()
+            .map(|i| i.message.as_str())
+            .collect::<Vec<_>>(),
         [
             "unknown block kind mycelium/FunctionFactor (is its extension enabled?)",
             "unknown block kind mycelium/SumFactor (is its extension enabled?)",

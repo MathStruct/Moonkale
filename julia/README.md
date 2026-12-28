@@ -34,7 +34,7 @@ then switch it on in **Settings → Extensions → Lux.jl library**; the flow ed
 
 ## Moonkale.jl
 
-A Julia package without dependencies outside the standard library (Julia 1.10 or newer). A program tells it what changed at each step, and it prints one JSON line for that, between whatever else the program prints. The lines are described in Moonkale's ADR-0035. **Moonkale does not show them yet**; its crate `moonkale-live` reads them.
+A Julia package without dependencies outside the standard library (Julia 1.10 or newer; drawing a graph needs what Mycelium needs, 1.12). A program tells it what changed at each step, and it prints one JSON line for that, between whatever else the program prints. The lines are described in Moonkale's ADR-0035. **Moonkale does not show them yet**; its crate `moonkale-live` reads them.
 
 ```julia
 using Moonkale
@@ -48,6 +48,25 @@ end
 ```
 
 `Moonkale.jl/examples/chain.jl` is a whole program: `julia --project=Moonkale.jl Moonkale.jl/examples/chain.jl`. Tests: `julia --project=Moonkale.jl -e 'using Pkg; Pkg.test()'`. It is not registered; add it with `Pkg.add(url = "https://github.com/MathStruct/Moonkale", subdir = "julia/Moonkale.jl")`.
+
+### A graph built in Julia, opened in the flow editor
+
+`Moonkale.write_flow` writes a `Mycelium.FactorGraph` as a `.flow.json` for the Lenticulum library above. It works once `Mycelium` is loaded (and `Lenticulum` with `LuxCore`, for its factors); `Moonkale.jl` itself still depends on neither.
+
+```julia
+using Moonkale, Mycelium, Lenticulum
+ps, st = LuxCore.setup(rng, g)
+Moonkale.write_flow("chain.flow.json", g; ps)   # A and b of each linear factor come from ps
+```
+
+- **Plates** are drawn once, the observed values of all replicas as the variable's `data`. A plate that cannot be drawn so (its replicas differ, or an edge added outside reaches into it) is drawn replica by replica, and the call says why.
+- **A data factor** becomes its variable's `data`, not a block.
+- **A factor without a block** (another factor type, vectors, learnt noise, a sum of other than two unit terms) is not left out. It is a block named after its Julia type, with its wires; the editor marks it as an unknown kind, and the call lists it in `not_drawn` with the reason. Such a flow generates no program until the block is replaced.
+- What the flow cannot say (a message rule other than belief propagation, frozen or detached parts, a plate weight) is listed in `notes`.
+
+The flow is a copy: changes made in the editor do not reach the Julia code that built the graph.
+
+`Mycelium` and `Lenticulum` are not registered, so `Pkg.test()` leaves out `test/mycelium.jl`, which compares what Julia writes with the flows in `test/fixtures/` (the Rust test `tests/julia_flow.rs` reads those). Run it in an environment with `Moonkale.jl`, `Mycelium`, `Lenticulum`, `LuxCore`, `Random` and `Test`: `julia --project=<env> julia/Moonkale.jl/test/runtests.jl`. Tried with Julia 1.13.4 and Lenticulum `e5881a5`; `MOONKALE_WRITE_FIXTURES=1` writes the fixtures anew.
 
 ## Developing it
 
