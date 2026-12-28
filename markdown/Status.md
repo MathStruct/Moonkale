@@ -22,7 +22,7 @@ tags: [status, moc]
 - **Design:** [[Abstract Types]] are open and a bound is written in the parameter list (Daniel).
 - **Plan:** [[The Ladder to Lenticulum]] lists what keeps each method of `LenticulumCore` from being lowered, and a first target.
 
-**2026-12-28.** The Lenticulum library is in: a factor graph drawn in the flow editor becomes a program for Lenticulum.jl, and its wires can have a direction (WP-09a, b; switch on *Lenticulum library* in a build with the `julia` feature). sophialang has a core for abstract types with bounds, which no text can write yet (B-115, step 1), and an accepted design for vectors ([[Array Values]]). Sophia's Datalog engine can read a graph source; the query panel does not offer it yet (WP-20).
+**2026-12-28.** The Lenticulum library is in: a factor graph drawn in the flow editor becomes a program for Lenticulum.jl, and its wires can have a direction (WP-09a, b; switch on *Lenticulum library* in a build with the `julia` feature). sophialang has a core for abstract types with bounds (B-115, step 1) and an accepted design for vectors ([[Array Values]]).
 
 A tree can also add its own methods to `+` and other built-ins, and `std` does so for `Index` (B-123).
 
@@ -32,7 +32,7 @@ In the evening:
 
 - **Math:** the rich Markdown editor draws every formula with KaTeX or Typst, whichever it is (WP-36). Settings and the normaliser are next.
 - **Runs:** an RxInfer program shows its values after every iteration while it runs (WP-38; needs RxInfer 6). The Lenticulum library has been run from drawing to values with real Julia (WP-09c).
-- **sophialang:** abstract types and bounds can be written (`abstract`, `<:`; B-115, step 2), and the type checker knows vectors. The first function of Lenticulum runs: `logdet` of a `SmallCholesky`, on its diagonal.
+- **sophialang:** abstract types and bounds can be written (`abstract`, `<:`; B-115, step 2), and the type checker knows vectors. The first function of Lenticulum runs: `logdet` of a `SmallCholesky`, on its diagonal. A `struct` or a `data` can have type parameters, `struct Dual(T<:Real) <: Real` (B-126).
 - **Queries:** Datalog over any source's graph in the query panel (WP-20).
 
 Test results kept by an older build are not reused; the tests run once more.
