@@ -15,7 +15,7 @@ A method can have several. "Today" is the interpreter (`sophialang_eval`, B-127 
 | 280 | is one of several methods of its function | runs in sophialang (B-131 slice a); whether its rules match Julia's for these signatures is B-115 |
 | 207 | calls a primitive or a library function | the 21 operations of [[prims]] run; other primitives have no meaning yet, library functions are not written |
 | 155 | calls a function with several methods | as above |
-| 138 | arrays (indexing, literals, ranges, `size`, `length`) | no array value, no `getindex` |
+| 138 | arrays (indexing, literals, ranges, `size`, `length`) | since 2026-12-28 `Vector` and `Matrix` with `getindex`, `length` and `size(m, d)` ([[Array Values]]); no ranges, no matrix literal |
 | 106 | `LinearAlgebra` | needs arrays and either kernels or foreign calls |
 | 100 | field access | lowerable: `match` on the constructor |
 | 88 | types as values (`zero(T)`, `eltype`, `isa`) | types are values since B-131 slice c; `eltype` works on a type that keeps its argument, `zero(T)` needs a method for one type ([[SP-016 Dispatch on type arguments that are erased]]) |
@@ -88,16 +88,27 @@ What a session starting it needs, as of 2026-12-28. The design proposed for it: 
 
 Done 2026-12-28, in `sophia/lang/lenticulum/small_cholesky.sph`: the struct with the diagonal as its factor, the tail-recursive sum of `log`, and tests for `[1.0, 2.0, 3.0]` (Julia 1.13.4: `3.58351893845611`), for no element (`0.0`) and for one element `2.0` (`1.3862943611198906`, twice `log(2.0)`). `sophia test sophia/lang` runs them; `the_logdet_reads_back_from_a_store` (`sophia-build/tests/lang.rs`) prints the namespace from a store, builds the text again and finds every id and member unchanged. Nothing of the language was missing, and no existing id changed.
 
-It is not yet Lenticulum's method: the factor is a diagonal where Lenticulum reads `U[i, i]` of a matrix, `T` is `Float64`, and a factorisation that failed is not told apart.
+## `Matrix(A)`: done
 
-## Next: `Matrix(A)` (recommended)
+Done 2026-12-28 ([[Array Values]] §5): the type `Matrix(A)`, `reshape(v, m, n)`, `m[i, j]`, `size(m, d)`, `length` and `==`, in the interpreter, the text, `sophia build` and the type checker. `SmallCholesky` holds a `Matrix(Float64)` now, and `logdet` reads `U[i, i]` of it, as Lenticulum's loop does. Its tests compare with Julia 1.13.1 (`nix develop ./sophia`), which ran the same loop:
 
-As of 2026-12-28; a proposal, nothing of it built or tried. The other candidate was the failure case (`issuccess`, `PosDefException`). That needs only an `info::Int64` field and a `data` for the result, which run today, but its shape is B-114's decision on errors, and it brings no other function of the package closer. A matrix is what `logdet` really reads, and what `_well_conditioned_cholesky` and the kernels after it read and write.
+| factor `U` | value |
+|---|---|
+| `[2.0 0.5 0.25; 0.0 3.0 1.5; 0.0 0.0 5.0]` | `6.80239476332431` |
+| of `cholesky([4.0 2.0; 2.0 3.0])`, with the `2.0` that LAPACK leaves below the diagonal | `2.079441541679836`, also what `logdet` of the factorisation gives |
+| the diagonal `1.0, 2.0, 3.0` | `3.58351893845611` |
+| 0×0, and the 1×1 matrix `2.0` | `0.0`, `1.3862943611198906` |
 
-- **The task:** `Matrix(A)`, column-major, `m[i, j]` as `getindex(m, i, j)` ([[Array Values]] §1), and `logdet` on a matrix factor, reading `U[i, i]`, against the same Julia value.
-- **A new built-in type name** (`identity.types`, `resolve.rs`, `well_formed.rs`) that keeps its argument, as `Vector` does (`keeps` in `methods.rs`, `types.rs` in the interpreter).
-- **A way to make one.** Julia's literal `[1.0 0.0; 0.0 1.0]` is new syntax in both profiles and the printer. Julia's `reshape(v, 2, 2)` parses today and is one new built-in function (`identity.functions`). Recommended: `reshape` first, the literal later. The choice is the orchestrator's.
-- **`getindex` with two indices**, each a `std.index.Index`, out of range refused for each separately (position `(3, 1)` of a 2×2 matrix is not element 3).
-- **`size(m, 1)`** for the `n` of the loop, which needs one more name: `size` is another built-in function name. `size(m, d)` takes a plain `Int64` in Julia, a dimension and not a position, so it is not an `Index`.
-- **The checker** (`check.rs` in `sophialang-check`): the types of the new built-ins, otherwise *not decided*.
-- **Every `sophialang.toml`** has to list the new names, and the interpreter `VERSION` goes up (two tests pin it). No existing content id may change: only new names.
+The ids of `SmallCholesky`'s layout, `logdet` and `logdet_from` are new because their text is; no other id changed.
+
+It is still not all of Lenticulum's method: `T` is `Float64`, and a factorisation that failed is not told apart.
+
+## Next: `_well_conditioned_cholesky` (recommended)
+
+As of 2026-12-28; a proposal, nothing of it built or tried.
+
+- **Why this one:** rung 1 above. It reads the diagonals of two matrices and makes none, so it needs nothing that waits for B-114. `sqrt` has a meaning (`sqrt_float` in [[prims]]) and is wrapped in `sophia/lang/std/float.sph`, comparisons run, and an early `return` becomes a `match`.
+- **First step:** read the function in `small_cholesky.jl` and list the calls it makes. This page knows it only from the count above; a call such as `abs` or `max` would be a small function in `std.float`.
+- **Test** it on factors for which Julia says `true` and on some for which it says `false`, with one right at the limit.
+- **After it,** the first kernel, `_small_potrf_u!`, writes a matrix. Nothing makes one from computed elements yet: that is a function from positions to elements (Julia's comprehension) or `setindex!`, which waits for B-114. This is the decision to prepare next.
+- **Left aside:** the matrix literal, which only makes tests shorter, and the failure case (`issuccess`, `PosDefException`), whose shape B-114 decides.

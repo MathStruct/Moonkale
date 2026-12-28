@@ -158,7 +158,7 @@ Abstract types and `<:`, and type parameters of a `struct` (both built since: [[
 
 ## As built: step d, methods of built-ins (§5.6, 2026-12-28)
 
-`+ - * /`, `< <= > >=`, `getindex`, `length` and `map` take methods. The first use is `std.index`: `Index + Int64` and `Index - Int64`.
+`+ - * /`, `< <= > >=`, `getindex`, `length`, `map`, `reshape` and `size` take methods (the last two since 2026-12-28, with matrices). The first use is `std.index`: `Index + Int64` and `Index - Int64`.
 
 **Text.** Like any method, with the operator as the name, the same in both profiles; no `Base.`:
 
@@ -178,7 +178,7 @@ method +(i: Index, k: Int64) -> Index {
 - an operator's method with other than two parameters;
 - a method of `==` or `!=`: they compare values by structure, also inside other values, and a method would have to hold there too;
 - a method of any other built-in (`Int64`, `Any`);
-- a `getindex` method that the built-in meaning would always win over: a type as its first parameter, or a `Vector` and an `Index` ([[Array Values]]);
+- a `getindex` method that the built-in meaning would always win over: a type as its first parameter, a `Vector` and an `Index`, or a `Matrix` and two ([[Array Values]]);
 - duplicates, ambiguity and SP-016, as for every generic function.
 
 An operator keeps its own meaning on its own types; methods are asked only for other operands (the interpreter did this already).
@@ -191,4 +191,4 @@ An operator keeps its own meaning on its own types; methods are asked only for o
 
 A type with several names has them under its smallest name alone. A type that the text of a namespace no longer declares keeps its methods while the type has a name outside that text. Methods of a `data` that was replaced elsewhere, and so has no name left, stay in the built-in's table and no text shows them.
 
-**Left open.** The type of a call of such a method is undecided for the type checker, as for every generic call. A namespace that has its own `length` (or `map`, `getindex`) cannot name the built-in: the text of a type there with such a method does not read back.
+**Left open.** The type of a call of such a method is undecided for the type checker, as for every generic call. A namespace that has its own `length` (or `map`, `getindex`, `size`, `reshape`) cannot name the built-in: the text of a type there with such a method does not read back.

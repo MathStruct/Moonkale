@@ -289,16 +289,21 @@ fn matrices_are_equal_by_shape_and_elements() {
     }
 }
 
+/// Nine: five arguments, two elements, the vector and the type `Int64`. The
+/// matrix is the tenth.
 #[test]
 fn a_matrix_counts_against_the_limits() {
-    let made = |values| {
-        let limits = Limits {
-            values,
-            ..Limits::default()
+    let least = |e: &str| {
+        let ends = |values: &usize| {
+            let limits = Limits {
+                values: *values,
+                ..Limits::default()
+            };
+            !matches!(run("Any", e, limits), Err(EvalError::Memory(_)))
         };
-        let few = |e: &str| run("Any", e, limits).is_ok();
-        [few("[1, 2]"), few("reshape([1, 2], 1, 2)")]
+        (1..100).find(ends).unwrap()
     };
-    let least = |k: usize| (1..100).find(|n| made(*n)[k]).unwrap();
-    assert!(least(1) > least(0));
+    // The first stops for its shape, just before it would make the matrix.
+    let made = ["reshape([1, 2], 1, 3)", "reshape([1, 2], 1, 2)"].map(least);
+    assert_eq!(made, [9, 10]);
 }

@@ -1123,6 +1123,13 @@ test reads = a[@index(1), @index(2)] == 3.0
         .plan()
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(plan.unmatched.len(), 2, "{:?}", plan.unmatched);
+
+    // The type checker names the index that is wrong, here the second.
+    let wrong = "namespace m\nfunction f(m::Matrix(Float64))::Float64\n    m[@index(1), 2]\nend\n";
+    let mut t = tree(&[("index.sph", index), ("m.sph", wrong)]);
+    t.config = include_str!("../../../lang/sophialang.toml").into();
+    let e = refusal(&t);
+    assert!(e.contains("m.sph:3:18") && e.contains("`Int64`"), "{e}");
 }
 
 /// Vectors from files, with the type checker on (Array Values): they run, the
