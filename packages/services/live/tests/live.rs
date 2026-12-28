@@ -294,3 +294,40 @@ fn many_nodes_leave_room_for_the_runs_own_numbers() {
     );
     assert!(rec.series().contains_key("loss"));
 }
+
+/// What a program of Moonkale's RxInfer generator printed, run with RxInfer
+/// 6.4.0: μ measured by two instances of a subsystem, each with its own
+/// precision `tau`, 30 mean-field iterations.
+#[test]
+fn a_recorded_rxinfer_run_is_read_iteration_by_iteration() {
+    let text = include_bytes!("fixtures/rxinfer-noisy.out");
+    let mut live = Live::new();
+    let mut changes = live.feed(text);
+    changes.extend(live.close());
+    assert_eq!(live.refused(), (0, 0, None));
+    assert_eq!(live.start().unwrap().kind, "rxinfer");
+    assert!(live.end().unwrap().ok);
+    let steps = changes.iter().filter(|c| matches!(c, Change::Step(_)));
+    assert_eq!(steps.count(), 30);
+    assert_eq!((live.first_step(), live.last_step()), (Some(1), Some(30)));
+    // The posteriors it printed are the last step's, on the flow's block
+    // ids; those inside a subsystem instance under their path.
+    for (block, printed) in [
+        ("mu", "μ"),
+        ("n-a/tau", "noisy_1_τ"),
+        ("n-b/tau", "noisy_2_τ"),
+    ] {
+        let prefix = format!("mean({printed}) = ");
+        let line = changes.iter().find_map(|c| match c {
+            Change::Log(line) => line.strip_prefix(&prefix),
+            _ => None,
+        });
+        let want: f64 = line.expect("printed").parse().unwrap();
+        assert_eq!(mean(live.now(), block), want, "{block}");
+    }
+    // Gone back to, an iteration shows what it showed then: beliefs move
+    // and the free energy falls.
+    let (first, last) = (live.at(1).unwrap(), live.at(30).unwrap());
+    assert!(mean(&first, "mu") < 0.001 && mean(&last, "mu") > 1.0);
+    assert!(first.scalars["free_energy"].0 > last.scalars["free_energy"].0);
+}

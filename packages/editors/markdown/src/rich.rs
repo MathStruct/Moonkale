@@ -2,7 +2,7 @@
 //! [`RichTextBackend`]. Rust owns the markdown (`Document`); the view emits
 //! whole-document changes, like the code editor did in Milestone 1.
 
-use crate::L;
+use crate::{math, L};
 use dioxus::document::{self, Eval};
 use dioxus::prelude::*;
 use moonkale_ext_api::{t, Workspace};
@@ -16,6 +16,8 @@ const CSS: Asset = asset!("/assets/rich.css");
 use moonkale_ext_api::media::math::KATEX_DIR;
 /// Per-folder KaTeX macros, relative to the folder root.
 pub const KATEX_FILE: &str = ".moonkale/katex.json";
+/// The folder's Typst definitions for formulas, relative to the folder root.
+pub const MATH_PREAMBLE_FILE: &str = ".moonkale/math.typ";
 
 /// The replaceable contract (a Rust-native rich text view would implement it).
 pub trait RichTextBackend {
@@ -25,6 +27,8 @@ pub trait RichTextBackend {
     fn set_wiki_status(&self, spans: &[moonkale_ext_api::wiki::WikiSpan]);
     /// The answer to a `[[` completion request.
     fn wiki_candidates(&self, id: u32, items: &[moonkale_ext_api::wiki::WikiCandidate]);
+    /// The answer to a formula the view asked about.
+    fn math_result(&self, id: u32, answer: math::Answer);
 }
 
 pub enum RichEvent {
@@ -46,6 +50,13 @@ pub enum RichEvent {
         id: u32,
         query: String,
     },
+    /// A formula to draw: answer with `math_result`.
+    Math(math::Request),
+    /// A formula that stands in code: answer with what it holds.
+    Unwrap {
+        id: u32,
+        code: String,
+    },
 }
 
 #[derive(Serialize)]
@@ -57,6 +68,9 @@ enum ToJs<'a> {
         /// (`rename_all` on the enum does not reach variant fields, P-077.)
         #[serde(rename = "katexMacros")]
         katex_macros: serde_json::Value,
+        /// Shown with the source of a formula no Typst compiler was reached for.
+        #[serde(rename = "mathNote")]
+        math_note: String,
     },
     SetText {
         text: &'a str,
@@ -64,6 +78,11 @@ enum ToJs<'a> {
     Image {
         id: u32,
         url: Option<String>,
+    },
+    Math {
+        id: u32,
+        #[serde(flatten)]
+        answer: math::Answer,
     },
     Focus,
     Destroy,
@@ -86,11 +105,35 @@ struct WikiStatusEntry {
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum FromJs {
     Ready,
-    Change { text: String },
-    Image { id: u32, path: String },
-    WikiLink { target: String },
-    WikiQuery { id: u32, query: String },
-    Error { message: String },
+    Change {
+        text: String,
+    },
+    Image {
+        id: u32,
+        path: String,
+    },
+    WikiLink {
+        target: String,
+    },
+    WikiQuery {
+        id: u32,
+        query: String,
+    },
+    Math {
+        id: u32,
+        tex: String,
+        display: bool,
+        marker: Option<String>,
+        #[serde(rename = "katexError")]
+        katex_error: Option<String>,
+    },
+    Unwrap {
+        id: u32,
+        code: String,
+    },
+    Error {
+        message: String,
+    },
 }
 
 // Every wait is bounded (Prompt26: "sometimes stuck at Loading rich
@@ -121,7 +164,7 @@ if (!ready()) {
 const md = window.moonkale.milkdown;
 const init = await dioxus.recv();
 try {
-    const started = md.mount(el, init.text, (text) => dioxus.send({ kind: "change", text }), (target) => dioxus.send({ kind: "wikiLink", target }), { onImage: (id, path) => dioxus.send({kind: "image", id, path}), katexMacros: init.katexMacros || {}, onWikiQuery: (id, query) => dioxus.send({ kind: "wikiQuery", id, query }) });
+    const started = md.mount(el, init.text, (text) => dioxus.send({ kind: "change", text }), (target) => dioxus.send({ kind: "wikiLink", target }), { onImage: (id, path) => dioxus.send({kind: "image", id, path}), onMath: (id, tex, display, marker, katexError) => dioxus.send({kind: "math", id, tex, display, marker, katexError}), onUnwrap: (id, code) => dioxus.send({kind: "unwrap", id, code}), mathNote: init.mathNote, katexMacros: init.katexMacros || {}, onWikiQuery: (id, query) => dioxus.send({ kind: "wikiQuery", id, query }) });
     const timeout = sleep(20000).then(() => { throw new Error("Milkdown did not start within 20 s"); });
     await Promise.race([started, timeout]);
 } catch (e) {
@@ -134,6 +177,7 @@ for (;;) {
     else if (msg.kind === "wikiStatus") md.setWikiStatus(el, msg.entries);
     else if (msg.kind === "wikiCandidates") md.wikiCandidates(el, msg.id, msg.items);
     else if (msg.kind === "image") md.imageResult(el, msg.id, msg.url);
+    else if (msg.kind === "math") md.mathResult(el, msg.id, msg);
     else if (msg.kind === "focus") md.focus(el);
     else if (msg.kind === "destroy") { md.destroy(el); break; }
 }
@@ -148,6 +192,7 @@ impl MilkdownBackend {
         element_id: String,
         initial: String,
         katex_macros: serde_json::Value,
+        math_note: String,
         on_event: Callback<RichEvent>,
     ) -> Self {
         let script = SCRIPT
@@ -160,6 +205,7 @@ impl MilkdownBackend {
         let _ = eval.send(ToJs::Init {
             text: &initial,
             katex_macros,
+            math_note,
         });
         let mut rx = eval;
         moonkale_ext_api::crash::spawn(async move {
@@ -171,6 +217,22 @@ impl MilkdownBackend {
                     Ok(FromJs::WikiLink { target }) => on_event.call(RichEvent::WikiLink(target)),
                     Ok(FromJs::WikiQuery { id, query }) => {
                         on_event.call(RichEvent::WikiQuery { id, query })
+                    }
+                    Ok(FromJs::Math {
+                        id,
+                        tex,
+                        display,
+                        marker,
+                        katex_error,
+                    }) => on_event.call(RichEvent::Math(math::Request {
+                        id,
+                        tex,
+                        display,
+                        marker: math::language(marker.as_deref()),
+                        katex_error,
+                    })),
+                    Ok(FromJs::Unwrap { id, code }) => {
+                        on_event.call(RichEvent::Unwrap { id, code })
                     }
                     Ok(FromJs::Error { message }) => {
                         tracing::warn!("milkdown: {message}");
@@ -205,6 +267,9 @@ impl RichTextBackend for MilkdownBackend {
     }
     fn wiki_candidates(&self, id: u32, items: &[moonkale_ext_api::wiki::WikiCandidate]) {
         let _ = self.eval.send(ToJs::WikiCandidates { id, items });
+    }
+    fn math_result(&self, id: u32, answer: math::Answer) {
+        let _ = self.eval.send(ToJs::Math { id, answer });
     }
 }
 
@@ -259,6 +324,54 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
     let mut last_seen = use_signal(|| split_frontmatter(&doc.peek().text).1.to_string());
     // The body holds math the view cannot write back: its edits are not taken.
     let locked = use_signal(|| false);
+    // Formulas waiting for an answer; one compile request is in flight at a
+    // time, holding every formula that arrived meanwhile (up to its caps).
+    let mut formulas: Signal<Vec<math::Request>> = use_signal(Vec::new);
+    let mut compiling = use_signal(|| false);
+    let mut preamble: Signal<String> = use_signal(String::new);
+    let answer_formulas = use_callback(move |()| {
+        if *compiling.peek() {
+            return;
+        }
+        compiling.set(true);
+        moonkale_ext_api::crash::spawn(async move {
+            loop {
+                // Collect what the view asks in one go.
+                futures_timer::Delay::new(std::time::Duration::from_millis(20)).await;
+                let mounted = backend.peek().clone();
+                let batch = math::take_batch(&mut formulas.write());
+                if batch.is_empty() {
+                    break;
+                }
+                let sources = math::typst_sources(&batch);
+                let compiled = match ws.compile_math() {
+                    _ if sources.is_empty() => Some(Vec::new()),
+                    Some(compile) => {
+                        let preamble = preamble.peek().clone();
+                        match compile(sources, preamble).await {
+                            Ok(results) => Some(results),
+                            Err(e) => {
+                                tracing::warn!("formulas: {e}");
+                                None
+                            }
+                        }
+                    }
+                    None => None,
+                };
+                let answers = math::answers(batch, compiled);
+                // A view that was replaced meanwhile asks again itself.
+                if let (Some(mounted), Some(current)) = (mounted, backend.peek().as_ref()) {
+                    if std::rc::Rc::ptr_eq(&mounted, current) {
+                        for (id, answer) in answers {
+                            current.math_result(id, answer);
+                        }
+                    }
+                }
+            }
+            compiling.set(false);
+        });
+    });
+
     // Why the view could not start; shown with Retry in place of "Loading…".
     let mut failed: Signal<Option<String>> = use_signal(|| None);
     // A callback, not a closure: `onmounted` starts the view and Retry starts
@@ -315,6 +428,15 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
                         let _ = ws.follow_wiki(&from, &target, true).await;
                     });
                 }
+                RichEvent::Math(request) => {
+                    formulas.write().push(request);
+                    answer_formulas.call(());
+                }
+                RichEvent::Unwrap { id, code } => {
+                    if let Some(b) = backend.peek().as_ref() {
+                        b.math_result(id, math::unwrap(&code));
+                    }
+                }
                 RichEvent::WikiQuery { id, query } => {
                     moonkale_ext_api::crash::spawn(async move {
                         let items = ws.wiki_candidates(&query, 12).await;
@@ -328,8 +450,11 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             let source = doc.peek().node.source.clone();
             moonkale_ext_api::crash::spawn(async move {
                 let macros = katex_macros(ws, &source).await;
+                preamble.set(math_preamble(ws, &source).await);
+                formulas.write().clear();
+                let note = t!(ws, L, "md-math-no-typst");
                 backend.set(Some(std::rc::Rc::new(MilkdownBackend::mount(
-                    element_id, initial, macros, on_event,
+                    element_id, initial, macros, note, on_event,
                 ))));
             });
         }
@@ -516,6 +641,26 @@ async fn katex_macros(mut ws: Workspace, source: &moonkale_core::SourceId) -> se
             serde_json::json!({})
         }
     }
+}
+
+/// The folder's `.moonkale/math.typ` for formulas; empty when absent or over
+/// the bound (the status bar says so).
+async fn math_preamble(mut ws: Workspace, source: &moonkale_core::SourceId) -> String {
+    const MAX: usize = 16 * 1024;
+    let text = ws
+        .read_text_at(source, MATH_PREAMBLE_FILE)
+        .await
+        .unwrap_or_default();
+    if text.len() > MAX {
+        ws.set_status(t!(
+            ws,
+            L,
+            "md-math-preamble-large",
+            file = MATH_PREAMBLE_FILE
+        ));
+        return String::new();
+    }
+    text
 }
 
 /// A font setting as a CSS `font-family` list, or `None` (#19: the value
