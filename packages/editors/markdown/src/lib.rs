@@ -12,6 +12,8 @@
 pub mod extension;
 pub mod links_panel;
 mod math;
+mod math_settings;
+mod normalise_command;
 pub mod rich;
 pub mod server;
 pub mod typst_preview;

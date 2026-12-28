@@ -63,3 +63,23 @@ test("a burst of edits asks once, and keeps the old drawing meanwhile", async ()
   answer()
   assert.equal(shown.innerHTML, "<svg>abcde</svg>")
 })
+
+test("a redraw asks again for what the page shows, keeping the drawing meanwhile", async () => {
+  const { asked, math, answer } = state()
+  const shown = host()
+  const block = host()
+  const gone = host()
+  math.render(shown, "x^2", false)
+  math.render(block, "typst y", true, "typst")
+  math.render(gone, "z", false)
+  answer()
+  gone.isConnected = false
+  math.redraw()
+  assert.deepEqual(asked.slice(3).map((a) => a.tex), ["x^2", "typst y"])
+  assert.equal(shown.innerHTML, "<svg>x^2</svg>")
+  // An answer to a question from before is not taken.
+  math.result(asked[0].id, { use: "svg", svg: "<svg>old</svg>" })
+  assert.equal(shown.innerHTML, "<svg>x^2</svg>")
+  math.result(asked[3].id, { use: "svg", svg: "<svg>new</svg>" })
+  assert.equal(shown.innerHTML, "<svg>new</svg>")
+})

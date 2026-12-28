@@ -79,7 +79,7 @@ pub mod wiki;
 pub use extension::SettingsTarget;
 pub use manifest::Manifest;
 pub use session::{SessionBus, SessionMessage, WindowId};
-pub use settings::{ExtensionsSettings, Scope, SecretRef, Settings, SettingsFile};
+pub use settings::{ExtensionsSettings, MathFile, Scope, SecretRef, Settings, SettingsFile};
 pub use workspace::{installed_local_state, local_state};
 pub use workspace::{
     AgentSessions, AttachFuture, AttachSource, Command, CompileMath, CompileMathFuture,

@@ -2,7 +2,7 @@
 //! [`RichTextBackend`]. Rust owns the markdown (`Document`); the view emits
 //! whole-document changes, like the code editor did in Milestone 1.
 
-use crate::{math, L};
+use crate::{math, math_settings, L};
 use dioxus::document::{self, Eval};
 use dioxus::prelude::*;
 use moonkale_ext_api::{t, Workspace};
@@ -29,6 +29,8 @@ pub trait RichTextBackend {
     fn wiki_candidates(&self, id: u32, items: &[moonkale_ext_api::wiki::WikiCandidate]);
     /// The answer to a formula the view asked about.
     fn math_result(&self, id: u32, answer: math::Answer);
+    /// The math settings changed: ask about every formula again.
+    fn math_redraw(&self);
 }
 
 pub enum RichEvent {
@@ -84,6 +86,7 @@ enum ToJs<'a> {
         #[serde(flatten)]
         answer: math::Answer,
     },
+    MathRedraw,
     Focus,
     Destroy,
     WikiStatus {
@@ -178,6 +181,7 @@ for (;;) {
     else if (msg.kind === "wikiCandidates") md.wikiCandidates(el, msg.id, msg.items);
     else if (msg.kind === "image") md.imageResult(el, msg.id, msg.url);
     else if (msg.kind === "math") md.mathResult(el, msg.id, msg);
+    else if (msg.kind === "mathRedraw") md.mathRedraw(el);
     else if (msg.kind === "focus") md.focus(el);
     else if (msg.kind === "destroy") { md.destroy(el); break; }
 }
@@ -271,6 +275,9 @@ impl RichTextBackend for MilkdownBackend {
     fn math_result(&self, id: u32, answer: math::Answer) {
         let _ = self.eval.send(ToJs::Math { id, answer });
     }
+    fn math_redraw(&self) {
+        let _ = self.eval.send(ToJs::MathRedraw);
+    }
 }
 
 impl Drop for MilkdownBackend {
@@ -329,6 +336,21 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
     let mut formulas: Signal<Vec<math::Request>> = use_signal(Vec::new);
     let mut compiling = use_signal(|| false);
     let mut preamble: Signal<String> = use_signal(String::new);
+    // What `.moonkale/markdown.json` says, and with it the settings and the
+    // front matter: which renderer the formulas try (WP-36).
+    let mut folder_math: Signal<moonkale_ext_api::MathFile> = use_signal(Default::default);
+    let preference = use_memo(move || {
+        let page = {
+            let d = doc.read();
+            let (front, _) = split_frontmatter(&d.text);
+            math_settings::front_matter(frontmatter_yaml(front))
+        };
+        math_settings::preference([
+            &ws.settings.resolved.read().math,
+            &folder_math.read(),
+            &page,
+        ])
+    });
     let answer_formulas = use_callback(move |()| {
         if *compiling.peek() {
             return;
@@ -339,7 +361,7 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
                 // Collect what the view asks in one go.
                 futures_timer::Delay::new(std::time::Duration::from_millis(20)).await;
                 let mounted = backend.peek().clone();
-                let batch = math::take_batch(&mut formulas.write());
+                let batch = math::take_batch(&mut formulas.write(), *preference.peek());
                 if batch.is_empty() {
                     break;
                 }
@@ -451,6 +473,7 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             moonkale_ext_api::crash::spawn(async move {
                 let macros = katex_macros(ws, &source).await;
                 preamble.set(math_preamble(ws, &source).await);
+                folder_math.set(folder_settings(ws, &source).await);
                 formulas.write().clear();
                 let note = t!(ws, L, "md-math-no-typst");
                 backend.set(Some(std::rc::Rc::new(MilkdownBackend::mount(
@@ -459,6 +482,40 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             });
         }
     });
+
+    // A save, or a change on disk, may have been `.moonkale/markdown.json`.
+    {
+        moonkale_ext_api::crash::use_effect(move || {
+            let _ = ws.sources.graph_epoch.read();
+            let _ = ws.sources.fs_epoch.read();
+            if !ready() {
+                return;
+            }
+            let source = doc.peek().node.source.clone();
+            moonkale_ext_api::crash::spawn(async move {
+                let read = folder_settings(ws, &source).await;
+                if *folder_math.peek() != read {
+                    folder_math.set(read);
+                }
+            });
+        });
+    }
+    // A changed preference draws the formulas of the open view again.
+    {
+        let mut drawn_with = use_signal(|| None);
+        moonkale_ext_api::crash::use_effect(move || {
+            let now = preference();
+            if !ready() {
+                return;
+            }
+            let before = drawn_with.replace(Some(now));
+            if before.is_some_and(|before| before != now) {
+                if let Some(b) = backend.peek().as_ref() {
+                    b.math_redraw();
+                }
+            }
+        });
+    }
 
     // Text replaced from outside (reload / revert): push it into the view.
     {
@@ -661,6 +718,22 @@ async fn math_preamble(mut ws: Workspace, source: &moonkale_core::SourceId) -> S
         return String::new();
     }
     text
+}
+
+/// The `math` object of the folder's `.moonkale/markdown.json`; nothing when
+/// it is absent or unreadable (the status bar says so).
+async fn folder_settings(
+    mut ws: Workspace,
+    source: &moonkale_core::SourceId,
+) -> moonkale_ext_api::MathFile {
+    let file = math_settings::MARKDOWN_FILE;
+    let Some(text) = ws.read_text_at(source, file).await else {
+        return Default::default();
+    };
+    math_settings::folder(&text).unwrap_or_else(|error| {
+        ws.set_status(t!(ws, L, "md-settings-ignored", file = file, error = error));
+        Default::default()
+    })
 }
 
 /// A font setting as a CSS `font-family` list, or `None` (#19: the value

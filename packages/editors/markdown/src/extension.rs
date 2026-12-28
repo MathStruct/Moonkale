@@ -45,15 +45,28 @@ impl Extension for LinksExtension {
     }
 
     fn commands(&self, ws: Workspace) -> Vec<moonkale_ext_api::CommandContribution> {
-        vec![moonkale_ext_api::CommandContribution::new(
-            "markdown.toggleMode",
-            t!(ws, L, "md-toggle-mode"),
-        )]
+        use moonkale_ext_api::CommandContribution as Command;
+        vec![
+            Command::new("markdown.toggleMode", t!(ws, L, "md-toggle-mode")),
+            Command::new("markdown.normaliseMath", t!(ws, L, "md-normalise-math")),
+            Command::new(
+                "markdown.normaliseMathBackslashes",
+                t!(ws, L, "md-normalise-math-backslashes"),
+            ),
+        ]
     }
 
     fn run_command(&self, id: &str, ws: Workspace) {
-        if id != "markdown.toggleMode" {
-            return;
+        use moonkale_math::Target;
+        match id {
+            "markdown.normaliseMath" => {
+                return crate::normalise_command::run(ws, Target::Dollars);
+            }
+            "markdown.normaliseMathBackslashes" => {
+                return crate::normalise_command::run(ws, Target::Backslashes);
+            }
+            "markdown.toggleMode" => {}
+            _ => return,
         }
         let Some((node, doc)) = ws.active_document() else {
             return;
@@ -160,6 +173,18 @@ impl Extension for LinksExtension {
 
     // Milestone 13: the markdown editor's settings live with the extension.
     fn settings(&self, ws: Workspace, target: SettingsTarget) -> Option<Element> {
+        let (first, force) = {
+            let p = crate::math_settings::preference([
+                &ws.settings.resolved.read().math,
+                &Default::default(),
+                &Default::default(),
+            ]);
+            let name = |l| match l {
+                moonkale_math::Language::Latex => "latex",
+                moonkale_math::Language::Typst => "typst",
+            };
+            (name(p.first), p.force.map_or("auto", name))
+        };
         let (rich, size, font, code_font) = {
             let s = ws.settings.resolved.read();
             (
@@ -174,6 +199,31 @@ impl Extension for LinksExtension {
                 input { r#type: "checkbox", checked: rich,
                     onchange: moonkale_ext_api::crash::event(move |e: dioxus::prelude::FormEvent| { let v = e.checked(); ws.update_settings_in(target, move |f| f.editor.markdown_rich = Some(v)); } )}
                 {t!(ws, L, "md-open-rich")}
+            }
+            // Which renderer draws a formula (WP-36).
+            label { class: "mk-settings-field", {t!(ws, L, "md-math-order")}
+                select { class: "mk-input mk-settings-math-order",
+                    onchange: moonkale_ext_api::crash::event(move |e: dioxus::prelude::FormEvent| {
+                        let order = match e.value().as_str() {
+                            "typst" => ["typst", "latex"],
+                            _ => ["latex", "typst"],
+                        };
+                        ws.update_settings_in(target, move |f| f.math.order = Some(order.map(String::from).to_vec()));
+                    }),
+                    option { value: "latex", selected: first == "latex", {t!(ws, L, "md-math-latex")} }
+                    option { value: "typst", selected: first == "typst", {t!(ws, L, "md-math-typst")} }
+                }
+            }
+            label { class: "mk-settings-field", {t!(ws, L, "md-math-force")}
+                select { class: "mk-input mk-settings-math-force",
+                    onchange: moonkale_ext_api::crash::event(move |e: dioxus::prelude::FormEvent| {
+                        let force = Some(e.value()).filter(|v| v != "auto");
+                        ws.update_settings_in(target, move |f| f.math.force = Some(force));
+                    }),
+                    option { value: "auto", selected: force == "auto", {t!(ws, L, "md-math-force-auto")} }
+                    option { value: "latex", selected: force == "latex", {t!(ws, L, "md-math-latex")} }
+                    option { value: "typst", selected: force == "typst", {t!(ws, L, "md-math-typst")} }
+                }
             }
             // Typography of the rich editor (Prompt23).
             label { class: "mk-settings-field", {t!(ws, L, "md-font-size")}
