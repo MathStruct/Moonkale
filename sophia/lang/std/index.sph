@@ -17,6 +17,17 @@ function shift(i::Index, k::Int64)::Index
     end
 end
 
+# `i + k` and `i - k`: the position `k` elements on, and back.
+method +(i::Index, k::Int64)::Index
+    shift(i, k)
+end
+
+method -(i::Index, k::Int64)::Index
+    match i :: Index
+        offset(n) => Index.offset(n - k)
+    end
+end
+
 # The position `k`, counted from `base`.
 function index(base::Int64, k::Int64)::Index
     Index.offset(k - base)
@@ -31,6 +42,9 @@ end
 
 test the_first_is_written_one = @index(1) == Index.offset(0)
 test shift_on_and_back = shift(shift(@index(2), 3), (-1)) == @index(4)
+test plus_goes_on = @index(2) + 3 == @index(5)
+test minus_goes_back = @index(5) - 3 == @index(2)
+test plus_and_minus_undo = @index(2) + 3 - 3 == @index(2)
 test index_from_one = index(1, 3) == @index(3)
 test index_from_zero = index(0, 2) == @index(3)
 test ordinal_from_one = ordinal(1, @index(3)) == 3

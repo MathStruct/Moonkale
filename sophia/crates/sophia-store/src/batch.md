@@ -13,3 +13,5 @@ Each step is the same code as the single call (`update`, `rename`, `remove`, `ad
 All writes go through one `WriteTx`, so B-010's test (a backend that fails its n-th write leaves the store unchanged) can wrap the transaction. It is not written yet.
 
 **Comments** (B-041): `Batch::comments` sets are recorded last, after the names have moved ([[comment_sets]]).
+
+`built_ins` are the language's own entities that a membership needs (a method of `+` in a store that has no `+` yet); one that exists is left as it is.

@@ -12,6 +12,7 @@ use sophialang_syntax::{Diagnostic, Item, Limits};
 
 use crate::generic_text::{self as methods, MethodError};
 use crate::{Interface, Key, StoreEnv, last_segment, parent_ns, path_from_moonkale, profiles};
+use sophialang_core::builtin_methods::extensible;
 
 #[derive(Debug, thiserror::Error)]
 pub enum EditError {
@@ -450,6 +451,7 @@ impl<B: Backend + Sync> Interface<B> {
             &sigs,
             &records,
             &BTreeSet::new(),
+            &BTreeSet::new(),
         )
         .map_err(|e| match e {
             MethodError::Store(e) => EditError::Store(e),
@@ -461,6 +463,7 @@ impl<B: Backend + Sync> Interface<B> {
         batch
             .leave
             .extend(memberships.leave.iter().map(|(g, m, _)| (*g, *m)));
+        batch.built_ins = memberships.built_ins;
         let targets: Vec<(String, Digest)> = def_index
             .iter()
             .enumerate()
@@ -788,12 +791,14 @@ impl<B: Backend + Sync> Interface<B> {
             full
         } else if let Some((p, _)) = w.targets.first() {
             p.clone()
-        } else if items
-            .iter()
-            .any(|i| method_name(i) == Some(last_segment(&full)))
-            && self.store.resolve(&full)?.is_some()
+        } else if items.iter().any(|i| {
+            let built_in =
+                matches!(i.method_of(), Some(Term::Nominal(g)) if extensible(g).is_some());
+            built_in || method_name(i) == Some(last_segment(&full))
+        }) && self.store.resolve(&full)?.is_some()
         {
-            // Methods alone, added to a generic function by its name.
+            // Methods alone, added to a generic function by its name, or
+            // to a built-in under a name in the text's namespace.
             full
         } else {
             return Err(EditError::Diagnostics(vec![Diagnostic::error(
