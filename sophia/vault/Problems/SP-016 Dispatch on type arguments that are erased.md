@@ -76,7 +76,7 @@ data Array :: Type --> Type          # example only
 
 ## Built
 
-- **A type keeps an argument** when each of its constructors takes it as `(A::Type)` or writes it out ([[methods]], `keeps`). A method may then name it: `Array(Float64)`, `Array(Array(A))`, or one `A` in several places, as in `join({A::Type}, xs::Array(A), ys::Array(A))`.
+- **A type keeps an argument** when each of its constructors takes it as `(A::Type)` or writes it out ([[sophia/crates/sophialang-core/src/methods|methods]], `keeps`). A method may then name it: `Array(Float64)`, `Array(Array(A))`, or one `A` in several places, as in `join({A::Type}, xs::Array(A), ys::Array(A))`.
 - **The interpreter holds types as values** ([[sophialang_eval]]), so an empty array says of what it is.
 - **`sophia build` refuses** a method that names an erased argument, and says which type to change. The interpreter stops at such a method in a store that was built otherwise.
 - **A kept type is computed,** so what it is made of cannot be erased: `Array.empty(List(A))` needs an `A` that is not erased ([[well_formed]]).
@@ -97,7 +97,7 @@ Counted from syntax on `LenticulumCore` at `cf39398` ([[julia_lowering]]): of 48
 
 Apart from these, 70 methods name a `Vector` or a `Matrix`. In Julia that is one type with the number of dimensions as an argument. In sophialang they are two types, or a type that keeps a number, which a method cannot name yet.
 
-**Corrected 2026-12-27:** a type parameter used for a value and as a type argument too, `f({A::Type}, x::A, xs::Array(A))`, was read as "`x` has exactly the type `A`". With `1` and an `Array(Any)` a wider method was then chosen without a word. Now `x` is within `A`, as in Julia ([[methods]]). One of `LenticulumCore`'s methods has this form.
+**Corrected 2026-12-27:** a type parameter used for a value and as a type argument too, `f({A::Type}, x::A, xs::Array(A))`, was read as "`x` has exactly the type `A`". With `1` and an `Array(Any)` a wider method was then chosen without a word. Now `x` is within `A`, as in Julia ([[sophia/crates/sophialang-core/src/methods|methods]]). One of `LenticulumCore`'s methods has this form.
 
 **Still open**
 - **A method for one type as an argument:** `zero(::Type{Float64})`. A parameter `A::Type` takes every type.
