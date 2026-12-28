@@ -31,12 +31,12 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 |---|---|---|---|---|---|
 | 1 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). Every delimiter form is kept and drawn with KaTeX or Typst. Next: the settings `order` and `force`, and the normaliser | `packages/js/milkdown`, `editors/markdown`, `packages/math` | M | math settings |
 | 2 | WP-38 | Lenticulum's generated program sends the messages on the wires and an energy per factor ([[Julia and Lenticulum]], *WP-38*) | `julia/` | M | Lenticulum messages |
-| 3 | B-126 | Type parameters of a `struct` and of `data`, `struct Dual(T<:Real) <: Real` (round brackets, Daniel 2026-12-28; [[Abstract Types]] §9) | `sophialang-core`, `sophialang-syntax`, `sophia/lang` | M | struct parameters |
+| 3 | — | `Matrix(A)` in sophialang, made with `reshape(v, 2, 2)`, and `logdet` on a matrix ([[The Ladder to Lenticulum]]; the literal comes later) | the Sophia crates, `sophia/lang` | M | matrices |
 
 **Next, when what they wait for is merged:**
 
-- after 3: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2, the core and the text, are built.
-- after 3: `Matrix(A)` in sophialang, made with `reshape(v, 2, 2)`, and `logdet` on a matrix ([[The Ladder to Lenticulum]]); more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
+- after 3: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2 and type parameters (B-126) are built. It also enforces bounds.
+- after 3: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
 - after 1: diagnostics, index and search over formulas (WP-36, the rest).
 - after 2: RxInfer's messages on wires. WP-45, statistical logic programs in the flow model, waits for nothing any more; split it first ([[Backlog Flow and Julia]]).
 
