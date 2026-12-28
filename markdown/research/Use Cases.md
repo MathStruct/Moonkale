@@ -28,7 +28,7 @@ tags: [research, use-cases, planning, moc]
   3. run in Julia;
   4. watch beliefs flow on the graph, scrub the schedule, plot marginals, debug a diverging message.
 - **Needs:** LT-01 to LT-23 ([[Lenticulum Frontend Requirements]]), PLT-09, the model debugger.
-- **Placement:** the flow editor's generic parts here; Lenticulum's library in `moonkale-julia`.
+- **Placement:** the flow editor's generic parts here; Lenticulum's library in `julia/`.
 - **Source:** Daniel, 2026-10-14 (the reason Moonkale exists).
 
 ### UC-02: A language model as a statistical logic program

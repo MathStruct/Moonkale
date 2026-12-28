@@ -60,7 +60,7 @@ structural-edits = ["moonkale-distribution/structural-edits", "moonkale-server/s
 default = ["sophia"]
 desktop = ["dioxus/desktop", "moonkale-code-view/native-desktop"]
 server = ["dioxus/server", "moonkale-server/server", "moonkale-distribution/server"]
-# Lux.jl from MathStruct/moonkale-julia (Milestone 18 phase 6.4); off by default.
+# The Julia libraries in julia/ (ADR-0039); off by default.
 julia = ["moonkale-distribution/julia"]
 # Embedded RocksDB and HelixDB stores; off by default, not in the release builds.
 rocksdb = ["moonkale-sources-kv/rocksdb", "moonkale-server/rocksdb"]

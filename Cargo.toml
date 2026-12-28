@@ -58,6 +58,8 @@ members = [
     "packages/extensions/review",
     "packages/extensions/runs",
     "packages/extensions/wordcount",
+    # Julia: the block libraries and Moonkale.jl (ADR-0039)
+    "julia",
     "packages/graph-render",
     "packages/graph-assets",
     "packages/canvas-layer",
@@ -138,9 +140,9 @@ moonkale-editor-terminal = { path = "packages/editors/terminal" }
 moonkale-editor-terminal-native = { path = "packages/editors/terminal-native" }
 moonkale-editor-agent = { path = "packages/editors/agent" }
 moonkale-trace = { path = "packages/services/trace" }
-# Lux.jl lives in its own repository since Milestone 18 phase 6.4 (Daniel's
-# tool, off by default for everyone else: the distribution's `julia` feature).
-moonkale-ext-lux = { git = "https://github.com/MathStruct/moonkale-julia", tag = "v0.8.0" }
+# The Julia libraries (off by default for everyone else: the distribution's
+# `julia` feature), in julia/ (ADR-0039).
+moonkale-ext-lux = { path = "julia" }
 moonkale-ext-git = { path = "packages/extensions/git" }
 moonkale-ext-wordcount = { path = "packages/extensions/wordcount" }
 moonkale-graph-render = { path = "packages/graph-render" }
@@ -210,12 +212,6 @@ panic = "abort"
 # Not `true` (P-221): with Rust 1.99 dx's full strip also drops the
 # `__wasm_bindgen_unstable` section and wasm-bindgen refuses the module.
 strip = "debuginfo"
-
-# moonkale-julia depends on moonkale-ext-api by git tag; inside this workspace
-# that must be *this* moonkale-ext-api, or the extension's `Extension` would be
-# another crate's trait (Milestone 18 phase 6.4).
-[patch."https://github.com/MathStruct/Moonkale"]
-moonkale-ext-api = { path = "packages/ext-api" }
 
 # pulldown-cmark 0.13.4 plus one upstream hunk (P-212, upstream #1129): its
 # offset iterator panics on a list item holding only a link reference
