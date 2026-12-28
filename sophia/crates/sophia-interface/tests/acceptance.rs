@@ -1026,7 +1026,7 @@ fn abstract_types_have_the_operators_methods<B: Backend + Sync>(i: Interface<B>)
     // Another body: a new method in the old one's place.
     let key = Key::name("geo.Shape");
     let old = methods("+");
-    i.write_text(&key, token.clone(), &shape.replace("    1\n", "    2\n"))
+    i.write_text(&key, token, &shape.replace("    1\n", "    2\n"))
         .unwrap();
     assert_ne!(methods("+"), old);
     assert_eq!(methods("+").len(), 1);
