@@ -13,7 +13,7 @@
 **When it holds.**
 1. No relation it read has moved. This is the store's `is_stale`, the rule for every fact.
 2. Or only generic functions have, and none of the calls behind the result is stale by their own rule ([[dispatch]]): a method it reached is gone, or a new one could be chosen. So a new method that its calls cannot reach leaves a result as it is. The relation's version alone, which is what other readers of the fact see, says "stale" too often and never too seldom.
-3. A struct whose relation has moved always makes a result stale.
+3. A struct or an abstract type whose relation has moved always makes a result stale: another layout, or another parent (B-115).
 
 Names, comments and unrelated definitions change nothing: what a test reaches by content is in its id.
 

@@ -1377,7 +1377,10 @@ impl<B: Backend + Sync> Interface<B> {
                         c.text = self
                             .store
                             .read(|tx| text_comments::placed(tx, c.text, &defined))?;
-                        if def.kind == sophialang_core::Kind::Layout {
+                        if matches!(
+                            def.kind,
+                            sophialang_core::Kind::Layout | sophialang_core::Kind::Abstract
+                        ) {
                             let types = [(id, path.to_string())];
                             self.print_built_in_methods(&env, ns, &profile, &types, &mut c)?;
                         }

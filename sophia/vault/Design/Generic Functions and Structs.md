@@ -174,7 +174,7 @@ method +(i: Index, k: Int64) -> Index {
 ```
 
 **What is refused** (by `sophia build` and by a save):
-- no parameter whose outermost type, after shorthands, is a `data` or a struct (Julia would call that piracy);
+- no parameter whose outermost type, after shorthands, is a `data`, a struct or an abstract type of the program (Julia would call that piracy);
 - an operator's method with other than two parameters;
 - a method of `==` or `!=`: they compare values by structure, also inside other values, and a method would have to hold there too;
 - a method of any other built-in (`Int64`, `Any`);

@@ -637,7 +637,7 @@ impl<'d> Machine<'d> {
         if let Some(v) = self.built_in(generic, &args)? {
             return Ok(State::Return(v));
         }
-        let types = args.iter().map(|v| self.type_of(*v)).collect::<R<_>>()?;
+        let types = args.iter().map(|v| self.argument(*v)).collect::<R<_>>()?;
         let caller = self.code.owner(self.at);
         let choice = match self.tables.choose(caller, generic, types, &self.types) {
             Ok(c) => c,
@@ -750,14 +750,17 @@ impl<'d> Machine<'d> {
         if !self.types.is_known(element) {
             return Err(EvalError::ElementTypeUnknown);
         }
+        // The last type that fits: most elements have one type.
+        let mut fits = None;
         for &v in elements {
             let seen = self.type_of(v)?;
-            if !self.types.agrees(element, seen) {
+            if fits != Some(seen) && !self.tables.fits(seen, element, &self.types) {
                 return Err(EvalError::NotAnElement {
                     value: self.show(v),
                     of: self.show(Value::Type(element)),
                 });
             }
+            fits = Some(seen);
         }
         self.vector(element, elements)
     }
@@ -791,6 +794,19 @@ impl<'d> Machine<'d> {
             .unwrap_or_else(|| generic.short(12))
     }
 
+    /// What a method is chosen by: the type of a value, and of a type which
+    /// one it is.
+    fn argument(&mut self, v: Value) -> R<TypeId> {
+        let t = self.type_of(v)?;
+        if t != TYPE {
+            return Ok(t);
+        }
+        let of = self.as_type(v).unwrap_or(UNKNOWN);
+        let t = self.types.itself(of);
+        self.grow(0, 0)?;
+        Ok(t)
+    }
+
     /// The type of a value, as far as the value says it.
     fn type_of(&mut self, v: Value) -> R<TypeId> {
         static BUILT_IN: LazyLock<[Digest; 6]> =
@@ -821,8 +837,8 @@ impl<'d> Machine<'d> {
                 return Ok(t);
             }
             Value::Partial(p) if self.is_struct_name(p) => return Ok(TYPE),
-            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Type(_) | Value::ErasedType => return Ok(TYPE),
+            Value::Closure(_) | Value::Partial(_) | Value::Generic(_) => return Ok(FUNCTION),
             Value::Erased => return Err(EvalError::Erased),
         };
         Ok(self.types.named(BUILT_IN[built_in]))
