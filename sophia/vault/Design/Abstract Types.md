@@ -183,4 +183,4 @@ Written by the session that built steps 1 and 2. These are proposals and pointer
 
 **Waiting for Daniel:** choice 2 of [[Generic Functions and Structs]] (a struct is taken apart by position), and with it `c.r`. Both have a default that works, so nothing stops on them.
 
-**How this was tested:** after the tests pass, the new code is broken on purpose, one place at a time, and each time a test has to fail. Three gaps in the tests of steps 1 and 2 were found that way. New `*.proptest-regressions` files come from it and are not committed.
+**How this was tested:** after the tests pass, the new code is broken on purpose, one place at a time, and each time a test has to fail. Two gaps in the tests of steps 1 and 2 were found that way. New `*.proptest-regressions` files come from it and are not committed.
