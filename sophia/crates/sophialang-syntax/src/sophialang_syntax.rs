@@ -22,7 +22,8 @@ pub use places::Places;
 pub use print::{ToPrint, print, print_method};
 pub use profile::Profile;
 pub use read_back::{
-    Checked, GenericText, ReadBackError, print_checked, print_generic_checked, read_back,
+    Checked, GenericText, ReadBackError, print_built_in_checked, print_checked,
+    print_generic_checked, read_back,
 };
 pub use resolve::{Based, EmptyEnv, Env, Found, INDEX_ID, INDEX_TYPE, is_index_type};
 pub use tree::{FileDiagnostic, SourceFile, TreeItem, elaborate_files, parse_file};

@@ -419,3 +419,22 @@ fn abstract_types_are_left_open() {
     let wrong: Vec<bool> = wrong.collect();
     assert_eq!(wrong, [false, false, false, false, false, false, true]);
 }
+
+/// A signature may name `Vector(A)` (Design/Array Values).
+#[test]
+fn vector_is_a_type_of_types() {
+    all(&[
+        (
+            "function f(v::Vector(Float64))::Vector(Float64)\n    v\nend",
+            "typed",
+        ),
+        (
+            "function f({A::Type}, v::Vector(Vector(A)))::Vector(Vector(A))\n    v\nend",
+            "typed",
+        ),
+        (
+            "const c::Vector(1) = c",
+            "wrong: `1` has type `Int64`, where `Type` is expected",
+        ),
+    ]);
+}

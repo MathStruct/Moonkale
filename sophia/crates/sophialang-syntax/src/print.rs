@@ -6,6 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
+use sophialang_core::builtin_methods::extensible;
 use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
 use crate::lexer::{is_ident, quote_str};
@@ -281,7 +282,7 @@ pub fn print_method(
         uses,
         method_of: Some(generic),
     };
-    let name = pr.nominal_name(&generic);
+    let name = pr.method_name(&generic);
     if profile.core {
         return (name.clone(), format!("method {name} = {def:#?}\n"));
     }
@@ -519,6 +520,15 @@ impl Printer<'_> {
             }
         }
         format!("##{}", id.to_hex())
+    }
+
+    /// How a method names its generic function: an operator by itself.
+    fn method_name(&self, id: &Digest) -> String {
+        let name = self.nominal_name(id);
+        match builtin_name(id) {
+            Some(op) if extensible(id) == Some(op) && name == format!("`{op}`") => op.into(),
+            _ => name,
+        }
     }
 
     fn member_name(&self, k: u32) -> String {
@@ -870,7 +880,34 @@ impl Printer<'_> {
                         .map(|op| (op, l, r)),
                     _ => None,
                 };
-                if let Some((op, l, r)) = infix {
+                let builtin = match h.as_ref() {
+                    Term::Nominal(id) => builtin_name(id),
+                    _ => None,
+                };
+                if builtin == Some("vect") || builtin == Some("getindex") && !args.is_empty() {
+                    // `[a, b]`, and `v[i]` or `T[a]` for `getindex(v, i)`.
+                    let indexed = usize::from(builtin == Some("getindex"));
+                    let mut pieces = Vec::new();
+                    if indexed == 1 {
+                        seq.push(Step::Eval(&args[0], ATOM));
+                        pieces.push(Piece::Child(0));
+                    }
+                    pieces.push(Piece::Text("[".into()));
+                    for (k, a) in args.iter().enumerate().skip(indexed) {
+                        seq.push(Step::Eval(a, ARROW));
+                        if k > indexed {
+                            pieces.push(Piece::Text(", ".into()));
+                        }
+                        pieces.push(Piece::Child(k));
+                    }
+                    pieces.push(Piece::Text("]".into()));
+                    seq.push(Step::Combine {
+                        pieces,
+                        children: args.len(),
+                        level: ATOM,
+                        min,
+                    });
+                } else if let Some((op, l, r)) = infix {
                     let prec = infix_prec(op).unwrap();
                     let op = match (self.p.unicode, op) {
                         (true, "<=") => "≤",
@@ -1164,7 +1201,7 @@ impl Printer<'_> {
 
     fn item(&mut self, it: &ToPrint) -> String {
         let (kw, name) = match self.method_of {
-            Some(g) => ("method".to_string(), self.nominal_name(&g)),
+            Some(g) => ("method".to_string(), self.method_name(&g)),
             None => (self.p.kw_function.clone(), Self::name(it)),
         };
         let d = it.def;

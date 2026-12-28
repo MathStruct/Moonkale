@@ -8,6 +8,7 @@
 - **References:** printed by name only after checking that the name resolves back. Otherwise as `#hex` or `##hex`.
 - **Members of the printed recursive group** are printed by their names, and so are drafts after a parse.
 - **Infix** for the built-in operators, with minimal parentheses.
+- **Brackets** for the built-ins `vect` and `getindex`: `[a, b]`, `v[i]`, `T[a]`.
 - **`let` and `match`** print as indented blocks in the profile's block style (2026-10-21): `let x = v` … `end` with `blocks = end`; `let x = v {` … `}` and `match s {` … `}` with braces; `let x = v:` and `match s:` with indentation (display only). Before, they always ended in `end`, so a Rust-profile text mixed both styles (found by Moonkale's desktop check). Negative literals are parenthesised, so a block body never starts with `-`.
 - **Profile settings honoured:** `kw.function`, `blocks` (`end`, braces, indent), `type.annotation`, `operators`, `index.base` (for `@index` only).
 
@@ -36,3 +37,5 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 **`match` on `Bool`** (B-125): its cases print as `false` and `true`, without backquotes although both are keywords.
 
 **`struct`** (B-123): the layout of a nominal entity prints as `struct Name` with its fields (`ToPrint::nominal`); a layout with a name of its own stays `layout Name`. A `match` on a struct prints its case with the struct's name.
+
+**Methods of built-ins** (B-123). A method names an operator by itself (`method +(…)`). `print_built_in_checked` prints methods that follow the text of their type, and reads them back ([[read_back]]).

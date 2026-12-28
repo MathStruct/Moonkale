@@ -9,6 +9,7 @@ description = "Markdown / Typst editing: backlinks and links panel (Milestone 2)
 [dependencies]
 dioxus = { workspace = true, features = ["fullstack"] }
 moonkale-core = { workspace = true }
+moonkale-math = { workspace = true }
 moonkale-ext-api = { workspace = true }
 moonkale-code-view = { workspace = true }
 serde = { version = "1", features = ["derive"] }
