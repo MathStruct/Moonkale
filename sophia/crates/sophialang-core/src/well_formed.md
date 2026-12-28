@@ -17,6 +17,8 @@ The checks run on definitions that already have an id, so they cannot change one
 
 **Where a value is computed.** Types, annotations, motives and a hole's type do not compute. Neither does an argument whose parameter the callee's type erases. The arguments of a type compute where the type itself does: `Array.empty(List(A))` keeps `List(A)`, so `A` cannot be erased there (B-131, slice c). The callee's type is read from a definition, a constructor, the function itself, or the declared type of a variable. Where nothing is known of the callee, the argument counts as computed. Rules are matched, not run, so nothing in them is erased.
 
+**`getindex` given a type first** is the typed literal `T[a]`, so that argument is computed and cannot be erased ([[Array Values]]). A user's method that takes a type first is never reached.
+
 **A call of a generic function:** which parameters its methods erase is not known here. A type parameter of the caller, or a type made with it, may be given to it (`size(A, xs)`, B-131); any other erased variable may not, and none to an operator.
 
 **Usages.** The text form writes a parameter's usage in the signature only, and stores "unrestricted" on the function. So "unrestricted" there means "see the signature", and a variable is erased when either of the two says so.

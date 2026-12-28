@@ -93,6 +93,14 @@ WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the stru
 - **Julia in a cloud session:** Julia 1.12/1.13 comes with `nix develop ./sophia`. `pkg.julialang.org` is refused: set `JULIA_PKG_SERVER=""`. Lenticulum is not registered: add the repository `MathStruct/lenticulum.jl` to the session (tested at `e5881a5`), then in a new project `Pkg.develop` the paths `lib/LenticulumCore.jl`, `lib/Lenticulum.jl`, `lib/Mycelium.jl`, `lib/MyceliumLearning.jl` and `lib/ImplicitSolvers.jl`, and add `LuxCore`.
 - **09c:** copy the shape of `packages/web/tests/e2e/rxinfer.mjs` (serve with `SERVE_FEATURES=julia`; `RX_ENV` names the Julia project there, so take a variable of its own for Lenticulum's, and skip the run step without it). The direction control is `.mk-flow-direction`, shown when one wire of a directed factor is selected; it sits in the toolbar's overflow menu when the window is narrow. Wires are drawn with right angles, and a change is on disk only after Ctrl+S.
 
+**09d is built** (2026-12-28). `Moonkale.write_flow(path, g; ps)` writes a Mycelium graph as a `.flow.json` (`julia/README.md` says how). Choices made, each the smaller one:
+
+- A file, written once; no live source and no way back into the Julia code (LT-04's override of an instance stays open).
+- A factor the library cannot draw is a block of an unknown kind, `mycelium/<Type>`, with its wires, and its name and the reason in `params`. The editor marks it, so it is seen there as well as in Julia's warning. No new block kind and no change to the flow model.
+- A `DataFactor` is its variable's `data`, the reverse of what the generator does.
+- A plate that cannot be folded is drawn replica by replica, with the reason.
+- The blocks are placed in columns by distance from a prior, plates below; the editor's *Layout* is there for better.
+
 Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
 
 ### Questions

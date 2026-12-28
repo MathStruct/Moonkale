@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "blocks": [
+    {"id":"v1","kind":"lenticulum/variable","x":220,"y":80,"params":{"name":"a"}},
+    {"id":"v2","kind":"lenticulum/variable","x":500,"y":80,"params":{"name":"b"}},
+    {"id":"v3","kind":"lenticulum/variable","x":500,"y":180,"params":{"name":"total"}},
+    {"id":"v4","kind":"lenticulum/variable","x":500,"y":280,"params":{"name":"twice"}},
+    {"id":"f1","kind":"lenticulum/prior","x":80,"y":80,"params":{"mean":"1.0","variance":"1.0"}},
+    {"id":"f2","kind":"lenticulum/prior","x":640,"y":80,"params":{"mean":"1.0","variance":"1.0"}},
+    {"id":"f3","kind":"lenticulum/sum","x":360,"y":80,"params":{}},
+    {"id":"f4","kind":"mycelium/FunctionFactor","x":640,"y":180,"params":{"name":"curve","why":"Moonkale's library has no block for it"}},
+    {"id":"f5","kind":"mycelium/SumFactor","x":360,"y":180,"params":{"name":"weighted","why":"its terms are weighted (2, 1)"}}
+  ],
+  "wires": [
+    {"id":"w1","from_block":"v1","from_port":"x","to_block":"f1","to_port":"x"},
+    {"id":"w2","from_block":"v2","from_port":"x","to_block":"f2","to_port":"x"},
+    {"id":"w3","from_block":"v3","from_port":"x","to_block":"f3","to_port":"z"},
+    {"id":"w4","from_block":"v1","from_port":"x","to_block":"f3","to_port":"x"},
+    {"id":"w5","from_block":"v2","from_port":"x","to_block":"f3","to_port":"y"},
+    {"id":"w6","from_block":"v3","from_port":"x","to_block":"f4","to_port":"x"},
+    {"id":"w7","from_block":"v4","from_port":"x","to_block":"f4","to_port":"y"},
+    {"id":"w8","from_block":"v4","from_port":"x","to_block":"f5","to_port":"z"},
+    {"id":"w9","from_block":"v1","from_port":"x","to_block":"f5","to_port":"x"},
+    {"id":"w10","from_block":"v2","from_port":"x","to_block":"f5","to_port":"y"}
+  ],
+  "subflows": []
+}

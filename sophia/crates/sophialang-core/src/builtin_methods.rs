@@ -3,6 +3,7 @@
 
 use sophia_hash::{Digest, NominalId};
 
+use crate::INDEX_ID;
 use crate::methods::{MethodType, Ty};
 use crate::samples::builtin;
 use crate::well_formed::is_builtin_type;
@@ -63,11 +64,38 @@ pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
             "a method of the operator `{name}` takes two parameters"
         ));
     }
-    home_type(method).is_none().then(|| {
-        format!(
+    if home_type(method).is_none() {
+        return Some(format!(
             "`{name}` is built in: a method of it needs a parameter whose type is a `data` or a struct"
-        )
+        ));
+    }
+    (name == "getindex" && built_in_wins(method)).then(|| {
+        "`getindex` already means this, so the method would never be reached: \
+         `T[…]` with a type first makes a vector, and `v[i]` reads a `Vector` at an `Index`"
+            .into()
     })
+}
+
+/// Whether the built-in `getindex` takes every call that this method would
+/// (Array Values): a type first, or a vector and an index. `length` of a vector
+/// needs no such case: it has no parameter of the tree.
+fn built_in_wins(method: &MethodType) -> bool {
+    let (params, bounds) = parts(&method.ty);
+    let within = |t: &'_ Ty| match t {
+        Ty::Param(k) | Ty::Within(k) => bounds.iter().find(|b| b.0 == *k).map(|b| b.1.clone()),
+        t => Some(t.clone()),
+    };
+    let params: Vec<Option<Ty>> = params.iter().map(within).collect();
+    if params.first() == Some(&Some(Ty::types())) {
+        return true;
+    }
+    let [Some(first), Some(second)] = &params[..] else {
+        return false;
+    };
+    let vector = builtin("Vector").to_hex();
+    let index = INDEX_ID.parse().ok();
+    matches!(first, Ty::Named { name, .. } | Ty::Applied { name, .. } if *name == vector)
+        && index.is_some_and(|id| *second == Ty::values_of(&id))
 }
 
 #[cfg(test)]
