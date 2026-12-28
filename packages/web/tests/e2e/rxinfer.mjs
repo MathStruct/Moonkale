@@ -47,10 +47,24 @@ moonkale_posterior(qs::AbstractVector) = "{" * join((moonkale_fields(q, "[$i]") 
 # each iteration they go to Moonkale as one step.
 moonkale_marginals = Dict{Symbol,Any}()
 moonkale_energy = Ref{Any}(nothing)
+# Showing a value never stops the model: one that cannot be written is left out.
+function moonkale_try(write, name)
+    try
+        write()
+    catch err
+        err isa InterruptException && rethrow()
+        @warn "Moonkale cannot show $name" exception = err maxlog = 1 _id = Symbol(:moonkale_, name)
+    end
+end
 function moonkale_step(n)
     nodes = String[]
-    haskey(moonkale_marginals, :θ) && push!(nodes, "\"${theta}\":" * moonkale_posterior(moonkale_marginals[:θ]))
-    scalars = isnothing(moonkale_energy[]) ? "" : ",\"scalars\":{\"free_energy\":" * moonkale_number(moonkale_energy[]) * "}"
+    moonkale_try(:θ) do
+        haskey(moonkale_marginals, :θ) && push!(nodes, "\"${theta}\":" * moonkale_posterior(moonkale_marginals[:θ]))
+    end
+    scalars = ""
+    moonkale_try(:free_energy) do
+        isnothing(moonkale_energy[]) || (scalars = ",\"scalars\":{\"free_energy\":" * moonkale_number(moonkale_energy[]) * "}")
+    end
     moonkale_send("step", ",\"n\":$n" * scalars * ",\"nodes\":{" * join(nodes, ",") * "}")
 end
 moonkale_callbacks = (

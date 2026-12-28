@@ -435,35 +435,50 @@ const TESTED: &str = "6.4.0";
 /// keep the newest posterior of every variable and the free energy, and
 /// after each iteration send one `step` with those of the latent
 /// variables on their blocks. An exact run has one iteration.
+///
+/// The step is written inside `infer`, so an error there would end the
+/// inference: each value is written in `moonkale_try`, which leaves it
+/// out, says so once per value, and lets only an interrupt through.
 fn report(latent: &[&Stmt]) -> String {
     let mut text = String::from(
-        "# RxInfer calls these while it runs: the newest values are kept, and after\n\
-         # each iteration they go to Moonkale as one step.\n\
-         moonkale_marginals = Dict{Symbol,Any}()\n\
-         moonkale_energy = Ref{Any}(nothing)\n\
-         function moonkale_step(n)\n\
-         \x20   nodes = String[]\n",
+        r#"# RxInfer calls these while it runs: the newest values are kept, and after
+# each iteration they go to Moonkale as one step.
+moonkale_marginals = Dict{Symbol,Any}()
+moonkale_energy = Ref{Any}(nothing)
+# Showing a value never stops the model: one that cannot be written is left out.
+function moonkale_try(write, name)
+    try
+        write()
+    catch err
+        err isa InterruptException && rethrow()
+        @warn "Moonkale cannot show $name" exception = err maxlog = 1 _id = Symbol(:moonkale_, name)
+    end
+end
+function moonkale_step(n)
+    nodes = String[]
+"#,
     );
     for s in latent.iter().filter(|s| plain_path(&s.out.id)) {
         text.push_str(&format!(
-            "    haskey(moonkale_marginals, :{name}) && push!(nodes, \"\\\"{id}\\\":\" * moonkale_posterior(moonkale_marginals[:{name}]))\n",
+            "    moonkale_try(:{name}) do\n        haskey(moonkale_marginals, :{name}) && push!(nodes, \"\\\"{id}\\\":\" * moonkale_posterior(moonkale_marginals[:{name}]))\n    end\n",
             id = s.out.id,
             name = s.out.name
         ));
     }
     text.push_str(
-        "    scalars = isnothing(moonkale_energy[]) ? \"\" : \",\\\"scalars\\\":{\\\"free_energy\\\":\" * moonkale_number(moonkale_energy[]) * \"}\"\n",
-    );
-    text.push_str(
-        "    moonkale_send(\"step\", \",\\\"n\\\":$n\" * scalars * \",\\\"nodes\\\":{\" * join(nodes, \",\") * \"}\")\n",
-    );
-    text.push_str(
-        "end\n\
-         moonkale_callbacks = (\n\
-         \x20   on_marginal_update = event -> (moonkale_marginals[event.variable_name] = event.update),\n\
-         \x20   on_free_energy_update = event -> (moonkale_energy[] = event.value),\n\
-         \x20   after_iteration = event -> moonkale_step(event.iteration),\n\
-         )\n\n",
+        r#"    scalars = ""
+    moonkale_try(:free_energy) do
+        isnothing(moonkale_energy[]) || (scalars = ",\"scalars\":{\"free_energy\":" * moonkale_number(moonkale_energy[]) * "}")
+    end
+    moonkale_send("step", ",\"n\":$n" * scalars * ",\"nodes\":{" * join(nodes, ",") * "}")
+end
+moonkale_callbacks = (
+    on_marginal_update = event -> (moonkale_marginals[event.variable_name] = event.update),
+    on_free_energy_update = event -> (moonkale_energy[] = event.value),
+    after_iteration = event -> moonkale_step(event.iteration),
+)
+
+"#,
     );
     text
 }
@@ -1651,6 +1666,16 @@ mod tests {
         );
         assert!(
             text.contains("after_iteration = event -> moonkale_step(event.iteration),"),
+            "{text}"
+        );
+        // A value that cannot be written is left out, not the run's end.
+        assert!(
+            text.contains("    moonkale_try(:θ) do\n        haskey(moonkale_marginals, :θ)"),
+            "{text}"
+        );
+        assert!(text.contains("moonkale_try(:free_energy) do"), "{text}");
+        assert!(
+            text.contains("err isa InterruptException && rethrow()"),
             "{text}"
         );
         // The observed variable sends nothing.
