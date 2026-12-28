@@ -11,7 +11,6 @@
 
 pub mod extension;
 pub mod links_panel;
-mod math;
 pub mod rich;
 pub mod server;
 pub mod typst_preview;
@@ -25,5 +24,5 @@ pub(crate) static L: moonkale_ext_api::i18n::Locales = &[
 
 pub use extension::{is_markdown, LinksExtension};
 pub use links_panel::LinksPanel;
-pub use server::{compile_math, compile_typst, remote_math, remote_typst};
+pub use server::{compile_typst, remote_typst};
 pub use typst_preview::TypstPreviewPanel;

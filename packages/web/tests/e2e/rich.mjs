@@ -124,44 +124,6 @@ try {
     const text = fs.readFileSync(`${ROOT}/Math.md`, "utf8");
     if (!text.includes("$\\alpha + \\beta^2$") || !text.includes("\\frac{1}{3}")) throw new Error("math source changed on disk: " + text);
   });
-  await step("WP-36: Typst formulas render as SVG, LaTeX stays KaTeX, both failing shows both messages", async () => {
-    const source = "# Both\n\nTypst $integral_0^1 x^2 dif x$ and LaTeX $\\int_0^1 x^2 \\, dx$ and $half + alpha$.\n\n$$typst\nsum_(i=1)^n i\n$$\n\n```math\nfrac(a, b)\n```\n\nBroken $\\frac{a}{$ here.\n";
-    fs.writeFileSync(`${ROOT}/Both.md`, source);
-    fs.writeFileSync(`${ROOT}/.moonkale/math.typ`, "#let half = $1/2$\n");
-    await control(page, 'click', ".mk-explorer-open button[type=submit]");
-    await page.waitForSelector(".mk-tree-file >> text=Both.md", { timeout: 15000 });
-    await control(page, 'click', ".mk-tree-file >> text=Both.md");
-    const both = await sourcePanel("Both.md", "# Both");
-    await control(both.locator(".mk-md-modes button:has-text('Rich')"), 'click');
-    const inline = both.locator(".mk-math[data-math]");
-    await both.locator(".mk-math-block[data-math='svg']").nth(1).waitFor({ timeout: 60000 });
-    await page.waitForFunction(() => document.querySelectorAll(".mk-rich-host .mk-math[data-math]").length >= 4, null, { timeout: 30000 });
-    const got = await inline.evaluateAll((els) => els.map((e) => [e.dataset.value, e.dataset.math, !!e.querySelector("svg"), !!e.querySelector(".katex"), e.title]));
-    console.log("\n  inline:", JSON.stringify(got));
-    const by = Object.fromEntries(got.map((g) => [g[0], g]));
-    if (by["integral_0^1 x^2 dif x"][1] !== "svg" || !by["integral_0^1 x^2 dif x"][2]) throw new Error("Typst formula not an SVG");
-    if (by["\\int_0^1 x^2 \\, dx"][1] !== "katex" || !by["\\int_0^1 x^2 \\, dx"][3]) throw new Error("LaTeX formula not KaTeX");
-    if (by["half + alpha"][1] !== "svg") throw new Error("math.typ preamble not applied");
-    const broken = by["\\frac{a}{"];
-    if (broken[1] !== "error" || !/LaTeX: .+\nTypst: .+/.test(broken[4])) throw new Error("broken formula not an error with both messages: " + JSON.stringify(broken));
-    // The glyphs survive Milkdown's preview sanitizer and take the text colour.
-    const block = await both.locator(".mk-math-block[data-math='svg'] svg").first().evaluate((e) => ({ uses: e.querySelectorAll("use").length, width: e.getBoundingClientRect().width, current: e.outerHTML.includes("currentColor") }));
-    if (!block.uses || block.width < 5 || !block.current) throw new Error("block SVG is empty: " + JSON.stringify(block));
-    await page.screenshot({ path: `${S}/wp36-math.png` });
-    await page.waitForTimeout(500);
-    if (await page.$(".mk-rich:visible .mk-editor-dirty")) throw new Error("drawing formulas marked the file dirty");
-    await control(both.locator(".ProseMirror h1"), 'click');
-    await page.keyboard.press("End");
-    await page.keyboard.type(" X");
-    await both.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
-    await control(both.locator("button:has-text('Save')"), 'click');
-    await both.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
-    const saved = fs.readFileSync(`${ROOT}/Both.md`, "utf8");
-    console.log("  saved:", JSON.stringify(saved));
-    for (const kept of ["$$typst\nsum_(i=1)^n i\n$$", "$integral_0^1 x^2 dif x$", "```math\nfrac(a, b)\n```"]) {
-      if (!saved.includes(kept)) throw new Error("formula source changed: " + kept);
-    }
-  });
   await step("front matter (spec 019): hidden from the rich view, shown as Properties, editable, saved intact", async () => {
     fs.writeFileSync(`${ROOT}/Front.md`, "---\ntitle: \"Front\"\ntags: [demo]\n---\n# Front\n\nBody text.\n");
     await control(page, 'click', ".mk-explorer-open button[type=submit]");

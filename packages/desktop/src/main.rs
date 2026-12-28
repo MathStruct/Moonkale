@@ -415,20 +415,6 @@ fn compile_typst(
     })
 }
 
-/// Typst formulas compile in-process — or on the server.
-fn compile_math(
-    formulas: Vec<moonkale_shell::MathSource>,
-    preamble: String,
-) -> moonkale_shell::CompileMathFuture {
-    if moonkale_server::client::active().is_some() {
-        return moonkale_editor_markdown::remote_math(formulas, preamble);
-    }
-    Box::pin(async move {
-        let formulas = formulas.into_iter().map(|f| (f.tex, f.display)).collect();
-        moonkale_typst::math::compile_math(preamble, formulas).await
-    })
-}
-
 /// Language servers run locally over stdio — or on the server.
 fn spawn_lsp(language: String, root: String) -> moonkale_lsp::LspTransportFuture {
     if moonkale_server::client::active().is_some() {
@@ -979,7 +965,6 @@ fn workspace_config() -> WorkspaceConfig {
         },
         runtimes: moonkale_shell::Runtimes {
             typst: Some(compile_typst),
-            math: Some(compile_math),
             llm: Some(llm_provider),
             wasm: Some(moonkale_shell::WasmExtensions {
                 list: wasm_ext::list_any,

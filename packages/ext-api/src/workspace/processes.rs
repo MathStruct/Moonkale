@@ -60,11 +60,6 @@ impl Workspace {
         self.config.runtimes.typst
     }
 
-    /// The platform's compiler for Typst formulas, if any.
-    pub fn compile_math(&self) -> Option<CompileMath> {
-        self.config.runtimes.math
-    }
-
     /// The platform's terminal spawner, if any.
     pub fn spawn_terminal(&self) -> Option<moonkale_terminal::SpawnTerminal> {
         self.config.processes.terminal

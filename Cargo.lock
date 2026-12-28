@@ -7404,7 +7404,6 @@ dependencies = [
  "moonkale-code-view",
  "moonkale-core",
  "moonkale-ext-api",
- "moonkale-math",
  "moonkale-server-host",
  "moonkale-typst",
  "serde",

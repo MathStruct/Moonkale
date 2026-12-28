@@ -589,7 +589,6 @@ fn workspace_config() -> WorkspaceConfig {
         },
         runtimes: moonkale_shell::Runtimes {
             typst: Some(moonkale_editor_markdown::remote_typst),
-            math: Some(moonkale_editor_markdown::remote_math),
             llm: Some(llm_provider),
             wasm: Some(moonkale_shell::WasmExtensions {
                 list: wasm_list,
