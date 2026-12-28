@@ -11,7 +11,7 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 ## Built
 
 - ✅ **Identity and the normaliser**: `sophia-hash` and `sophialang-core`; the normaliser is `sophialang-core@1` ([[Specifications]], [[SPEC-003 Sophialang Core v0]]). No migration: Daniel decided no store needs keeping ([[SPEC-006 Worlds, Artifacts and Evidence]] §6).
-- ✅ **sophialang as text**: `sophialang-syntax` reads and prints definitions in a Julia and a Rust profile and checks its own output ([[SPEC-005 Rendering Profiles]]). A `struct` has a text and is nominal (B-123). Missing: text for generic functions' methods (B-123).
+- ✅ **sophialang as text**: `sophialang-syntax` reads and prints definitions in a Julia and a Rust profile and checks its own output ([[SPEC-005 Rendering Profiles]]). A `struct` is nominal, and generic functions and their methods have a text, methods of `+` and other built-ins included (B-123). Vectors have a text, `[a, b]` and `v[i]` ([[Array Values]]). Missing: text for abstract types (B-115).
 - ✅ **Store**: `sophia-store`, SQLite and redb by default, DuckDB and LMDB behind features (`Cargo.toml`); comparison in [[Database Comparison]].
 - ✅ **Interface to Moonkale**: `sophia-interface` ([[SPEC-004 Moonkale Interface]]), with text edits and `propose_text` (`src/propose.rs`).
 - ✅ **Folder store for Moonkale**: `replace_files`, `give_truth`, `collect_folder` and `text_source` in `sophia-store/src/folder.rs`; the store-truth rules of [[SPEC-010 Store-Truth Folders and Generated Files]] and [[SPEC-009 Moonkale Folder Store]].
@@ -23,7 +23,7 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 
 ## Partly built or only designed
 
-- ◐ **sophialang**: no interpreter or compiler yet. The sample and a first `std` as `.sph` files (B-121) and `sophia freeze` (B-122) are planned ([[Backlog Sophialang]]).
+- ◐ **sophialang**: an interpreter runs it (`sophialang-eval`, B-127, B-131), with dispatch on all arguments and vectors; `sophia test` runs the tests of its first `std` in `sophia/lang/` (B-121, B-125). No compiler yet; `sophia freeze` (B-122) is planned ([[Backlog Sophialang]]).
 - ◐ **Derived and store-truth folders**: built for Moonkale. Annotations are in the store (`annotations_of` and related methods in `sophia-store/src/backend.rs`); moving them with the truth ([[SPEC-010 Store-Truth Folders and Generated Files]] §7) was not checked in this pass.
 - 📝 **Sharing a store-truth folder**: a text export is planned, not built ([[SPEC-011 Sharing a Store-Truth Folder]]).
 - 📝 **A language for type systems**: the third part of sophialang ([[RQ-004 A Language for Defining Type Systems]]).

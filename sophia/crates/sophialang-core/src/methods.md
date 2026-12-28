@@ -30,7 +30,7 @@ Types that only Julia's facts have (unions, `Vararg`, `Type{…}`) stay with the
 
 - **What it cannot see** becomes `Ty::Unknown`, with the reason: `List(Int64)` where `List` erases, a function type, a type that is computed, a number as a type argument. `Unknown` overlaps everything and covers nothing, so such a method is reached whenever its other parameters fit, and a caller must then stop.
 
-- **A bound on a type that no argument shows,** as in `zero(T<:Float64)`: refused for now (B-115, step 2).
+- **A bound on an erased type that no argument shows,** as in `f({T<:Real})`: refused. `zero(T<:Float64)` is compared: such an argument is the type itself (`Ty::type_itself`), which is within `Type`. A parameter `T::Type` without a bound asks for any type, and does not look which.
 
 ## Where parents and bounds come from
 

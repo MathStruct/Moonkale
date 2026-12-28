@@ -269,6 +269,10 @@ impl<B: Backend + Sync> Interface<B> {
             None => matches!(target, Target::Content(_)),
         };
         if !fits {
+            let is = match is.as_str() {
+                "a abstract" => "an abstract type",
+                is => is,
+            };
             return Err(EditError::Refused(format!(
                 "`{path}` is {is}; remove the name before giving it something else"
             )));
@@ -522,7 +526,7 @@ impl<B: Backend + Sync> Interface<B> {
     }
 
     /// Whether a rule with `head` joins it: every nominal entity but a
-    /// struct, whose head is a constructor call.
+    /// struct, whose head is a constructor call, and an abstract type.
     pub(crate) fn takes_rules(
         &self,
         head: &Digest,
@@ -532,13 +536,13 @@ impl<B: Backend + Sync> Interface<B> {
         if let Some((&i, _)) = nominal_of.iter().find(|(_, id)| *id == head) {
             return Ok(!matches!(
                 items[i].nominal_kind(),
-                Some(NominalKind::Struct | NominalKind::Generic)
+                Some(NominalKind::Struct | NominalKind::Abstract | NominalKind::Generic)
             ));
         }
         Ok(self
             .store
             .nominal(head)?
-            .is_some_and(|n| n.kind != "struct" && n.kind != "generic"))
+            .is_some_and(|n| !["struct", "abstract", "generic"].contains(&n.kind.as_str())))
     }
 
     /// The relation a stored rule's head names; `None` for anything else.
@@ -1000,11 +1004,7 @@ impl<B: Backend + Sync> Interface<B> {
             self.store.add_method(&rel, &records[i].id)?;
         }
         for b in sophialang_syntax::resolve::BUILTINS {
-            let kind = if b.chars().next().is_some_and(char::is_uppercase) {
-                "primitive"
-            } else {
-                "generic"
-            };
+            let kind = sophialang_syntax::resolve::builtin_kind(b).as_str();
             self.store
                 .ensure_nominal(samples::builtin(b), sophialang_core::LANG, kind, b)?;
         }
