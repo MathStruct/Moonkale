@@ -430,8 +430,9 @@ fn dispatch_faults(
     locate: &dyn Fn(usize, &Diagnostic) -> SourceError,
 ) -> Vec<SourceError> {
     let mut errors = Vec::new();
-    let mut tables: BTreeMap<(Option<u32>, Option<NominalId>), Vec<(&TreeItem, MethodType)>> =
-        BTreeMap::new();
+    // By generic function: an item of the tree, or a built-in.
+    type Table<'a> = Vec<(&'a TreeItem, MethodType)>;
+    let mut tables: BTreeMap<(Option<u32>, Option<NominalId>), Table> = BTreeMap::new();
     for (it, k) in items.iter().zip(records) {
         let (Some(generic), Some(k)) = (it.item.method_of(), k) else {
             continue;
