@@ -36,3 +36,5 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 **`match` on `Bool`** (B-125): its cases print as `false` and `true`, without backquotes although both are keywords.
 
 **`struct`** (B-123): the layout of a nominal entity prints as `struct Name` with its fields (`ToPrint::nominal`); a layout with a name of its own stays `layout Name`. A `match` on a struct prints its case with the struct's name.
+
+**Abstract types** (B-115): `Below(P)` prints as `<:P` after a binder's name, as ` <: P` after the name of a struct, layout or abstract type, and as `Type <: P` elsewhere, at the level of a comparison.

@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Step 1 of §8, the core, is built (2026-12-28); a program cannot write any of it yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
+> **A proposal by Claude (Sophia), 2026-12-27, for B-115. Steps 1 and 2 of §8 are built (2026-12-28): programs, `sophia build` and the editor have abstract types. The type checker does not know them yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[methods]].
 
@@ -152,8 +152,8 @@ Nothing is within `Float64` but `Float64` itself, so this is a method for that o
 
 ## 8. Order of building
 
-1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was. Not in it: `zero(T<:Float64)`, a bound on a type that is itself the argument. Such a method is refused, since a run does not compare that type with the bound yet; it comes with the text.
-2. **The text:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor.
+1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was.
+2. **The text** (built, 2026-12-28)**:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor. With it, `zero(T<:Float64)`: a type that is itself the argument is compared with its bound. In `{T<:Real}` the type is erased, so a run sees it only through another argument, `x::T`; a method where none shows it is refused. Open: when an editor gives a type another parent, the methods that become ambiguous by it are found by the next `sophia build` or by a call, not by that save.
 3. **The checker** (§7).
 4. **Unions,** as several methods.
 5. **Against real Julia:** the same signatures and calls in both, on a committed table; every difference listed. That is what B-115 asks for as a whole.
