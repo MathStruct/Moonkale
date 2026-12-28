@@ -14,6 +14,8 @@ end
 
 A run writes one JSON object a line to standard output, between whatever else the program
 prints. The lines are Moonkale's ADR-0035. It needs only Julia's standard library.
+
+A graph built in Julia is drawn in Moonkale's flow editor with [`write_flow`](@ref).
 """
 module Moonkale
 
@@ -193,5 +195,7 @@ function watch(f; options...)
     finish!(run)
     result
 end
+
+include("draw.jl")
 
 end
