@@ -29,18 +29,17 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09c | The Lenticulum library from end to end: draw a chain, set a direction, generate, run with real Julia, compare the values. WP-09a and b are done | `packages/web/tests/e2e` | S | WP-09c |
-| 2 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser, the choice of LaTeX or Typst, and keeping every delimiter on save are built. Next: the rich editor renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
-| 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
-| 4 | Arrays | `[a, b]`, `v[i]`, `T[a]` and `length` ([[Array Values]]). The interpreter and the text are built; next `sophia build`, the checker and the editor | `sophialang-check`, `sophia-build` | L | arrays |
-| 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8. The core is built; next the text: `abstract` and `<:` | `sophialang-syntax`, `sophia-interface` | L | sophia |
-| 6 | WP-38 | RxInfer runs send their values at each iteration ([[Backlog Flow and Julia]]) | `julia/` | L | RxInfer |
+| 1 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). Every delimiter form is kept and drawn with KaTeX or Typst. Next: the settings `order` and `force`, and the normaliser | `packages/js/milkdown`, `editors/markdown`, `packages/math` | M | math settings |
+| 2 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
+| 3 | `logdet` | The first function of Lenticulum in sophialang: `logdet` of a `SmallCholesky`, on vectors ([[The Ladder to Lenticulum]], slice 3 of [[Array Values]]) | `sophia/lang` | S | logdet |
+| 4 | B-126 | Type parameters of a `struct` and of `data`, `struct Dual(T<:Real) <: Real` (round brackets, Daniel 2026-12-28; [[Abstract Types]] §9) | `sophialang-core`, `sophialang-syntax`, `sophia/lang` | M | struct parameters |
 
 **Next, when what they wait for is merged:**
 
-- after 4 and 5: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
-- after 5, step 2: type parameters of a `struct`, `struct Dual(T<:Real) <: Real` (B-126; round brackets, Daniel 2026-12-28).
-- after 4: `logdet` of a `SmallCholesky`, the first function of Lenticulum ([[The Ladder to Lenticulum]]).
+- after 4: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2, the core and the text, are built.
+- after 3 and 4: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
+- after 1: diagnostics, index and search over formulas (WP-36, the rest).
+- free now: what WP-38 leaves open, messages on wires first ([[Backlog Flow and Julia]]).
 
 ## Sections
 
