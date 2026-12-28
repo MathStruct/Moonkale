@@ -127,6 +127,11 @@ function mathResult(el: HTMLElement, id: number, answer: MathAnswer): void {
   views.get(el)?.math.result(id, answer)
 }
 
+/** Rust → view: the math settings changed. */
+function mathRedraw(el: HTMLElement): void {
+  views.get(el)?.math.redraw()
+}
+
 function getText(el: HTMLElement): string | undefined {
   const e = views.get(el)
   return e ? clean(e.crepe.getMarkdown()) : undefined
@@ -156,4 +161,4 @@ function wikiCandidates(el: HTMLElement, id: number, items: WikiCandidate[]): vo
   if (e) wikiComplete(e.wiki, el, id, items)
 }
 
-window.moonkale.milkdown = { mount, mathResult, imageResult, setText, getText, focus, destroy, setWikiStatus, wikiCandidates }
+window.moonkale.milkdown = { mount, mathResult, mathRedraw, imageResult, setText, getText, focus, destroy, setWikiStatus, wikiCandidates }

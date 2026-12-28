@@ -172,6 +172,24 @@ export class MathState {
     this.schedulePrune()
   }
 
+  /**
+   * The math settings changed: forget every answer and ask again for what the
+   * page shows. A drawing stays until the new one is there.
+   */
+  redraw(): void {
+    const entries = [...this.entries]
+    this.entries.clear()
+    this.keys.clear()
+    this.bytes = 0
+    for (const [key, entry] of entries) {
+      const [kind, rest] = [key[0], key.slice(1)]
+      const end = rest.indexOf("\u0000")
+      for (const host of new Set(entry.hosts)) {
+        if (shows(host, key)) this.render(host, rest.slice(end + 1), kind === "D", rest.slice(0, end) || null, false)
+      }
+    }
+  }
+
   /** How many formulas are waiting or kept. */
   get held(): number {
     return this.entries.size

@@ -1,5 +1,9 @@
 # Changelog — the library crates
 
+## Unreleased — math settings (WP-36, 2026-12-28)
+
+- `SettingsFile::math` and `Settings::math` (`MathFile`: `order`, `force`) say which renderer draws a Markdown formula. Full `SettingsFile { … }` and `Settings { … }` literals add `math: Default::default()`; literals finished with `..Default::default()` keep compiling.
+
 ## Unreleased — Datalog over a source's graph (WP-20, 2026-12-28)
 
 - `TextDialect::Datalog` (`"datalog"`). Exhaustive matches on `TextDialect` need the new arm.

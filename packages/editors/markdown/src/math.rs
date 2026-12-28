@@ -91,10 +91,10 @@ fn may_use(choice: &Choice, language: Language) -> bool {
     choice.first == language || choice.second == Some(language)
 }
 
-pub fn plan(request: Request) -> Planned {
+pub fn plan(request: Request, preference: Preference) -> Planned {
     let (written, tex) = split_marker(&request.tex);
     let marker = request.marker.or(written);
-    let choice = classify(tex, marker, Preference::default());
+    let choice = classify(tex, marker, preference);
     let katex_draws_it = choice.first == Language::Latex && request.katex_error.is_none();
     let typst = (!katex_draws_it
         && may_use(&choice, Language::Typst)
@@ -111,7 +111,7 @@ pub fn plan(request: Request) -> Planned {
 }
 
 /// Take the first batch off `queue`, within the caps of one request.
-pub fn take_batch(queue: &mut Vec<Request>) -> Vec<Planned> {
+pub fn take_batch(queue: &mut Vec<Request>, preference: Preference) -> Vec<Planned> {
     let mut bytes = 0;
     let mut n = 0;
     while n < queue.len().min(BATCH) {
@@ -121,7 +121,7 @@ pub fn take_batch(queue: &mut Vec<Request>) -> Vec<Planned> {
         }
         n += 1;
     }
-    queue.drain(..n).map(plan).collect()
+    queue.drain(..n).map(|r| plan(r, preference)).collect()
 }
 
 /// The formulas of a batch that need Typst, in order.
@@ -195,7 +195,7 @@ mod tests {
         katex_error: Option<&str>,
         compiled: Option<Result<&str, &str>>,
     ) -> (Option<String>, Answer) {
-        let batch = vec![plan(request(tex, katex_error))];
+        let batch = vec![plan(request(tex, katex_error), Preference::default())];
         let asked = typst_sources(&batch).pop().map(|s| s.tex);
         let compiled = compiled.map(|c| {
             asked
@@ -272,6 +272,21 @@ mod tests {
     }
 
     #[test]
+    fn the_preference_decides_ties_and_force() {
+        let typst = Preference {
+            first: Language::Typst,
+            force: None,
+        };
+        let forced = Preference {
+            first: Language::Latex,
+            force: Some(Language::Latex),
+        };
+        let asked = |tex, preference| typst_sources(&[plan(request(tex, None), preference)]).pop();
+        assert!(asked("x^2 + y^2", typst).is_some());
+        assert!(asked("integral x", forced).is_none());
+    }
+
+    #[test]
     fn a_wrapped_formula_is_read_by_the_shared_parser() {
         let formula = |tex: &str, display, marker| Answer::Formula {
             tex: tex.into(),
@@ -297,10 +312,13 @@ mod tests {
     #[test]
     fn a_batch_keeps_to_the_caps_of_a_request() {
         let mut queue = vec![request("alpha", None); BATCH + 3];
-        assert_eq!(take_batch(&mut queue).len(), BATCH);
+        assert_eq!(take_batch(&mut queue, Preference::default()).len(), BATCH);
         assert_eq!(queue.len(), 3);
         let big = "a".repeat(FORMULA_BYTES);
         let mut queue = vec![request(&big, None); BATCH];
-        assert_eq!(take_batch(&mut queue).len(), BATCH_BYTES / FORMULA_BYTES);
+        assert_eq!(
+            take_batch(&mut queue, Preference::default()).len(),
+            BATCH_BYTES / FORMULA_BYTES
+        );
     }
 }

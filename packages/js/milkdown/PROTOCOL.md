@@ -9,6 +9,7 @@ Whole-document events, like CodeMirror's first milestone.
 | function | effect |
 |---|---|
 | `mount(el, markdown, onChange, onWikiLink?, opts?)` | create the editor in `el`; `onChange(markdown)` after every *user* change (wiki-link brackets un-escaped) — the parse → serialize normalisation at load is the baseline and is not reported (spec 021); `onWikiLink(target)` on a click on a decorated `[[target]]`; `opts.katexMacros` (KaTeX macros), `opts.onWikiQuery(id, query)` (`[[` typed) |
+| `mathRedraw(el)` | the math settings changed: every formula on the page is asked for again; drawings stay until their answers are there |
 | `mathResult(el, id, answer)` | the answer to `onMath(id, tex, display, marker, katexError)`: `{use:"katex"}`, `{use:"svg",svg}`, `{use:"error",latex,typst}` or `{use:"note",latex}`; to `onUnwrap(id, code)`: `{use:"formula",tex,display,marker}` or `{use:"source"}` |
 | `setWikiStatus(el, [{target, resolved}])` | which targets resolve (decoration classes) |
 | `wikiCandidates(el, id, [{target, key}])` | the answer to `onWikiQuery` |
@@ -17,7 +18,7 @@ Whole-document events, like CodeMirror's first milestone.
 | `focus(el)` / `destroy(el)` | |
 
 ## Messages Rust → JS
-`{ "kind": "init", "text", "katexMacros", "mathNote" }` (first, awaited before mounting), `setText`, `math { id, use, … }`, `wikiStatus { entries }`, `wikiCandidates { id, items }`, `focus`, `destroy`.
+`{ "kind": "init", "text", "katexMacros", "mathNote" }` (first, awaited before mounting), `setText`, `math { id, use, … }`, `mathRedraw`, `wikiStatus { entries }`, `wikiCandidates { id, items }`, `focus`, `destroy`.
 
 ## Messages JS → Rust
 `{ "kind": "ready" }`, `{ "kind": "change", "text" }`, `{ "kind": "wikiLink", "target" }`, `{ "kind": "wikiQuery", "id", "query" }`, `{ "kind": "math", "id", "tex", "display", "marker", "katexError" }`, `{ "kind": "unwrap", "id", "code" }`, `{ "kind": "error", "message" }`.

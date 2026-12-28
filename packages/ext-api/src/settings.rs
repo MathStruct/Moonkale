@@ -69,6 +69,9 @@ pub struct SettingsFile {
     pub terminal: TerminalFile,
     /// The editors.
     pub editor: EditorFile,
+    /// Which renderer draws a Markdown formula (WP-36).
+    #[serde(skip_serializing_if = "MathFile::is_empty")]
+    pub math: MathFile,
     /// Which extensions are on, and their permissions.
     pub extensions: ExtensionsFile,
     /// Command id → keybinding text (`"file.save": "Ctrl+S"`); an empty
@@ -282,6 +285,43 @@ pub struct TerminalFile {
     pub implementation: Option<String>,
 }
 
+/// Which renderer draws a Markdown formula (WP-36): the `math` object of a
+/// settings file, of `.moonkale/markdown.json` and of a document's front
+/// matter. Later layers win per field.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MathFile {
+    /// `latex` and `typst`, the first tried first: the tie-break.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    /// `latex` or `typst`: always that renderer. A written `null` (or any
+    /// other word) is detection again, over an earlier layer's `force`.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "written")]
+    pub force: Option<Option<String>>,
+}
+
+/// A field that is there, `null` included.
+fn written<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(d).map(Some)
+}
+
+impl MathFile {
+    /// Whether it sets nothing.
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Set fields of `other` win.
+    pub fn overlay(&mut self, other: &MathFile) {
+        if other.order.is_some() {
+            self.order.clone_from(&other.order);
+        }
+        if other.force.is_some() {
+            self.force.clone_from(&other.force);
+        }
+    }
+}
+
 /// Code editor preferences (spec 014).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -441,6 +481,7 @@ impl SettingsFile {
             .implementation
             .clone()
             .or(self.terminal.implementation.take());
+        self.math.overlay(&other.math);
         self.editor.flow_grid = other.editor.flow_grid.or(self.editor.flow_grid);
         self.editor.wrap = other.editor.wrap.or(self.editor.wrap);
         self.editor.insert_spaces = other.editor.insert_spaces.or(self.editor.insert_spaces);
@@ -553,6 +594,10 @@ pub struct Settings {
     pub terminal: TerminalSettings,
     /// The editors.
     pub editor: EditorSettings,
+    /// Which renderer draws a Markdown formula, before a folder's
+    /// `.moonkale/markdown.json` and a document's front matter.
+    #[serde(default)]
+    pub math: MathFile,
     /// Extensions on and off, and permissions.
     pub extensions: ExtensionsSettings,
     /// Command id → keybinding.
@@ -742,6 +787,7 @@ impl Default for Settings {
             search: SearchSettings { embeddings: true },
             agent: AgentSettings::default(),
             terminal: TerminalSettings::default(),
+            math: MathFile::default(),
             editor: EditorSettings {
                 flow_grid: 16,
                 implementation: DEFAULT_CODE_EDITOR.into(),
@@ -897,6 +943,7 @@ impl Settings {
                     .implementation
                     .unwrap_or_else(|| "ask".into()),
             },
+            math: merged.math,
             editor: EditorSettings {
                 flow_grid: merged
                     .editor
@@ -1338,6 +1385,26 @@ mod layout_record_tests {
         rec.apply_to(&mut shared);
         assert_eq!(shared, f);
     }
+    #[test]
+    fn math_settings_layer_per_field_and_a_written_null_detects_again() {
+        let user =
+            SettingsFile::parse(r#"{"math":{"order":["typst","latex"],"force":"typst"}}"#).unwrap();
+        let folder = SettingsFile::parse(r#"{"math":{"force":null}}"#).unwrap();
+        assert_eq!(folder.math.force, Some(None));
+        let none = SettingsFile::new();
+        let s = Settings::resolve(&user, &folder, &none);
+        assert_eq!(s.math.order.as_deref().unwrap()[0], "typst");
+        assert_eq!(s.math.force, Some(None));
+        let s = Settings::resolve(&user, &none, &none);
+        assert_eq!(s.math.force, Some(Some("typst".into())));
+        // A written null survives the round trip; nothing set writes nothing.
+        assert_eq!(
+            SettingsFile::parse(&folder.to_json()).unwrap().math,
+            folder.math
+        );
+        assert!(!none.to_json().contains("math"));
+    }
+
     #[test]
     fn markdown_preview_defaults_merge_and_round_trip() {
         let empty = SettingsFile::new();
