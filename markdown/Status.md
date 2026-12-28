@@ -28,6 +28,12 @@ A tree can also add its own methods to `+` and other built-ins, and `std` does s
 
 Later that day: vectors are values in sophialang, with `[a, b]`, `v[i]` and `length`. A factor graph built in Julia is written for the flow editor with `Moonkale.write_flow` (WP-09d). The rich Markdown editor keeps math in every delimiter form when it saves (P-249); forms it cannot render yet show as source.
 
+In the evening:
+
+- **Math:** the rich Markdown editor draws every formula with KaTeX or Typst, whichever it is (WP-36). Settings and the normaliser are next.
+- **Runs:** an RxInfer program shows its values after every iteration while it runs (WP-38; needs RxInfer 6). The Lenticulum library has been run from drawing to values with real Julia (WP-09c).
+- **sophialang:** abstract types and bounds can be written (`abstract`, `<:`; B-115, step 2), and the type checker knows vectors.
+
 Test results kept by an older build are not reused; the tests run once more.
 
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
@@ -58,8 +64,8 @@ Legend: ✅ built and tested · ◐ partly built (the missing part is named) · 
 | **Markdown** (rich and source, wiki-links, math, front matter) and **Typst preview** | ✅ | |
 | **Diagram fences** (Typst math, Mermaid, TikZ) | 📝 | [[Markdown Diagrams and Math]] |
 | **Graph view** (wgpu 2D/3D, local mode, several folders, e-graph drawing) | ✅ | coarse tiers for large sources; cached cuts and nested navigation are open ([[Case Selector]], [[Graph View]]) |
-| **Flow editor** | ◐ | editing, code generation, subsystems, plates and typed spaces ([[ADR-0032 Plates and typed spaces]]), components on the canvas; libraries are separate (Lux.jl behind `julia`). *Run* starts a generated model in a terminal after a second click; tried with a stand-in for Julia only ([[Flow Editor]]) |
-| **Live runs** | ◐ | a run in a Moonkale terminal shows its values on its flow, with a slider over steps; the opt-in *Runs* extension keeps records, shows one on its flow and compares two. Missing: the generated programs do not send their values yet, values inside subsystems, messages on wires. Tried in the web build only |
+| **Flow editor** | ◐ | editing, code generation, subsystems, plates and typed spaces ([[ADR-0032 Plates and typed spaces]]), components on the canvas; libraries are separate (Lux.jl behind `julia`). *Run* starts a generated model in a terminal after a second click; tried with real Julia for RxInfer and Lenticulum ([[Flow Editor]]) |
+| **Live runs** | ◐ | a run in a Moonkale terminal shows its values on its flow, with a slider over steps; the opt-in *Runs* extension keeps records, shows one on its flow and compares two. RxInfer's and Lenticulum's programs send values while they run. Missing: programs that send messages on wires or energies on factors; Lux and ModelingToolkit send nothing. Tried in the web build only |
 | **Table editor** and **Plot** | ✅ | sort, filter and keyset pages in the database, typed cells, SQL cell edits with undo ([[Table Editor]]); plots with database aggregation, saved specs, SVG export and live data ([[Plotting Requirements]]). No PDF/PNG export |
 | **Image viewer** | ✅ | |
 | **Terminal**, xterm and Rust | ✅ | traces become graphs; password prompts are not shared |
