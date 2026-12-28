@@ -587,14 +587,13 @@ impl<'t> Walk<'t> {
                 }
             }
             Body::Fields(fs) => {
-                let params: Vec<Bound> = def
-                    .type_parameters()
-                    .into_iter()
-                    .map(|(b, domain)| bound(b, Some(Spine::Type(domain))))
-                    .collect();
+                let params = def.type_parameters().into_iter();
+                self.env
+                    .extend(params.map(|(b, domain)| bound(b, Some(Spine::Type(domain)))));
                 for (i, f) in fs.iter().enumerate() {
-                    self.run(first + i, &f.ty, params.clone(), false, None);
+                    self.run(first + i, &f.ty, Vec::new(), false, None);
                 }
+                self.env.clear();
             }
             Body::Rule {
                 vars,
@@ -629,9 +628,10 @@ impl<'t> Walk<'t> {
     ) {
         self.part = Some(part);
         self.trail.clear();
+        let depth = self.env.len();
         self.work.push(Task {
             term,
-            depth: 0,
+            depth,
             binds,
             computes,
             expected,
@@ -645,7 +645,7 @@ impl<'t> Walk<'t> {
             self.visit(task.term, task.computes, task.expected);
             self.work[first..].reverse();
         }
-        self.env.clear();
+        self.env.truncate(depth);
         // What is found next is about no term, until the next part.
         self.part = None;
         self.here = ROOT;

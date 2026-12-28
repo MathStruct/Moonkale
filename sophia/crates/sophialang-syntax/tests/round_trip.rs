@@ -484,6 +484,87 @@ proptest! {
     }
 }
 
+fn arb_marks() -> impl Strategy<Value = (Usage, bool)> {
+    let usage = prop_oneof![
+        3 => Just(Usage::Many),
+        1 => Just(Usage::Zero),
+        1 => Just(Usage::One)
+    ];
+    (usage, any::<bool>())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(std::env::var("PROPTEST_CASES").ok().and_then(|s| s.parse().ok()).unwrap_or(400)))]
+    /// A layout, a struct and a `data` with type parameters (B-126). Of the
+    /// constructors, `odd` may have other marks than the list.
+    #[test]
+    fn random_lists_round_trip(
+        list in prop::collection::vec(("[a-c]|_|", arb_marks(), arb_term()), 0..4),
+        parts in prop::collection::vec(arb_term(), 0..4),
+        parent in prop::option::of(arb_term()),
+        index in prop::option::of(arb_term()),
+        odd in prop::option::weighted(0.3, (0usize..4, 0usize..4, arb_marks())),
+        plain in prop::bool::weighted(0.8),
+        rust in any::<bool>(),
+    ) {
+        let profile = if rust { Profile::built_in("rust").unwrap() } else { Profile::julia() };
+        let n = list.len() as u32;
+        let under = |marks: &dyn Fn(usize) -> (Usage, bool), end: Term| {
+            list.iter().enumerate().rev().fold(end, |end, (k, (name, _, domain))| {
+                let (usage, implicit) = marks(k);
+                Term::Pi {
+                    binder: Binder { name: name.clone(), usage, implicit },
+                    domain: Box::new(close(domain.clone(), k as u32)),
+                    codomain: Box::new(end),
+                }
+            })
+        };
+        let parent = parent.map(|p| within(close(p, n)));
+        let own = |k: usize| list[k].1;
+        let layout = Definition {
+            kind: Kind::Layout,
+            ty: match n {
+                0 => parent.clone(),
+                _ => Some(under(&own, parent.clone().unwrap_or(Term::Type(0)))),
+            },
+            body: Body::Fields(parts.iter().enumerate().map(|(i, t)| Field {
+                name: format!("f{i}"),
+                ty: close(t.clone(), n),
+            }).collect()),
+        };
+        let end = match (parent, index) {
+            (Some(p), _) => p,
+            (None, Some(i)) => Term::arrow(close(i, n), Term::Type(0)),
+            (None, None) => Term::Type(0),
+        };
+        let data = Definition {
+            kind: Kind::Data,
+            ty: Some(under(&|k| if plain { (Usage::Many, false) } else { own(k) }, end)),
+            body: Body::Constructors(parts.iter().enumerate().map(|(i, t)| {
+                let marks = |k: usize| match odd {
+                    Some((c, j, marks)) if (c, j) == (i, k) => marks,
+                    _ => own(k),
+                };
+                let itself = Term::app(Term::Draft(0), (0..n).rev().map(|v| Term::Var(v + 1)));
+                Constructor {
+                    name: format!("c{i}"),
+                    ty: under(&marks, Term::arrow(close(t.clone(), n), itself)),
+                }
+            }).collect()),
+        };
+        for (def, nominal) in [(&layout, false), (&layout, true), (&data, false)] {
+            let show = |def| print(&EmptyEnv, "", &profile, &[ToPrint { name: "t", def, id: None, index: 0, nominal }]);
+            let text = show(def);
+            let parsed = parse_text(&EmptyEnv, "", &text, Limits::default());
+            prop_assert!(parsed.is_ok(), "did not parse:\n{}\n{:?}", text, parsed.err());
+            let again = parsed.unwrap().0[0].definition().clone();
+            let id = |d: &Definition| normalise_one(d).unwrap().id;
+            prop_assert_eq!(id(def), id(&again), "changed:\n{}\n{:?}\n{:?}", text, def, again);
+            prop_assert_eq!(show(&again), text);
+        }
+    }
+}
+
 /// `Term`'s hand-written `Debug` (iterative, SP-015) prints exactly what
 /// `#[derive(Debug)]` printed: compared with a mirror type that derives it.
 mod debug_like_derive {

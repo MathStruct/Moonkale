@@ -1222,8 +1222,8 @@ impl Printer<'_> {
 
     /// How many parameters of a `data` a list after its name can say: those
     /// that each constructor takes first, all with the same marks, and gives
-    /// back in their places.
-    fn shared_parameters(d: &Definition) -> usize {
+    /// back in their places. Without constructors, those that have a name.
+    fn shared_parameters(&self, d: &Definition) -> usize {
         let Body::Constructors(cs) = &d.body else {
             return 0;
         };
@@ -1246,24 +1246,39 @@ impl Printer<'_> {
             };
             rows.push((taken, args));
         }
-        let shared = |(k, (b, domain)): &(usize, (&Binder, &Term))| {
-            let marks = |b: &Binder| (b.usage, b.implicit);
-            let first = rows.first().and_then(|r| r.0.get(*k));
-            marks(b) == (Usage::Many, false)
-                && (first.is_some() || rows.is_empty() && !matches!(b.name.as_str(), "" | "_"))
+        let marks = |b: &Binder| (b.usage, b.implicit);
+        let mut n = 0;
+        let mut rest = d.ty.as_ref();
+        while let Some(
+            pi @ Term::Pi {
+                binder,
+                domain,
+                codomain,
+            },
+        ) = rest
+        {
+            let first = rows.first().and_then(|r| r.0.get(n));
+            // One that is used gets a name when it is printed.
+            let named = || {
+                !matches!(binder.name.as_str(), "" | "_")
+                    || self.used(Site::term(pi), 0, || occurs(codomain, 0))
+            };
+            let shared = marks(binder) == (Usage::Many, false)
+                && (first.is_some() || rows.is_empty() && named())
                 && rows.iter().all(|(taken, args)| {
-                    let own = taken.get(*k);
-                    own.is_some_and(|o| o.1 == *domain)
+                    let own = taken.get(n);
+                    own.is_some_and(|o| o.1 == domain.as_ref())
                         && own.map(|o| marks(o.0)) == first.map(|o| marks(o.0))
-                        && matches!(args.get(*k), Some(Term::Var(i))
-                            if *i as usize + k + 1 == taken.len())
-                })
-        };
-        d.type_parameters()
-            .into_iter()
-            .enumerate()
-            .take_while(shared)
-            .count()
+                        && matches!(args.get(n), Some(Term::Var(i))
+                            if *i as usize + n + 1 == taken.len())
+                });
+            if !shared {
+                break;
+            }
+            n += 1;
+            rest = Some(codomain);
+        }
+        n
     }
 
     fn name(it: &ToPrint) -> String {
@@ -1376,7 +1391,7 @@ impl Printer<'_> {
                 format!("const {name}{}{t} = {v}{semi}", self.p.ann())
             }
             (Kind::Data, Body::Constructors(cs)) => {
-                let n = Self::shared_parameters(d);
+                let n = self.shared_parameters(d);
                 let universe = Term::Type(0);
                 let mut rest = d.ty.as_ref().unwrap_or(&universe);
                 let mut types: Vec<&Term> = cs.iter().map(|c| &c.ty).collect();
