@@ -33,7 +33,7 @@ What the last chat knew and nobody wrote down is in the messages to and from the
 | 2026-12-27 | Workers watch their pull requests. |
 | 2026-12-27 | The Julia libraries live in `julia/` and may move out again ([[ADR-0039 moonkale-julia lives in this repository again]]). The old repository stays as it is. |
 | 2026-12-27 | The orchestrator starts, archives and deletes sessions as it likes; a fresh session for each task. |
-| 2026-12-28 | Scheduled checks wake sessions stopped by a usage limit: every three hours, and on Saturday after the weekly reset at 4:00 German time. |
+| 2026-12-28 | Scheduled checks wake sessions stopped by a usage limit: every three hours, and on Sunday after the weekly reset at 5:00 German time (corrected the same day: it was Saturday 4:00). |
 | 2026-12-28 | The session *sophia* is the orchestrator's too. (Its work is done and it is archived; sophialang tasks go to fresh sessions like all others.) |
 
 **Still asked first:** pushing a tag, changing content ids, upgrading a dependency that `deny.toml` holds back, and what `AGENTS.md` leaves to Daniel (direction, licences, security posture, reversing an accepted ADR, money, public commitments). The rest the orchestrator decides, writes down why, and tells Daniel in a line, in plain words. A worker's report that Daniel has approved something is checked in that session's messages.
