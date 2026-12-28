@@ -189,9 +189,10 @@ fn what_cannot_run_says_why() {
         error("Any", "Nat.zero(Nat.zero)"),
         EvalError::NotAFunction(_)
     ));
+    // A generic function without a method here (B-123).
     assert!(matches!(
         error("Any", "length(\"a\")"),
-        EvalError::NotYet(_)
+        EvalError::NoGeneric(_)
     ));
     assert!(matches!(
         error("Any", "@prim(load_int64)(1)"),
