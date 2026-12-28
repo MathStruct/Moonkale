@@ -124,6 +124,7 @@ try {
     const text = fs.readFileSync(`${ROOT}/Math.md`, "utf8");
     if (!text.includes("$\\alpha + \\beta^2$") || !text.includes("\\frac{1}{3}")) throw new Error("math source changed on disk: " + text);
   });
+  let formsPanel;
   await step("P-249: every delimiter form survives open, an edit elsewhere and Save byte for byte", async () => {
     const forms = [
       "Paren \\(a\\,b\\) and escaped \\\\(c\\_d\\\\) and ticked $`e_f`$ and $g$ here.",
@@ -145,7 +146,7 @@ try {
     await control(page, 'click', ".mk-explorer-open button[type=submit]");
     await page.waitForSelector(".mk-tree-file >> text=Forms.md", { timeout: 15000 });
     await control(page, 'click', ".mk-tree-file >> text=Forms.md");
-    const panel = await sourcePanel("Forms.md", "# Forms");
+    const panel = formsPanel = await sourcePanel("Forms.md", "# Forms");
     await control(panel.locator(".mk-md-modes button:has-text('Rich')"), 'click');
     const last = panel.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
     await last.waitFor({ timeout: 30000 });
@@ -189,7 +190,7 @@ try {
     if (alt !== "alt $s$ and \\(t\\)") throw new Error("alt text shown as " + JSON.stringify(alt));
   });
   await step("P-249: Backspace over the invisible mark of a wrapped formula changes nothing", async () => {
-    const panel = await sourcePanel("Forms.md", "# Forms");
+    const panel = formsPanel;
     const host = page.locator(".mk-rich-host:visible");
     // A click on the drawing puts the caret right after the mark.
     const inline = host.locator(".mk-math-wrapped").first();
@@ -206,9 +207,11 @@ try {
     await page.keyboard.press("Backspace");
     await page.waitForTimeout(500);
     const last = host.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
-    await control(last, 'click');
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
     await page.keyboard.press("End");
     await page.keyboard.type(" Again.");
+    await page.waitForTimeout(800);
     await panel.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
     await control(panel.locator("button:has-text('Save')"), 'click');
     await panel.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });

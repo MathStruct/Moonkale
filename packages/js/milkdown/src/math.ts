@@ -276,7 +276,7 @@ export function wrappedMathPlugin(math: MathState): Plugin<DecorationSet> {
           const at = getPos()
           if (at === undefined) return
           e.preventDefault()
-          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at + 2)))
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at + 1)))
           view.focus()
         })
         math.renderWrapped(dom, code, false)
