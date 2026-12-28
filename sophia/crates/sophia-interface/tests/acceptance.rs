@@ -991,6 +991,12 @@ fn abstract_types_are_edited<B: Backend + Sync>(i: Interface<B>) {
             .unwrap()
             .changes_nothing()
     );
+    // A rule about a stored abstract type is no member of it.
+    let members = i.store().methods(&id("geo.Shape")).unwrap();
+    let rule = i.create_text(&Key::ns("geo"), "shapes", "rule shapes(X) = Shape(X)\n");
+    assert!(rule.is_ok(), "{rule:?}");
+    assert_eq!(i.store().methods(&id("geo.Shape")).unwrap(), members);
+
     let (_, token) = of("geo.Shape");
     let r = i.write_text(&Key::name("geo.Shape"), token, "struct Shape\nend\n");
     let Err(EditError::Refused(why)) = r else {
