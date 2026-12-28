@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use sophia_hash::{Digest, NominalId};
 use sophia_store::{Backend, Call, Fact, Input, ReadTx, Signature, Store, StoreError};
-use sophialang_core::methods::method_type;
+use sophialang_core::methods::{Lattice, method_type};
 use sophialang_core::{Definitions, Kind, LANG};
 use sophialang_eval::{Limits, Outcome, Trace, VERSION, World, test_in};
 
@@ -375,6 +375,7 @@ fn record_signatures<B: Backend>(
         let members = store.read(|tx| tx.relation(&g))?;
         methods.extend(members.into_iter().map(|e| e.member));
     }
+    // One whose types have changed since counts as none.
     let mut new = Vec::new();
     for m in methods {
         if store.signature(&m)?.is_none() {
@@ -388,7 +389,9 @@ fn record_signatures<B: Backend>(
             // A method of another language has its signature from that.
             if let Some((def, group)) = defs.load(&m) {
                 let ty = method_type(&defs, &def, &group).ty;
-                out.push((m, Signature::concrete(ty)));
+                let mut lattice = Lattice::default();
+                lattice.declare_from(&defs, &ty);
+                out.push((m, Signature::declared(ty, lattice.declarations())));
             }
             defs.result()?;
         }
@@ -417,7 +420,10 @@ fn keep<B: Backend>(
                 Some(Call {
                     caller: c.caller?,
                     generic: c.generic,
-                    sig: Signature::concrete(c.args.clone()),
+                    sig: Signature::declared(
+                        c.args.clone(),
+                        c.types.iter().map(|(n, d)| (n.as_str(), d)),
+                    ),
                     invoke: false,
                 })
             }));

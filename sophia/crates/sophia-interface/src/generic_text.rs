@@ -114,7 +114,7 @@ pub(crate) fn memberships<B: Backend + Sync>(
     let layouts = sigs
         .iter()
         .zip(&records[def_index.len()..])
-        .filter(|((_, d), _)| d.kind == Kind::Layout)
+        .filter(|((_, d), _)| matches!(d.kind, Kind::Layout | Kind::Abstract))
         .map(|((j, _), r)| (nominal_of[j], r.id));
     let new = Records::new(records).with_declarations(layouts.collect());
     // The names of the text's own definitions, for the message of a fault.
@@ -200,7 +200,7 @@ fn fault<B: Backend + Sync>(
         if let Some(e) = defs.error.take() {
             return Err(e);
         }
-        let why = match table_faults(&types).into_iter().next() {
+        let why = match table_faults(&defs, &types).into_iter().next() {
             None => return Ok(None),
             Some(Fault::Unseen(_, u)) => {
                 let name = match u.erased_by {
@@ -240,7 +240,11 @@ impl Pending<'_> {
     fn layout(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
         for m in self.tx.relation(id)? {
             let record = self.tx.record(&m.member)?;
-            if record.is_some_and(|r| r.kind == Kind::Layout.as_str()) {
+            if record.is_some_and(|r| {
+                [Kind::Layout, Kind::Abstract]
+                    .map(Kind::as_str)
+                    .contains(&r.kind.as_str())
+            }) {
                 return Ok(Some(m.member));
             }
         }

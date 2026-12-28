@@ -15,7 +15,7 @@
 | `constant` | a named term with a declared type | content | shared |
 | `struct` | a **nominal** product or sum type, as Julia's `struct` and Unison's `unique type`: two structurally equal structs are different types | nominal, plus a content-addressed *layout* definition | shared `type` |
 | `data` | a **structural** inductive type, possibly indexed (`Vec(A, n)`): two equal declarations are one type | content | shared `type` |
-| `abstract` | an abstract type in the Julia sense (`abstract type Number end`), with a supertype | nominal | shared `interface` |
+| `abstract` | an abstract type in the Julia sense (`abstract type Number end`), with a supertype | nominal, plus a content-addressed `abstract` record with its parameters and its supertype | shared `interface` |
 | `primitive` | a machine type with a bit width (`primitive type Int64 64 end`) | nominal, built in | shared `type` |
 | `relation` | **nominal** since S-ADR-0009: a predicate. Its declared type is a content-addressed `relation` signature definition, which joins it like a method; its rules join it the same way | nominal, plus a content-addressed signature | `sophialang:relation` |
 | `rule` | a Horn clause with logic variables and an optional declared weight | content | `sophialang:rule` |
@@ -79,6 +79,8 @@ Not in v0: effects in the type, arrays, mutation, `ccall`, macros. They need the
   - test results;
   - learned weights: they are parameter artifacts, data in their own right (SPEC-006 §4).
 - **Nominal entities** hash nothing about their body. Their id is fresh (SPEC-001 §4.3). A `struct` additionally has a content-addressed **layout** definition (its field types in order). The struct's nominal id is related to its layout by a relation, so that a change of fields is a new layout under the same nominal type. For a struct, that is what an edit means.
+
+- **What a type is within** ([[Abstract Types]] §4) is part of its own record, as `Below(P)`: the declared type of a `struct`'s layout, and the end of the declared type of a `data` or an `abstract` record. A layout without a parent has no declared type, as before, so no id changed when this was added. `P` has to be an abstract type, and no type is within itself.
 
 The normaliser's name is `sophialang-core`, version `0`.
 

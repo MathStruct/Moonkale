@@ -262,7 +262,7 @@ fn the_version_stands_for_the_steps() {
         "{NAT}\nconst it::Bool = even(add(count(5), count(4)))\n"
     ));
     let r = eval(&p.records, &p.ids["it"], Limits::default()).unwrap();
-    assert_eq!((sophialang_eval::VERSION, r.steps), ("5", 476));
+    assert_eq!((sophialang_eval::VERSION, r.steps), ("7", 476));
 }
 
 /// Deep recursion, deep values and deep terms, on a small thread stack.
