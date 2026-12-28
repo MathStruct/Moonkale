@@ -270,3 +270,29 @@ fn kept_type_arguments_of_new_types_count() {
     let e = i.create_text(&Key::ns("geo"), "List", &text);
     assert!(e.is_ok(), "{e:?}");
 }
+
+/// A vector's text is read back as written, in both profiles, and saving it
+/// again changes no id.
+#[test]
+fn a_method_with_vectors_round_trips() {
+    let (_d, i) = open();
+    let n = "function first(v::Vector(Float64), i::std.index.Index)::Float64
+    v[i] + Float64[1.0, 2.0][i] + [3.0][i]
+end
+";
+    i.create_text(&Key::ns("geo"), "first", n).unwrap();
+    let key = Key::name("geo.first");
+    let id = entity_digest(&i, "geo.first");
+    for profile in ["julia", "rust"] {
+        profiles::set_reader_profile(i.store(), "daniel", "default", profile).unwrap();
+        let (text, version) = i.fetch_text(&key).unwrap();
+        assert!(!text.contains("#!") && !text.contains("getindex"), "{text}");
+        assert!(text.contains("[3.0]["), "{text}");
+        i.write_text(&key, version, &text).unwrap();
+        assert_eq!(entity_digest(&i, "geo.first"), id, "{profile}: {text}");
+    }
+}
+
+fn entity_digest(i: &Interface<Sqlite>, name: &str) -> sophia_hash::Digest {
+    i.store().resolve(name).unwrap().unwrap().target.digest()
+}
