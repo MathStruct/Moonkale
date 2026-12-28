@@ -770,6 +770,70 @@ fn dispatch_facts_follow_what_changed<B: Backend>(s: Store<B>) {
     assert!(s.is_stale(&broken).unwrap());
 }
 
+/// A struct that gets another parent makes the facts of calls with it stale,
+/// though no method of the function changed (B-115).
+fn a_new_parent_makes_dispatch_facts_stale<B: Backend>(s: Store<B>) {
+    use sophia_store::dispatch::{Ty, decode_dispatch};
+    let [on_shape, on_any, a, b] = [0, 1, 2, 3].map(add_one_more);
+    let records = [on_shape.clone(), on_any.clone(), a.clone(), b.clone()];
+    s.put_records(&records).unwrap();
+    let new = |kind: &str, name: &str| s.new_nominal("sophialang", kind, name).unwrap();
+    let area = new("generic", "geo.area");
+    let shape = new("abstract", "geo.Shape");
+    let circle = new("struct", "geo.Circle");
+    let square = new("struct", "geo.Square");
+    let named = |id: &sophia_hash::Digest| Ty::parse(&format!("n {0} {0}", id.to_hex())).unwrap();
+    let decl = |id: &sophia_hash::Digest, abstract_: bool, parent: Option<Ty>| TypeDecl {
+        name: id.to_hex(),
+        abstract_,
+        supers: Vec::new(),
+        parent,
+    };
+    let above = || decl(&shape, true, Some(Ty::Any));
+    let on = |id: &sophia_hash::Digest, types: Vec<TypeDecl>| Signature {
+        ty: Ty::Tuple(vec![named(id)]),
+        types,
+    };
+    let shapes = on(&shape, vec![above()]);
+    let any = Signature {
+        ty: Ty::Tuple(vec![Ty::Any]),
+        types: Vec::new(),
+    };
+    s.record_signatures(&[(on_shape.id, shapes.clone()), (on_any.id, any)])
+        .unwrap();
+    s.add_members(&area, &[on_shape.id, on_any.id]).unwrap();
+    let call = |id: &sophia_hash::Digest, parent: Option<Ty>| Call {
+        caller: a.id,
+        generic: area,
+        sig: on(id, vec![above(), decl(id, false, parent)]),
+        invoke: false,
+    };
+    let inside = Some(named(&shape));
+    let calls = [call(&circle, inside.clone()), call(&square, inside)];
+    let (_, facts) = s.record_dispatch(&calls).unwrap();
+    for (f, c) in facts.iter().zip(&calls) {
+        let d = decode_dispatch(f).unwrap();
+        assert_eq!(d.call, *c);
+        assert_eq!(d.resolution(), Resolution::One(on_shape.id));
+        assert!(!s.is_stale(f).unwrap());
+    }
+    // `Circle` gets another layout: only its call has to be looked at again.
+    s.add_members(&circle, &[b.id]).unwrap();
+    assert!(s.is_stale(&facts[0]).unwrap());
+    assert!(!s.is_stale(&facts[1]).unwrap());
+    let (_, now) = s.record_dispatch(&[call(&circle, None)]).unwrap();
+    let d = decode_dispatch(&now[0]).unwrap();
+    assert_eq!(d.resolution(), Resolution::One(on_any.id));
+    assert!(!s.is_stale(&now[0]).unwrap());
+    // `Shape` too: both calls, and what was known of the method for it.
+    s.add_members(&shape, &[b.id]).unwrap();
+    assert!(s.is_stale(&facts[1]).unwrap());
+    assert_eq!(s.signature(&on_shape.id).unwrap(), None);
+    s.record_signatures(&[(on_shape.id, shapes.clone())])
+        .unwrap();
+    assert_eq!(s.signature(&on_shape.id).unwrap(), Some(shapes));
+}
+
 macro_rules! suite {
     ($module:ident, $make:expr) => {
         mod $module {
@@ -784,6 +848,7 @@ macro_rules! suite {
                 duplicate_names_are_refused, rename_keeps_content_and_lineage,
                 update_moves_name_extends_lineage_reports_dependants, update_is_optimistic_and_reingest_is_a_noop,
                 recursive_groups_share_a_component, incomplete_definitions_store, methods_change_no_ids_and_stale_facts,
+                a_new_parent_makes_dispatch_facts_stale,
                 annotations_attach_to_subjects, changes_since_pages_through_the_log, meta_round_trips,
                 failed_writes_roll_back, kinds_follow_from_content, names_from_is_a_range_scan, prefix_reads_agree,
                 components_agree_with_themselves, the_log_after_the_largest_seq_is_empty,

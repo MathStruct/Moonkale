@@ -223,17 +223,18 @@ fn types_in<T: ReadTx + ?Sized>(tx: &T, s: &Signature) -> Result<Vec<Input>> {
 /// The signature recorded for a method, if any. One whose types have changed
 /// since is none.
 fn signature_in<T: ReadTx + ?Sized>(tx: &T, method: &Digest) -> Result<Option<Signature>> {
-    let facts = tx.facts_of(method)?;
-    let newest = facts
-        .iter()
-        .filter(|f| f.kind == SIGNATURE)
-        .max_by_key(|f| (f.derived_at, f.id));
-    let Some(f) = newest else { return Ok(None) };
-    let Some(s) = read_signature(&mut Reader::new(&f.value)) else {
-        return Ok(None);
-    };
-    let holds = types_in(tx, &s)?.iter().all(|i| f.inputs.contains(i));
-    Ok(holds.then_some(s))
+    let mut facts = tx.facts_of(method)?;
+    facts.retain(|f| f.kind == SIGNATURE);
+    facts.sort_by_key(|f| std::cmp::Reverse((f.derived_at, f.id)));
+    for f in &facts {
+        let Some(s) = read_signature(&mut Reader::new(&f.value)) else {
+            continue;
+        };
+        if types_in(tx, &s)?.iter().all(|i| f.inputs.contains(i)) {
+            return Ok(Some(s));
+        }
+    }
+    Ok(None)
 }
 
 /// Whether the table of `d`'s generic function has changed since its world in

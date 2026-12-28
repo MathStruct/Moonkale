@@ -126,18 +126,25 @@ impl<'d> Tables<'d> {
         }
         let call = Ty::Tuple(args.iter().map(|t| types.ty(*t)).collect());
         let mut lattice = Lattice::default();
-        // The call rests on its own types and those above them. What another
-        // method's types are within does not decide whether it fits.
+        // The call rests on its own types and those above them.
         let above = lattice.declare_from(self.defs, &call);
         self.trace.structs.extend(&above);
         let types = lattice.declarations();
         let types = types.map(|(n, d)| (n.to_string(), d.clone())).collect();
-        for m in methods.iter() {
-            lattice.declare_from(self.defs, &m.ty.ty);
-        }
+        let named: Vec<_> = methods
+            .iter()
+            .map(|m| lattice.declare_from(self.defs, &m.ty.ty))
+            .collect();
         let signatures: Vec<(Digest, Option<&Ty>)> =
             methods.iter().map(|m| (m.id, Some(&m.ty.ty))).collect();
         let reached = reaches(&lattice, &call, false, &signatures);
+        // Those of a method that fits are among them, unless the call does
+        // not say all of its types.
+        for (m, named) in methods.iter().zip(named) {
+            if reached.contains(&m.id) {
+                self.trace.structs.extend(named);
+            }
+        }
         let unseen = methods
             .iter()
             .filter(|m| reached.contains(&m.id))

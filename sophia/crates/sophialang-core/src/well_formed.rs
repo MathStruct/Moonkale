@@ -339,6 +339,9 @@ impl<'d> Checker<'d> {
     fn parent_fault(&mut self, def: &Definition) -> Option<Fault> {
         let last = end(def.ty.as_ref()?).clone();
         match def.kind {
+            // Not shaped as one: that is the fault.
+            Kind::Layout if !matches!(def.body, Body::Fields(_)) => return None,
+            Kind::Abstract if !matches!(def.body, Body::None) => return None,
             Kind::Layout => {}
             Kind::Data | Kind::Abstract if below(&last).is_some() => {}
             Kind::Abstract if !matches!(last, Term::Type(_)) => return Some(Fault::NoParent),

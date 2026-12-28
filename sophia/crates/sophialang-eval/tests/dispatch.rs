@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use sophia_hash::{Digest, NominalId, Record};
 use sophialang_core::methods::Ty;
 use sophialang_core::samples::{builtin, sample_nominal};
-use sophialang_core::{Definition, NominalKind, Term, normalise_batch};
+use sophialang_core::{Definition, Kind, Term, normalise_batch};
 use sophialang_eval::{EvalError, Limits, NoMethods, Records, Run, Trace, World, eval_in, test_in};
 use sophialang_syntax::{Env, Found, parse_text};
 
@@ -46,7 +46,8 @@ struct Generics(BTreeSet<String>);
 
 impl Env for Generics {
     fn lookup(&self, path: &str) -> Option<Found> {
-        self.0.contains(path).then(|| Found::Nominal(id_of(path)))
+        let known = ["Below", "Real", "Integer", "Number", "AbstractFloat"].contains(&path);
+        (known || self.0.contains(path)).then(|| Found::Nominal(id_of(path)))
     }
     fn constructors(&self, _: &Digest) -> Option<Vec<String>> {
         None
@@ -60,6 +61,7 @@ fn id_of(name: &str) -> NominalId {
     match name {
         "plus" => builtin("+"),
         "same" => builtin("=="),
+        "Below" | "Real" | "Integer" | "Number" | "AbstractFloat" => builtin(name),
         _ => sample_nominal(name),
     }
 }
@@ -96,6 +98,18 @@ fn program(text: &str) -> Program {
             })
         })
         .collect();
+    let mut defs = defs;
+    // The text has no abstract types yet: a `relation` stands for one, and
+    // the type of `postulate Circle__in` for what `Circle` is within.
+    for (i, item) in items.iter().enumerate() {
+        if defs[i].kind == Kind::Relation {
+            defs[i].kind = Kind::Abstract;
+        }
+        if let Some(name) = item.name().strip_suffix("__in") {
+            let of = items.iter().position(|x| x.name() == name).unwrap();
+            defs[of].ty = defs[i].ty.clone();
+        }
+    }
     let records: Vec<Record> = normalise_batch(&defs, &mut Default::default()).unwrap();
     let mut ids = HashMap::new();
     let mut names: HashMap<_, _> = generics.iter().map(|g| (id_of(g), g.clone())).collect();
@@ -103,11 +117,11 @@ fn program(text: &str) -> Program {
     let mut world: HashMap<NominalId, Vec<Digest>> =
         generics.iter().map(|g| (id_of(g), Vec::new())).collect();
     for (i, r) in items.iter().zip(&records) {
-        if i.nominal_kind() == Some(NominalKind::Struct) {
+        if i.nominal_kind().is_some() {
             declared.insert(sample_nominal(i.name()), r.id);
             names.insert(sample_nominal(i.name()), format!("geo.{}", i.name()));
         }
-        if let Some((g, _)) = i.name().split_once("__") {
+        if let Some((g, _)) = i.name().split_once("__").filter(|x| x.1 != "in") {
             world.get_mut(&id_of(g)).unwrap().push(r.id);
         }
         ids.insert(i.name().to_string(), r.id);
@@ -549,4 +563,91 @@ proptest! {
             prop_assert_eq!(q.traced(&q.world), (r, trace));
         }
     }
+}
+
+/// `Circle <: Round <: Shape`, `Square <: Shape`, `Vec(A) <: Seq(A)`.
+const SHAPES: &str = "
+relation Shape::Type
+relation Round::Below(Shape)
+relation Seq::(A::Type) --> Type
+postulate Circle__in::Below(Round)
+postulate Square__in::Below(Shape)
+data Vec::(A::Type) --> Below(Seq(A))
+    vempty::(A::Type) --> Vec(A)
+    vone::(A::Type) --> A --> Vec(A) --> Vec(A)
+end
+function sort__1(x::Any)::Int64
+    0
+end
+function sort__2(x::Shape)::Int64
+    1
+end
+function sort__3(x::Round)::Int64
+    2
+end
+function sort__4(x::Real)::Int64
+    3
+end
+function sort__5(x::Integer)::Int64
+    4
+end
+function sort__6({A::Type}, x::Seq(A))::Int64
+    5
+end
+function sort__7(x::Seq(Int64))::Int64
+    6
+end
+function sort__8({A::Below(Shape)}, x::Seq(A))::Int64
+    7
+end
+function both__1({A::Below(Real)}, x::A, y::A)::Int64
+    1
+end
+function both__2({A::Type}, x::Any, y::Any)::Int64
+    0
+end
+";
+
+#[test]
+fn a_method_for_an_abstract_type_takes_what_is_within_it() {
+    for (call, v) in [
+        ("sort(Circle(1.0))", "2"),
+        ("sort(Square(1.0))", "1"),
+        ("sort(Unit)", "0"),
+        ("sort(1)", "4"),
+        ("sort(1.5)", "3"),
+        ("sort(true)", "0"),
+        ("sort(Vec.vone(Int64, 1, Vec.vempty(Int64)))", "6"),
+        ("sort(Float64, Vec.vempty(Float64))", "5"),
+        ("sort(Circle, Vec.vempty(Circle))", "7"),
+        // Type arguments compare exactly: this is no `Seq(Int64)`.
+        ("sort(Integer, Vec.vempty(Integer))", "5"),
+        ("sort(Round, Vec.vempty(Round))", "7"),
+        ("sort(Shape, Vec.vempty(Shape))", "7"),
+        ("both(Real, 1, 2)", "1"),
+        ("both(Real, 1.0, 2.0)", "1"),
+        ("both(Real, 1, 2.0)", "0"),
+        ("both(Bool, true, false)", "0"),
+    ] {
+        assert_eq!(value(SHAPES, call), v, "{call}");
+    }
+}
+
+/// A run notes the types above its arguments: with another parent, the same
+/// call can reach another method.
+#[test]
+fn a_run_names_the_types_above_its_arguments() {
+    let p = program(&format!("{SHAPES}\nconst it::Any = sort(Circle(1.0))\n"));
+    let (r, trace) = p.traced(&p.world);
+    assert_eq!(r.unwrap().text, "2");
+    for n in ["Circle", "Round", "Shape"] {
+        assert!(trace.structs.contains(&sample_nominal(n)), "{n}");
+    }
+    assert!(!trace.structs.contains(&sample_nominal("Square")));
+    let call = trace.calls.iter().find(|c| c.reached.len() == 1).unwrap();
+    for n in ["Circle", "Round", "Shape"] {
+        assert!(call.types.contains_key(&sample_nominal(n).to_hex()), "{n}");
+    }
+    let moved = SHAPES.replace("Circle__in::Below(Round)", "Circle__in::Below(Shape)");
+    assert_eq!(value(&moved, "sort(Circle(1.0))"), "1");
 }

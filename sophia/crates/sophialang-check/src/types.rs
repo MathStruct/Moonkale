@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use sophia_hash::Digest;
 use sophialang_core::samples::builtin;
-use sophialang_core::well_formed::TYPES;
+use sophialang_core::well_formed::{ABSTRACT, TYPES};
 use sophialang_core::{Body, Definition, Definitions, Kind, Lit, Term, Usage};
 
 use crate::code::{Code, Node, NodeId};
@@ -104,12 +104,15 @@ impl<'n> Types<'n> {
         names: &'n dyn Fn(&Digest) -> String,
         limit: u64,
     ) -> Self {
+        // An abstract type takes values of other types: a difference from
+        // one of these is not yet decided (B-115).
+        let concrete = TYPES.iter().filter(|n| !ABSTRACT.contains(n));
         Types {
             code: Code::default(),
             envs: Vec::new(),
             locals: Vec::new(),
             kinds: HashMap::new(),
-            rigid: TYPES.iter().map(|n| builtin(n)).collect(),
+            rigid: concrete.map(|n| builtin(n)).collect(),
             bodies: HashMap::new(),
             unfolded: BTreeSet::new(),
             defs,
@@ -181,9 +184,13 @@ impl<'n> Types<'n> {
             Term::Ref(d) => refs.push(*d),
             Term::Member(k) => refs.extend(group.get(*k as usize)),
             Term::Nominal(id)
-                if !self.rigid.contains(id) && self.defs.declaration(id).is_some() =>
+                if !self.rigid.contains(id)
+                    && let Some(d) = self.defs.declaration(id) =>
             {
-                self.rigid.insert(*id);
+                let found = self.defs.load(&d);
+                if found.is_none_or(|(d, _)| d.kind != Kind::Abstract) {
+                    self.rigid.insert(*id);
+                }
             }
             _ => {}
         });
