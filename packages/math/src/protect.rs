@@ -187,8 +187,7 @@ pub fn restore(view: &str) -> String {
 /// Without the marks of further formulas: deleting the separator between two
 /// code spans makes the editor join them into one.
 fn unmarked(raw: &str) -> String {
-    raw.replace("\u{2063}\\", "\\")
-        .replace("\u{2063}$", "$")
+    raw.replace("\u{2063}\\", "\\").replace("\u{2063}$", "$")
 }
 
 /// The alt text of the inline image at `image`, as written.
