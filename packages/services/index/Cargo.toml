@@ -16,6 +16,7 @@ content-ids = ["dep:blake3", "dep:moonkale-content-id", "dep:moonkale-state", "d
 moonkale-core = { workspace = true }
 moonkale-project-fs = { workspace = true }
 moonkale-llm = { workspace = true }
+moonkale-math = { workspace = true }
 regex = "1"
 tempfile = { version = "3", optional = true }
 blake3 = { version = "1", optional = true }

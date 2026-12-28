@@ -7652,6 +7652,7 @@ dependencies = [
  "moonkale-content-id",
  "moonkale-core",
  "moonkale-llm",
+ "moonkale-math",
  "moonkale-project-fs",
  "moonkale-sources-sophia",
  "moonkale-state",

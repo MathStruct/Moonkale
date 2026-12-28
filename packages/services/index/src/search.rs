@@ -2,13 +2,23 @@
 //! with cosine similarity of chunk embeddings (reciprocal-rank fusion).
 //! Everything is in memory and rebuilt with the index; embeddings are
 //! filled in by [`crate::IndexSource`] when an embedder is configured.
+//!
+//! In Markdown, formulas are indexed as math (WP-36, `math_tokens`): their
+//! delimiters are not words, and their own words are marked as math.
 
-use moonkale_core::{Node, NodeId};
+use moonkale_core::{ContentRef, Node, NodeId};
 use std::collections::HashMap;
 
 /// ~40 lines per chunk, split on blank lines when possible.
 const CHUNK_LINES: usize = 40;
 const MIN_CHUNK_LINES: usize = 8;
+
+/// First character of a math token. [`tokenize`] never gives one.
+const MATH: char = '$';
+/// The longest formula indexed as a whole, in bytes without white space.
+const MAX_FORMULA: usize = 256;
+/// How much more a whole formula counts than one of its words.
+const FORMULA_WEIGHT: f32 = 3.0;
 
 #[derive(Clone, Debug)]
 pub struct Chunk {
@@ -19,6 +29,8 @@ pub struct Chunk {
     pub end_line: u32,
     pub text: String,
     tokens: Vec<String>,
+    /// The math tokens again, each with its line within the chunk.
+    math: Vec<(u32, String)>,
     pub embedding: Option<Vec<f32>>,
 }
 
@@ -51,8 +63,26 @@ impl SearchIndex {
     /// Replace `file`'s chunks with a fresh split of `text`.
     pub fn set_file(&mut self, file: &Node, text: &str) {
         self.remove_file(file.id);
+        let markdown = match &file.content {
+            Some(ContentRef::Text { lang: Some(l), .. }) => l == "markdown",
+            _ => file.language_hint() == Some("markdown"),
+        };
+        let (masked, math) = if markdown {
+            math_tokens(text)
+        } else {
+            (None, Vec::new())
+        };
+        let prose = masked.as_deref().unwrap_or(text);
         for (start, end, body) in split(text) {
-            let tokens = tokenize(body);
+            let offset = body.as_ptr() as usize - text.as_ptr() as usize;
+            let mut tokens = tokenize(&prose[offset..offset + body.len()]);
+            let from = math.partition_point(|(line, _)| (*line as usize) < start);
+            let math: Vec<(u32, String)> = math[from..]
+                .iter()
+                .take_while(|(line, _)| *line as usize <= end)
+                .map(|(line, token)| (line - start as u32, token.clone()))
+                .collect();
+            tokens.extend(math.iter().map(|(_, token)| token.clone()));
             for t in tokens.iter().collect::<std::collections::HashSet<_>>() {
                 *self.df.entry(t.clone()).or_default() += 1;
             }
@@ -64,6 +94,7 @@ impl SearchIndex {
                 end_line: end as u32,
                 text: body.to_string(),
                 tokens,
+                math,
                 embedding: None,
             });
         }
@@ -103,7 +134,7 @@ impl SearchIndex {
 
     /// BM25 ranking; `query_vector` adds a cosine ranking fused by RRF.
     pub fn search(&self, query: &str, query_vector: Option<&[f32]>, limit: usize) -> Vec<Hit> {
-        let q = tokenize(query);
+        let q = terms(query);
         if q.is_empty() && query_vector.is_none() {
             return Vec::new();
         }
@@ -118,14 +149,15 @@ impl SearchIndex {
                 let len = c.tokens.len() as f32;
                 let mut score = 0.0;
                 for term in &q {
-                    let tf = c.tokens.iter().filter(|t| *t == term).count() as f32;
+                    let tf = c.tokens.iter().filter(|t| term.matches(t)).count() as f32;
                     if tf == 0.0 {
                         continue;
                     }
-                    let df = *self.df.get(term).unwrap_or(&0) as f32;
+                    let df: u32 = term.forms.iter().filter_map(|t| self.df.get(t)).sum();
+                    let df = (df as f32).min(n);
                     let idf = ((n - df + 0.5) / (df + 0.5) + 1.0).ln();
-                    score +=
-                        idf * (tf * (k1 + 1.0)) / (tf + k1 * (1.0 - b + b * len / avg.max(1.0)));
+                    score += term.weight * idf * (tf * (k1 + 1.0))
+                        / (tf + k1 * (1.0 - b + b * len / avg.max(1.0)));
                 }
                 (score > 0.0).then_some((i, score))
             })
@@ -171,11 +203,19 @@ impl SearchIndex {
 }
 
 /// The chunk line that matches most query terms (else the first), 1-based.
-fn best_line(c: &Chunk, q: &[String]) -> (u32, String) {
-    let mut best = (0usize, 0usize);
+fn best_line(c: &Chunk, q: &[Term]) -> (u32, String) {
+    let mut best = (0usize, 0.0f32);
+    let mut math = c.math.as_slice();
     for (i, line) in c.text.lines().enumerate() {
-        let toks = tokenize(line);
-        let hits = q.iter().filter(|t| toks.contains(t)).count();
+        let mut toks = tokenize(line);
+        let here = math.partition_point(|(at, _)| *at as usize <= i);
+        toks.extend(math[..here].iter().map(|(_, token)| token.clone()));
+        math = &math[here..];
+        let hits: f32 = q
+            .iter()
+            .filter(|term| toks.iter().any(|t| term.matches(t)))
+            .map(|term| term.weight)
+            .sum();
         if hits > best.1 {
             best = (i, hits);
         }
@@ -194,6 +234,92 @@ fn cosine(a: &[f32], b: &[f32]) -> f32 {
     } else {
         dot / (na * nb)
     }
+}
+
+/// One thing a query asks for, in any of its forms.
+struct Term {
+    forms: Vec<String>,
+    weight: f32,
+}
+
+impl Term {
+    fn matches(&self, token: &str) -> bool {
+        self.forms.iter().any(|form| form == token)
+    }
+}
+
+/// A word of the query also finds the same word in a formula. A formula
+/// in the query (`$x^2$`) finds formulas only, the same one first.
+fn terms(query: &str) -> Vec<Term> {
+    let (masked, math) = math_tokens(query);
+    let mut out: Vec<Term> = tokenize(masked.as_deref().unwrap_or(query))
+        .into_iter()
+        .map(|word| Term {
+            forms: vec![format!("{MATH}{word}"), word],
+            weight: 1.0,
+        })
+        .collect();
+    out.extend(math.into_iter().map(|(_, token)| Term {
+        weight: if token.starts_with("$=") {
+            FORMULA_WEIGHT
+        } else {
+            1.0
+        },
+        forms: vec![token],
+    }));
+    out
+}
+
+/// The formulas of a Markdown text: the text with them blanked out (`None`
+/// when there are none), and their tokens with 0-based line numbers, in
+/// order. A token is a word of a formula (`$alpha`, also single letters and
+/// digits, lower case) or a whole formula without white space
+/// (`$=x^2+y^2`, case kept). Linear in the text.
+fn math_tokens(text: &str) -> (Option<String>, Vec<(u32, String)>) {
+    let formulas = moonkale_math::find(text);
+    if formulas.is_empty() {
+        return (None, Vec::new());
+    }
+    let mut masked = String::with_capacity(text.len());
+    let mut tokens = Vec::new();
+    let (mut at, mut line) = (0, 0u32);
+    let newlines = |s: &str| s.matches('\n').count() as u32;
+    for formula in &formulas {
+        masked.push_str(&text[at..formula.range.start]);
+        for c in text[formula.range.clone()].chars() {
+            // As many bytes as it had, so that offsets hold.
+            match c {
+                '\n' | '\r' => masked.push(c),
+                _ => (0..c.len_utf8()).for_each(|_| masked.push(' ')),
+            }
+        }
+        line += newlines(&text[at..formula.body.start]);
+        let body = &text[formula.body.clone()];
+        // The whole formula stands at its first line that says something.
+        let blank = body.len() - body.trim_start().len();
+        let whole: String = formula
+            .text(text)
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .take(MAX_FORMULA + 1)
+            .collect();
+        if !whole.is_empty() && whole.len() <= MAX_FORMULA {
+            tokens.push((line + newlines(&body[..blank]), format!("{MATH}={whole}")));
+        }
+        for (n, part) in body.split('\n').enumerate() {
+            tokens.extend(
+                part.split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .map(|w| (line + n as u32, format!("{MATH}{}", w.to_lowercase()))),
+            );
+        }
+        line += newlines(&text[formula.body.start..formula.range.end]);
+        at = formula.range.end;
+    }
+    masked.push_str(&text[at..]);
+    // Whole formulas were put at a later line than words before them.
+    tokens.sort_by_key(|(line, _)| *line);
+    (Some(masked), tokens)
 }
 
 /// Lowercased alphanumeric words, 2+ chars; `snake_case` and `camelCase`
@@ -320,6 +446,47 @@ mod tests {
         assert!(hits[0].snippet.contains("parse_stack_trace"));
         assert_eq!(s.search("layouts", None, 5)[0].path, "a.md");
         assert!(s.search("zzz", None, 5).is_empty());
+    }
+
+    #[test]
+    fn formulas_are_indexed_as_math() {
+        let mut s = SearchIndex::default();
+        let notes = "# Notes\n\nThe area.\n\n\\[\n\\int_0^1 x^2 \\, dx\n\\]\n";
+        s.set_file(&node("a.md"), notes);
+        s.set_file(&node("b.md"), "Prose about x and \\(y^2\\), begin here.\n");
+        s.set_file(&node("c.rs"), "// $\\int_0^1 x^2 \\, dx$\n");
+        // The formula, written with any delimiters and spacing.
+        let hits = s.search("$\\int_0^1 x^2\\,dx$", None, 5);
+        assert_eq!(hits[0].path, "a.md");
+        assert_eq!(hits[0].line, 6);
+        assert!(hits[0].snippet.starts_with("\\int_0^1"));
+        // A formula is not looked for in code.
+        assert!(hits.iter().all(|h| h.path != "c.rs"), "{hits:?}");
+        // Short formulas have no prose word at all.
+        assert_eq!(s.search("\\(y^2\\)", None, 5)[0].path, "b.md");
+        // A word finds it in a formula too.
+        assert!(s.search("int", None, 5).iter().any(|h| h.path == "a.md"));
+        // Delimiters are not words.
+        s.set_file(&node("d.md"), "```math typst\nalpha\n```\n");
+        assert!(s.search("typst", None, 5).is_empty());
+        assert_eq!(s.search("alpha", None, 5)[0].path, "d.md");
+        // Removing a file takes its math with it.
+        for path in ["a.md", "b.md", "c.rs", "d.md"] {
+            s.remove_file(node(path).id);
+        }
+        assert!(s.df.values().all(|n| *n == 0));
+    }
+
+    #[test]
+    fn many_formulas_are_indexed_quickly() {
+        let text = "a \\(x_1 + y\\) b $z^2$ c\n\n\\[\n\\frac{1}{2}\n\\]\n\n".repeat(8000);
+        assert!(text.len() > 300_000);
+        let started = std::time::Instant::now();
+        let mut s = SearchIndex::default();
+        s.set_file(&node("big.md"), &text);
+        assert_eq!(s.search("$z^2$", None, 5).len(), 5);
+        // Generous: a debug build on a loaded runner.
+        assert!(started.elapsed().as_secs() < 20, "{:?}", started.elapsed());
     }
 
     #[test]

@@ -93,6 +93,14 @@ Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, sep
 - **Rich editor:** both renderers inline and in blocks; clicking a formula edits its source as today ([[013]]).
 - **Source editor and the native live preview:** the same parser (one Rust crate, shared), so highlighting, folding and preview agree on what is math.
 - **Index and search:** formulas are indexed as math (their source), not as prose.
+
+**As built, index and search** (2026-12-28, `packages/services/index/src/search.rs`). Only the in-memory search index changed; nothing stored, and no content id. In a Markdown file the delimiters and what they hold are taken out of the prose, and each formula is indexed twice over: its words (`\alpha` → `alpha`, also single letters and digits), marked as math, and the whole formula without white space (up to 256 bytes). So:
+
+- a plain word finds it in prose and in formulas, as before;
+- a formula in the query, with any delimiter (`$x^2$`, `\(x^2\)`), finds formulas only, the same one first however it is delimited or spaced;
+- `math`, `typst` and the other words of a delimiter are found only where someone wrote them.
+
+Code is left as prose, as before. Links are still read from the whole text, formulas included (`[[x]]` inside one is a link, as it was).
 - **The website (icosahedrite):** remark-math reads `$` and `$$` only, so the normaliser's default target is what the site needs. A note written with `\(` renders in Moonkale today and on the site after normalising.
 
 ## 5. Acceptance
