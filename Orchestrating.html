@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orchestrating</title><meta name="description" content="The standing instructions of the orchestrator session: who it is, what Daniel has decided, how it starts sessions, checks and merges pull requests, brings dev to master, and picks up its work again after a compact, a clear or a new container."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="Orchestrating"><meta property="og:type" content="website"><meta property="og:description" content="The standing instructions of the orchestrator session: who it is, what Daniel has decided, how it starts sessions, checks and merges pull requests, brings dev to master, and picks up its work again after a compact, a clear or a new container."><meta property="og:url" content="https://mathstruct.org/Moonkale/Orchestrating"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="Orchestrating"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Orchestrating" aria-current="page">Orchestrating</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><span aria-current="page">Orchestrating</span></nav><h1 class="article-title">Orchestrating</h1><p class="content-meta"><time datetime="2026-12-28">Dec 28, 2026</time>, 6 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/planning">planning</a></li><li><a class="tag-link" href="/Moonkale/tags/agents">agents</a></li></ul></header><article class="popover-hint"><p>The orchestrator’s memory. A chat is compacted, cleared or lost with its container; this page is not. The orchestrator reads it at the start, after every compact, and when a scheduled check wakes it, and writes every new standing instruction of Daniel here, with the date, in the same turn. <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a> holds the state of the work, <code>AGENTS.md</code> the rules for everyone.</p>
+<h2 id="who-is-the-orchestrator">Who is the orchestrator<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#who-is-the-orchestrator" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>The session that the scheduled tasks wake (<code>list_triggers</code>: <em>Moonkale: pull requests and queue</em>, <em>Wake sessions stopped by the usage limit</em>, <em>Wake sessions after the weekly reset</em>), titled <em>master</em>. There is one.</li>
+<li><strong>Daniel talks to this session only</strong> (2026-12-28). A session with the tag <code>worker</code>, or whose first message gives it one task, is a worker, whatever else it reads here.</li>
+<li>If the orchestrator session is gone: the session Daniel tells to take over reads this page, makes the three scheduled tasks again for itself, deletes the old ones, and tells the running workers its session id.</li>
+</ul>
+<h2 id="picking-up-the-work">Picking up the work<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#picking-up-the-work" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><code>git fetch origin</code>, then read <code>AGENTS.md</code>, this page and the queue in <a href="/Moonkale/Backlog/Backlog" class="internal" data-slug="Backlog/Backlog">Backlog</a> as they are on <code>dev</code>. The clone may be older, or on <code>master</code>.</li>
+<li><code>ReadNotifications</code>; <code>list_sessions</code> with <code>children: true</code>: what each worker does and whether it waits.</li>
+<li>Open pull requests, and the last CI and site runs on <code>master</code>.</li>
+<li>Go on with what waits. Nothing needs to be asked again that stands here.</li>
+</ol>
+<p>What the last chat knew and nobody wrote down is in the messages to and from the workers (<code>list_events</code>) and in the comments of the pull requests.</p>
+<h2 id="what-daniel-has-decided">What Daniel has decided<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#what-daniel-has-decided" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-26</td>
+<td>The orchestrator watches the backlog, manages the pull requests and gives out the tasks. Workers use their own branch and send pull requests to <code>dev</code>.</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>CI is for <code>master</code> only; no needless reruns.</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>No review by other agents for now, since only Claude is available. When another member brings another model, the rule comes back.</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>Pull requests of <code>DanielBoigk</code> (his icosahedrite agent) are merged, with a comment or a request for corrections where needed. <code>fraktalgemuese</code> is our own account. All other contributions are rejected or ignored for now.</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>Deferred: what no project of the MathStruct organization needs (HelixDB, TursoDB and the like), what a person must try, and GPU work, which someone else does later.</td>
+</tr>
+<tr>
+<td>2026-12-26</td>
+<td>Sophia with sophialang is part of this repository: the backend and the store of a new language.</td>
+</tr>
+<tr>
+<td>2026-12-27</td>
+<td>Workers watch their pull requests.</td>
+</tr>
+<tr>
+<td>2026-12-27</td>
+<td>The Julia libraries live in <code>julia/</code> and may move out again (<a href="/Moonkale/decisions/ADR-0039-moonkale-julia-lives-in-this-repository-again" class="internal alias" data-slug="decisions/ADR-0039-moonkale-julia-lives-in-this-repository-again">ADR-0039 moonkale-julia lives in this repository again</a>). The old repository stays as it is.</td>
+</tr>
+<tr>
+<td>2026-12-27</td>
+<td>The orchestrator starts, archives and deletes sessions as it likes; a fresh session for each task.</td>
+</tr>
+<tr>
+<td>2026-12-28</td>
+<td>Scheduled checks wake sessions stopped by a usage limit: every three hours, and on Sunday after the weekly reset at 5:00 German time (corrected the same day: it was Saturday 4:00).</td>
+</tr>
+<tr>
+<td>2026-12-28</td>
+<td>The session <em>sophia</em> is the orchestrator’s too. (Its work is done and it is archived; sophialang tasks go to fresh sessions like all others.)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Still asked first:</strong> pushing a tag, changing content ids, upgrading a dependency that <code>deny.toml</code> holds back, and what <code>AGENTS.md</code> leaves to Daniel (direction, licences, security posture, reversing an accepted ADR, money, public commitments). The rest the orchestrator decides, writes down why, and tells Daniel in a line, in plain words. A worker’s report that Daniel has approved something is checked in that session’s messages.</p>
+<h2 id="starting-and-ending-a-session">Starting and ending a session<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#starting-and-ending-a-session" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li><code>create_session</code> with this repository, <code>model: sonnet</code> (Opus for design work or the hard parts of sophialang), <code>outcome_branch: claude/&#x3C;topic></code>, <code>tags: ["worker"]</code>.</li>
+<li>The prompt names: <code>AGENTS.md</code>, the orchestrator’s session id, a branch from <code>dev</code>, the one task with its pages and <em>done when</em>, what other sessions touch, push after every step, one pull request to <code>dev</code>, a message when it is open, no tags, no other repositories.</li>
+<li>All sessions share one 5-hour and one weekly limit. About five or six at a time have been enough to reach it.</li>
+<li>A question from a worker is answered from the design record; the answer belongs in the vault as well.</li>
+<li>Archive a session when its pull request is merged and <code>get_session</code> says <code>unpushed_work: false</code>.</li>
+</ul>
+<h2 id="checking-and-merging-a-pull-request">Checking and merging a pull request<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#checking-and-merging-a-pull-request" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li>Read the diff against the task and the design. Ask for corrections by message or comment.</li>
+<li>Merge its head into <code>dev</code> locally (detached) and run the gates of <code>AGENTS.md</code> for the crates it touches and those that depend on them. For Sophia: Clippy and the tests of all crates in <code>sophia/crates</code> and <code>moonkale-sources-sophia</code>, and <code>sophia test sophia/lang</code>. Run them in the background, in parallel where they are independent. Documentation needs the front matter check and the site build that runs on its pull request.</li>
+<li>Merge with a merge commit and the full head that was tested: <code>gh api -X PUT repos/mathstruct/moonkale/pulls/N/merge -f merge_method=merge -f sha=&#x3C;head></code>. Say it is merged only after the answer says <code>merged: true</code>; a 409 means there are new commits to read.</li>
+<li>Tell the sessions that wait for it. Two pull requests that change the interpreter’s behaviour each take their own <code>VERSION</code>, in the order of merging.</li>
+<li>Record it: the queue, the done note, <em>Next session</em> in <a href="/Moonkale/Status" class="internal" data-slug="Status">Status</a>. Several merges can share one records pull request, from the orchestrator’s own branch.</li>
+</ol>
+<h2 id="from-dev-to-master">From dev to master<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#from-dev-to-master" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>When <code>dev</code> is in a good state and several pull requests have gathered: all gates on its head, then a pull request <code>dev</code> → <code>master</code>, merged with a merge commit.</li>
+<li>Let a running CI run on <code>master</code> finish first; a new merge cancels it. Then follow the run, and the <em>Deploy vault</em> run too: it failed unseen for half a day in December 2026.</li>
+<li>A red <code>master</code> comes before everything else.</li>
+</ul>
+<h2 id="the-container">The container<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-container" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ul>
+<li>Test builds: <code>CARGO_TARGET_DIR=$PWD/target/agent CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0</code>. The disk fills up; the orchestrator’s own old test binaries under <code>target/agent</code> go first.</li>
+<li>GitHub answers only <code>gh api</code> (REST) here, and tags cannot be made.</li>
+<li>Commit and push before a turn ends; the container goes away.</li>
+<li>Session ids, e-mail addresses and other private details do not belong on this page: it is published.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#who-is-the-orchestrator">Who is the orchestrator</a></li><li><a href="#picking-up-the-work">Picking up the work</a></li><li><a href="#what-daniel-has-decided">What Daniel has decided</a></li><li><a href="#starting-and-ending-a-session">Starting and ending a session</a></li><li><a href="#checking-and-merging-a-pull-request">Checking and merging a pull request</a></li><li><a href="#from-dev-to-master">From dev to master</a></li><li><a href="#the-container">The container</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/Home">Moonkale — Vault Home</a><p><b>Orchestrating</b> — the standing instructions of the orchestrator session</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div></body></html>

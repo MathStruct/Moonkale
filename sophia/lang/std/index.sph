@@ -1,0 +1,51 @@
+# Positions in a sequence, apart from counts and other integers (B-042).
+#
+# An index is stored as its offset from the first element. `@index(k)` writes
+# one, `k` counted as the reader counts: from 1 in source files and the julia
+# profile, from 0 in the rust one. The content id of `Index` is known to the
+# program (`INDEX_ID`): changing this type means changing the constant.
+namespace std.index
+
+data Index :: Type
+    offset :: Int64 --> Index
+end
+
+# `k` elements on, or back when `k` is negative.
+function shift(i::Index, k::Int64)::Index
+    match i :: Index
+        offset(n) => Index.offset(n + k)
+    end
+end
+
+# `i + k` and `i - k`: the position `k` elements on, and back.
+method +(i::Index, k::Int64)::Index
+    shift(i, k)
+end
+
+method -(i::Index, k::Int64)::Index
+    match i :: Index
+        offset(n) => Index.offset(n - k)
+    end
+end
+
+# The position `k`, counted from `base`.
+function index(base::Int64, k::Int64)::Index
+    Index.offset(k - base)
+end
+
+# What `i` is called when counting from `base`.
+function ordinal(base::Int64, i::Index)::Int64
+    match i :: Index
+        offset(n) => n + base
+    end
+end
+
+test the_first_is_written_one = @index(1) == Index.offset(0)
+test shift_on_and_back = shift(shift(@index(2), 3), (-1)) == @index(4)
+test plus_goes_on = @index(2) + 3 == @index(5)
+test minus_goes_back = @index(5) - 3 == @index(2)
+test plus_and_minus_undo = @index(2) + 3 - 3 == @index(2)
+test index_from_one = index(1, 3) == @index(3)
+test index_from_zero = index(0, 2) == @index(3)
+test ordinal_from_one = ordinal(1, @index(3)) == 3
+test ordinal_from_zero = ordinal(0, @index(3)) == 2

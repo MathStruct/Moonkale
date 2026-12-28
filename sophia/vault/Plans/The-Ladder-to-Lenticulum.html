@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Ladder to Lenticulum</title><meta name="description" content="plan implementation What stands between LenticulumCore and sophialang core, by count, and the first function to run (B-118)."><meta property="og:site_name" content="Moonkale"><meta property="og:title" content="The Ladder to Lenticulum"><meta property="og:type" content="website"><meta property="og:description" content="plan implementation What stands between LenticulumCore and sophialang core, by count, and the first function to run (B-118)."><meta property="og:url" content="https://mathstruct.org/Moonkale/sophia/vault/Plans/The-Ladder-to-Lenticulum"><meta property="og:image" content="https://mathstruct.org/Moonkale/static/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="generator" content="icosahedrite"><link rel="icon" href="/Moonkale/static/icon.png"><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/Moonkale/index.xml"><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-latin-wght-normal.B-_oQOMI.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="/Moonkale/static/build/inter-tight-latin-wght-normal.DX-nOvPD.woff2" crossorigin><link rel="stylesheet" href="/Moonkale/static/build/code.Clz6J79c.css"><script>
+      // as in src/client/choices.ts, before the first paint
+      document.documentElement.toggleAttribute("reader-mode", !!sessionStorage.reader)
+      if (localStorage.theme) document.documentElement.setAttribute("saved-theme", localStorage.theme)
+    </script><script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/Moonkale/*"},{"not":{"selector_matches":"[href$='.pdf'], [href$='.zip'], [href$='.mp4']"}}]},"eagerness":"moderate"}]}</script><script type="module" src="/Moonkale/static/build/Page.astro_astro_type_script_index_0_lang.3mMhmE4V.js"></script><link rel="stylesheet" href="/Moonkale/static/build/Page.Cc7AtEM3.css"></head><body data-slug="sophia/vault/Plans/The-Ladder-to-Lenticulum"><div class="page"><div class="left sidebar"><div class="page-title"><a class="wordmark" href="https://mathstruct.org/" aria-label="MathStruct"></a><a class="site-title" href="/Moonkale/"><img src="/Moonkale/static/icon.png" alt="" width="28" height="28">Moonkale</a></div><div class="controls"><button type="button" class="search-button" data-action="search" aria-keyshortcuts="Control+K"><i></i><span>Search</span></button><button type="button" class="theme" data-action="theme" aria-label="Light or dark" title="Light or dark"><i></i></button><button type="button" class="reader" data-action="reader" aria-label="Reader mode" title="Reader mode"><i></i></button></div><nav class="explorer" aria-label="Explorer" data-base="/Moonkale/"><button type="button" class="menu" popovertarget="explorer" aria-label="Menu"></button><div id="explorer" class="panel" popover><button type="button" class="menu close" popovertarget="explorer" popovertargetaction="hide" aria-label="Close"></button><details open><summary class="panel-title">Explorer</summary></details><ul class="scroll-list"><li><details><summary><a href="/Moonkale/architecture/">architecture</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/decisions/">decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/editors/">editors</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/evaluation/">evaluation</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/extensions/">extensions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/milestones/">milestones</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/old/">old</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/packaging/">packaging</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/platform/">platform</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/problems/">problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/research/">research</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/">sophia</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/attic/">attic</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/crates/">crates</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/experiments/">experiments</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/">vault</a></summary><ul><li><details><summary><a href="/Moonkale/sophia/vault/Background/">Background</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Backlog/">Backlog</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Decisions/">Decisions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Design/">Design</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Languages/">Languages</a></summary><ul></ul></details></li><li><details open><summary><a href="/Moonkale/sophia/vault/Plans/">Plans</a></summary><ul><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Plan">Benchmark Plan</a></li><li><a href="/Moonkale/sophia/vault/Plans/Benchmark-Results">Benchmark Results</a></li><li><a href="/Moonkale/sophia/vault/Plans/Milestones">Milestones</a></li><li><a href="/Moonkale/sophia/vault/Plans/Real-Code-Corpora">Real Code Corpora</a></li><li><a href="/Moonkale/sophia/vault/Plans/Semantic-Boundary-Experiments">Semantic Boundary Experiments</a></li><li><a href="/Moonkale/sophia/vault/Plans/The-Ladder-to-Lenticulum" aria-current="page">The Ladder to Lenticulum</a></li></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Problems/">Problems</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Requirements/">Requirements</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research/">Research</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Research-Questions/">Research Questions</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Specifications/">Specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/State-of-the-Art/">State of the Art</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Storage-and-Materialization/">Storage and Materialization</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/sophia/vault/Theory/">Theory</a></summary><ul></ul></details></li><li><a href="/Moonkale/sophia/vault/Map-of-Content">Map of Content</a></li><li><a href="/Moonkale/sophia/vault/Reading-of-the-Earlier-Vault">Reading of the Earlier Vault</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status">Sophia Status</a></li><li><a href="/Moonkale/sophia/vault/Sophia-Status-Log-2026-12-26">Sophia Status Log 2026-12-26</a></li><li><a href="/Moonkale/sophia/vault/Start-Here">Start Here</a></li><li><a href="/Moonkale/sophia/vault/The-Original-Idea">The Original Idea</a></li></ul></details></li><li><a href="/Moonkale/sophia/Sophia">Sophia</a></li></ul></details></li><li><details><summary><a href="/Moonkale/specifications/">specifications</a></summary><ul></ul></details></li><li><details><summary><a href="/Moonkale/testing/">testing</a></summary><ul></ul></details></li><li><a href="/Moonkale/Development">Development</a></li><li><a href="/Moonkale/Feedback">Feedback — what to do when something is wrong</a></li><li><a href="/Moonkale/Getting-Started">Getting started — Moonkale for VS Code and Obsidian users</a></li><li><a href="/Moonkale/Home">Moonkale — Vault Home</a></li><li><a href="/Moonkale/Orchestrating">Orchestrating</a></li><li><a href="/Moonkale/Status">Status</a></li></ul></div><script>
+    {
+      const list = document.currentScript.previousElementSibling.lastElementChild
+      const here = list.querySelector("[aria-current]")
+      if (here) {
+        const top = here.getBoundingClientRect().top - list.getBoundingClientRect().top
+        list.scrollTop = top - list.clientHeight / 3
+      }
+    }
+  </script></nav><script type="module" src="/Moonkale/static/build/Explorer.astro_astro_type_script_index_0_lang.DWPQsU1c.js"></script></div><main class="center"><header class="popover-hint"><nav class="breadcrumbs" aria-label="Breadcrumbs"><a href="/Moonkale/">Home</a><a href="/Moonkale/sophia/">sophia</a><a href="/Moonkale/sophia/vault/">vault</a><a href="/Moonkale/sophia/vault/Plans/">Plans</a><span aria-current="page">The Ladder to Lenticulum</span></nav><h1 class="article-title">The Ladder to Lenticulum</h1><p class="content-meta"><time datetime="2026-12-28">Dec 28, 2026</time>, 7 min read</p><ul class="tags"><li><a class="tag-link" href="/Moonkale/tags/plan">plan</a></li><li><a class="tag-link" href="/Moonkale/tags/implementation">implementation</a></li></ul></header><article class="popover-hint"><p><a href="/Moonkale/tags/plan" class="tag-link internal alias" data-slug="tags/plan">plan</a> <a href="/Moonkale/tags/implementation" class="tag-link internal alias" data-slug="tags/implementation">implementation</a></p>
+<blockquote>
+<p>What stands between <code>LenticulumCore</code> and sophialang core, by count, and the first function to run (B-118). The counts are from syntax; nothing was lowered or run.</p>
+<p>Sources: <a href="/Moonkale/sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean" class="internal alias" data-slug="sophia/vault/Research/Adopting-from-Rattle,-Qbiq-and-julia-in-lean">Adopting from Rattle, Qbiq and julia-in-lean</a>; SR-115, SR-161. code: <code>crates/sophia-ingest/examples/julia_lowering.rs</code> (<a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_lowering" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_lowering">julia_lowering</a>)</p>
+</blockquote>
+<p>Measured 2026-12-27 on <a href="https://github.com/MathStruct/Lenticulum.jl" class="external">Lenticulum.jl<svg aria-hidden="true" class="external-icon" style="max-width:0.8em;max-height:0.8em" viewBox="0 0 512 512"><path d="M320 0H288V64h32 82.7L201.4 265.4 178.7 288 224 333.3l22.6-22.6L448 109.3V192v32h64V192 32 0H480 320zM32 32H0V64 480v32H32 456h32V480 352 320H424v32 96H64V96h96 32V32H160 32z"></path></svg></a> <code>56a7fa8</code>, <code>lib/LenticulumCore.jl</code>: 14 files, <strong>484 methods of 294 functions</strong>. The command and its limits are in <a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_lowering" class="internal" data-slug="sophia/crates/sophia-ingest/examples/julia_lowering">julia_lowering</a>.</p>
+<h2 id="blockers">Blockers<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#blockers" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>A method can have several. “Today” is the interpreter (<code>sophialang_eval</code>, B-127 and B-131 slice a): functions, <code>data</code>, structs, <code>match</code>, <code>let</code>, recursion, constants, generic functions with dispatch, and ten operators.</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>methods</th>
+<th>blocker</th>
+<th>today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>280</td>
+<td>is one of several methods of its function</td>
+<td>runs in sophialang (B-131 slice a); whether its rules match Julia’s for these signatures is B-115</td>
+</tr>
+<tr>
+<td>207</td>
+<td>calls a primitive or a library function</td>
+<td>the 21 operations of <a href="/Moonkale/sophia/crates/sophialang-core/src/prims" class="internal" data-slug="sophia/crates/sophialang-core/src/prims">prims</a> run; other primitives have no meaning yet, library functions are not written</td>
+</tr>
+<tr>
+<td>155</td>
+<td>calls a function with several methods</td>
+<td>as above</td>
+</tr>
+<tr>
+<td>138</td>
+<td>arrays (indexing, literals, ranges, <code>size</code>, <code>length</code>)</td>
+<td>no array value, no <code>getindex</code></td>
+</tr>
+<tr>
+<td>106</td>
+<td><code>LinearAlgebra</code></td>
+<td>needs arrays and either kernels or foreign calls</td>
+</tr>
+<tr>
+<td>100</td>
+<td>field access</td>
+<td>lowerable: <code>match</code> on the constructor</td>
+</tr>
+<tr>
+<td>88</td>
+<td>types as values (<code>zero(T)</code>, <code>eltype</code>, <code>isa</code>)</td>
+<td>types are values since B-131 slice c; <code>eltype</code> works on a type that keeps its argument, <code>zero(T)</code> needs a method for one type (<a href="/Moonkale/sophia/vault/Problems/SP-016-Dispatch-on-type-arguments-that-are-erased" class="internal alias" data-slug="sophia/vault/Problems/SP-016-Dispatch-on-type-arguments-that-are-erased">SP-016 Dispatch on type arguments that are erased</a>)</td>
+</tr>
+<tr>
+<td>85</td>
+<td>tuples</td>
+<td>lowerable: a <code>data</code></td>
+</tr>
+<tr>
+<td>83</td>
+<td>strings (mostly in error messages)</td>
+<td>strings exist; no operations on them</td>
+</tr>
+<tr>
+<td>68</td>
+<td>exceptions</td>
+<td>none in the core; a result <code>data</code> or a decision in B-114</td>
+</tr>
+<tr>
+<td>52</td>
+<td>early <code>return</code></td>
+<td>lowerable: rearrange into <code>match</code></td>
+</tr>
+<tr>
+<td>44</td>
+<td>keyword, optional or vararg parameters</td>
+<td>lowerable: more methods or a <code>data</code></td>
+</tr>
+<tr>
+<td>44</td>
+<td>mutation (<code>a[i] = …</code>, <code>f!</code>)</td>
+<td>none in the core; needs B-114</td>
+</tr>
+<tr>
+<td>43</td>
+<td>broadcasting</td>
+<td>lowerable over arrays once they exist</td>
+</tr>
+<tr>
+<td>42</td>
+<td>symbols</td>
+<td>no symbol value</td>
+</tr>
+<tr>
+<td>30</td>
+<td>loops</td>
+<td>lowerable: tail recursion, which runs</td>
+</tr>
+<tr>
+<td>29</td>
+<td>splat</td>
+<td>with varargs above</td>
+</tr>
+<tr>
+<td>21</td>
+<td>closures</td>
+<td>lowerable: functions are values</td>
+</tr>
+<tr>
+<td>13</td>
+<td>a local updated in place (<code>s += …</code>)</td>
+<td>lowerable: an argument of the recursion</td>
+</tr>
+<tr>
+<td>8</td>
+<td>macros that are not hints (<code>@eval</code>)</td>
+<td>expansion first</td>
+</tr>
+</tbody>
+</table></div>
+<p>35 methods have no blocker. They are mostly short functions that forward a call or return a value (<code>channels</code>, <code>ispure</code>, <code>as_belief</code>, <code>latentspace</code>, …), not numerics, so none is a useful first target. 76 more have one.</p>
+<p>The names called most that are not in the package: <code>throw</code> (67 methods), <code>length</code> (58), <code>ArgumentError</code> (54), <code>in</code> (30), <code>values</code> (29), <code>===</code> (26), <code>getfield</code> (24), <code>map</code> (24), <code>isempty</code> (23), <code>float</code> (22), <code>sqrt</code> (16), <code>promote_type</code> (16).</p>
+<h2 id="the-first-function-a-recommendation">The first function (a recommendation)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-first-function-a-recommendation" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p><code>LinearAlgebra.logdet(C::SmallCholesky{T})</code> in <code>small_cholesky.jl</code>:</p>
+<figure data-rehype-pretty-code-figure=""><pre tabindex="0" data-language="julia" data-theme="github-light github-dark"><code data-language="julia" data-theme="github-light github-dark" style="display: grid;"><span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">issuccess</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(C) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">||</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> throw</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(LinearAlgebra</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">.</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">PosDefException</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">getfield</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(C, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">:info</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)))</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">U </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> getfield</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(C, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">:factors</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">n </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> size</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(U, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">1</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">)</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">s </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> zero</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(T)</span></span>
+<span data-line=""><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">@inbounds</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> for</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> i </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">in</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> 1</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">n</span></span>
+<span data-line=""><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">    s </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">+=</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> log</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(U[i, i])</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">end</span></span>
+<span data-line=""><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">return</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> T</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">2</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">*</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> s</span></span></code></pre></figure>
+<p>It is real numerics that the package uses (<code>_precision_logdet</code>, then <code>logpartition</code>), it mutates nothing, and it has one loop and one accumulator. To run it, with <code>T</code> fixed to <code>Float64</code>:</p>
+<div class="table-container"><table>
+<thead>
+<tr>
+<th>need</th>
+<th>what is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>log</code></td>
+<td>runs: <code>@prim(log_float)</code>, wrapped in <code>sophia/lang/std/float.sph</code></td>
+</tr>
+<tr>
+<td>the matrix’s size and diagonal</td>
+<td>an array value with a length and an element read, or for a first run the diagonal as a <code>data</code> list, which runs today</td>
+</tr>
+<tr>
+<td>the loop</td>
+<td>nothing: a tail-recursive function</td>
+</tr>
+<tr>
+<td><code>getfield</code> of <code>info</code> and <code>factors</code></td>
+<td>nothing: <code>match</code> on the struct’s constructor</td>
+</tr>
+<tr>
+<td>the failure</td>
+<td>a result <code>data</code> (<code>Ok</code> or <code>NotPosDef(info)</code>) until errors are decided</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the smallest step was <strong>one <code>Float64</code> primitive, <code>log</code></strong> (it runs), with the diagonal as a list; the next is an array value with <code>length</code> and <code>getindex</code>.</p>
+<h2 id="the-rungs-after-it-proposed">The rungs after it (proposed)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-rungs-after-it-proposed" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<ol>
+<li><code>sqrt</code>, comparisons already there: <code>_well_conditioned_cholesky</code> (reads the diagonals of two matrices, returns early).</li>
+<li>A first mutating kernel, <code>_small_potrf_u!</code>: the Cholesky factorisation itself. It needs B-114’s answer on effects, or a lowering that returns a new matrix.</li>
+<li><code>_small_potrs_vec</code>: the triangular solves.</li>
+<li>Above these kernels most of the package is methods of shared names, so the signatures have to be checked against Julia’s dispatch (B-115).</li>
+</ol>
+<h2 id="the-next-rung-an-array-value-with-length-and-getindex">The next rung: an array value with <code>length</code> and <code>getindex</code><a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#the-next-rung-an-array-value-with-length-and-getindex" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>What a session starting it needs, as of 2026-12-28. The design proposed for it: <a href="/Moonkale/sophia/vault/Design/Array-Values" class="internal alias" data-slug="sophia/vault/Design/Array-Values">Array Values</a>.</p>
+<ul>
+<li><strong>The names exist, nothing behind them.</strong> <code>getindex</code>, <code>length</code> and <code>map</code> are built-in functions of the language (<code>identity.functions</code> in <code>sophialang.toml</code>, <code>resolve.rs</code>); the interpreter gives “cannot be run yet” for all three (<code>code.rs</code>, <code>nominal</code>). The machine’s <code>Value</code> has no array.</li>
+<li><strong>There is no array literal:</strong> <code>length([1.0, 2.0])</code> stops in the parser (“expected an expression (found <code>[</code>)”). So an array needs either syntax or a way to make one from what parses, such as from a <code>std.list.List</code>; that choice, and the type’s name, go to the orchestrator first. A type the program knows by id changes what ids can name (<a href="/Moonkale/sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-012-Sophialang-Source-Files">SPEC-012 Sophialang Source Files</a> §3).</li>
+<li><strong>Julia counts from 1;</strong> <code>std.index.Index</code> stores the offset from the first element (<code>sophia/lang/std/index.sph</code>, B-042). <code>getindex</code> should take an <code>Index</code>, or say why not.</li>
+<li><strong>A new built-in of fixed arity</strong> goes where the primitives did: a variant of <code>Node</code> (<code>code.rs</code>) and of <code>Head</code> (<code>machine.rs</code>), and an arm in <code>partial</code> and <code>takes_erased</code>. Its bounds: <code>Limits::values</code> counts every element (<code>grow</code>).</li>
+<li><strong><code>VERSION</code></strong> (<code>sophialang_eval.rs</code>) goes up with any change of result or step count; two tests pin it (<code>tests/eval.rs</code>, <code>tests/prims.rs</code>). Other sessions raise it too: take the next number after merging <code>dev</code>.</li>
+<li><strong>A new primitive</strong> is a row of <code>PRIMS</code> with an arm of <code>apply</code>, a line in <code>prim_oracle.jl</code> and a new table (<a href="/Moonkale/sophia/crates/sophialang-core/tests/julia-semantics/prim_oracle" class="internal" data-slug="sophia/crates/sophialang-core/tests/julia-semantics/prim_oracle">prim_oracle</a>), the names in <a href="/Moonkale/sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0" class="internal alias" data-slug="sophia/vault/Specifications/SPEC-003-Sophialang-Core-v0">SPEC-003 Sophialang Core v0</a>, and two digests.</li>
+<li><strong>The full Sophia tests take about 13 minutes</strong> here; <code>set_oriented::duckdb::tunings_agree</code> alone takes about three.</li>
+<li><strong>The first target</strong> stays <code>logdet</code> above, on the diagonal: <code>i = 1:n</code>, a tail-recursive sum of <code>log</code>, times 2.</li>
+</ul>
+<h2 id="logdet-of-a-smallcholesky-slice-3-of-array-values-done"><code>logdet</code> of a <code>SmallCholesky</code> (slice 3 of <a href="/Moonkale/sophia/vault/Design/Array-Values" class="internal alias" data-slug="sophia/vault/Design/Array-Values">Array Values</a>): done<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#logdet-of-a-smallcholesky-slice-3-of-array-values-done" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>Done 2026-12-28, in <code>sophia/lang/lenticulum/small_cholesky.sph</code>: the struct with the diagonal as its factor, the tail-recursive sum of <code>log</code>, and tests for <code>[1.0, 2.0, 3.0]</code> (Julia 1.13.4: <code>3.58351893845611</code>), for no element (<code>0.0</code>) and for one element <code>2.0</code> (<code>1.3862943611198906</code>, twice <code>log(2.0)</code>). <code>sophia test sophia/lang</code> runs them; <code>the_logdet_reads_back_from_a_store</code> (<code>sophia-build/tests/lang.rs</code>) prints the namespace from a store, builds the text again and finds every id and member unchanged. Nothing of the language was missing, and no existing id changed.</p>
+<p>It is not yet Lenticulum’s method: the factor is a diagonal where Lenticulum reads <code>U[i, i]</code> of a matrix, <code>T</code> is <code>Float64</code>, and a factorisation that failed is not told apart.</p>
+<h2 id="next-matrixa-recommended">Next: <code>Matrix(A)</code> (recommended)<a role="anchor" aria-hidden="true" tabindex="-1" data-no-popover="true" href="#next-matrixa-recommended" class="internal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></a></h2>
+<p>As of 2026-12-28; a proposal, nothing of it built or tried. The other candidate was the failure case (<code>issuccess</code>, <code>PosDefException</code>). That needs only an <code>info::Int64</code> field and a <code>data</code> for the result, which run today, but its shape is B-114’s decision on errors, and it brings no other function of the package closer. A matrix is what <code>logdet</code> really reads, and what <code>_well_conditioned_cholesky</code> and the kernels after it read and write.</p>
+<ul>
+<li><strong>The task:</strong> <code>Matrix(A)</code>, column-major, <code>m[i, j]</code> as <code>getindex(m, i, j)</code> (<a href="/Moonkale/sophia/vault/Design/Array-Values" class="internal alias" data-slug="sophia/vault/Design/Array-Values">Array Values</a> §1), and <code>logdet</code> on a matrix factor, reading <code>U[i, i]</code>, against the same Julia value.</li>
+<li><strong>A new built-in type name</strong> (<code>identity.types</code>, <code>resolve.rs</code>, <code>well_formed.rs</code>) that keeps its argument, as <code>Vector</code> does (<code>keeps</code> in <code>methods.rs</code>, <code>types.rs</code> in the interpreter).</li>
+<li><strong>A way to make one.</strong> Julia’s literal <code>[1.0 0.0; 0.0 1.0]</code> is new syntax in both profiles and the printer. Julia’s <code>reshape(v, 2, 2)</code> parses today and is one new built-in function (<code>identity.functions</code>). Recommended: <code>reshape</code> first, the literal later. The choice is the orchestrator’s.</li>
+<li><strong><code>getindex</code> with two indices</strong>, each a <code>std.index.Index</code>, out of range refused for each separately (position <code>(3, 1)</code> of a 2×2 matrix is not element 3).</li>
+<li><strong><code>size(m, 1)</code></strong> for the <code>n</code> of the loop, which needs one more name: <code>size</code> is another built-in function name. <code>size(m, d)</code> takes a plain <code>Int64</code> in Julia, a dimension and not a position, so it is not an <code>Index</code>.</li>
+<li><strong>The checker</strong> (<code>check.rs</code> in <code>sophialang-check</code>): the types of the new built-ins, otherwise <em>not decided</em>.</li>
+<li><strong>Every <code>sophialang.toml</code></strong> has to list the new names, and the interpreter <code>VERSION</code> goes up (two tests pin it). No existing content id may change: only new names.</li>
+</ul></article><hr><div class="giscus" data-repo="MathStruct/Moonkale" data-repo-id="R_kgDOUeDr7g" data-category="Announcements" data-category-id="DIC_kwDOUeDr7s4DJXDC" data-lang="en" data-themes="https://mathstruct.org/Moonkale/static/giscus/"></div><script type="module" src="/Moonkale/static/build/Comments.astro_astro_type_script_index_0_lang.B4eKBU_q.js"></script></main><div class="right sidebar"><div class="graph panel"><details><summary class="panel-title">Graph View</summary></details><script>
+    if (localStorage.graph) document.currentScript.previousElementSibling.open = true
+  </script><div class="graph-view"><button type="button" data-action="graph" aria-label="Graph of the whole site" title="Graph of the whole site"></button></div></div><nav class="toc panel" aria-label="Table of Contents"><details open><summary class="panel-title">Table of Contents</summary></details><ul class="scroll-list"><li><a href="#blockers">Blockers</a></li><li><a href="#the-first-function-a-recommendation">The first function (a recommendation)</a></li><li><a href="#the-rungs-after-it-proposed">The rungs after it (proposed)</a></li><li><a href="#the-next-rung-an-array-value-with-length-and-getindex">The next rung: an array value with length and getindex</a></li><li><a href="#logdet-of-a-smallcholesky-slice-3-of-array-values-done">logdet of a SmallCholesky (slice 3 of Array Values): done</a></li><li><a href="#next-matrixa-recommended">Next: Matrix(A) (recommended)</a></li></ul></nav><nav class="backlinks panel" aria-labelledby="backlinks"><h2 class="panel-title" id="backlinks">Backlinks</h2><ul class="scroll-list"><li><a href="/Moonkale/sophia/vault/Design/Array-Values">Array Values</a><p>Steps of §6: all three are built; the rung after them is at the end of <b>The Ladder to Lenticulum</b>.</p></li><li><a href="/Moonkale/Backlog/Backlog">Backlog</a><p><code>Matrix(A)</code> in sophialang, made with <code>reshape(v, 2, 2)</code>, and <code>logdet</code> on a matrix (<b>The Ladder to Lenticulum</b>; the literal comes later)</p></li><li><a href="/Moonkale/sophia/vault/Design/Code-Map">Code Map</a><p>B-118: what keeps each method of a Julia package from being lowered to sophialang core (<b>The Ladder to Lenticulum</b>)</p></li><li><a href="/Moonkale/sophia/crates/sophia-ingest/examples/julia_lowering">julia_lowering</a><p>Reading of the result: <b>The Ladder to Lenticulum</b> (B-118).</p></li><li><a href="/Moonkale/sophia/crates/sophialang-core/src/prims">prims</a><p>Enough for the first rung of <b>The Ladder to Lenticulum</b>.</p></li><li><a href="/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12">Sophia Backlog Done 2026-12</a><p><code>logdet</code> of a <code>SmallCholesky</code> in <code>sophia/lang/lenticulum</code>, the first function of Lenticulum: on a diagonal, <code>Float64</code>, without the failure case (<b>The Ladder to Lenticulum</b>)</p></li><li><a href="/Moonkale/Status">Status</a><p>Plan: <b>The Ladder to Lenticulum</b> lists what keeps each method of <code>LenticulumCore</code> from being lowered, and a first target.</p></li></ul></nav></div><footer><p>Created with <a href="https://github.com/MathStruct/Icosahedrite">icosahedrite</a> © 2026</p><ul><li><a href="https://github.com/MathStruct/Moonkale">GitHub</a></li><li><a href="https://mathstruct.org/">MathStruct</a></li></ul></footer></div><template id="copy-button"><button type="button" class="copy" aria-label="Copy the code" title="Copy the code"></button></template><script type="module" src="/Moonkale/static/build/CopyButtons.astro_astro_type_script_index_0_lang.BE2DIq2_.js"></script></body></html>

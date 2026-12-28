@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Moonkale</title>
+<link>https://mathstruct.org/Moonkale/</link>
+<description>Last 10 notes on Moonkale</description>
+<generator>icosahedrite</generator>
+<item>
+<title>Orchestrating</title>
+<link>https://mathstruct.org/Moonkale/Orchestrating</link>
+<guid>https://mathstruct.org/Moonkale/Orchestrating</guid>
+<description>The standing instructions of the orchestrator session: who it is, what Daniel has decided, how it starts sessions, checks and merges pull requests, brings dev to master, and picks up its work again after a compact, a clear or a new container.</description>
+<pubDate>Mon, 28 Dec 2026 20:42:22 GMT</pubDate>
+</item>
+<item>
+<title>Backlog</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog</guid>
+<description>What Moonkale should get next, in one list: how a task is written, picked and closed, the queue the orchestrator keeps, the sections with their open rows, and what depends on what. Built like Lenticulum&amp;#039;s Feature Backlog and Sophia&amp;#039;s backlog.</description>
+<pubDate>Mon, 28 Dec 2026 17:59:19 GMT</pubDate>
+</item>
+<item>
+<title>Status</title>
+<link>https://mathstruct.org/Moonkale/Status</link>
+<guid>https://mathstruct.org/Moonkale/Status</guid>
+<description>What Moonkale can do today, area by area — built, partly built, designed only — checked against the code on 2026-12-26, with the open problems that matter most. The one place where status is kept.</description>
+<pubDate>Mon, 28 Dec 2026 17:59:19 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Sophialang</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Backlog-Sophialang</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Backlog-Sophialang</guid>
+<description>planning Open backlog tasks: sophialang, milestones M4 to M6. Part of Sophia Backlog, whose rules (rows, picking, closing) apply.</description>
+<pubDate>Mon, 28 Dec 2026 17:59:19 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Backlog Done 2026-12</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Backlog/Sophia-Backlog-Done-2026-12</guid>
+<description>overview planning The backlog tasks finished in December 2026, moved here from Sophia Backlog when closed. Sources: Sophia Backlog, Sophia Status.</description>
+<pubDate>Mon, 28 Dec 2026 17:59:19 GMT</pubDate>
+</item>
+<item>
+<title>Sophia Status</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Sophia-Status</guid>
+<description>overview What Sophia is now: built, partly built, and only designed.</description>
+<pubDate>Mon, 28 Dec 2026 17:59:19 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Code Graph</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog-Code-Graph</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog-Code-Graph</guid>
+<description>Open work packages: The code graph and Sophia as its store (North Star).</description>
+<pubDate>Mon, 28 Dec 2026 17:14:11 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Done 2026-12</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog-Done-2026-12</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog-Done-2026-12</guid>
+<description>Work packages (and finished slices of open packages) of December 2026 — date, commit, what was done, and how it was verified.</description>
+<pubDate>Mon, 28 Dec 2026 17:14:11 GMT</pubDate>
+</item>
+<item>
+<title>Backlog Flow and Julia</title>
+<link>https://mathstruct.org/Moonkale/Backlog/Backlog-Flow-and-Julia</link>
+<guid>https://mathstruct.org/Moonkale/Backlog/Backlog-Flow-and-Julia</guid>
+<description>Open work packages: The flow editor, live runs and Lenticulum: the near-term driver.</description>
+<pubDate>Mon, 28 Dec 2026 17:14:11 GMT</pubDate>
+</item>
+<item>
+<title>Array Values</title>
+<link>https://mathstruct.org/Moonkale/sophia/vault/Design/Array-Values</link>
+<guid>https://mathstruct.org/Moonkale/sophia/vault/Design/Array-Values</guid>
+<description>design Accepted (orchestrator, 2026-12-28). Proposed by Claude (a worker session).</description>
+<pubDate>Mon, 28 Dec 2026 16:02:01 GMT</pubDate>
+</item>
+</channel>
+</rss>
