@@ -30,16 +30,15 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
 | 1 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). Every delimiter form is kept and drawn with KaTeX or Typst. Next: the settings `order` and `force`, and the normaliser | `packages/js/milkdown`, `editors/markdown`, `packages/math` | M | math settings |
-| 2 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
-| 3 | `logdet` | The first function of Lenticulum in sophialang: `logdet` of a `SmallCholesky`, on vectors ([[The Ladder to Lenticulum]], slice 3 of [[Array Values]]) | `sophia/lang` | S | logdet |
-| 4 | B-126 | Type parameters of a `struct` and of `data`, `struct Dual(T<:Real) <: Real` (round brackets, Daniel 2026-12-28; [[Abstract Types]] §9) | `sophialang-core`, `sophialang-syntax`, `sophia/lang` | M | struct parameters |
+| 2 | WP-38 | Lenticulum's generated program sends the messages on the wires and an energy per factor ([[Julia and Lenticulum]], *WP-38*) | `julia/` | M | Lenticulum messages |
+| 3 | B-126 | Type parameters of a `struct` and of `data`, `struct Dual(T<:Real) <: Real` (round brackets, Daniel 2026-12-28; [[Abstract Types]] §9) | `sophialang-core`, `sophialang-syntax`, `sophia/lang` | M | struct parameters |
 
 **Next, when what they wait for is merged:**
 
-- after 4: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2, the core and the text, are built.
-- after 3 and 4: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
+- after 3: B-115 step 3, subtyping and dispatch in the type checker; steps 1 and 2, the core and the text, are built.
+- after 3: `Matrix(A)` in sophialang, made with `reshape(v, 2, 2)`, and `logdet` on a matrix ([[The Ladder to Lenticulum]]); more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
 - after 1: diagnostics, index and search over formulas (WP-36, the rest).
-- free now: what WP-38 leaves open, messages on wires first ([[Backlog Flow and Julia]]).
+- after 2: RxInfer's messages on wires. WP-45, statistical logic programs in the flow model, waits for nothing any more; split it first ([[Backlog Flow and Julia]]).
 
 ## Sections
 
@@ -61,9 +60,7 @@ The open rows that need another open row. A dotted line means "goes better after
 ```mermaid
 graph LR
   WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
-  WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
-  WP19[WP-19 annotations<br/>layer] -.-> WP20
-  WP19 --> WP30[WP-30 rendering<br/>settings]
+  WP19[WP-19 annotations<br/>layer] --> WP30[WP-30 rendering<br/>settings]
   WP18[WP-18 Unison source] --> WP30
   WP19 -.-> WP50[WP-50 comments]
   WP48[WP-48 participants<br/>and roles] --> WP72[WP-72 shared<br/>keyboard]
