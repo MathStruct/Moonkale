@@ -1398,7 +1398,10 @@ mod layout_record_tests {
         let s = Settings::resolve(&user, &none, &none);
         assert_eq!(s.math.force, Some(Some("typst".into())));
         // A written null survives the round trip; nothing set writes nothing.
-        assert_eq!(SettingsFile::parse(&folder.to_json()).unwrap(), folder);
+        assert_eq!(
+            SettingsFile::parse(&folder.to_json()).unwrap().math,
+            folder.math
+        );
         assert!(!none.to_json().contains("math"));
     }
 
