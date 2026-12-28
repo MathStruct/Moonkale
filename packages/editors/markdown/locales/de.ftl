@@ -41,3 +41,4 @@ typst-compiling =  · wird kompiliert …
 typst-unsafe-svg = Diese Seite wurde nicht angezeigt: das erzeugte SVG enthielt Skript oder eingebettetes HTML.
 
 md-toggle-mode = Markdown: Quelltext / Rich umschalten
+md-rich-locked = Diese Notiz enthält Formeln, die der Rich-Modus nicht zurückschreiben kann. Änderungen hier werden nicht gespeichert: bitte den Quelltext-Modus verwenden.

@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/ir]
+---
 #implementation
 
 > The query IR: sorts, values, terms, atoms, literals, rules, the select, and `Names` (display data), over the base relations of a schema `B` ([[schema]]). Source: `ir.rs`.

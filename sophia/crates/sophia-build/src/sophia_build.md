@@ -18,7 +18,7 @@
 
 **`Plan::run_tests`** and **`test_store`** run `test` definitions ([[test_results]]).
 
-**Methods that no call could choose** are refused (B-131): one whose parameters name what a run cannot see ([[methods]]), and two of which some calls fit both and neither is more specific, unless a third takes exactly those calls. The second rule holds for a save through the interface too (`table_faults`). A call with a number of arguments no method takes is listed like a hole, not refused (`Plan::unmatched`).
+**Methods that no call could choose** are refused (B-131): one whose parameters name what a run cannot see ([[sophia/crates/sophialang-core/src/methods|methods]]), and two of which some calls fit both and neither is more specific, unless a third takes exactly those calls. The second rule holds for a save through the interface too (`table_faults`). A call with a number of arguments no method takes is listed like a hole, not refused (`Plan::unmatched`).
 
 **Not here:** a captured path inside a method (it shows as a changed member, not by name), freezing (B-122), writing files back (B-041).
 

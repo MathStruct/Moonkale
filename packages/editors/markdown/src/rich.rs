@@ -252,6 +252,13 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
         });
     }
 
+    // The body the view shows. It starts at the one the view is mounted with:
+    // pushing that again on Ready made the view adopt the raw text as its
+    // baseline, and its normalised serialisation then counted as an edit
+    // (P-165).
+    let mut last_seen = use_signal(|| split_frontmatter(&doc.peek().text).1.to_string());
+    // The body holds math the view cannot write back: its edits are not taken.
+    let locked = use_signal(|| false);
     // Why the view could not start; shown with Retry in place of "Loading…".
     let mut failed: Signal<Option<String>> = use_signal(|| None);
     // A callback, not a closure: `onmounted` starts the view and Retry starts
@@ -266,7 +273,9 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             // Rust and is edited in the Properties bar (spec 019).
             let initial = {
                 let full = doc.peek().text.clone();
-                split_frontmatter(&full).1.to_string()
+                let body = split_frontmatter(&full).1;
+                last_seen.set(body.to_string());
+                for_view(body, locked)
             };
             let on_event = Callback::new(move |ev: RichEvent| match ev {
                 RichEvent::Image { id, path } => {
@@ -288,7 +297,12 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
                 RichEvent::Failed(why) => {
                     failed.set(Some(why));
                 }
-                RichEvent::Changed(body) => {
+                RichEvent::Changed(view) => {
+                    if *locked.peek() {
+                        return;
+                    }
+                    let body = moonkale_math::restore(&view);
+                    last_seen.set(body.clone());
                     doc.with_mut(|d| {
                         let (fm, _) = split_frontmatter(&d.text);
                         d.text = format!("{fm}{body}");
@@ -323,10 +337,6 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
 
     // Text replaced from outside (reload / revert): push it into the view.
     {
-        // Starts at the body the view is mounted with: pushing that again on
-        // Ready made the view adopt the raw text as its baseline, and its
-        // normalised serialisation then counted as an edit (P-165).
-        let mut last_seen = use_signal(|| split_frontmatter(&doc.peek().text).1.to_string());
         moonkale_ext_api::crash::use_effect(move || {
             let (text, version) = {
                 let d = doc.read();
@@ -344,7 +354,7 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             }
             last_seen.set(body.to_string());
             if let Some(b) = backend.peek().as_ref() {
-                b.set_text(body);
+                b.set_text(&for_view(body, locked));
             }
         });
     }
@@ -450,6 +460,9 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
                     }
                 }
             }
+            if locked() {
+                div { class: "mk-editor-error mk-rich-locked", role: "alert", {t!(ws, L, "md-rich-locked")} }
+            }
             if let Some(why) = failed() {
                 div { class: "mk-rich-loading mk-rich-failed", role: "alert",
                     span { {t!(ws, L, "md-rich-failed", error = why.to_string())} }
@@ -467,6 +480,17 @@ pub fn RichPanel(ws: Workspace, node: moonkale_core::NodeId) -> Element {
             div { id: "{element_id}", class: "mk-rich-host", style: "{typography}", onmounted: moonkale_ext_api::crash::event(move |_| mount.call(()) )}
         }
     }
+}
+
+/// The body as the view gets it: the formulas it would rewrite are put into
+/// code (`moonkale_math::protect`, P-249). `locked` is set when that cannot be
+/// undone exactly.
+fn for_view(body: &str, mut locked: Signal<bool>) -> String {
+    let protected = moonkale_math::protect(body);
+    if *locked.peek() == protected.faithful {
+        locked.set(!protected.faithful);
+    }
+    protected.text
 }
 
 /// KaTeX macros for a folder: `.moonkale/katex.json` →

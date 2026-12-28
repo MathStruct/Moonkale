@@ -46,7 +46,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      # A published page without a successor, or a link whose name two notes share, stops a pull
+      # request too. By default only the build of `master` fails, and that is too late to notice.
       - name: Build the site
+        env:
+          ICOSAHEDRITE_URLS: fail
         run: site/build.sh
       - name: Attach the rendered site to a pull request's run
         if: github.event_name == 'pull_request'
