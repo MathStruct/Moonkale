@@ -70,3 +70,16 @@ So the smallest step was **one `Float64` primitive, `log`** (it runs), with the 
 2. A first mutating kernel, `_small_potrf_u!`: the Cholesky factorisation itself. It needs B-114's answer on effects, or a lowering that returns a new matrix.
 3. `_small_potrs_vec`: the triangular solves.
 4. Above these kernels most of the package is methods of shared names, so the signatures have to be checked against Julia's dispatch (B-115).
+
+## The next rung: an array value with `length` and `getindex`
+
+What a session starting it needs, as of 2026-12-28:
+
+- **The names exist, nothing behind them.** `getindex`, `length` and `map` are built-in functions of the language (`identity.functions` in `sophialang.toml`, `resolve.rs`); the interpreter gives "cannot be run yet" for all three (`code.rs`, `nominal`). The machine's `Value` has no array.
+- **There is no array literal:** `length([1.0, 2.0])` stops in the parser ("expected an expression (found `[`)"). So an array needs either syntax or a way to make one from what parses, such as from a `std.list.List`; that choice, and the type's name, go to the orchestrator first. A type the program knows by id changes what ids can name ([[SPEC-012 Sophialang Source Files]] §3).
+- **Julia counts from 1;** `std.index.Index` stores the offset from the first element (`sophia/lang/std/index.sph`, B-042). `getindex` should take an `Index`, or say why not.
+- **A new built-in of fixed arity** goes where the primitives did: a variant of `Node` (`code.rs`) and of `Head` (`machine.rs`), and an arm in `partial` and `takes_erased`. Its bounds: `Limits::values` counts every element (`grow`).
+- **`VERSION`** (`sophialang_eval.rs`) goes up with any change of result or step count; two tests pin it (`tests/eval.rs`, `tests/prims.rs`). Other sessions raise it too: take the next number after merging `dev`.
+- **A new primitive** is a row of `PRIMS` with an arm of `apply`, a line in `prim_oracle.jl` and a new table ([[prim_oracle]]), the names in [[SPEC-003 Sophialang Core v0]], and two digests.
+- **The full Sophia tests take about 13 minutes** here; `set_oriented::duckdb::tunings_agree` alone takes about three.
+- **The first target** stays `logdet` above, on the diagonal: `i = 1:n`, a tail-recursive sum of `log`, times 2.
