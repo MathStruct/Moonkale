@@ -127,3 +127,5 @@ A source's annotation nodes (kind `Custom("Annotation")`, today from a Sophia st
 - The engine is unchanged: the panel adds `layers` and `color` to the graph's JSON, and the page fills the colour tokens in, again after a change of theme.
 
 E2E: `graph-annotations.mjs` (needs the `sophia` feature; not in the default list). Not built: `.moonkale/annotations.jsonl` for plain folders (ADR-0031 §2).
+
+- **Datalog requests (WP-20, 2026-12-28):** a *Show in Graph* request on a folder index is drawn like a database's (the picker on that index, mode **Query**, beside Whole and Local). Queries go through `moonkale_graph_query::query` (`tier.rs`).

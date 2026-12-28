@@ -80,10 +80,10 @@ pub fn builtin_tools() -> Vec<ToolDef> {
         ),
         t(
             "source.text_query",
-            "Run a query in the source's own language: SQL on SQL sources, Cypher on graph databases. Read statements run directly; anything that writes needs the user's approval.",
+            "Run a query in the source's own language: SQL on SQL sources, Cypher on graph databases; or `datalog` over any source's graph but a folder's (read-only; rules and one `select`, over node(n, kind), label(n, text), key(n, text), edge(from, to, kind), prop(n, name, text), num(n, name, int)). Read statements run directly; anything that writes needs the user's approval.",
             json!({
                 "source": { "type": "string" },
-                "dialect": { "type": "string", "enum": ["sql", "cypher"] },
+                "dialect": { "type": "string", "enum": ["sql", "cypher", "datalog"] },
                 "text": { "type": "string" }
             }),
             &["source", "dialect", "text"],

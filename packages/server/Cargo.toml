@@ -13,6 +13,7 @@ moonkale-lsp = { workspace = true }
 moonkale-llm = { workspace = true }
 moonkale-ext-host = { workspace = true }
 moonkale-ext-api = { workspace = true }
+moonkale-graph-query = { workspace = true }
 moonkale-state = { workspace = true }
 moonkale-server-host = { workspace = true }
 serde = { version = "1", features = ["derive"] }

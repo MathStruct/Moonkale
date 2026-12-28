@@ -11,6 +11,12 @@ moonkale-core = { workspace = true }
 sophia-datalog = { workspace = true }
 sophia-hash = { workspace = true }
 
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", features = ["rt"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+
 [dev-dependencies]
 moonkale-index = { workspace = true }
 moonkale-project-fs = { workspace = true }

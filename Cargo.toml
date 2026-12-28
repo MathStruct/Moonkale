@@ -146,6 +146,7 @@ moonkale-trace = { path = "packages/services/trace" }
 moonkale-ext-lux = { path = "julia" }
 moonkale-ext-git = { path = "packages/extensions/git" }
 moonkale-ext-wordcount = { path = "packages/extensions/wordcount" }
+moonkale-graph-query = { path = "packages/services/graph-query" }
 moonkale-graph-render = { path = "packages/graph-render" }
 moonkale-graph-assets = { path = "packages/graph-assets" }
 moonkale-typst = { path = "packages/services/typst" }

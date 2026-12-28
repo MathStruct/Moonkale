@@ -53,3 +53,6 @@ Schema-layout changes refuse merging until Refresh remounts fresh cell contexts.
 The browser covers a real external SQLite ALTER TABLE between pages and then
 loads the fresh next page successfully. WP-61 F now focuses the pushed table's
 column menu; Enter/Tab reaches its filter while ordinary typed input stays local.
+
+
+WP-20 (2026-12-28): `datalog` is offered beside a source's own dialects when `moonkale_graph_query::offered` says so, and every query goes through `moonkale_graph_query::query`. `TableExtension::commands` adds `table.datalog:<source id>` per such source; it opens a view that is a `Table` node with the native key `datalog:` (no node of the source), so the query box can be opened on a source that has no table. `table-relations` writes the relations of `datalog` or Sophia's `query` under the text. E2E: `datalog.mjs`.
