@@ -421,6 +421,7 @@ mod tests {
             from_port: ap.into(),
             to_block: b.into(),
             to_port: bp.into(),
+            direction: None,
         }
     }
 
@@ -616,6 +617,7 @@ mod tests {
                     from_port: "x".into(),
                     to_block: "conv-in".into(),
                     to_port: "in".into(),
+                    direction: None,
                 },
                 Wire {
                     id: "sw2".into(),
@@ -623,6 +625,7 @@ mod tests {
                     from_port: "out".into(),
                     to_block: "fl-in".into(),
                     to_port: "in".into(),
+                    direction: None,
                 },
                 Wire {
                     id: "sw3".into(),
@@ -630,6 +633,7 @@ mod tests {
                     from_port: "out".into(),
                     to_block: "boundary/y".into(),
                     to_port: "y".into(),
+                    direction: None,
                 },
             ],
             plates: vec![],
@@ -664,6 +668,7 @@ mod tests {
                 from_port: "out".into(),
                 to_block: "sub".into(),
                 to_port: "x".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -671,6 +676,7 @@ mod tests {
                 from_port: "y".into(),
                 to_block: "loss".into(),
                 to_port: "prediction".into(),
+                direction: None,
             },
         ];
         let lib = crate::library::library();
@@ -737,6 +743,7 @@ mod tests {
                 from_port: "out".into(),
                 to_block: "sub".into(),
                 to_port: "a".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -744,6 +751,7 @@ mod tests {
                 from_port: "b".into(),
                 to_block: "loss".into(),
                 to_port: "prediction".into(),
+                direction: None,
             },
         ];
         let lib = crate::library::library();
@@ -817,6 +825,7 @@ pub(crate) mod tests_support {
             from_port: ap.into(),
             to_block: b.into(),
             to_port: bp.into(),
+            direction: None,
         };
         let mut f = Flow::new();
         f.blocks = vec![

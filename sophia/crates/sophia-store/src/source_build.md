@@ -19,3 +19,5 @@ An unchanged build logs nothing.
 It is separate from `replace_files` ([[folder]]): there each file is replaced on its own and the names say which file they came from. Here a definition may depend on any file, so the tree is one unit.
 
 **Comments** (B-041): `SourceBuild::comments` holds the files' sets, and the store holds exactly those afterwards ([[comment_sets]]).
+
+`built_in_members` are the methods the files give built-ins: their relations are replaced like any other, and they have no name.

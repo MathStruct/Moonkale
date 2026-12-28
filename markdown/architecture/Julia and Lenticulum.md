@@ -72,7 +72,7 @@ A run has no per-sweep callback, but `init(problem, schedule; maxsweeps = 1)` fo
 |---|---|---|---|---|
 | WP-09a | **Edge directions in the flow model.** `Wire.direction` (`emitting`, `absorbing`; absent is both), allowed where the factor kind says `directed` (a new `BlockKind` field, so existing libraries compile and offer nothing). `validate` refuses it elsewhere. The editor sets it on a wire and draws the arrowhead. A short amendment to [[ADR-0022 Bipartite factor graphs]] | — | S | a direction is set, saved, reloaded and drawn; old files are unchanged byte for byte |
 | WP-09b | **Lenticulum library and codegen** (opt-in): variable (with data), Gaussian prior, linear-Gaussian factor, sum of two; plates; `model.jl` that builds the graph, infers, prints marginals and, if `Moonkale.jl` is installed, sends ADR-0035 lines per sweep | 09a | M | a chain with data, drawn as a flow, generates a program whose marginals match a dense solve |
-| WP-09c | **Built, run and drawn, end to end:** an opt-in browser suite that generates the chain, runs it with real Julia from the *Run* button (WP-10) and checks the values on variables and factors | 09b and its tag | S | the suite passes here; it is skipped where `julia` or Lenticulum is missing |
+| WP-09c | **Built, run and drawn, end to end:** an opt-in browser suite that generates the chain, runs it with real Julia from the *Run* button (WP-10) and checks the values on variables and factors | 09b | S | the suite passes here; it is skipped where `julia` or Lenticulum is missing |
 | WP-09d | **A graph built in Julia, opened in the flow editor:** an extension of `Moonkale.jl` for `Mycelium` that writes a `.flow.json`, plates folded back, and names every factor it cannot draw instead of dropping it | 09b | M | a graph with a plate, built by code, opens, lays out and matches its node and edge counts |
 
 | id | files | can be tested without Julia packages |
@@ -83,6 +83,15 @@ A run has no per-sweep callback, but `init(problem, schedule; maxsweeps = 1)` fo
 | WP-09d | `julia/`: `Moonkale.jl/ext/`, `Project.toml`, tests | no |
 
 WP-09a changes `ext-api` (a new field on `Wire` breaks code that writes the struct in full, as tests in `julia/` do). The folder builds against the contract beside it ([[ADR-0039 moonkale-julia lives in this repository again]]), so 09b needs no tag. Since Julia packages do install in a cloud session, "no" above means it needs them, not that it cannot be tested.
+
+### For WP-09c and WP-09d (2026-12-28)
+
+09a and 09b are built. The library is `julia/src/lenticulum.rs` (`dev.moonkale.ext-lenticulum`, behind the `julia` feature) and the generator `lenticulum_codegen.rs`, whose unit tests hold the expected program's lines.
+
+- **What `model.jl` does:** data on a variable becomes a `DataFactor`; factors are named `prior_1`, `linear_1`, `sum_1` (a variable may have the same name). It runs a flooding schedule one sweep at a time, at most 200, and sends one `step` per sweep with `mean` and `var` on the variables' block ids, only on the outer flow and not for plated variables' `y[i]`. A marginal that nothing has reached is `NaN`/`Inf`. A run that does not converge prints so and puts the same text in `end`'s `message`. Nothing is sent for factors, so 09c can check values on variables only.
+- **Not generated yet:** subsystems, vector variables, nested plates.
+- **Julia in a cloud session:** Julia 1.12/1.13 comes with `nix develop ./sophia`. `pkg.julialang.org` is refused: set `JULIA_PKG_SERVER=""`. Lenticulum is not registered: add the repository `MathStruct/lenticulum.jl` to the session (tested at `e5881a5`), then in a new project `Pkg.develop` the paths `lib/LenticulumCore.jl`, `lib/Lenticulum.jl`, `lib/Mycelium.jl`, `lib/MyceliumLearning.jl` and `lib/ImplicitSolvers.jl`, and add `LuxCore`.
+- **09c:** copy the shape of `packages/web/tests/e2e/rxinfer.mjs` (serve with `SERVE_FEATURES=julia`; `RX_ENV` names the Julia project there, so take a variable of its own for Lenticulum's, and skip the run step without it). The direction control is `.mk-flow-direction`, shown when one wire of a directed factor is selected; it sits in the toolbar's overflow menu when the window is narrow. Wires are drawn with right angles, and a change is on disk only after Ctrl+S.
 
 Later, outside WP-09: diffusion relations (`VariationalDiffusion`), switching and regime factors, vector variables, factors with any number of channels, learning (`MyceliumLearning`) with learnt values on the captions.
 

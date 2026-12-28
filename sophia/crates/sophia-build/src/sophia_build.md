@@ -18,7 +18,7 @@
 
 **`Plan::run_tests`** and **`test_store`** run `test` definitions ([[test_results]]).
 
-**Methods that no call could choose** are refused (B-131): one whose parameters name what a run cannot see ([[methods]]), and two of which some calls fit both and neither is more specific, unless a third takes exactly those calls. The second rule holds for a save through the interface too (`table_faults`). A call with a number of arguments no method takes is listed like a hole, not refused (`Plan::unmatched`).
+**Methods that no call could choose** are refused (B-131): one whose parameters name what a run cannot see ([[sophia/crates/sophialang-core/src/methods|methods]]), and two of which some calls fit both and neither is more specific, unless a third takes exactly those calls. The second rule holds for a save through the interface too (`table_faults`). A call with a number of arguments no method takes is listed like a hole, not refused (`Plan::unmatched`).
 
 **Not here:** a captured path inside a method (it shows as a changed member, not by name), freezing (B-122), writing files back (B-041).
 
@@ -29,3 +29,5 @@ Tests: `tests/build.rs`, `tests/methods.rs`. Same ids on all four backends; a re
 **File comments** (B-132): what a file holds above `namespace` and after its last definition is kept for the namespace ([[comment_sets]]), one block per file, distinct blocks only, sorted by their lines.
 
 **Where a fault is** (B-130b): the range of the fault's place ([[places]]), of the nearest place above it that is written, or the name's.
+
+**Methods of built-ins** (B-123). A method of `+`, `length` and the like joins the built-in's relation (`SourceBuild::built_in_members`). Which it may be is checked once the types are hashed ([[builtin_methods]]); a call of `getindex`, `length` or `map` that no method takes is listed with the unmatched calls.

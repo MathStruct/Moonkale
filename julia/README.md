@@ -1,6 +1,6 @@
 # Julia for Moonkale (`julia/`)
 
-Julia for [Moonkale](https://github.com/MathStruct/Moonkale): the crate **`moonkale-ext-lux`**, with three block libraries for Moonkale's flow editor, and the Julia package **`Moonkale.jl`**, with which a program sends its state while it runs ([below](#moonkalejl)).
+Julia for [Moonkale](https://github.com/MathStruct/Moonkale): the crate **`moonkale-ext-lux`**, with four block libraries for Moonkale's flow editor, and the Julia package **`Moonkale.jl`**, with which a program sends its state while it runs ([below](#moonkalejl)).
 
 The crate has:
 
@@ -11,6 +11,8 @@ The crate has:
 - **Symbols** (since v0.5.0, Moonkale ADR-0024): every kind draws as itself in the flow editor. ModelingToolkit parts are schematics (a resistor box, a capacitor's plates, ground's bars, a spring, a dashpot) with each pin at the end of its lead. RxInfer factors are framed plots of their densities. Since v0.6.0 every part also carries a caption: its value and unit (`1.0 Ω`), or a factor as written (`θ ~ Beta(2, 7)`).
 - **A subsystem as one factor** (since v0.7.0, Moonkale ADR-0022 stage C): an RxInfer subsystem whose subflow has the role `factor` generates flattened: its variables carry a per-instance prefix (`noisy_1_τ`), and each boundary pin continues the variable wired to it outside, through any depth.
 - **Plates and typed spaces** (since v0.8.0, Moonkale ADR-0032): a plate is a loop — its variables are indexed (`z[i]`), its factors run `for i in eachindex(y)` or `for i in 1:N` — so a latent per-instance variable (a hierarchical model) can be drawn once. Variables have a `space` and a `unit`; factor channels declare theirs (Normal's mean and draw share a unit, its variance is the square), and the editor refuses a mismatch. Lux and ModelingToolkit refuse plated blocks.
+
+**Lenticulum.** A fourth library builds factor graphs for [Lenticulum.jl](https://github.com/MathStruct/Lenticulum.jl): scalar variables, Gaussian priors, linear-Gaussian factors (`y = A x + b`, with noise) and sums, with plates and edge directions. It generates `model.jl`, which runs belief propagation sweep by sweep, prints every latent marginal and sends each sweep's `mean` and `var` to Moonkale (a marginal nothing has reached yet is `NaN`/`Inf`). Its factors' answers are exact. It needs Lenticulum.jl, Mycelium and LuxCore in the Julia environment. A run that has not converged after 200 sweeps says so. Subsystems and vectors are not generated yet.
 
 The Lux and ModelingToolkit generators understand **subflows** (since v0.3.0, Moonkale ADR-0021): an MTK subsystem flattens into the parent circuit, its components named per instance (`rc_filter_1_resistor_1`) and its boundary pins merging the inner and outer nets; a Lux subflow with one input and one output splices its layer path into the parent `Chain`.
 

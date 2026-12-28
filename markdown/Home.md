@@ -125,6 +125,7 @@ Moonkale is a **graph-native code and knowledge editor**: it opens folders *and*
 
 ## Planning, problems and records
 - [[Status]] — what is built, area by area (the one status page)
+- [[Orchestrating]] — the standing instructions of the orchestrator session
 - [[Roadmap]] — what comes next and in which order; the milestones so far
 - [[Problem Ranking]] — the anticipated hard problems `R-01 … R-41`, with where each stands
 - [[Problem Log]] — problems hit while building, `P-nnn`; use [Problem Template](https://github.com/MathStruct/Moonkale/blob/master/markdown/templates/Problem%20Template.md)

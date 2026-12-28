@@ -16,9 +16,64 @@ use crate::term::{Binder, Lit, Term, Usage};
 pub const MAX_FAULTS: usize = 20;
 
 /// The built-in types.
-pub const TYPES: [&str; 9] = [
-    "Any", "Bool", "Char", "Float64", "Int64", "Nothing", "Ptr", "String", "UInt64",
+pub const TYPES: [&str; 13] = [
+    "Any",
+    "Bool",
+    "Char",
+    "Float64",
+    "Int64",
+    "Nothing",
+    "Ptr",
+    "String",
+    "UInt64",
+    "Number",
+    "Real",
+    "Integer",
+    "AbstractFloat",
 ];
+
+/// The abstract ones of [`TYPES`], but for `Any`.
+pub const ABSTRACT: [&str; 4] = ["Number", "Real", "Integer", "AbstractFloat"];
+
+/// The abstract type that a built-in type is directly within, as in Julia.
+/// `Bool` is no number: `true + true` stays an error.
+pub fn builtin_parent(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Int64" | "UInt64" => "Integer",
+        "Float64" => "AbstractFloat",
+        "Integer" | "AbstractFloat" => "Real",
+        "Real" => "Number",
+        _ => return None,
+    })
+}
+
+/// `Below(T)`, the types within `T`: as the type of a type parameter its
+/// bound, and at the end of a type's declared type its parent.
+pub const BELOW: &str = "Below";
+
+/// The `T` of `Below(T)`.
+pub fn below(t: &Term) -> Option<&Term> {
+    match t {
+        Term::App(head, args) => match (&**head, &args[..]) {
+            (Term::Nominal(id), [t]) if *id == builtin(BELOW) => Some(t),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Whether what has this type is a type: `Type` or `Below(T)`.
+pub fn is_sort(t: &Term) -> bool {
+    matches!(t, Term::Type(_)) || below(t).is_some()
+}
+
+/// What a declared type gives in the end.
+fn end(mut t: &Term) -> &Term {
+    while let Term::Pi { codomain, .. } = t {
+        t = codomain;
+    }
+    t
+}
 
 /// The built-in functions that take values only.
 const OPERATORS: [&str; 10] = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">="];
@@ -63,6 +118,10 @@ pub enum Fault {
         expected: usize,
         found: usize,
     },
+    /// What a type says it is within is no abstract type.
+    NoParent,
+    /// A type is within itself, by way of its parents.
+    ParentCycle,
     /// A variable with usage 0 in a place that computes.
     ErasedUsed(String),
     /// A function's parameter, or a field in a pattern, says another usage
@@ -106,6 +165,8 @@ impl Fault {
                     callee(constructor, name)
                 )
             }
+            Fault::NoParent => "its parent is no abstract type".into(),
+            Fault::ParentCycle => "its parents lead back to one of them".into(),
             Fault::ErasedUsed(n) => {
                 format!("`{n}` is erased (usage 0), and is used where a value is computed")
             }
@@ -170,8 +231,17 @@ struct Interface {
 pub struct Checker<'d> {
     defs: &'d dyn Definitions,
     known: HashMap<Digest, Option<Rc<Interface>>>,
+    nominals: HashMap<NominalId, Declares>,
+}
+
+/// What is known of a nominal entity.
+#[derive(Clone)]
+enum Declares {
     /// How many fields a struct has.
-    structs: HashMap<NominalId, Option<usize>>,
+    Struct(usize),
+    /// An abstract type's declared type.
+    Abstract(Option<Term>),
+    Other,
 }
 
 type Near = HashMap<Digest, Rc<Interface>>;
@@ -181,7 +251,7 @@ impl<'d> Checker<'d> {
         Checker {
             defs,
             known: HashMap::new(),
-            structs: HashMap::new(),
+            nominals: HashMap::new(),
         }
     }
 
@@ -218,17 +288,21 @@ impl<'d> Checker<'d> {
                 near.insert(d, i);
             }
         }
+        let parent = self.parent_fault(&def);
+        let mut abstracts = HashSet::new();
         let mut structs = HashMap::new();
         def.walk(&mut |t| {
-            if let Term::Nominal(id) = t
-                && let Some(n) = self.fields(id)
-            {
-                structs.insert(*id, n);
+            let Term::Nominal(id) = t else { return };
+            match self.nominal(id) {
+                Declares::Struct(n) => drop(structs.insert(*id, n)),
+                Declares::Abstract(_) => drop(abstracts.insert(*id)),
+                Declares::Other => {}
             }
         });
         let mut w = Walk {
             near: &near,
             structs: &structs,
+            abstracts: &abstracts,
             env: Vec::new(),
             work: Vec::new(),
             part: None,
@@ -237,20 +311,73 @@ impl<'d> Checker<'d> {
             faults: Vec::new(),
         };
         w.definition(&def);
+        parent.into_iter().for_each(|f| w.fault(f));
         w.faults
     }
 
-    fn fields(&mut self, id: &NominalId) -> Option<usize> {
-        if let Some(n) = self.structs.get(id) {
-            return *n;
+    fn nominal(&mut self, id: &NominalId) -> Declares {
+        if let Some(n) = self.nominals.get(id) {
+            return n.clone();
         }
-        let layout = self.defs.declaration(id).and_then(|l| self.defs.load(&l));
-        let n = match layout.map(|(def, _)| def.body) {
-            Some(Body::Fields(fs)) => Some(fs.len()),
-            _ => None,
+        let declared = self.defs.declaration(id).and_then(|l| self.defs.load(&l));
+        let n = match declared {
+            Some((def, group)) if def.kind == Kind::Abstract => {
+                Declares::Abstract(by_id(def, &group).ty)
+            }
+            Some((def, _)) => match def.body {
+                Body::Fields(fs) => Declares::Struct(fs.len()),
+                _ => Declares::Other,
+            },
+            None => Declares::Other,
         };
-        self.structs.insert(*id, n);
+        self.nominals.insert(*id, n.clone());
         n
+    }
+
+    /// What is wrong with a type's parent. One that is not known here is
+    /// left to the call that needs it.
+    fn parent_fault(&mut self, def: &Definition) -> Option<Fault> {
+        let last = end(def.ty.as_ref()?).clone();
+        match def.kind {
+            // Not shaped as one: that is the fault.
+            Kind::Layout if !matches!(def.body, Body::Fields(_)) => return None,
+            Kind::Abstract if !matches!(def.body, Body::None) => return None,
+            Kind::Layout => {}
+            Kind::Data | Kind::Abstract if below(&last).is_some() => {}
+            Kind::Abstract if !matches!(last, Term::Type(_)) => return Some(Fault::NoParent),
+            _ => return None,
+        }
+        if def.kind == Kind::Layout && def.ty.as_ref() != Some(&last) {
+            return Some(Fault::NoParent);
+        }
+        let mut seen = HashSet::new();
+        let mut last = last;
+        let mut first = true;
+        loop {
+            let Some(parent) = below(&last) else {
+                return first.then_some(Fault::NoParent);
+            };
+            let id = match head(parent) {
+                Term::Nominal(id) => *id,
+                Term::Hole(_) | Term::Unresolved(_) => return None,
+                _ => return Some(Fault::NoParent),
+            };
+            if ABSTRACT.iter().any(|n| builtin(n) == id) {
+                return None;
+            }
+            if !seen.insert(id) {
+                return Some(Fault::ParentCycle);
+            }
+            let ty = match self.nominal(&id) {
+                Declares::Abstract(ty) => ty?,
+                Declares::Other if self.defs.declaration(&id).is_none() => {
+                    return is_builtin_type(&id).then_some(Fault::NoParent);
+                }
+                _ => return Some(Fault::NoParent),
+            };
+            last = end(&ty).clone();
+            first = false;
+        }
     }
 
     fn interface(&mut self, id: &Digest) -> Option<Rc<Interface>> {
@@ -366,6 +493,7 @@ enum Matched<'t> {
 struct Walk<'t> {
     near: &'t Near,
     structs: &'t HashMap<NominalId, usize>,
+    abstracts: &'t HashSet<NominalId>,
     env: Vec<Bound<'t>>,
     work: Vec<Task<'t>>,
     /// Which of the definition's terms is being walked.
@@ -405,14 +533,16 @@ impl<'t> Walk<'t> {
         let wants = match (def.kind, &def.ty, &def.body) {
             (Kind::Method | Kind::Constant, Some(_), Body::Term(_))
             | (Kind::Data, Some(_), Body::Constructors(_))
-            | (Kind::Layout, None, Body::Fields(_))
-            | (Kind::Relation | Kind::Postulate, Some(_), Body::None)
+            | (Kind::Layout, _, Body::Fields(_))
+            | (Kind::Abstract | Kind::Relation | Kind::Postulate, Some(_), Body::None)
             | (Kind::Rule, None, Body::Rule { .. })
             | (Kind::Test, None, Body::Term(_)) => None,
             (Kind::Method | Kind::Constant, ..) => Some("a declared type and a term"),
             (Kind::Data, ..) => Some("a declared type and constructors"),
-            (Kind::Layout, ..) => Some("fields, and no declared type"),
-            (Kind::Relation | Kind::Postulate, ..) => Some("a declared type, and no body"),
+            (Kind::Layout, ..) => Some("fields"),
+            (Kind::Abstract | Kind::Relation | Kind::Postulate, ..) => {
+                Some("a declared type, and no body")
+            }
             (Kind::Rule, ..) => Some("a head and premises, and no declared type"),
             (Kind::Test, ..) => Some("a term, and no declared type"),
         };
@@ -793,6 +923,7 @@ impl<'t> Walk<'t> {
         };
         let exact = match head(t) {
             Term::Type(_) | Term::Prop => true,
+            Term::Nominal(id) if *id == builtin(BELOW) => true,
             Term::Nominal(id) => is_builtin_type(id) && *id != builtin("Any"),
             Term::Ref(d) => self.is_data(d),
             _ => false,
@@ -832,14 +963,14 @@ impl<'t> Walk<'t> {
     fn is_type_parameter(&self, t: &Term) -> bool {
         let Term::Var(i) = t else { return false };
         let ty = self.var(*i).filter(|b| b.erased).and_then(|b| b.ty);
-        matches!(ty, Some(Spine::Type(Term::Type(_))))
+        matches!(ty, Some(Spine::Type(t)) if is_sort(t))
     }
 
     /// Whether it is a `data` or a built-in type, whatever it is applied to.
     fn is_type(&self, t: &Term) -> bool {
         match head(t) {
             Term::Ref(d) => self.is_data(d),
-            Term::Nominal(id) => is_builtin_type(id),
+            Term::Nominal(id) => is_builtin_type(id) || self.abstracts.contains(id),
             _ => false,
         }
     }
@@ -857,7 +988,7 @@ impl<'t> Walk<'t> {
                 None => Matched::Unknown,
             },
             Term::Nominal(id) if *id == builtin("Bool") => Matched::Bool,
-            Term::Nominal(id) if is_builtin_type(id) => Matched::No,
+            Term::Nominal(id) if is_builtin_type(id) || self.abstracts.contains(id) => Matched::No,
             Term::Nominal(id) => match self.structs.get(id) {
                 Some(n) => Matched::Struct {
                     id: *id,

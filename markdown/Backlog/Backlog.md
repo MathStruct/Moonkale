@@ -29,16 +29,16 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | WP-09a, WP-09b | Edge directions and the Lenticulum library in one pull request. The Julia libraries are in `julia/` since 2026-12-28 ([[ADR-0039 moonkale-julia lives in this repository again]]), so no tag is needed. Then WP-09c and WP-09d in a session of their own | `julia/`, the flow model and editor | L | helper 1 |
+| 1 | WP-09c | The Lenticulum library from end to end: draw a chain, set a direction, generate, run with real Julia, compare the values. WP-09a and b are done | `packages/web/tests/e2e` | S | WP-09c |
 | 2 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser and the choice of LaTeX or Typst are built. Left: the rich editor keeps every delimiter form when it saves (P-249), then renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
-| 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine is a crate of its own; next the graph's facts, then the dialect in the query panel | `sophia-datalog`, a new `graph-query` | M | graph queries |
-| 4 | Arrays | An array value with `length` and `getindex`, the next rung of [[The Ladder to Lenticulum]]; a design first. The primitives run (`log`, `sqrt`) | `sophialang-eval`, `sophialang-syntax` | L | arrays |
-| 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8; the core first. The dispatch rule with parents and bounds is built; next, how a definition names its parent | `sophialang-core` | L | sophia |
-| 6 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
+| 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
+| 4 | Arrays | `[a, b]`, `v[i]`, `T[a]` and `length` ([[Array Values]]). The interpreter and the text are in [PR 167](https://github.com/MathStruct/Moonkale/pull/167); next `sophia build` and the checker, then `logdet` | `sophialang-eval`, `sophialang-syntax` | L | arrays |
+| 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8. The core is built; next the text: `abstract` and `<:` | `sophialang-syntax`, `sophia-interface` | L | sophia |
+| 6 | WP-09d | A graph built in Julia opens in the flow editor: `Moonkale.jl` writes a `.flow.json` ([[Julia and Lenticulum]], *WP-09*) | `julia/` | M | WP-09d |
 
 **Next, when what they wait for is merged:**
 
-- after 6: `std` with generic functions, the rest of B-123.
+- after 4 and 5: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
 - after 5, step 2: type parameters of a `struct` (B-126).
 
 ## Sections
@@ -61,9 +61,6 @@ The open rows that need another open row. A dotted line means "goes better after
 ```mermaid
 graph LR
   WP38[WP-38 live runs,<br/>the rest] --> WP39[WP-39 debugger]
-  WP09a[WP-09a edge<br/>directions] --> WP09b[WP-09b Lenticulum<br/>library]
-  WP09b --> WP09c[WP-09c end to end<br/>with Julia]
-  WP09b --> WP09d[WP-09d a graph<br/>built in Julia]
   WP20[WP-20 Datalog dialect] --> WP45[WP-45 statistical<br/>logic programs]
   WP19[WP-19 annotations<br/>layer] -.-> WP20
   WP19 --> WP30[WP-30 rendering<br/>settings]

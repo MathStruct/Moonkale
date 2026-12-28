@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; of the surface syntax (§2), **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Choice 2, how a struct is taken apart, Daniel has not answered: the `match` by position is our default, which Daniel may still change. **Step a, `struct`, is built** (2026-12-27); `generic` and `method` are not.
+> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; of the surface syntax (§2), **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Choice 2, how a struct is taken apart, Daniel has not answered: the `match` by position is our default, which Daniel may still change. **Steps a to d are built** (below; 2026-12-27 and 28).
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §4; [[SPEC-003 Sophialang Core v0]] §1, §3, §6; [[SPEC-005 Rendering Profiles]] §7; [[SPEC-012 Sophialang Source Files]] §5; [[SP-006 Open method tables versus content addressing]]; SR-29, SR-59. code: `crates/sophialang-syntax` (`parser.rs`, `elab.rs`), `crates/sophia-build`, `crates/sophia-store/src/source_build.rs`.
 
@@ -152,22 +152,42 @@ Abstract types and `<:` ([[Abstract Types]]), type parameters of a `struct` (wit
 
 ## As built: step b (2026-12-27)
 
-`generic` and `method` work in text, through `write_text`, `create_text`, `accept_text`, `export` and `sophia build`, round-tripping in the `julia` and `rust` profiles, with ids as in §4 and no existing id changed ([[generic_text]]). Of §5, items 1, 2 and 3 are refused. A method of a built-in (`+`, `length`) is refused altogether for now (§5.6 allows one with a type of the tree); arity (§5, last paragraph) is open. `sophia build` also refuses ambiguity (§5.4) and signatures that a run cannot see ([[SP-016 Dispatch on type arguments that are erased]]); an editor's text does not yet. `sophia test` runs calls ([[test_results]]).
+`generic` and `method` work in text, through `write_text`, `create_text`, `accept_text`, `export` and `sophia build`, round-tripping in the `julia` and `rust` profiles, with ids as in §4 and no existing id changed ([[generic_text]]). Of §5, items 1, 2 and 3 are refused. Methods of built-ins came with step d (below); arity (§5, last paragraph) is open. `sophia build` also refuses ambiguity (§5.4) and signatures that a run cannot see ([[SP-016 Dispatch on type arguments that are erased]]); an editor's text does not yet. `sophia test` runs calls ([[test_results]]).
 
 **Step c (2026-12-27).** A save or proposal that would leave two methods with a call that fits both and neither more specific, or a method no call could choose, is refused, by the rule `sophia build` uses (`table_faults` in `sophialang-core`). `sophia build` lists the calls with a number of arguments no method takes (`no method: …`). A method whose body is a function right under its written parameters is refused (`write it as a parameter, or bind the function with let first`), as the term would have one parameter more.
 
-## §5.6: what is known before building it (2026-12-27)
+## As built: step d, methods of built-ins (§5.6, 2026-12-28)
 
-A method of a built-in (`+`, `length`) whose parameter is a type of the tree. It joins the relation of `Nominal(builtin("+"))`, and it also gives `Index ± Int64`. The work, the checker's part included, is not begun; the sophia session had nothing of it built or planned.
+`+ - * /`, `< <= > >=`, `getindex`, `length` and `map` take methods. The first use is `std.index`: `Index + Int64` and `Index - Int64`.
 
-**There already**
-- *Interpreter:* an operator uses its own meaning first, then the methods of the built-in in the world (`operator_method` in `machine.rs`), tested with tables made by hand. Nothing to do there for operators.
-- *Checker:* an operator on a `data` or struct is undecided, not wrong (`operator` in `sophialang-check`). That is enough; typing such a call by the method's result belongs to typing generic calls in general.
-- *Kept results:* a run records an operator without a method as absent at version 0, so a later method makes the right results stale.
+**Text.** Like any method, with the operator as the name, the same in both profiles; no `Base.`:
 
-**To do**
-- *Text:* `method` takes a dotted path of names, and `+` is no name to the parser; how an operator is written there is to be settled. The elaborator refuses a built-in ("is not a generic function"), and so does `generic_of` in the interface.
-- *Refusals:* a built-in's method needs at least one parameter whose outermost type, after shorthands, is a type of the tree (§5.6). Refuse methods of `==` and `!=` for now: on two values of a `data` a run stops with "cannot be run yet" where such a method would apply.
-- *`getindex`, `length`, `map`:* a call is `Node::NotYet` (`code.rs::nominal`). Without that special case they are ordinary generic functions, and a world without methods says so.
-- *Build:* the duplicate, ambiguity and arity checks group methods by the tree's `generic` items (`Term::Draft`); a built-in's table is `Term::Nominal`. Check what `replace_sources` does to a built-in's relation when its last method goes.
-- *Text of a store:* a method is listed after its generic function's declaration, and a built-in has none. Where an export and a namespace file put such a method is open, as is how a save removes one (a text that declares no `generic` only adds and replaces).
+```julia
+method +(i::Index, k::Int64)::Index
+    shift(i, k)
+end
+```
+```rust
+method +(i: Index, k: Int64) -> Index {
+    shift(i, k)
+}
+```
+
+**What is refused** (by `sophia build` and by a save):
+- no parameter whose outermost type, after shorthands, is a `data` or a struct (Julia would call that piracy);
+- an operator's method with other than two parameters;
+- a method of `==` or `!=`: they compare values by structure, also inside other values, and a method would have to hold there too;
+- a method of any other built-in (`Int64`, `Any`);
+- duplicates, ambiguity and SP-016, as for every generic function.
+
+An operator keeps its own meaning on its own types; methods are asked only for other operands (the interpreter did this already).
+
+**Where the text is.** A built-in has no declaration and no name. Its method belongs with the first parameter type of the tree (its *home type*), as a method of a generic function belongs with the `generic`:
+- the text of that type's name, and the export of its namespace, hold the `data` or `struct` and then these methods, whichever namespace wrote them (the store does not record that);
+- a text that declares the type says which of them there are: one it no longer has is removed, also when the `data` changes and so gets a new id;
+- a text without the type only adds, and replaces those with the same parameter types;
+- the type's text token counts them.
+
+A type with several names has them under its smallest name alone. A type that the text of a namespace no longer declares keeps its methods while the type has a name outside that text. Methods of a `data` that was replaced elsewhere, and so has no name left, stay in the built-in's table and no text shows them.
+
+**Left open.** The type of a call of such a method is undecided for the type checker, as for every generic call. A namespace that has its own `length` (or `map`, `getindex`) cannot name the built-in: the text of a type there with such a method does not read back.
