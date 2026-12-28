@@ -161,18 +161,29 @@ try {
     console.log("\n  saved:", JSON.stringify(saved));
     if (!saved.includes("Last paragraph. Edited.")) throw new Error("edit lost");
     for (const form of forms) if (!saved.includes(form)) throw new Error("formula changed: " + JSON.stringify(form));
-    // Every form is drawn, wrapped or not.
-    const drawn = () => page.evaluate(() => [...document.querySelectorAll(".mk-rich-host .mk-math[data-math], .mk-rich-host .mk-math-block[data-math]")].filter((e) => e.offsetParent).map((e) => [e.dataset.value, e.dataset.math]));
-    await page.waitForFunction(() => [...document.querySelectorAll(".mk-rich-host .mk-math[data-math], .mk-rich-host .mk-math-block[data-math]")].filter((e) => e.offsetParent).length >= 17, null, { timeout: 60000 }).catch(() => {});
-    const all = await drawn();
+    // Every form is drawn, wrapped or not. Code blocks are mounted only near
+    // the viewport, so each one is scrolled to and its drawing collected.
+    const seen = new Map();
+    const collect = async () => {
+      for (const d of await page.evaluate(() => [...document.querySelectorAll(".mk-rich-host .mk-math[data-math], .mk-rich-host .mk-math-block[data-math]")].filter((e) => e.offsetParent).map((e) => [e.dataset.value, e.dataset.math]))) seen.set(d[0] + d[1], d);
+    };
+    const host = page.locator(".mk-rich-host:visible");
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < await host.locator(".milkdown-code-block, p").count(); i++) {
+        await host.locator(".milkdown-code-block, p").nth(i).scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await collect();
+      }
+    }
+    const all = [...seen.values()];
     console.log("  drawn:", JSON.stringify(all));
+    await page.screenshot({ path: `${S}/wp36-forms.png` });
     const values = all.map((d) => d[0].trim());
     for (const tex of ["a\\,b", "c\\_d", "e_f", "g", "\\frac{1}{2} \\\\", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r"]) {
       if (!values.includes(tex)) throw new Error("not drawn: " + tex);
     }
     if (!values.some((v) => v.startsWith("\\begin{align}"))) throw new Error("environment not drawn");
     if (all.some((d) => d[1] === "error" || d[1] === "note")) throw new Error("a valid formula failed: " + JSON.stringify(all));
-    await page.screenshot({ path: `${S}/wp36-forms.png`, fullPage: true });
   });
   await step("WP-36: Typst formulas render as SVG, LaTeX stays KaTeX, both failing shows both messages", async () => {
     const source = "# Both\n\nTypst $integral_0^1 x^2 dif x$ and LaTeX $\\int_0^1 x^2 \\, dx$ and $half + alpha$.\n\n$$typst\nsum_(i=1)^n i\n$$\n\n```math\nfrac(a, b)\n```\n\nBroken $\\frac{a}{$ here.\n";
