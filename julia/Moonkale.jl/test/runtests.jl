@@ -65,3 +65,9 @@ json(x) = sprint(Moonkale.json, x)
         @test all(line -> endswith(line, "}}"), got)
     end
 end
+
+include("draw.jl")
+
+if all(p -> Base.find_package(p) !== nothing, ("Mycelium", "Lenticulum"))
+    include("mycelium.jl")
+end

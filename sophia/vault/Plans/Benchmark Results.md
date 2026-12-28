@@ -100,7 +100,7 @@ After B-066 (10⁴, worker column): SQLite 1.84 / 3.93 / 10.3 / 17.5 / 2.11, LMD
 - Machine: AMD Ryzen 7 7800X3D, 8 threads, 30 GiB RAM, Linux 7.3.4-arch1-2.
 - Commit: B-014 on `dev-danielb` (before: `88837d1`, the same machine and day).
 - Commands: `cargo run --release -p sophia-bench --bin sophia-bench-report -- --sizes 1000 --query-size 10000 --only-queries`, and `… --query-size 100000 --backends sqlite,redb,lmdb --only-queries` with the binary built before and after. Raw output: `meta/scratchpad/b014/`.
-- What changed ([[eval]]): a prefix access path for `name(p, _)` with a bound `startswith`; anti-joins for negated base literals after 256 probes; borrowed term reads, a binding trail and grouping as solutions arrive; SQLite's `all_refs` and `all_kinds` reading digests in place.
+- What changed ([[sophia/crates/sophia-datalog/src/eval|eval]]): a prefix access path for `name(p, _)` with a bound `startswith`; anti-joins for negated base literals after 256 probes; borrowed term reads, a binding trail and grouping as solutions arrive; SQLite's `all_refs` and `all_kinds` reading digests in place.
 - "Native, tuple at a time" is the new executor with the prefix path and anti-joins switched off (`Tuning::TUPLE_AT_A_TIME`), in the same run. It keeps the borrowed reads, so "before" is the old binary.
 - The recursive workloads are unchanged within noise (10⁵ SQLite: transitive dependants 0.648 → 0.644 ms, dependencies 7.63 → 7.38 ms), as are the row counts of every workload.
 

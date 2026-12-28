@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "blocks": [
+    {"id":"v1","kind":"lenticulum/variable","x":220,"y":80,"params":{"name":"level"}},
+    {"id":"v2","kind":"lenticulum/variable","x":500,"y":240,"params":{"name":"y","data":"1.0, 2.0, 3.0"},"plate":"plate_1"},
+    {"id":"f1","kind":"lenticulum/prior","x":80,"y":80,"params":{"mean":"0.0","variance":"10.0"}},
+    {"id":"f2","kind":"lenticulum/linear","x":360,"y":240,"params":{"A":"2.0","b":"1.0","noise":"0.5"},"plate":"plate_1"}
+  ],
+  "wires": [
+    {"id":"w1","from_block":"v1","from_port":"x","to_block":"f1","to_port":"x"},
+    {"id":"w2","from_block":"v1","from_port":"x","to_block":"f2","to_port":"x"},
+    {"id":"w3","from_block":"v2","from_port":"x","to_block":"f2","to_port":"y","direction":"emitting"}
+  ],
+  "subflows": [],
+  "plates": [
+    {"id":"plate_1","index":"i","size":"3"}
+  ]
+}

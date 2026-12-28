@@ -789,6 +789,7 @@ impl Elab<'_> {
             SKind::Type(l) => return leaf(vals, Term::Type(*l)),
             SKind::Prop => return leaf(vals, Term::Prop),
             SKind::Prim(n) => return leaf(vals, Term::Prim(n.clone())),
+            SKind::Builtin(n) => return leaf(vals, Term::Nominal(builtin(n))),
             SKind::Member(k) => return leaf(vals, Term::Member(*k)),
             SKind::Index(k) => {
                 let term = self.position(*k, e.span)?;

@@ -2,7 +2,7 @@
 
 > Crate root of `sophialang-core`: the first core calculus of sophialang, and its normaliser. Source: `sophialang_core.rs`.
 >
-> Sources: [[SPEC-003 Sophialang Core v0]]; [[SPEC-002 Sophialang Principles]]. code: `sophialang_core.rs`, [[term]], [[definition]], [[encode]], [[normalise]], [[samples]], [[load]], [[methods]], [[well_formed]]
+> Sources: [[SPEC-003 Sophialang Core v0]]; [[SPEC-002 Sophialang Principles]]. code: `sophialang_core.rs`, [[term]], [[definition]], [[encode]], [[normalise]], [[samples]], [[load]], [[sophia/crates/sophialang-core/src/methods|methods]], [[well_formed]]
 >
 > Theory: [[Type Taxonomy]] · [[Computational Trinitarianism]].
 

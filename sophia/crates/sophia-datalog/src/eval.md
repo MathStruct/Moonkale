@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/eval]
+---
 #implementation
 
 > The native executor: semi-naive bottom-up evaluation over any `Relations` ([[schema]]). Source: `eval.rs`.

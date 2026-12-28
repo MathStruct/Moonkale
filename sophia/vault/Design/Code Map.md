@@ -35,7 +35,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `logic.rs` | [[logic]] | the store's rules |
 | | `batch.rs` | [[batch]] | several changes in one write transaction |
 | | `comment_sets.rs` | [[comment_sets]] | the comments of a definition, as annotations (B-041) |
-| | `dispatch.rs` | [[dispatch]] | multiple dispatch: resolutions as facts of a world, by the rule of [[methods]], and which a change of a method table makes stale (B-039) |
+| | `dispatch.rs` | [[dispatch]] | multiple dispatch: resolutions as facts of a world, by the rule of [[sophia/crates/sophialang-core/src/methods\|methods]], and which a change of a method table makes stale (B-039) |
 | | `types.rs` | [[types]] | names, log, nominal entities, lineages, annotations, facts |
 | | `codec.rs`, `query.rs`, `error.rs` | [[codec]], [[query]], [[error]] | value encoding, query results, errors |
 | | `sqlite.rs` | [[sqlite]] | SQLite backend with the read-only guard |
@@ -66,14 +66,14 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `tests/propose_text.rs` | [[propose]] | `propose_text` against the specification, compared with real edits (Mistral's review probes) |
 | | `tests/acceptance.rs` | [[sophia_interface]] | SPEC-004 §9 on Sophia's side, both backends |
 | `sophia-datalog` | `sophia_datalog.rs`, `schema.rs` | [[sophia_datalog]], [[schema]] | the Datalog engine without a store: the caller gives the base relations (ADR-0038) |
-| | `ir.rs`, `syntax.rs`, `check.rs` | [[ir]], [[syntax]], [[check]] | the IR; Julia-flavoured syntax and printers; sorts, safety, strata |
-| | `plan.rs`, `magic.rs`, `eval.rs` | [[plan]], [[magic]], [[eval]] | literal ordering; the magic-set rewrite; the native executor |
+| | `ir.rs`, `syntax.rs`, `check.rs` | [[sophia/crates/sophia-datalog/src/ir\|ir]], [[sophia/crates/sophia-datalog/src/syntax\|syntax]], [[sophia/crates/sophia-datalog/src/check\|check]] | the IR; Julia-flavoured syntax and printers; sorts, safety, strata |
+| | `plan.rs`, `magic.rs`, `eval.rs` | [[sophia/crates/sophia-datalog/src/plan\|plan]], [[sophia/crates/sophia-datalog/src/magic\|magic]], [[sophia/crates/sophia-datalog/src/eval\|eval]] | literal ordering; the magic-set rewrite; the native executor |
 | | `test_schema.rs` | [[test_schema]] | a small schema for unit tests |
 | `sophia-query` | `sophia_query.rs` | [[sophia_query]] | Sophia's own query language (SPEC-007): prepare, run, SQL, cache, store |
 | `sophia-query` | `bounded.rs` | [[bounded]] | a hard memory bound for untrusted queries: a worker process under `RLIMIT_DATA` (B-017) |
 | `sophia-query` | `bin/sophia-query-worker.rs` | [[sophia-query-worker]] | the worker binary of `bounded` |
 | | `base.rs`, `facts.rs`, `canon.rs`, `sql.rs` | [[base]], [[facts]], [[canon]], [[sql]] | the store's base relations and reading them; canonical form and ids; the SQL translation |
-| | `tests/set_oriented.rs` | [[eval]] | the prefix path and anti-joins against tuple at a time (every backend) and SQL (B-014) |
+| | `tests/set_oriented.rs` | [[sophia/crates/sophia-datalog/src/eval\|eval]] | the prefix path and anti-joins against tuple at a time (every backend) and SQL (B-014) |
 | | `tests/review_gemini_bounded.rs` | [[bounded]] | what the caller keeps of a worker's pipes, and which aborts are the memory bound (issue 40) |
 | | `sophia-mcp`, `sophia-cli`, `sophia-bench`: `tests/review_gemini.rs` | [[sophia_mcp]], [[main]], [[sophia_bench]] | the findings of issues 40 and 41, through the built programs |
 | | `tests/review_mistral_b016.rs` | [[sophia_query]] | every op invalidates the cached results that read what it changes, and only those (SP-010 step 1, B-016; Mistral's review probes) |
@@ -95,7 +95,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `examples/lean_elab_costs.rs` | [[lean_elab_costs]] | B-035 part 2: Lean elaboration cost per command and declaration on a Mathlib sample, through [[elab_costs]] |
 | | `examples/gemm_structure.rs`, `examples/gemm_structure.tsv` (role labels) | [[gemm_structure]] | E-2: name-free loop predicates on Rust and Julia gemm code, on the source and in the store, against role labels ([[Cross-Language Gemm Structure]]) |
 | | `examples/julia_lowering.rs`, `examples/julia_lowering.tsv` | [[julia_lowering]] | B-118: what keeps each method of a Julia package from being lowered to sophialang core ([[The Ladder to Lenticulum]]) |
-| | `examples/julia_conformance.rs`, `tests/julia-semantics/methods.jl` | [[julia_conformance]], [[methods]] | Sophia's generic-function grouping against Julia's own method table ([[Julia Conformance]]) |
+| | `examples/julia_conformance.rs`, `tests/julia-semantics/methods.jl` | [[julia_conformance]], [[sophia/crates/sophia-ingest/tests/julia-semantics/methods\|methods]] | Sophia's generic-function grouping against Julia's own method table ([[Julia Conformance]]) |
 | | `src/conformance.rs`, `examples/julia_dispatch.rs`, `tests/dispatch.rs`, `tests/julia-semantics/calls.jl`, `tests/julia-semantics/dispatch/` | [[conformance]], [[julia_dispatch]], [[calls]] | part 3 of the conformance suite: what Sophia says a name in a body refers to, against Julia's lowered code ([[Julia Conformance]]) |
 | | `tests/world.rs`, `tests/julia-semantics/world/` (`world_ledger` in `src/conformance.rs`) | [[conformance]], [[calls]] | part 4: what a method or an import added after loading does to Sophia's facts |
 | | `tests/macros.rs`, `tests/julia-semantics/macros.jl`, `tests/julia-semantics/macros/`, `examples/julia_macros.rs` (`macro_ledger` in `src/conformance.rs`) | [[conformance]], [[macros]], [[julia_macros]] | part 5: what a module-level macro call makes in Julia against Sophia's definitions, and whether the id sees the macro |

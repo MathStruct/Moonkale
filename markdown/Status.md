@@ -24,6 +24,8 @@ tags: [status, moc]
 
 **2026-12-28.** The Lenticulum library is in: a factor graph drawn in the flow editor becomes a program for Lenticulum.jl, and its wires can have a direction (WP-09a, b; switch on *Lenticulum library* in a build with the `julia` feature). sophialang has a core for abstract types with bounds, which no text can write yet (B-115, step 1), and an accepted design for vectors ([[Array Values]]). Sophia's Datalog engine can read a graph source; the query panel does not offer it yet (WP-20).
 
+A tree can also add its own methods to `+` and other built-ins, and `std` does so for `Index` (B-123).
+
 Test results kept by an older build are not reused; the tests run once more.
 
 **What to work on** is the queue in [[Backlog]]. A session takes the task the orchestrator gives it.
