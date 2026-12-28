@@ -23,7 +23,7 @@
 //! Anything this cannot generate is an error naming the block, never a
 //! silently wrong file.
 
-use crate::julia_lines::sender;
+use crate::julia_lines::{sender, TRY};
 use moonkale_ext_api::flow::{
     plates_of, Block, Flow, FlowLibrary, Generated, Plate, Role, Wire, BOUNDARY,
 };
@@ -445,16 +445,11 @@ fn report(latent: &[&Stmt]) -> String {
 # each iteration they go to Moonkale as one step.
 moonkale_marginals = Dict{Symbol,Any}()
 moonkale_energy = Ref{Any}(nothing)
-# Showing a value never stops the model: one that cannot be written is left out.
-function moonkale_try(write, name)
-    try
-        write()
-    catch err
-        err isa InterruptException && rethrow()
-        @warn "Moonkale cannot show $name" exception = err maxlog = 1 _id = Symbol(:moonkale_, name)
-    end
-end
-function moonkale_step(n)
+"#,
+    );
+    text.push_str(TRY);
+    text.push_str(
+        r#"function moonkale_step(n)
     nodes = String[]
 "#,
     );

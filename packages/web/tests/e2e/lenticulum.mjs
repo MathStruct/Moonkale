@@ -3,8 +3,9 @@
 // one wire gets a direction from the toolbar, the flow is saved and reloaded
 // (the direction and its arrow are still there), `model.jl` is generated, and
 // the Run button runs it with real Julia. The values shown at x0 and x1 are
-// compared with a dense solve of the same Gaussian, worked out here.
-// Lenticulum sends nothing for factors, so only variables are checked.
+// compared with a dense solve of the same Gaussian, worked out here. So are the
+// messages the switch shows on the wires, and the energies on the factors (the
+// one-way prior has none).
 //
 // Only the run needs Julia. It is skipped, and the last line says why, unless
 // `$JULIA` (default `julia`) loads Lenticulum from the project `$LENTICULUM_ENV`
@@ -38,8 +39,45 @@ const dense = () => {
     x1: { mean: (j00 * h1 - j01 * h0) / det, variance: j00 / det },
   };
 };
+// The messages of the chain, sender>receiver, from the numbers above alone.
+const messages = () => {
+  const out = { "p>x0": [prior.mean, prior.variance] };
+  out["x0>m"] = out["p>x0"];
+  out["m>x1"] = [first.A * prior.mean + first.b, first.A ** 2 * prior.variance + first.noise];
+  out["x1>s"] = out["m>x1"];
+  out["y>s"] = [observed, 0];
+  out["s>x1"] = [(observed - second.b) / second.A, second.noise / second.A ** 2];
+  out["x1>m"] = out["s>x1"];
+  out["m>x0"] = [(out["x1>m"][0] - first.b) / first.A, (out["x1>m"][1] + first.noise) / first.A ** 2];
+  out["s>y"] = [second.A * out["x1>s"][0] + second.b, second.A ** 2 * out["x1>s"][1] + second.noise];
+  return out;
+};
+// A factor's part of the Bethe free energy: E[-ln f] minus the entropy of the
+// factor's belief, which is the factor times the messages that come into it.
+const energies = () => {
+  const said = messages();
+  const gauss = (noise, r, spread) => 0.5 * (r * r + spread) / noise + 0.5 * Math.log(2 * Math.PI * noise);
+  const two = () => {
+    const [m0, v0] = said["x0>m"], [m1, v1] = said["x1>m"];
+    const j00 = 1 / v0 + first.A ** 2 / first.noise, j01 = -first.A / first.noise, j11 = 1 / first.noise + 1 / v1;
+    const h0 = m0 / v0 - first.A * first.b / first.noise, h1 = first.b / first.noise + m1 / v1;
+    const det = j00 * j11 - j01 * j01;
+    const [c00, c01, c11] = [j11 / det, -j01 / det, j00 / det];
+    const [b0, b1] = [(j11 * h0 - j01 * h1) / det, (j00 * h1 - j01 * h0) / det];
+    const spread = c11 - 2 * first.A * c01 + first.A ** 2 * c00;
+    return gauss(first.noise, b1 - first.A * b0 - first.b, spread) - 0.5 * Math.log((2 * Math.PI * Math.E) ** 2 * (c00 * c11 - c01 * c01));
+  };
+  const one = () => {
+    const [m, v] = said["x1>s"];
+    const c = 1 / (1 / v + second.A ** 2 / second.noise);
+    const b = c * (m / v + second.A * (observed - second.b) / second.noise);
+    return gauss(second.noise, observed - second.b - second.A * b, second.A ** 2 * c) - 0.5 * Math.log(2 * Math.PI * Math.E * c);
+  };
+  return { m: two(), s: one() };
+};
 // How the panel writes a number: about four digits that say something.
 const short = (n) => {
+  if (n === 0) return "0";
   const digits = Math.floor(Math.log10(Math.abs(n)));
   return n.toFixed(Math.min(6, Math.max(0, 3 - digits)));
 };
@@ -267,6 +305,30 @@ try {
         equal(shown, value, `${name} at its block`);
       }
       equal(await page.locator(`.mk-flow-run-value[data-block="${y}"]`).count(), 0, "values on the observed variable");
+    });
+    await step("the factors show their energies; the one-way prior has none", async () => {
+      const want = energies();
+      for (const [name, id] of [["m", m], ["s", s]]) {
+        equal(await page.textContent(`.mk-flow-run-value[data-block="${id}"]`), `energy ${short(want[name])}`, `the energy of ${name}`);
+      }
+      equal(await page.locator(`.mk-flow-run-value[data-block="${p}"]`).count(), 0, "a value on the prior");
+    });
+    await step("the switch shows the messages on the wires, both ways", async () => {
+      await page.check(".mk-flow-run-messages");
+      const ids = { p, x0, m, x1, s, y };
+      const said = messages();
+      const wires = savedWires();
+      for (const [a, b] of [["p", "x0"], ["x0", "m"], ["m", "x1"], ["x1", "s"], ["s", "y"]]) {
+        const wire = wires.find((w) => [w.from_block, w.to_block].includes(ids[a]) && [w.from_block, w.to_block].includes(ids[b]));
+        const want = [`${a}>${b}`, `${b}>${a}`].filter((key) => said[key])
+          .map((key) => `${short(said[key][0])} ± ${short(Math.sqrt(said[key][1]))}`).sort();
+        // Each line begins with the arrow it is drawn with.
+        const shown = async () => (await page.$$eval(`.mk-flow-run-wire[data-wire="${wire.id}"] .mk-flow-run-message`, (all) => all.map((e) => e.textContent.slice(2)))).sort();
+        await until(`the messages between ${a} and ${b}`, async () => (await shown()).join("; ") === want.join("; "))
+          .catch(async () => equal((await shown()).join("; "), want.join("; "), `the messages between ${a} and ${b}`));
+        process.stdout.write(`\n  ${a}–${b}: ${want.join("; ")} `);
+      }
+      equal(await page.locator('.mk-flow-run-wire[data-bad="true"]').count(), 0, "wires with a message that is no number");
       await page.screenshot({ path: `${S}/lenticulum-run.png` });
     });
   }

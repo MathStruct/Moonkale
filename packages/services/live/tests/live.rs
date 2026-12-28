@@ -331,3 +331,51 @@ fn a_recorded_rxinfer_run_is_read_iteration_by_iteration() {
     assert!(mean(&first, "mu") < 0.001 && mean(&last, "mu") > 1.0);
     assert!(first.scalars["free_energy"].0 > last.scalars["free_energy"].0);
 }
+
+/// What a program of Moonkale's Lenticulum generator printed, run with
+/// Lenticulum at `e5881a5`: x0 ~ N(1, 2), x1 = 2 x0 + 1 ± 0.1 and
+/// y = -0.5 x1 + 3 ± 0.5 with y = 1.2, the prior's wire one-way (`p`, `x0`,
+/// `m`, `x1`, `s`, `y` are the block ids). The expected values are worked out
+/// from those numbers alone, not taken from Lenticulum.
+#[test]
+fn a_recorded_lenticulum_run_has_its_messages_and_energies() {
+    let text = include_bytes!("fixtures/lenticulum-chain.out");
+    let mut live = Live::new();
+    live.feed(text);
+    live.close();
+    assert_eq!(live.refused(), (0, 0, None));
+    assert_eq!(live.start().unwrap().kind, "lenticulum");
+    assert!(live.end().unwrap().ok);
+    let now = live.now();
+    let close = |a: f64, b: f64, what: &str| assert!((a - b).abs() < 1e-9, "{what}: {a}, not {b}");
+    // Every message of the chain, sender>receiver. The prior's wire sends
+    // only to x0, so there is no `x0>p`.
+    let messages = [
+        ("p>x0", 1.0, 2.0),
+        ("x0>m", 1.0, 2.0),
+        ("m>x1", 3.0, 8.1),
+        ("x1>s", 3.0, 8.1),
+        ("y>s", 1.2, 0.0),
+        ("s>x1", 3.6, 2.0),
+        ("x1>m", 3.6, 2.0),
+        ("m>x0", 1.3, 0.525),
+        ("s>y", 1.5, 2.525),
+    ];
+    assert_eq!(now.edges.keys().map(String::as_str).collect::<Vec<_>>(), {
+        let mut keys: Vec<_> = messages.iter().map(|(key, ..)| *key).collect();
+        keys.sort_unstable();
+        keys
+    });
+    for (key, mean, var) in messages {
+        close(now.edges[key]["mean"].0, mean, key);
+        close(now.edges[key]["var"].0, var, key);
+    }
+    // The Bethe factor energies, E[-ln f] minus the entropy of the factor's
+    // belief. The one-way prior has none.
+    close(now.nodes["m"]["energy"].0, -0.960_592_043_601_622_4, "m");
+    close(now.nodes["s"]["energy"].0, -0.678_292_334_687_769_2, "s");
+    assert!(!now.nodes.contains_key("p"));
+    // Gone back to, a sweep shows what had arrived by then.
+    let second = live.at(2).unwrap();
+    assert!(second.edges.contains_key("x0>m") && !second.edges.contains_key("m>x1"));
+}
