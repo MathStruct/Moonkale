@@ -8,6 +8,8 @@
 //! Runs natively only: desktop compiles in-process, the server compiles for
 //! web clients (`moonkale_server::compile_typst`).
 
+pub mod math;
+
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use typst::diag::{FileError, FileResult, SourceDiagnostic};
@@ -50,17 +52,27 @@ fn library() -> &'static LazyHash<Library> {
 /// path such as `/notes/report.typ`) and whose other files live under
 /// `root` on disk.
 pub struct MoonkaleWorld {
-    root: PathBuf,
+    /// `None`: no file can be read (formulas).
+    root: Option<PathBuf>,
     main: FileId,
     source: Source,
 }
 
 impl MoonkaleWorld {
     pub fn new(root: impl Into<PathBuf>, main_rel: &str, text: String) -> Result<Self, String> {
+        Self::build(Some(root.into()), main_rel, text)
+    }
+
+    /// A world with the main text only: every other file is refused.
+    fn sealed(text: String) -> Result<Self, String> {
+        Self::build(None, "/formula.typ", text)
+    }
+
+    fn build(root: Option<PathBuf>, main_rel: &str, text: String) -> Result<Self, String> {
         let vpath = VirtualPath::new(main_rel).map_err(|e| e.to_string())?;
         let main = FileId::new(RootedPath::new(VirtualRoot::Project, vpath));
         Ok(Self {
-            root: root.into(),
+            root,
             main,
             source: Source::new(main, text),
         })
@@ -69,9 +81,12 @@ impl MoonkaleWorld {
     fn resolve(&self, id: FileId) -> FileResult<PathBuf> {
         match id.root() {
             VirtualRoot::Project => {
+                let Some(root) = &self.root else {
+                    return Err(FileError::AccessDenied);
+                };
                 let rel = id.vpath().get_without_slash();
-                let path = self.root.join(rel);
-                if !path.starts_with(&self.root) {
+                let path = root.join(rel);
+                if !path.starts_with(root) {
                     return Err(FileError::AccessDenied);
                 }
                 Ok(path)
@@ -170,28 +185,37 @@ pub async fn compile_bounded(
     main_rel: String,
     text: String,
 ) -> Result<Vec<String>, Vec<Diagnostic>> {
+    bounded(TIMEOUT, move || compile_to_svg(&root, &main_rel, text))
+        .await
+        .unwrap_or_else(|message| {
+            Err(vec![Diagnostic {
+                message,
+                hint: None,
+            }])
+        })
+}
+
+/// `job` in one of the compile slots, given up on after `timeout`.
+async fn bounded<T: Send + 'static>(
+    timeout: std::time::Duration,
+    job: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
     static SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(MAX_CONCURRENT);
-    let fail = |message: String| {
-        vec![Diagnostic {
-            message,
-            hint: None,
-        }]
-    };
     let work = async {
-        let permit = SLOTS.acquire().await.map_err(|e| fail(e.to_string()))?;
+        let permit = SLOTS.acquire().await.map_err(|e| e.to_string())?;
         let handle = tokio::task::spawn_blocking(move || {
-            let out = compile_to_svg(&root, &main_rel, text);
+            let out = job();
             drop(permit);
             out
         });
-        handle.await.map_err(|e| fail(e.to_string()))?
+        handle.await.map_err(|e| e.to_string())
     };
-    match tokio::time::timeout(TIMEOUT, work).await {
+    match tokio::time::timeout(timeout, work).await {
         Ok(out) => out,
-        Err(_) => Err(fail(format!(
+        Err(_) => Err(format!(
             "Typst did not finish within {} s",
-            TIMEOUT.as_secs()
-        ))),
+            timeout.as_secs()
+        )),
     }
 }
 

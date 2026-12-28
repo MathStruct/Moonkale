@@ -18,7 +18,8 @@ mod scan;
 mod tests;
 
 pub use classify::{classify, Choice, Evidence, LatexSignal, Preference, Reason, TypstSignal};
-pub use protect::{protect, restore, Protected, BLOCK_LANGUAGE, MARK};
+pub use protect::{protect, restore, unwrap_code, Protected, BLOCK_LANGUAGE, MARK};
+pub use scan::split_marker;
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use std::borrow::Cow;

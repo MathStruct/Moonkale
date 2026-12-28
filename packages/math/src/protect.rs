@@ -177,6 +177,13 @@ fn options() -> Options {
         | Options::ENABLE_TASKLISTS
 }
 
+/// The formula source held by a code span or `math-raw` block of [`protect`]
+/// (the text inside the code).
+pub fn unwrap_code(content: &str) -> String {
+    let raw = content.strip_prefix(MARK).unwrap_or(content);
+    unjoined(&raw.replace(NEWLINE, "\n"))
+}
+
 /// Whether the editor writes this form back as it stands.
 fn canonical(source: &str, formula: &Formula) -> bool {
     if formula.forced.is_some() {
