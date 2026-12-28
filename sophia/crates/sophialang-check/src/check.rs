@@ -461,6 +461,8 @@ impl Machine<'_, '_> {
                     None => self.undecided("a definition without a type", at.node),
                 }
             }
+            // Built in, so there is no declaration to read it from.
+            Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
             Node::Nominal(id) => match self.nominal(id) {
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
                 Nominal::Relation(ty) => ty,
@@ -527,6 +529,19 @@ impl Machine<'_, '_> {
             Node::Unsafe(t) => return State::Infer(Clo { node: t, ..at }),
             Node::Unknown => self.unknown,
         })
+    }
+
+    /// `Vector : Type --> Type`.
+    fn type_of_vector(&mut self) -> Clo {
+        let domain = self.t.code.add(Node::Type(0));
+        let codomain = self.t.code.add(Node::Type(0));
+        let node = self.t.code.add(Node::Pi {
+            name: "A".into(),
+            usage: Usage::Many,
+            domain,
+            codomain,
+        });
+        Clo { node, env: NIL }
     }
 
     fn generic(&mut self, at: Clo) -> Clo {
