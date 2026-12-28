@@ -159,3 +159,28 @@ Nothing is within `Float64` but `Float64` itself, so this is a method for that o
 5. **Against real Julia:** the same signatures and calls in both, on a committed table; every difference listed. That is what B-115 asks for as a whole.
 
 Type parameters of a `struct` (B-126) are needed for most of Lenticulum's types, and are best built between 2 and 3.
+
+## 9. Notes for the next steps (2026-12-28)
+
+Written by the session that built steps 1 and 2. These are proposals and pointers; none of them is decided.
+
+**Type parameters of a `struct` (B-126)**
+
+- **Syntax:** the list that SPEC-005 §7 has for `data`: `struct Dual(T<:Real) <: Real`. It is new syntax for the user, so it is a question for Daniel before it is built.
+- **Record:** a layout's declared type is only its parent today, `Below(P)`. With parameters it would be `(T::Type) --> Type <: P(T)`, as a `data` has it, and the fields would stand below those binders. A layout without parameters must keep its content id.
+- **Values:** the constructor would take `T` as an argument, as a `data`'s does, until arguments are inferred (B-130). A run has to keep `T` with the value, or no method can ask for `Dual(Float64)` ([[SP-016 Dispatch on type arguments that are erased]]).
+- **Not settled:** whether `T` is erased in the constructor, and how a parent uses it (`struct V(T::Type) <: AbstractArray(T)`).
+
+**The checker (step 3)**
+
+- It answers *not decided* for every abstract type. `sophialang-check/src/types.rs` is where two types are compared, and it leaves out `Kind::Abstract` on purpose.
+- "Within" is already written, `Lattice` in [[methods]]. The checker should ask that code and not have a second rule.
+- A verdict that used a type's parent read that type's record. It has to name it, or a new parent leaves an old verdict standing (B-111).
+
+**Against real Julia (step 5)**
+
+- Differences known now, to list and not to repair: `Bool` is no number (§4); a bound on an erased type that no argument shows is refused; the methods of a set may not be ambiguous, where Julia reports it at the call.
+
+**Waiting for Daniel:** choice 2 of [[Generic Functions and Structs]] (a struct is taken apart by position), and with it `c.r`. Both have a default that works, so nothing stops on them.
+
+**How this was tested:** after the tests pass, the new code is broken on purpose, one place at a time, and each time a test has to fail. Three gaps in the tests of steps 1 and 2 were found that way. New `*.proptest-regressions` files come from it and are not committed.
