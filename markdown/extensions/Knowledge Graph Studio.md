@@ -18,7 +18,7 @@ Two embedded graph databases, each one SQLite file:
 - **oxilite:** an Oxigraph-compatible RDF store and SPARQL 1.1 engine compiled to plain SQL, which also runs on Turso and Cloudflare D1. It adds openCypher, Datalog, RDFS/OWL reasoning with provenance, SHACL/ShEx validation, a schema registry, versioning and vectors.
 - **tiramemsu:** layered, bitemporal, never-forget memory for agents. Every fact `(eid, s, p, o)` has an id, so provenance, confidence and beliefs are statements about statements. It has transaction and valid time, `supersede` and `confirm`, conflict review, saved answers that go stale, SPARQL 1.2 annotations and Cypher over one store.
 
-**The extension is their frontend in Moonkale. It does not reimplement either backend.** It links the published crates (`oxilite` 0.9, `tiramemsu` 0.7) and drives them through their own APIs, and for language features it uses oxilite's own language server (`oxilite studio-server`). It lives in its own repository, like `moonkale-julia`, depends on an `ext-api` tag, and is opt-in in the distribution.
+**The extension is their frontend in Moonkale. It does not reimplement either backend.** It links the published crates (`oxilite` 0.9, `tiramemsu` 0.7) and drives them through their own APIs, and for language features it uses oxilite's own language server (`oxilite studio-server`). It lives in its own repository, depends on an `ext-api` tag, and is opt-in in the distribution.
 
 Its users, as oxilite studio defines them:
 - **modellers:** ontologies, shapes, rules; reasoning and validation;

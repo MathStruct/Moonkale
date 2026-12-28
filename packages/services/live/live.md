@@ -11,4 +11,4 @@ Notes for `moonkale-live` (WP-38, [[ADR-0035 What a running model sends]]): a ru
 - `curve`: one value of a run over its steps (`Live::curve`, `Past::curve`), for plotting (WP-40).
 - `runs`: `LiveRuns` is the window's list of runs, `Tap` finds them in one terminal's output ([[ADR-0036 A run is found in a terminal]]). Both terminals feed it, the flow editor reads it (`Workspace::shared_state`). `changed` waits for the next change, without a timer. `cursor` and `set_cursor` hold the step each run is gone back to, so the flow's slider and the run plot move together. `keep_news` and `news` tell what every run did, for `moonkale-ext-runs`, which records ([[ADR-0037 Runs are recorded by an extension]]).
 
-The sender is `Moonkale.jl` in `MathStruct/moonkale-julia`. Both together: `julia --project=Moonkale.jl Moonkale.jl/examples/chain.jl | cargo run -p moonkale-live --example watch`. No CI job runs the two against each other.
+The sender is `Moonkale.jl` in `julia/`. Both together: `julia --project=julia/Moonkale.jl julia/Moonkale.jl/examples/chain.jl | cargo run -p moonkale-live --example watch`. No CI job runs the two against each other.

@@ -23,24 +23,23 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 ## The queue
 
-*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-27.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
+*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-28.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
 
 **Being worked on.** These touch different files, so they run at the same time.
 
 | # | Task | What to do | Touches | Size | Session |
 |---|---|---|---|---|---|
-| 1 | Julia folder | `moonkale-julia` moves into this repository, as `julia/`, so that no tag is needed (Daniel, 2026-12-27; ADR-0039) | `julia/`, `packages/extensions`, CI | M | helper 1 |
-| 2 | WP-09a to WP-09d | After 1: edge directions and the Lenticulum library together, then the way from the flow to Julia and back | `julia/`, the flow model and editor | L | helper 1 |
-| 3 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser and the choice of LaTeX or Typst are built. Left: the rich editor keeps every delimiter form when it saves (P-249), then renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
-| 4 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). Slice 1 is the engine as a crate of its own; next the graph's facts, then the dialect in the query panel | `sophia-datalog`, a new `graph-query` | M | helper 4 |
-| 5 | The primitives in the interpreter | `@prim` runs the 21 operations of B-113, the first rung of [[The Ladder to Lenticulum]]; then the next rung | `sophialang-eval` | M | helper 3 |
-| 6 | B-115 | Abstract types, in the order of [[Abstract Types]] §8; the core first. Before it, a small fix for a parameter that is a value and a type argument too ([[SP-016 Dispatch on type arguments that are erased]]) | `sophialang-core` | L | sophia |
-| 7 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
+| 1 | WP-09a, WP-09b | Edge directions and the Lenticulum library in one pull request. The Julia libraries are in `julia/` since 2026-12-28 ([[ADR-0039 moonkale-julia lives in this repository again]]), so no tag is needed. Then WP-09c and WP-09d in a session of their own | `julia/`, the flow model and editor | L | helper 1 |
+| 2 | WP-36 | Math in Markdown ([[Math Delimiters and Renderers]]). The parser and the choice of LaTeX or Typst are built. Left: the rich editor keeps every delimiter form when it saves (P-249), then renders with both | `packages/js/milkdown`, `editors/markdown` | M | math |
+| 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine is a crate of its own; next the graph's facts, then the dialect in the query panel | `sophia-datalog`, a new `graph-query` | M | graph queries |
+| 4 | Arrays | An array value with `length` and `getindex`, the next rung of [[The Ladder to Lenticulum]]; a design first. The primitives run (`log`, `sqrt`) | `sophialang-eval`, `sophialang-syntax` | L | arrays |
+| 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8; the core first. The dispatch rule with parents and bounds is built; next, how a definition names its parent | `sophialang-core` | L | sophia |
+| 6 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
 
 **Next, when what they wait for is merged:**
 
-- after 7: `std` with generic functions, the rest of B-123.
-- after 6, step 2: type parameters of a `struct` (B-126).
+- after 6: `std` with generic functions, the rest of B-123.
+- after 5, step 2: type parameters of a `struct` (B-126).
 
 ## Sections
 
