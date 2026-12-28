@@ -1,0 +1,16 @@
+# The first primitives on `Float64`: what they mean is in
+# `sophialang-core/src/prims.rs`, their types in `sophialang.toml`.
+namespace std.float
+
+function log(x::Float64)::Float64
+    @prim(log_float)(x)
+end
+
+function sqrt(x::Float64)::Float64
+    @prim(sqrt_float)(x)
+end
+
+test log_one = log(1.0) == 0.0
+
+# The logarithm of a square root is half the logarithm, and here to the bit.
+test log_sqrt = log(sqrt(16.0)) + log(sqrt(16.0)) == log(16.0)

@@ -39,6 +39,7 @@ members = [
     "packages/services/terminal",
     "packages/services/terminal-pty",
     "packages/services/remote",
+    "packages/services/graph-query",
     # Editors ("windows")
     "packages/code-view",
     "packages/editors/code",
