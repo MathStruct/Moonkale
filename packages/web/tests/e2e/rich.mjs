@@ -138,6 +138,7 @@ try {
       "```math typst\no\n```",
       "~~~math\np\n~~~",
       "> quoted \\(q\\)\n>\n> \\[\n> r\n> \\]",
+      "![alt $s$ and \\(t\\)](p.png)",
     ];
     const source = "# Forms\n\n" + forms.join("\n\n") + "\n\nLast paragraph.\n";
     fs.writeFileSync(`${ROOT}/Forms.md`, source);
@@ -184,6 +185,39 @@ try {
     }
     if (!values.some((v) => v.startsWith("\\begin{align}"))) throw new Error("environment not drawn");
     if (all.some((d) => d[1] === "error" || d[1] === "note")) throw new Error("a valid formula failed: " + JSON.stringify(all));
+    const alt = await host.locator('img[alt^="alt"]').getAttribute("alt");
+    if (alt !== "alt $s$ and \\(t\\)") throw new Error("alt text shown as " + JSON.stringify(alt));
+  });
+  await step("P-249: Backspace over the invisible mark of a wrapped formula changes nothing", async () => {
+    const panel = await sourcePanel("Forms.md", "# Forms");
+    const host = page.locator(".mk-rich-host:visible");
+    // A click on the drawing puts the caret right after the mark.
+    const inline = host.locator(".mk-math-wrapped").first();
+    await inline.scrollIntoViewIfNeeded();
+    await inline.click();
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    // In a block, the mark is the first character.
+    const block = host.locator(".milkdown-code-block").first();
+    await block.scrollIntoViewIfNeeded();
+    await block.locator(".cm-content .cm-line").first().click();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Backspace");
+    await page.waitForTimeout(500);
+    const last = host.locator(".ProseMirror p").filter({ hasText: "Last paragraph." });
+    await control(last, 'click');
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Again.");
+    await panel.locator(".mk-editor-dirty").waitFor({ timeout: 10000 });
+    await control(panel.locator("button:has-text('Save')"), 'click');
+    await panel.locator(".mk-editor-dirty").waitFor({ state: "hidden", timeout: 15000 });
+    const saved = fs.readFileSync(`${ROOT}/Forms.md`, "utf8");
+    console.log("\n  saved:", JSON.stringify(saved));
+    if (!saved.includes("Again.")) throw new Error("edit lost");
+    for (const form of ["Paren \\(a\\,b\\)", "\\[\n\\frac{1}{2} \\\\\n\\]"]) {
+      if (!saved.includes(form)) throw new Error("formula changed: " + JSON.stringify(form));
+    }
   });
   await step("WP-36: Typst formulas render as SVG, LaTeX stays KaTeX, both failing shows both messages", async () => {
     const source = "# Both\n\nTypst $integral_0^1 x^2 dif x$ and LaTeX $\\int_0^1 x^2 \\, dx$ and $half + alpha$.\n\n$$typst\nsum_(i=1)^n i\n$$\n\n```math\nfrac(a, b)\n```\n\nBroken $\\frac{a}{$ here.\n";

@@ -53,4 +53,4 @@ Inline formulas and formula blocks (`latex` and `math` code blocks, and the wrap
 
 The classifier does not know names the preamble defines: a formula using only such a name reads as LaTeX. Mark it (`$typst …$`) or use any Typst signal.
 
-A wrapped formula in a line is drawn in place of its code (a click shows the source); a `math-raw` block shows its source and the drawing below.
+A wrapped formula in a line is drawn in place of its code (a click shows the source); a `math-raw` block shows its source and the drawing below. The invisible mark of a wrapped formula is put back when an edit removes it. An alt text with a formula is kept as written.

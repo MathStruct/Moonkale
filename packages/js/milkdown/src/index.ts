@@ -9,7 +9,7 @@ import { imageSchema } from "@milkdown/kit/preset/commonmark"
 import { $view, $prose, replaceAll } from "@milkdown/kit/utils"
 import { codeBlockConfig } from "@milkdown/kit/component/code-block"
 import { dropEmptyLineBreaks } from "./clean"
-import { MathState, inlineMathPlugin, wrappedMathPlugin, blockPreview, watchBlocks, type MathAnswer, type OnMath, type OnUnwrap } from "./math"
+import { MathState, altText, inlineMathPlugin, wrappedMathPlugin, blockPreview, watchBlocks, type MathAnswer, type OnMath, type OnUnwrap } from "./math"
 import { WikiState, wikiPlugin, setStatus as wikiSetStatus, complete as wikiComplete, type WikiCandidate } from "./wiki"
 import "@milkdown/crepe/theme/common/style.css"
 import "@milkdown/crepe/theme/frame-dark.css"
@@ -72,7 +72,7 @@ async function mount(el: HTMLElement, markdown: string, onChange: OnChange, onWi
   let nextImage = 0
   crepe.editor.use($view(imageSchema.node, () => (node) => {
     const dom = document.createElement("img")
-    dom.alt = node.attrs.alt || ""
+    dom.alt = altText(node.attrs.alt || "")
     dom.title = node.attrs.title || ""
     const id = ++nextImage
     if (nextImage <= 128 && String(node.attrs.src).length <= 4096) {

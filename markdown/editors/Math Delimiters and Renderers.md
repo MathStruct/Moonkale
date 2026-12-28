@@ -80,4 +80,15 @@ Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, sep
 - Normalising the fixture yields only `$`/`$$`, and re-reading it gives the same formulas, rendered the same.
 - Saving a file without normalising leaves its bytes unchanged.
 
+## 6. For the next slices
+
+What settings, the normaliser and search find in place (2026-12-28):
+
+- **One parser, `packages/math`** (no I/O, builds for wasm). `find` gives every formula with its range, body range, delimiter, display flag and forced language; `Formula::text` strips container prefixes; `split_marker` reads a leading `typst `.
+- **Settings** (`order`, `force`): `classify(text, marker, Preference { first, force })` already takes them. The only caller is `plan` in `packages/editors/markdown/src/math.rs`, which passes `Preference::default()`. Answers are cached in the view (`packages/js/milkdown/src/math.ts`) by display, marker and source, so a changed setting has to reach a new view or clear that cache.
+- **Normaliser:** rewrite from the ranges of `find`, last first. Inside a table `|` is written `\|`. An environment (`\begin{align}`) has no `$` form without keeping its `\begin` inside `$$`. `find` leaves code spans and other fences alone.
+- **Search, index, diagnostics:** take formulas from `find`. Render errors exist only in the open view today (the answers of `math.rs`); diagnostics need a place that renders without one. Typst: `moonkale_typst::math`, bounded and cached; on the web `POST /api/typst/math`.
+- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`).
+- **Not covered:** names defined in `.moonkale/math.typ` are unknown to the classifier; Android has no compiler and shows a note.
+
 Work package: WP-36 in [[Work Packages]].

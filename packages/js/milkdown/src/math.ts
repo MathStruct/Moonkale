@@ -3,8 +3,9 @@
 // "katex", a Typst SVG, or why neither worked. No renderer choice is made here.
 
 import katex from "katex"
-import { Plugin, TextSelection, type EditorState } from "@milkdown/kit/prose/state"
+import { Plugin, TextSelection, type EditorState, type Transaction } from "@milkdown/kit/prose/state"
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view"
+import type { Node } from "@milkdown/kit/prose/model"
 
 export type MathAnswer =
   | { use: "katex" }
@@ -180,6 +181,81 @@ export function inlineMathPlugin(math: MathState): Plugin {
   })
 }
 
+/** Alt text hidden from the parser by `moonkale_math::protect`. */
+export const altText = (alt: string): string =>
+  alt.replace(/[\u{10F021}-\u{10F07E}]/gu, (c) => String.fromCodePoint(c.codePointAt(0)! - 0x10F000))
+
+/** The inline code around `at`, as `[from, to]`. */
+function codeRun(doc: Node, at: number): [number, number] | null {
+  const $at = doc.resolve(at)
+  const parent = $at.parent
+  const code = (i: number) => {
+    const node = parent.child(i)
+    return node.isText && node.marks.some((m) => m.type.name === "inlineCode")
+  }
+  let index = $at.index()
+  if (index >= parent.childCount || !code(index)) return null
+  let from = at - $at.textOffset
+  while (index > 0 && code(index - 1)) from -= parent.child(--index).nodeSize
+  let to = from
+  while (index < parent.childCount && code(index)) to += parent.child(index++).nodeSize
+  return [from, to]
+}
+
+const isRawBlock = (node: Node) => node.type.name === "code_block" && node.attrs.language === "math-raw"
+
+/**
+ * The mark of a wrapped formula is invisible, and without it the formula would
+ * be saved as code. Put it back at the start of every formula that lost it
+ * while some of its source stayed.
+ */
+function keepMarks(transactions: readonly Transaction[], before: EditorState, state: EditorState): Transaction | null {
+  if (!transactions.some((t) => t.docChanged)) return null
+  /** Where each marked formula's content ends, and whether it is a block. */
+  const ends: { end: number; block: boolean }[] = []
+  before.doc.descendants((node, pos) => {
+    if (isRawBlock(node)) {
+      if (node.textContent.startsWith(MARK) && node.textContent.length > 1) ends.push({ end: pos + node.nodeSize - 1, block: true })
+      return false
+    }
+    if (node.isText && node.text!.startsWith(MARK) && node.nodeSize > 1 && node.marks.some((m) => m.type.name === "inlineCode")) {
+      ends.push({ end: pos + node.nodeSize, block: false })
+    }
+    return true
+  })
+  const lost = new Map<number, [number, number]>()
+  for (const { end, block } of ends) {
+    // Follow the last character.
+    let at = end - 1
+    let deleted = false
+    for (const tr of transactions) {
+      const result = tr.mapping.mapResult(at, 1)
+      deleted ||= result.deletedAfter
+      at = result.pos
+    }
+    if (deleted || at >= state.doc.content.size) continue
+    let range: [number, number] | null = null
+    if (block) {
+      const $at = state.doc.resolve(at)
+      if (isRawBlock($at.parent)) range = [$at.start(), $at.end()]
+    } else {
+      range = codeRun(state.doc, at)
+    }
+    if (range && !state.doc.textBetween(range[0], range[1]).startsWith(MARK)) lost.set(range[0], range)
+  }
+  if (lost.size === 0) return null
+  const tr = state.tr
+  // From the end, so earlier positions hold.
+  for (const [from, to] of [...lost.values()].sort((a, b) => b[0] - a[0])) {
+    const inside = state.doc.textBetween(from, to).indexOf(MARK)
+    if (inside >= 0) tr.delete(from + inside, from + inside + 1)
+    const marks = state.doc.nodeAt(from)?.marks
+    tr.insert(from, state.schema.text(MARK, marks))
+    if (state.selection.empty && state.selection.from === from) tr.setSelection(TextSelection.create(tr.doc, from + 1))
+  }
+  return tr
+}
+
 /** Formulas in code spans: drawn in their place until the caret is in them. */
 export function wrappedMathPlugin(math: MathState): Plugin<DecorationSet> {
   const decorate = (state: EditorState): DecorationSet => {
@@ -214,6 +290,7 @@ export function wrappedMathPlugin(math: MathState): Plugin<DecorationSet> {
       init: (_, state) => decorate(state),
       apply: (tr, old, _previous, state) => (tr.docChanged || tr.selectionSet ? decorate(state) : old),
     },
+    appendTransaction: keepMarks,
     props: { decorations: (state) => plugin.getState(state) },
   })
   return plugin
