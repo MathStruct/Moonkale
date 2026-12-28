@@ -651,3 +651,25 @@ fn a_run_names_the_types_above_its_arguments() {
     let moved = SHAPES.replace("Circle__in::Below(Round)", "Circle__in::Below(Shape)");
     assert_eq!(value(&moved, "sort(Circle(1.0))"), "1");
 }
+
+/// A bound that a run cannot compare stops the call: it is never passed over.
+#[test]
+fn a_bound_that_no_argument_shows_stops_the_call() {
+    let text = "
+function zero__1(A::Below(Real))::Int64
+    1
+end
+function under__1({A::Below(Round)}, x::A)::Int64
+    1
+end
+";
+    let text = format!("{SHAPES}\n{text}");
+    let stopped = |e: &str| it(&text, e).unwrap_err();
+    for call in ["zero(Int64)", "zero(Bool)"] {
+        assert!(matches!(stopped(call), EvalError::Unseen { .. }), "{call}");
+    }
+    // One that an argument shows is compared.
+    assert_eq!(value(&text, "under(Circle, Circle(1.0))"), "1");
+    let none = stopped("under(Square, Square(1.0))");
+    assert!(matches!(none, EvalError::NoMethod { .. }), "{none}");
+}

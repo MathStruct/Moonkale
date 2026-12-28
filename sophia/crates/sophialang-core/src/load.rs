@@ -13,7 +13,7 @@ pub trait Definitions {
     fn load(&self, id: &Digest) -> Option<(Definition, Vec<Digest>)>;
 
     /// The definition that declares a nominal entity, when it is known: a
-    /// struct's `layout`, a relation's signature. It joins it as a member.
+    /// struct's `layout`, an `abstract` record, a relation's signature. It joins it as a member.
     fn declaration(&self, _: &NominalId) -> Option<Digest> {
         None
     }
