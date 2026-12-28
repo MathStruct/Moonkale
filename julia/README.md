@@ -34,7 +34,7 @@ then switch it on in **Settings → Extensions → Lux.jl library**; the flow ed
 
 ## Moonkale.jl
 
-A Julia package without dependencies outside the standard library (Julia 1.10 or newer; drawing a graph needs what Mycelium needs, 1.12). A program tells it what changed at each step, and it prints one JSON line for that, between whatever else the program prints. The lines are described in Moonkale's ADR-0035. **Moonkale does not show them yet**; its crate `moonkale-live` reads them.
+A Julia package without dependencies outside the standard library (Julia 1.10 or newer; drawing a graph needs what Mycelium needs, 1.12). A program tells it what changed at each step, and it prints one JSON line for that, between whatever else the program prints. The lines are described in Moonkale's ADR-0035. Run the program from a Moonkale terminal or the flow's *Run* button and Moonkale shows the values on its flow (the crate `moonkale-live` reads the lines).
 
 ```julia
 using Moonkale

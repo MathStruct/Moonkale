@@ -132,6 +132,19 @@ function unfoldable(d::Drawing, p::DrawPlate, data)
                 return "its replicas do not have the same factors"
         end
     end
+    # Each edge of the first replica goes the same way in the others.
+    for row in axes(p.edges, 1)
+        a = d.edges[p.edges[row, 1]]
+        k = findfirst(==(a.factor), p.factors[:, 1])
+        j = findfirst(==(a.variable), p.variables[:, 1])
+        for i in 2:n
+            b = d.edges[p.edges[row, i]]
+            (k !== nothing && b.factor == p.factors[k, i] && b.channel == a.channel &&
+             b.direction == a.direction &&
+             b.variable == (j === nothing ? a.variable : p.variables[j, i])) ||
+                return "its replicas are not connected alike"
+        end
+    end
     for row in 1:rows_v
         length(unique(haskey(data, p.variables[row, i]) for i in 1:n)) == 1 ||
             return "only some replicas of a variable are observed"
@@ -195,7 +208,14 @@ function flow_text(d::Drawing)
         end
         for row in axes(p.factors, 1)
             f = p.factors[row, 1]
+            # What is noted of every replica alike is said once.
+            replicas = [factor_names[p.factors[row, i]] for i in 1:n]
+            said = [[last(note) for note in notes if first(note) == r] for r in replicas]
             factor_names[f] = template_name(factor_names[f], 1)
+            if allequal(said)
+                filter!(note -> !(first(note) in replicas), notes)
+                append!(notes, [factor_names[f] => text for text in unique(said[1])])
+            end
             plate_f[f] = id
             union!(hidden_f, p.factors[row, 2:n])
         end
