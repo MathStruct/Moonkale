@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 
 use sophia_hash::{Digest, NominalId};
 use sophialang_core::builtin_methods::extensible;
+use sophialang_core::well_formed::below;
 use sophialang_core::{Binder, Body, Case, Definition, Kind, Lit, Term, Usage};
 
 use crate::lexer::{is_ident, quote_str};
@@ -613,6 +614,15 @@ impl Printer<'_> {
         }
     }
 
+    /// What follows a binder's name: `::T`, or `<:P` for a type parameter with
+    /// a bound. Gives the separator and the term after it.
+    fn typed<'t>(&self, domain: &'t Term) -> (&'static str, &'t Term) {
+        match below(domain) {
+            Some(p) => ("<:", p),
+            None => (self.p.ann(), domain),
+        }
+    }
+
     /// A binder without a type in a list: a pattern or rule variable.
     fn bare_binder(b: &Binder, name: &str) -> String {
         let pre = Self::binder_prefix(b);
@@ -806,13 +816,14 @@ impl Printer<'_> {
                     None if binder.implicit => pieces.push(Piece::Text(format!("{{{pre}{name}}}"))),
                     None => pieces.push(Piece::Text(format!("({pre}{name})"))),
                     Some(d) => {
+                        let (sep, d) = self.typed(d);
                         seq.push(Step::Eval(d, 1));
                         let (open, close) = if binder.implicit {
                             ("{", "}")
                         } else {
                             ("(", ")")
                         };
-                        pieces.push(Piece::Text(format!("{open}{pre}{name}{}", self.p.ann())));
+                        pieces.push(Piece::Text(format!("{open}{pre}{name}{sep}")));
                         pieces.push(Piece::Child(0));
                         pieces.push(Piece::Text(close.into()));
                         children = 1;
@@ -837,7 +848,12 @@ impl Printer<'_> {
             } => {
                 let used = self.used(Site::term(t), 0, || occurs(codomain, 0));
                 let plain = !used && binder.usage == Usage::Many && !binder.implicit;
-                seq.push(Step::Eval(domain, if plain { 1 } else { ARROW }));
+                let (sep, shown) = if plain {
+                    ("", domain.as_ref())
+                } else {
+                    self.typed(domain)
+                };
+                seq.push(Step::Eval(shown, if plain { 1 } else { ARROW }));
                 let mut pieces = Vec::new();
                 let name = if plain {
                     pieces.push(Piece::Child(0));
@@ -850,9 +866,8 @@ impl Printer<'_> {
                         ("(", ")")
                     };
                     pieces.push(Piece::Text(format!(
-                        "{open}{}{name}{}",
+                        "{open}{}{name}{sep}",
                         Self::binder_prefix(binder),
-                        self.p.ann()
                     )));
                     pieces.push(Piece::Child(0));
                     pieces.push(Piece::Text(close.into()));
@@ -873,6 +888,17 @@ impl Printer<'_> {
             Term::App(h, args) => {
                 if let Some(k) = self.position(h, args) {
                     return leaf(vals, format!("@index({k})"), ATOM);
+                }
+                if let Some(p) = below(t) {
+                    seq.push(Step::Eval(p, 2));
+                    seq.push(Step::Combine {
+                        pieces: vec![Piece::Text("Type <: ".into()), Piece::Child(0)],
+                        children: 1,
+                        level: 1,
+                        min,
+                    });
+                    steps.extend(seq.into_iter().rev());
+                    return;
                 }
                 let infix = match (h.as_ref(), args.as_slice()) {
                     (Term::Nominal(id), [l, r]) => builtin_name(id)
@@ -1165,6 +1191,14 @@ impl Printer<'_> {
         out
     }
 
+    /// ` <: P` of a type that is within `P`.
+    fn parent(&mut self, ty: Option<&Term>) -> String {
+        match ty.and_then(below) {
+            Some(p) => format!(" <: {}", self.term(p, ARROW)),
+            None => String::new(),
+        }
+    }
+
     fn name(it: &ToPrint) -> String {
         spell_segment(it.name).unwrap_or_else(|| format!("`{}`", it.name.trim_matches('`')))
     }
@@ -1210,7 +1244,7 @@ impl Printer<'_> {
         } else {
             ""
         };
-        if it.nominal && d.kind != Kind::Layout {
+        if it.nominal && !matches!(d.kind, Kind::Layout | Kind::Abstract) {
             let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);
             return format!("relation {name}{}{t}{semi}", self.p.ann());
         }
@@ -1243,8 +1277,9 @@ impl Printer<'_> {
                         let p = if is_any && !binder.implicit && binder.usage == Usage::Many {
                             pname.clone()
                         } else {
+                            let (sep, domain) = self.typed(domain);
                             let dom = self.term(domain, ARROW);
-                            let inner = format!("{pname}{}{dom}", self.p.ann());
+                            let inner = format!("{pname}{sep}{dom}");
                             Self::bare_binder(binder, &inner)
                         };
                         params.push(p);
@@ -1281,7 +1316,16 @@ impl Printer<'_> {
             (Kind::Layout, Body::Fields(fs)) => {
                 let rows = fs.iter().map(|f| (label(&f.name), &f.ty)).collect();
                 let kw = if it.nominal { "struct" } else { "layout" };
-                format!("{kw} {name}{}", self.decls(rows))
+                let parent = self.parent(d.ty.as_ref());
+                format!("{kw} {name}{parent}{}", self.decls(rows))
+            }
+            (Kind::Abstract, _) => {
+                let rest = match &d.ty {
+                    None | Some(Term::Type(0)) => String::new(),
+                    Some(t) if below(t).is_some() => self.parent(Some(t)),
+                    Some(t) => format!("{}{}", self.p.ann(), self.term(t, ARROW)),
+                };
+                format!("abstract {name}{rest}{semi}")
             }
             (Kind::Relation, _) => {
                 let t = self.term(d.ty.as_ref().unwrap_or(&Term::Prop), ARROW);

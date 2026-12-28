@@ -38,4 +38,6 @@ Measured (release, `tests/deep.rs` probe): at 16 000 levels a sum chain prints i
 
 **`struct`** (B-123): the layout of a nominal entity prints as `struct Name` with its fields (`ToPrint::nominal`); a layout with a name of its own stays `layout Name`. A `match` on a struct prints its case with the struct's name.
 
+**Abstract types** (B-115): `Below(P)` prints as `<:P` after a binder's name, as ` <: P` after the name of a struct, layout or abstract type, and as `Type <: P` elsewhere, at the level of a comparison.
+
 **Methods of built-ins** (B-123). A method names an operator by itself (`method +(…)`). `print_built_in_checked` prints methods that follow the text of their type, and reads them back ([[read_back]]).

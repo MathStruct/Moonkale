@@ -172,6 +172,23 @@ impl<'d> Tables<'d> {
         Ok(choice)
     }
 
+    /// Whether a value whose type is seen as `seen` may be of the type
+    /// `written`, or within it.
+    pub fn fits(&mut self, seen: TypeId, written: TypeId, types: &Types) -> bool {
+        if types.agrees(written, seen) {
+            return true;
+        }
+        let [seen, written] = [seen, written].map(|t| types.ty(t));
+        let mut lattice = Lattice::default();
+        for t in [&seen, &written] {
+            // The answer rests on where they are declared to be.
+            self.trace
+                .structs
+                .extend(lattice.declare_from(self.defs, t));
+        }
+        lattice.overlap(&seen, &written)
+    }
+
     fn table(&self, generic: &NominalId) -> Result<Table, Digest> {
         let method = |id: Digest| {
             let (def, group) = self.defs.load(&id).ok_or(id)?;

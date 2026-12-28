@@ -258,7 +258,10 @@ fn owned_types<B: Backend + Sync>(
     // Each type the text declares, by its full name.
     let mut now: BTreeMap<String, Digest> = BTreeMap::new();
     for (&j, id) in nominal_of {
-        if items[j].nominal_kind() == Some(NominalKind::Struct) {
+        if matches!(
+            items[j].nominal_kind(),
+            Some(NominalKind::Struct | NominalKind::Abstract)
+        ) {
             now.insert(crate::edit::abs(ns, items[j].name()), *id);
         }
     }
