@@ -533,6 +533,7 @@ test square = name(Square(1.0)) == 1
 test other = plain(Square(1.0)) == 0
 test numbers = add(Int64, 1, 2) == 1
 test zeros = zero(Float64) == 0.0
+test many = length(Round[Circle(1.0), Circle(2.0)]) == 2
 ";
 
 /// A program with abstract types runs. When a type gets another parent, the
@@ -549,18 +550,21 @@ fn a_new_parent_runs_what_rests_on_it() {
         (ran, failed)
     };
     let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
-    assert_eq!(build(WITHIN), pair("circle numbers other square zeros", ""));
+    assert_eq!(
+        build(WITHIN),
+        pair("circle many numbers other square zeros", "")
+    );
     assert_eq!(build(WITHIN), pair("", ""));
     // `Circle` is no `Round` now: another method, and the test fails.
     let moved = WITHIN.replace("Circle <: Round", "Circle <: Shape");
-    assert_eq!(build(&moved), pair("circle", "circle"));
-    assert_eq!(build(WITHIN), pair("circle", ""));
+    assert_eq!(build(&moved), pair("circle many", "circle many"));
+    assert_eq!(build(WITHIN), pair("circle many", ""));
     // A type above: both structs are below `Shape`.
     let higher = WITHIN.replace(
         "abstract Shape\n",
         "abstract Thing\nabstract Shape <: Thing\n",
     );
-    assert_eq!(build(&higher), pair("circle other square", ""));
+    assert_eq!(build(&higher), pair("circle many other square", ""));
     // A new type below changes nothing.
     let more = format!("{higher}struct Ring <: Round\n    r::Float64\nend\n");
     assert_eq!(build(&more), pair("", ""));
@@ -707,4 +711,43 @@ fn what_a_method_of_a_built_in_may_not_be() {
         plan.unmatched,
         ["`m.f` calls `length` with 1 argument, which no method of it takes"]
     );
+}
+
+/// The built-in `getindex` of vectors comes before every method (Array
+/// Values), so a method that takes only what it takes is refused.
+#[test]
+fn a_getindex_that_would_never_be_reached() {
+    let index = include_str!("../../../lang/std/index.sph");
+    let refused = |m: &str| {
+        let text = format!(
+            "namespace v\nstruct M\n    xs::Vector(Float64)\nend\n\
+             const I::Type = std.index.Index\n{m}"
+        );
+        match tree(&[("index.sph", index), ("v.sph", &text)]).plan() {
+            Err(BuildError::Sources(es)) => es.iter().map(|e| e.to_string()).collect(),
+            Err(e) => panic!("{e}"),
+            Ok(_) => Vec::new(),
+        }
+        .join("\n")
+    };
+    for method in [
+        "method getindex(v::Vector(Float64), i::std.index.Index)::Float64\n    1.0\nend",
+        "method getindex(v::Vector, i::I)::Float64\n    1.0\nend",
+        "method getindex(t::Type, m::M)::Float64\n    1.0\nend",
+        "method getindex(T<:Real, m::M)::Float64\n    1.0\nend",
+        "method getindex({A::Type}, m::M, k::Int64)::Float64\n    1.0\nend",
+    ] {
+        let e = refused(method);
+        assert!(e.contains("would never be reached"), "{method}: {e}");
+    }
+    let length = "method length(v::Vector(Float64))::Int64\n    0\nend";
+    assert!(refused(length).contains("is built in"));
+    for method in [
+        "method getindex(m::M, i::std.index.Index)::Float64\n    match m :: M\n        M(xs) => xs[i]\n    end\nend",
+        "method getindex(v::Vector(Float64), m::M)::Float64\n    1.0\nend",
+        "method getindex(v::Vector(Float64), i::std.index.Index, m::M)::Float64\n    1.0\nend",
+        "method getindex(m::M, t::Type)::Float64\n    1.0\nend",
+    ] {
+        assert_eq!(refused(method), "", "{method}");
+    }
 }

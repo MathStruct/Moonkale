@@ -2,7 +2,7 @@
 
 > **A proposal by Claude (Sophia), 2026-12-27, for B-115. Steps 1 and 2 of §8 are built (2026-12-28): programs, `sophia build` and the editor have abstract types. The type checker does not know them yet.** **Daniel decided on 2026-12-27:** abstract types are open (§2, A), and a bound is written in the parameter list (§3, A). The rest are our defaults with their reasons.
 >
-> Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[methods]].
+> Sources: [[SPEC-002 Sophialang Principles]] §1, §4; [[SPEC-003 Sophialang Core v0]] §1; [[Generic Functions and Structs]]; [[SP-006 Open method tables versus content addressing]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Type Taxonomy]] §2; Zappa Nardelli et al., *Julia Subtyping: A Rational Reconstruction*, OOPSLA 2018; SR-29, SR-59, SR-85, SR-161. code: [[sophia/crates/sophialang-core/src/methods|methods]].
 
 **The aim.** A method can ask for "any belief" or "an array of any numbers". Today a parameter is one type or `Any`.
 
@@ -152,8 +152,8 @@ Nothing is within `Float64` but `Float64` itself, so this is a method for that o
 
 ## 8. Order of building
 
-1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was.
-2. **The text** (built, 2026-12-28)**:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor. With it, `zero(T<:Float64)`: a type that is itself the argument is compared with its bound. In `{T<:Real}` the type is erased, so a run sees it only through another argument, `x::T`; a method where none shows it is refused. Open: when an editor gives a type another parent, the methods that become ambiguous by it are found by the next `sophia build` or by a call, not by that save.
+1. **The core** (built, 2026-12-28)**:** `Below`, parents, "within" and the common part of two signatures, in [[sophia/crates/sophialang-core/src/methods|methods]]; the numbers; the inputs of dispatch facts (§4). Tested against every pair of types of a small world, as slice c was.
+2. **The text** (built, 2026-12-28)**:** `abstract`, `<:` in `struct`, `data` and parameters, in both profiles, with `sophia build` and the editor. With it, `zero(T<:Float64)`: a type that is itself the argument is compared with its bound. In `{T<:Real}` the type is erased, so a run sees it only through another argument, `x::T`; a method where none shows it is refused. An element of `Shape[…]` may be of any type within `Shape` ([[Array Values]]). Open: when an editor gives a type another parent, the methods that become ambiguous by it are found by the next `sophia build` or by a call, not by that save.
 3. **The checker** (§7).
 4. **Unions,** as several methods.
 5. **Against real Julia:** the same signatures and calls in both, on a committed table; every difference listed. That is what B-115 asks for as a whole.
@@ -174,7 +174,7 @@ Written by the session that built steps 1 and 2. These are proposals and pointer
 **The checker (step 3)**
 
 - It answers *not decided* for every abstract type. `sophialang-check/src/types.rs` is where two types are compared, and it leaves out `Kind::Abstract` on purpose.
-- "Within" is already written, `Lattice` in [[methods]]. The checker should ask that code and not have a second rule.
+- "Within" is already written, `Lattice` in [[sophia/crates/sophialang-core/src/methods|methods]]. The checker should ask that code and not have a second rule.
 - A verdict that used a type's parent read that type's record. It has to name it, or a new parent leaves an old verdict standing (B-111).
 
 **Against real Julia (step 5)**

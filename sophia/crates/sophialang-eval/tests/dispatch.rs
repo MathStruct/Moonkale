@@ -60,6 +60,7 @@ fn id_of(name: &str) -> NominalId {
     match name {
         "plus" => builtin("+"),
         "same" => builtin("=="),
+        "getindex" => builtin("getindex"),
         _ => sample_nominal(name),
     }
 }
@@ -397,6 +398,109 @@ end
     let e = it(equal, "Circle(1.0) == Circle(2.0)").unwrap_err();
     assert!(matches!(e, EvalError::NotYet(_)), "{e:?}");
     assert_eq!(value(equal, "Nat.zero == Nat.zero"), "true");
+}
+
+/// A vector keeps its element type, so a method can ask for it (SP-016).
+#[test]
+fn a_method_may_ask_what_a_vector_is_of() {
+    let text = "
+function of__1(v::Vector(Float64))::Int64
+    1
+end
+function of__2(v::Vector(Int64))::Int64
+    2
+end
+function of__3(v::Vector(List(Int64)))::Int64
+    3
+end
+function has({A::Type}, x::A, v::Vector(A))::Bool
+    true
+end
+function holds__1({A::Type}, x::A, v::Vector(A))::Int64
+    4
+end
+";
+    assert_eq!(value(text, "of([1.0])"), "1");
+    assert_eq!(value(text, "of([1])"), "2");
+    assert_eq!(
+        value(text, "of(Float64[])"),
+        "1",
+        "an empty one says it too"
+    );
+    assert_eq!(value(text, "of(List(Int64)[List.nil(Int64)])"), "3");
+    assert_eq!(value(text, "holds(Int64, 1, [2])"), "4");
+    // Julia: `[]` is a `Vector{Any}`, which these methods do not take.
+    assert!(matches!(
+        it(text, "of([])"),
+        Err(EvalError::NoMethod { .. })
+    ));
+}
+
+/// `T[…]` takes what is within `T` (Array Values), and `T` alone below.
+#[test]
+fn a_vector_of_an_abstract_type() {
+    let text = format!(
+        "{SHAPES}
+function of__1(v::Vector(Real))::Int64
+    1
+end
+function of__2(v::Vector(Shape))::Int64
+    2
+end
+function within__1({{A<:Shape}}, v::Vector(A))::Int64
+    3
+end
+function kind__1(A<:Real)::Int64
+    1
+end
+function kind__2(A::Type)::Int64
+    0
+end
+"
+    );
+    for (call, v) in [
+        ("of(Real[1, 2.0])", "1"),
+        ("of(Shape[Circle(1.0), Square(2.0), Circle(3.0)])", "2"),
+        ("within(Round, Round[Circle(1.0)])", "3"),
+        ("within(Circle, [Circle(1.0)])", "3"),
+        ("length(Real[])", "0"),
+        // A type among the elements is one of `Type`, whichever it is.
+        ("length(Any[Int64, Float64])", "2"),
+        ("kind(Int64)", "1"),
+        ("kind(Vector(Int64))", "0"),
+    ] {
+        assert_eq!(value(&text, call), v, "{call}");
+    }
+    for call in [
+        "Real[1, true]",
+        "Round[Circle(1.0), Square(2.0)]",
+        "Vector(Real)[[1]]",
+        "Int64[1.0]",
+    ] {
+        let e = it(&text, call).unwrap_err();
+        assert!(matches!(e, EvalError::NotAnElement { .. }), "{call}: {e}");
+    }
+    let e = it(&text, "of([1])").unwrap_err();
+    assert!(matches!(e, EvalError::NoMethod { .. }), "{e}");
+}
+
+/// `getindex` for other than a vector's own operands is its methods.
+#[test]
+fn getindex_takes_methods_for_what_it_does_not_have() {
+    let text = "
+function getindex__1(v::Vector(Float64), i::Nat)::Int64
+    7
+end
+";
+    assert_eq!(value(text, "[1.0][Nat.zero]"), "7");
+    assert!(matches!(
+        it(text, "[1][Nat.zero]"),
+        Err(EvalError::NoMethod { .. })
+    ));
+    assert!(matches!(
+        it(text, "[1.0][1]"),
+        Err(EvalError::NotAnIndex(_))
+    ));
 }
 
 /// The trace has each call once, and names what else a world decides.

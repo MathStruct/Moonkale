@@ -41,3 +41,4 @@ typst-compiling =  · compiling…
 typst-unsafe-svg = This page was not shown: the compiled SVG contained script or embedded HTML.
 
 md-toggle-mode = Markdown: Toggle Source / Rich
+md-rich-locked = This note holds math that Rich mode cannot write back. Changes made here are not saved: use Source mode.

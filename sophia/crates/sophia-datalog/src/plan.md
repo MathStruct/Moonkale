@@ -1,3 +1,6 @@
+---
+aliases: [sophia/crates/sophia-query/src/plan]
+---
 #implementation
 
 > The greedy literal-ordering planner, shared by the magic-set rewrite and the executors. Source: `plan.rs`.

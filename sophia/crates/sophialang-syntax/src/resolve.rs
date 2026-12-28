@@ -40,7 +40,7 @@ pub trait Env: Sync {
 /// this id (B-042): a type of the same name with other contents is another
 /// type. A test over `sophia/lang` says when the constant must change.
 pub const INDEX_TYPE: &str = "std.index.Index";
-pub const INDEX_ID: &str = "e2e972654369c7a11786480493231f5f873227712974fc3f6e26d8aeb3274e23";
+pub use sophialang_core::INDEX_ID;
 
 pub fn is_index_type(id: &Digest) -> bool {
     id.to_hex() == INDEX_ID
@@ -86,7 +86,7 @@ impl Env for EmptyEnv {
 }
 
 /// Built-in nominal entities with intrinsic names (types and operators).
-pub const BUILTINS: [&str; 26] = [
+pub const BUILTINS: [&str; 28] = [
     "Int64",
     "UInt64",
     "Float64",
@@ -96,6 +96,11 @@ pub const BUILTINS: [&str; 26] = [
     "Ptr",
     "Any",
     "Nothing",
+    "Vector",
+    "Number",
+    "Real",
+    "Integer",
+    "AbstractFloat",
     "+",
     "-",
     "*",
@@ -109,10 +114,7 @@ pub const BUILTINS: [&str; 26] = [
     "getindex",
     "length",
     "map",
-    "Number",
-    "Real",
-    "Integer",
-    "AbstractFloat",
+    "vect",
 ];
 
 /// The kind of nominal entity that a built-in is.

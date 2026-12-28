@@ -84,6 +84,33 @@ impl Types {
         }
     }
 
+    /// `Vector(element)`.
+    pub fn vector(&mut self, element: TypeId) -> TypeId {
+        self.intern(builtin("Vector"), vec![element])
+    }
+
+    /// Whether a value whose type is seen as `seen` may be of the type
+    /// `written`: they differ nowhere that the value shows.
+    pub fn agrees(&self, written: TypeId, seen: TypeId) -> bool {
+        let mut work = vec![(written, seen)];
+        while let Some((w, s)) = work.pop() {
+            if w == s || s == UNKNOWN || self.is_any(w) {
+                continue;
+            }
+            match (self.get(w), self.get(s)) {
+                (Some(w), Some(s)) if w.name == s.name && w.args.len() == s.args.len() => {
+                    work.extend(w.args.iter().copied().zip(s.args.iter().copied()));
+                }
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    fn is_any(&self, t: TypeId) -> bool {
+        self.get(t).is_some_and(|t| t.name == builtin("Any"))
+    }
+
     /// `t` with one more argument.
     pub fn apply(&mut self, t: TypeId, arg: TypeId) -> TypeId {
         let Some(Applied { name, args }) = self.get(t) else {

@@ -16,8 +16,8 @@ stage = "growing"
 
 [identity]
 normaliser = "sophialang-core@1"
-types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Nothing", "Number", "Ptr", "Real", "String", "UInt64"]
-functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map"]
+types = ["AbstractFloat", "Any", "Bool", "Char", "Float64", "Int64", "Integer", "Nothing", "Number", "Ptr", "Real", "String", "UInt64", "Vector"]
+functions = ["+", "-", "*", "/", "==", "!=", "<", "<=", ">", ">=", "getindex", "length", "map", "vect"]
 prims = { add_int = "Int64 --> Int64 --> Int64" }
 
 [syntax]

@@ -37,3 +37,4 @@ typst-compiling =  · 编译中…
 typst-unsafe-svg = 此页面未显示：生成的 SVG 包含脚本或嵌入的 HTML。
 
 md-toggle-mode = Markdown：切换源码与富文本
+md-rich-locked = 此笔记包含富文本模式无法原样写回的公式。在此处的修改不会保存：请使用源码模式。

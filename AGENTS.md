@@ -4,6 +4,10 @@ You are working on **Moonkale**, a graph-native code and knowledge editor in Rus
 
 `markdown/` is the design record (an Obsidian vault, published as the website). Read it before changing things; update it when you do.
 
+## Which session are you?
+
+If your first message gives you one task, or your session has the tag `worker`, you are a **worker**: read on here. If Daniel talks to you without such a task, or a scheduled check wakes you, you are the **orchestrator**: read `markdown/Orchestrating.md` from the newest `dev` (`git fetch origin dev && git show origin/dev:markdown/Orchestrating.md`) before anything else, also after a compact or a clear. It holds Daniel's standing instructions; write new ones there in the turn they are given.
+
 ## Read first
 
 1. `markdown/Home.md`: the map of the vault.
@@ -29,6 +33,8 @@ Since 2026-12-26 all agents are Claude sessions in the cloud: one **orchestrator
 6. updates the pages of its feature. It leaves `Status.md` ("Next session"), the queue, the hot-spot table and the number reservations to the orchestrator, and asks it for ADR and P- numbers.
 
 **The orchestrator** gives out tasks whose files don't overlap, reads and merges the pull requests into `dev`, closes the backlog rows, reserves numbers, merges `dev` into `master` when `dev` is in a good state, and repairs `master` first when its CI is red. Merges are **merge commits**, never squashed: CI skips what was already green, which it can only see when the tested commits are contained. It decides everything that isn't fundamental (naming, defaults, order, how a requirement is read, proposed ADRs that refine an accepted direction), records the reason, and tells Daniel in a line. Daniel decides the project's direction and scope, licensing, security posture, reversing an accepted ADR, and anything that costs money or makes a public commitment.
+
+How the orchestrator does this, and what Daniel has decided, is in `markdown/Orchestrating.md`. Daniel talks to the orchestrator only (2026-12-28); workers bring their questions to it.
 
 **No review by a second agent is needed for now**: only Claude is available. When a member of the organization brings in another model for reviews, the rule comes back here.
 

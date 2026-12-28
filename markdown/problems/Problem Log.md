@@ -367,3 +367,29 @@ variable stand in for a subsystem pin left open outside, dropped a wire to a
 port the block lacks, and accepted Julia keywords as names; both reproduced by a
 failing test, fixed, tests kept. Its test gaps at the panel's wire gesture were
 filled.
+
+## P-249 — Saving in Rich mode rewrote math delimiters (2026-12-28)
+
+**Status:** resolved
+
+The rich editor (Milkdown) reads `$…$`, `$$` blocks and ```` ```math ````
+fences. In any other form it took the backslashes for Markdown escapes, so the
+first edit anywhere in a note saved `\(x\)` as `(x)` and `\[x\]` as `[x]`;
+`$$x$$` within a line became `$x$`, `~~~math` became a backtick fence and a
+`typst` marker on its own line was dropped. Found while wiring WP-36's
+renderers in.
+
+Options: teach Milkdown's parser and serializer every form (a second parser
+beside `moonkale-math`, which would have to agree with it); patch the view's
+output by matching formulas with the original's (guesses once a formula is
+edited); or hide what the editor would rewrite from its parser. Chosen: the
+last. `moonkale_math::protect` puts such a formula into a code span or a
+`math-raw` block, marked with U+2063; `restore` takes it out of what the view
+reports. No state is kept, so an edit inside the code is saved as typed. Those
+formulas show as source until Rich mode renders them. Where the source cannot
+be given back exactly (math in an image's alt text), the view says so and its
+edits are not saved. Tests: `packages/math/src/protect.rs`, the P-249 step of
+`rich.mjs`.
+
+Lesson: an editor that parses and reserialises a file must not be given syntax
+its parser does not know.

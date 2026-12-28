@@ -34,12 +34,11 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | 3 | WP-20 | Datalog over graph sources with Sophia's engine ([[ADR-0038 One Datalog engine for Sophia and the graph]]). The engine and the graph's facts (`graph-query`) are built; next the `datalog` dialect in the query panel | `services/index`, the query panel | M | graph queries |
 | 4 | Arrays | `[a, b]`, `v[i]`, `T[a]` and `length` ([[Array Values]]). The interpreter and the text are in [PR 167](https://github.com/MathStruct/Moonkale/pull/167); next `sophia build` and the checker, then `logdet` | `sophialang-eval`, `sophialang-syntax` | L | arrays |
 | 5 | B-115 | Abstract types, in the order of [[Abstract Types]] §8. The core is built; next the text: `abstract` and `<:` | `sophialang-syntax`, `sophia-interface` | L | sophia |
-| 6 | B-123 step d | Methods of `+` and other built-ins with a type of the tree ([[Generic Functions and Structs]] §5.6), in [PR 166](https://github.com/MathStruct/Moonkale/pull/166) | `sophialang-syntax`, `sophia-interface`, `sophia-build` | M | operators |
+| 6 | WP-09d | A graph built in Julia opens in the flow editor: `Moonkale.jl` writes a `.flow.json` ([[Julia and Lenticulum]], *WP-09*) | `julia/` | M | WP-09d |
 
 **Next, when what they wait for is merged:**
 
-- after 6: `std` with generic functions, the rest of B-123.
-- when a session is free: WP-09d, a graph built in Julia opens in the flow editor.
+- after 4 and 5: more of `std` with generic functions; methods of `+` and other built-ins are in (B-123).
 - after 5, step 2: type parameters of a `struct` (B-126).
 
 ## Sections

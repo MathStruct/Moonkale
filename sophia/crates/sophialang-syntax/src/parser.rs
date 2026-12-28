@@ -690,6 +690,15 @@ impl Parser {
                 self.open_paren("(")?;
                 call(frames, Frame::Paren(sp), Goal::Expr)
             }
+            // `[a, b]`: `vect(a, b)`.
+            Tok::Sym("[") => {
+                self.open_paren("[")?;
+                let head = SExpr {
+                    kind: SKind::Builtin("vect"),
+                    span: sp,
+                };
+                self.list_args(head, Vec::new(), frames)
+            }
             Tok::Sym("{") => {
                 self.open_paren("{")?;
                 call(frames, Frame::Brace(sp), Goal::Expr)
@@ -853,6 +862,18 @@ impl Parser {
                 val(SKind::BinOp(op.into(), Box::new(l), Box::new(v)), span)
             }
             Frame::PostfixLoop => {
+                // `v[i]` and `T[a, b]`: `getindex(v, i)`. The `[` touches
+                // what it indexes, as in Julia.
+                if matches!(self.toks[self.at].tok, Tok::Sym("["))
+                    && self.toks[self.at].span.start == v.span.end
+                {
+                    self.open_paren("[")?;
+                    let head = SExpr {
+                        kind: SKind::Builtin("getindex"),
+                        span: v.span,
+                    };
+                    return self.list_args(head, vec![v], frames);
+                }
                 if !matches!(self.toks[self.at].tok, Tok::Sym("(")) {
                     return Ok(Start::Value(v));
                 }
@@ -865,6 +886,13 @@ impl Parser {
                     self.expect_sym(",")?;
                 }
                 self.call_args(callee, args, frames)
+            }
+            Frame::List(head, mut args) => {
+                args.push(v);
+                if !self.sym("]") {
+                    self.expect_sym(",")?;
+                }
+                self.list_args(head, args, frames)
             }
             Frame::Paren(sp) => {
                 if self.sym("::") || self.sym(":") || self.sym("<:") {
@@ -1003,6 +1031,22 @@ impl Parser {
         Ok(Start::Call(Goal::Expr))
     }
 
+    /// After `[` or a `,` in it: the next element, or the call that the
+    /// brackets stand for.
+    fn list_args(&mut self, head: SExpr, args: Vec<SExpr>, frames: &mut Vec<Frame>) -> R<Start> {
+        if self.sym("]") {
+            let end = self.close_paren("]")?;
+            let span = head.span.to(end);
+            frames.push(Frame::PostfixLoop);
+            return Ok(Start::Value(SExpr {
+                kind: SKind::Call(Box::new(head), args),
+                span,
+            }));
+        }
+        frames.push(Frame::List(head, args));
+        Ok(Start::Call(Goal::Expr))
+    }
+
     fn let_value(&mut self, start: Span, lhs: SExpr, frames: &mut Vec<Frame>) -> R<Start> {
         let b = to_binder(&lhs, false)?;
         self.expect_sym("=")?;
@@ -1114,6 +1158,8 @@ enum Frame {
     MulR(SExpr, &'static str),
     PostfixLoop,
     Args(SExpr, Vec<SExpr>),
+    /// The inside of `[…]`.
+    List(SExpr, Vec<SExpr>),
     Paren(Span),
     /// The flag: after `<:`, not `::`.
     ParenAnnot(Span, SExpr, bool),

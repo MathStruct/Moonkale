@@ -189,7 +189,7 @@ fn what_cannot_run_says_why() {
         error("Any", "Nat.zero(Nat.zero)"),
         EvalError::NotAFunction(_)
     ));
-    // A generic function without a method here (B-123).
+    // A built-in function for other than its own operands is its methods.
     assert!(matches!(
         error("Any", "length(\"a\")"),
         EvalError::NoGeneric(_)
@@ -263,7 +263,7 @@ fn the_version_stands_for_the_steps() {
         "{NAT}\nconst it::Bool = even(add(count(5), count(4)))\n"
     ));
     let r = eval(&p.records, &p.ids["it"], Limits::default()).unwrap();
-    assert_eq!((sophialang_eval::VERSION, r.steps), ("8", 476));
+    assert_eq!((sophialang_eval::VERSION, r.steps), ("10", 476));
 }
 
 /// Deep recursion, deep values and deep terms, on a small thread stack.
