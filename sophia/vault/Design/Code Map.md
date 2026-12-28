@@ -22,6 +22,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | | `encode.rs` | [[encode]] | canonical encoding, decoding, display data |
 | | `normalise.rs` | [[normalise]] | batches of drafts → records |
 | | `src/prims.rs`, `tests/prims.rs`, `tests/julia-semantics/prim_oracle.jl`, `tests/julia-semantics/prim_oracle.tsv` | [[prims]], [[prim_oracle]] | B-113: what each `Prim` operation means, compared with real Julia |
+| | `builtin_methods.rs` | [[builtin_methods]] | which methods a built-in may have, and the type each belongs with (B-123) |
 | | `samples.rs` | [[samples]] | the 16-definition sample program |
 | | `named.rs` | [[named]] | nominal ids from full names, for stores built from files |
 | | `tests/identity.rs` | [[sophialang_core]] | identity properties of the normaliser |
@@ -58,6 +59,7 @@ The crates under `crates/` and the scripts under `experiments/` are implemented 
 | `sophia-interface` | `sophia_interface.rs` | [[sophia_interface]] | what Moonkale's adapter wraps (SPEC-004) |
 | | `edit.rs`, `profiles.rs` | [[edit]], [[profiles]] | edits through text; profiles in the database |
 | | `generic_text.rs` | [[generic_text]] | what a text's methods change in their generic functions (B-123) |
+| | `tests/operators.rs` | [[generic_text]] | methods of built-ins through texts, exports and proposals (B-123) |
 | | `tests/generic.rs` | [[generic_text]] | `generic` and `method` through the interface |
 | | `propose.rs` | [[propose]] | an outside edit of an exported sophialang file as a proposal (SPEC-010 §5) |
 | | `text_comments.rs` | [[text_comments]] | comments between a text and the store |

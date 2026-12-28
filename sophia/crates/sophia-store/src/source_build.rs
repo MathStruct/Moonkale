@@ -37,6 +37,10 @@ pub struct SourceBuild {
     /// (full name, index into `records`).
     pub names: Vec<(String, usize)>,
     pub relations: Vec<SourceRelation>,
+    /// The methods the files give built-in operators and functions, as
+    /// indices into [`SourceBuild::records`]. A built-in has no name of its
+    /// own; its entity is one of [`SourceBuild::built_ins`].
+    pub built_in_members: Vec<(NominalId, Vec<usize>)>,
     /// The comments of the definitions that have any.
     pub comments: Vec<CommentSet>,
     /// The language's own entities: (id, language, kind, label).
@@ -194,9 +198,11 @@ impl<B: Backend> Store<B> {
             for id in tx.nominal_ids()? {
                 members.insert(id, BTreeSet::new());
             }
-            for r in &build.relations {
-                let ids = r.members.iter().map(|i| record(*i));
-                members.insert(r.id, ids.collect::<Result<_>>()?);
+            let ours = build.relations.iter().map(|r| (&r.id, &r.members));
+            let built_in = build.built_in_members.iter().map(|(id, m)| (id, m));
+            for (id, wanted) in ours.chain(built_in) {
+                let ids = wanted.iter().map(|i| record(*i));
+                members.insert(*id, ids.collect::<Result<_>>()?);
             }
             for (id, wanted) in members {
                 let current = tx.relation(&id)?;
