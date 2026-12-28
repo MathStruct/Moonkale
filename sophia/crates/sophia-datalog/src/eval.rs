@@ -1003,9 +1003,6 @@ mod tests {
         })
     }
 
-    /// An anti-join answers a negation only when its unbound arguments are
-    /// distinct variables: `!refs(x, x)` with `x` unbound asks for a
-    /// self-reference, which the projection on no columns cannot see.
     /// The deadline is read from the clock the caller gives.
     #[test]
     fn a_caller_s_clock_bounds_a_run() {
@@ -1045,6 +1042,9 @@ mod tests {
         assert!(e.to_string().contains("deadline"), "{e}");
     }
 
+    /// An anti-join answers a negation only when its unbound arguments are
+    /// distinct variables: `!refs(x, x)` with `x` unbound asks for a
+    /// self-reference, which the projection on no columns cannot see.
     #[test]
     fn anti_join_needs_distinct_free_variables() {
         let def = Literal::Pos(Atom {
