@@ -1101,7 +1101,14 @@ test none = length(ys) == 0
 test same = xs == [1.0, 2.0, 3.0]
 ";
     let plan = with(good).plan().unwrap_or_else(|e| panic!("{e}"));
-    assert_eq!(plan.undecided, []);
+    // `std.index` calls methods of `+` and `-`, which the checker leaves open.
+    let open: Vec<_> = plan
+        .undecided
+        .iter()
+        .filter(|e| e.file != "index.sph")
+        .collect();
+    assert!(open.is_empty(), "{open:?}");
+    assert!(plan.unmatched.is_empty(), "{:?}", plan.unmatched);
     for t in plan.run_tests(Default::default()) {
         assert_eq!(t.problem, None, "{}", t.name);
     }

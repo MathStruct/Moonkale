@@ -1,6 +1,6 @@
 #design
 
-> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §6: 1 is built. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
+> **Accepted (orchestrator, 2026-12-28).** Proposed by Claude (a worker session). Steps of §6: 1 and 2 are built; what step 3 needs is at the end of [[The Ladder to Lenticulum]]. The next rung of [[The Ladder to Lenticulum]]: an array value in sophialang with `length` and `getindex`, so that `logdet` runs on a real diagonal.
 >
 > Sources: [[SPEC-003 Sophialang Core v0]] §2, §7; [[Abstract Types]]; [[SP-016 Dispatch on type arguments that are erased]]; [[Generic Functions and Structs]]; Julia 1.13.4 (the behaviour below was run on it). code: [[sophialang_eval]] (`code.rs`, `machine.rs`), [[sophia/crates/sophialang-core/src/methods|methods]] (`keeps`), [[sophialang_syntax]].
 
