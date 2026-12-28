@@ -1,0 +1,16 @@
+[package]
+name = "moonkale-ext-lux"
+# The version of the Julia libraries and of Moonkale.jl, its own since this
+# folder was a repository (ADR-0039).
+version = "0.9.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Julia block libraries (Lux.jl, ModelingToolkit, RxInfer) for Moonkale's flow editor, with Julia codegen. An opt-in Moonkale extension."
+repository = "https://github.com/MathStruct/Moonkale"
+
+[dependencies]
+dioxus = { workspace = true }
+moonkale-ext-api = { workspace = true }
+
+

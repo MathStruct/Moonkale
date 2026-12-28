@@ -75,7 +75,6 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 allow-git = [
     "https://github.com/HelixDB/helix-db", # embedded backend, locked revision
     "https://github.com/HelixDB/slatedb.git", # HelixDB transitive, locked revision
-    "https://github.com/MathStruct/moonkale-julia", # optional Julia libraries, locked tag
 ]
 
 # HelixDB's pinned tree has no per-crate license fields; its root LICENSE
