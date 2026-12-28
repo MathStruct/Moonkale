@@ -241,8 +241,8 @@ fn a_shape_has_as_many_places_as_there_are_elements() {
         ("[]", 0, -1),
         ("[]", 0, i64::MAX),
         // The products are 0 when they wrap around.
-        ("[]", 1 << 32, 1 << 32),
-        ("[1, 2]", (1 << 62) + 1, 2),
+        ("[]", 1_i64 << 32, 1 << 32),
+        ("[1, 2]", (1_i64 << 62) + 1, 2),
     ] {
         let e = error(&format!("reshape({elements}, ({rows}), ({columns}))"));
         assert!(matches!(e, EvalError::Shape { .. }), "{e}");
