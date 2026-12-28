@@ -268,6 +268,10 @@ impl<B: Backend + Sync> Interface<B> {
             None => matches!(target, Target::Content(_)),
         };
         if !fits {
+            let is = match is.as_str() {
+                "a abstract" => "an abstract type",
+                is => is,
+            };
             return Err(EditError::Refused(format!(
                 "`{path}` is {is}; remove the name before giving it something else"
             )));

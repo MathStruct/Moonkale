@@ -391,9 +391,15 @@ fn arb_term() -> impl Strategy<Value = Term> {
                 index
             }),
             inner.clone().prop_map(|t| Term::Hole(Box::new(t))),
+            inner.clone().prop_map(within),
             inner.prop_map(|t| Term::Unsafe(Aspect::Memory, Box::new(t))),
         ]
     })
+}
+
+/// `Type <: t`.
+fn within(t: Term) -> Term {
+    Term::app(Term::Nominal(samples::builtin("Below")), [t])
 }
 
 /// Replaces variables that would be free with a literal, so terms are closed.
@@ -614,5 +620,107 @@ mod debug_like_derive {
             proptest::prop_assert_eq!(format!("{t:?}"), format!("{:?}", m(&t)));
             proptest::prop_assert_eq!(format!("{t:#?}"), format!("{:#?}", m(&t)));
         }
+    }
+}
+
+/// Abstract types, parents and bounds print as they are written.
+#[test]
+fn abstract_types_print_as_written() {
+    let text = "abstract Shape
+
+abstract Round <: Shape
+
+abstract Seq::Type --> Type
+
+abstract Sorted::(A::Type) --> Type <: Seq(A)
+
+struct Circle <: Round
+    r::Float64
+end
+
+layout Pair <: Shape
+    a::Int64
+end
+
+data Vec::(A::Type) --> Type <: Seq(A)
+    empty::(A::Type) --> Vec(A)
+end
+
+function total({T<:Real}, xs::Seq(T))::T
+    ?(T)
+end
+
+function zero(T<:Float64)::(A<:T) --> {@many B<:A} --> Type <: B
+    (C<:T) -> C
+end
+";
+    let kinds = |items: &[sophialang_syntax::Item]| -> Vec<Option<&str>> {
+        items
+            .iter()
+            .map(|i| i.nominal_kind().map(|k| k.as_str()))
+            .collect()
+    };
+    let (items, warnings) = parse_text(&EmptyEnv, "", text, Limits::default()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let (nominal, content) = (Some("abstract"), None);
+    let expected = [
+        nominal,
+        nominal,
+        nominal,
+        nominal,
+        Some("struct"),
+        content,
+        content,
+        content,
+        content,
+    ];
+    assert_eq!(kinds(&items), expected);
+    let shown = |p: &Profile, items: &[sophialang_syntax::Item]| {
+        let defs: Vec<ToPrint> = items
+            .iter()
+            .enumerate()
+            .map(|(i, it)| ToPrint {
+                name: it.name(),
+                def: it.definition(),
+                id: None,
+                index: i as u32,
+                nominal: it.nominal_kind().is_some(),
+            })
+            .collect();
+        print(&EmptyEnv, "", p, &defs)
+    };
+    assert_eq!(shown(&Profile::julia(), &items), text);
+    // In Rust's form it is the same program.
+    let rust = Profile::built_in("rust").unwrap();
+    let braces = shown(&rust, &items);
+    assert!(braces.contains("abstract Round <: Shape;"), "{braces}");
+    assert!(braces.contains("struct Circle <: Round {"), "{braces}");
+    assert!(
+        braces.contains("fn total({T<:Real}, xs: Seq(T)) -> T"),
+        "{braces}"
+    );
+    let (again, _) = parse_text(&EmptyEnv, "", &braces, Limits::default()).unwrap();
+    let defs = |items: &[sophialang_syntax::Item]| -> Vec<Definition> {
+        items.iter().map(|i| i.definition().clone()).collect()
+    };
+    assert_eq!(kinds(&again), expected);
+    assert_eq!(defs(&again), defs(&items));
+    // A bound is not a name of the text's.
+    let own = "const Below::Int64 = 1\nfunction f({T<:Real}, x::T)::T\n    x\nend\n";
+    let (items, _) = parse_text(&EmptyEnv, "", own, Limits::default()).unwrap();
+    let ty = items[1].definition().ty.clone().unwrap();
+    let Term::Pi { domain, .. } = &ty else {
+        panic!("{ty:?}")
+    };
+    assert_eq!(**domain, within(Term::Nominal(samples::builtin("Real"))));
+    for bad in [
+        "abstract\n",
+        "struct A <:\nend\n",
+        "const x::Int64 <: Real = 1\n",
+    ] {
+        assert!(
+            parse_text(&EmptyEnv, "", bad, Limits::default()).is_err(),
+            "{bad}"
+        );
     }
 }

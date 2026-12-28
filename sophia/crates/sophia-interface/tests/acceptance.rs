@@ -955,6 +955,50 @@ fn a_struct_is_nominal<B: Backend + Sync>(i: Interface<B>) {
     }
 }
 
+/// An abstract type is edited as a struct is, and a struct's parent with it.
+fn abstract_types_are_edited<B: Backend + Sync>(i: Interface<B>) {
+    let text = "abstract Shape\n\nabstract Round <: Shape\n\nstruct Circle <: Round\n    r::Float64\nend\n\ngeneric name\n\nmethod name(s::Shape)::Int64\n    1\nend\n\nmethod name({T<:Round}, r::T)::Int64\n    2\nend\n";
+    let (_, w) = i.create_text(&Key::ns("geo"), "Shape", text).unwrap();
+    assert!(w.warnings.is_empty(), "{:?}", w.warnings);
+    let id = |p: &str| i.store().resolve(p).unwrap().unwrap().target.digest();
+    assert_eq!(
+        i.store().nominal(&id("geo.Round")).unwrap().unwrap().kind,
+        "abstract"
+    );
+    let of = |p: &str| i.fetch_text(&Key::name(p)).unwrap();
+    assert_eq!(of("geo.Shape").0, "abstract Shape\n");
+    assert_eq!(of("geo.Round").0, "abstract Round <: Shape\n");
+    let (circle, token) = of("geo.Circle");
+    assert_eq!(circle, "struct Circle <: Round\n    r::Float64\nend\n");
+    assert!(of("geo.name").0.contains("method name({T<:Round}, r::T)"));
+
+    // Another parent, with a comment: the same struct, a new layout.
+    let before = id("geo.Circle");
+    let layout = i.store().methods(&before).unwrap();
+    let moved = circle
+        .replace("<: Round", "<: Shape")
+        .replace("    r", "    # radius\n    r");
+    i.write_text(&Key::name("geo.Circle"), token, &moved)
+        .unwrap();
+    assert_eq!(of("geo.Circle").0, moved);
+    assert_eq!(id("geo.Circle"), before);
+    assert_ne!(i.store().methods(&before).unwrap(), layout);
+
+    let e = i.export("geo").unwrap();
+    assert!(e.left_out.is_empty(), "{:?}", e.left_out);
+    assert!(
+        i.propose_text("geo", &e.text, e.token)
+            .unwrap()
+            .changes_nothing()
+    );
+    let (_, token) = of("geo.Shape");
+    let r = i.write_text(&Key::name("geo.Shape"), token, "struct Shape\nend\n");
+    let Err(EditError::Refused(why)) = r else {
+        panic!("{r:?}")
+    };
+    assert!(why.contains("is an abstract type"), "{why}");
+}
+
 macro_rules! both {
     ($($t:ident),*) => {
         mod sqlite { use super::*; $(#[test] fn $t() { let d = tempfile::tempdir().unwrap(); super::$t(sample(sophia_store::sqlite::Sqlite::open(d.path().join("s")).unwrap())); })* }
@@ -1801,6 +1845,7 @@ fn a_removed_fact_reaches_the_feed_with_its_key<B: Backend + Sync>(i: Interface<
 
 both!(
     a_struct_is_nominal,
+    abstract_types_are_edited,
     annotations_are_nodes_with_their_edges,
     annotations_say_who_checked_and_of_which_version,
     deleting_a_namespace_removes_sub_namespaces,

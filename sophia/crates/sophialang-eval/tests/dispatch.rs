@@ -7,7 +7,7 @@ use proptest::prelude::*;
 use sophia_hash::{Digest, NominalId, Record};
 use sophialang_core::methods::Ty;
 use sophialang_core::samples::{builtin, sample_nominal};
-use sophialang_core::{Definition, Kind, Term, normalise_batch};
+use sophialang_core::{Definition, Term, normalise_batch};
 use sophialang_eval::{EvalError, Limits, NoMethods, Records, Run, Trace, World, eval_in, test_in};
 use sophialang_syntax::{Env, Found, parse_text};
 
@@ -46,8 +46,7 @@ struct Generics(BTreeSet<String>);
 
 impl Env for Generics {
     fn lookup(&self, path: &str) -> Option<Found> {
-        let known = ["Below", "Real", "Integer", "Number", "AbstractFloat"].contains(&path);
-        (known || self.0.contains(path)).then(|| Found::Nominal(id_of(path)))
+        self.0.contains(path).then(|| Found::Nominal(id_of(path)))
     }
     fn constructors(&self, _: &Digest) -> Option<Vec<String>> {
         None
@@ -61,7 +60,6 @@ fn id_of(name: &str) -> NominalId {
     match name {
         "plus" => builtin("+"),
         "same" => builtin("=="),
-        "Below" | "Real" | "Integer" | "Number" | "AbstractFloat" => builtin(name),
         _ => sample_nominal(name),
     }
 }
@@ -79,7 +77,13 @@ fn program(text: &str) -> Program {
     };
     let mut generics: BTreeSet<String> = text.lines().filter_map(generic).collect();
     generics.insert("empty".into());
-    let text = format!("{TYPES}\n{text}");
+    // `# Circle <: Round` in a text gives a struct of `TYPES` a parent.
+    let mut types = TYPES.to_string();
+    for l in text.lines().filter_map(|l| l.strip_prefix("# ")) {
+        let name = l.split(' ').next().unwrap();
+        types = types.replace(&format!("struct {name}\n"), &format!("struct {l}\n"));
+    }
+    let text = format!("{types}\n{text}");
     let env = Generics(generics.clone());
     let (items, _) =
         parse_text(&env, "", &text, Default::default()).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
@@ -98,18 +102,6 @@ fn program(text: &str) -> Program {
             })
         })
         .collect();
-    let mut defs = defs;
-    // The text has no abstract types yet: a `relation` stands for one, and
-    // the type of `postulate Circle__in` for what `Circle` is within.
-    for (i, item) in items.iter().enumerate() {
-        if defs[i].kind == Kind::Relation {
-            defs[i].kind = Kind::Abstract;
-        }
-        if let Some(name) = item.name().strip_suffix("__in") {
-            let of = items.iter().position(|x| x.name() == name).unwrap();
-            defs[of].ty = defs[i].ty.clone();
-        }
-    }
     let records: Vec<Record> = normalise_batch(&defs, &mut Default::default()).unwrap();
     let mut ids = HashMap::new();
     let mut names: HashMap<_, _> = generics.iter().map(|g| (id_of(g), g.clone())).collect();
@@ -121,7 +113,7 @@ fn program(text: &str) -> Program {
             declared.insert(sample_nominal(i.name()), r.id);
             names.insert(sample_nominal(i.name()), format!("geo.{}", i.name()));
         }
-        if let Some((g, _)) = i.name().split_once("__").filter(|x| x.1 != "in") {
+        if let Some((g, _)) = i.name().split_once("__") {
             world.get_mut(&id_of(g)).unwrap().push(r.id);
         }
         ids.insert(i.name().to_string(), r.id);
@@ -567,12 +559,12 @@ proptest! {
 
 /// `Circle <: Round <: Shape`, `Square <: Shape`, `Vec(A) <: Seq(A)`.
 const SHAPES: &str = "
-relation Shape::Type
-relation Round::Below(Shape)
-relation Seq::(A::Type) --> Type
-postulate Circle__in::Below(Round)
-postulate Square__in::Below(Shape)
-data Vec::(A::Type) --> Below(Seq(A))
+# Circle <: Round
+# Square <: Shape
+abstract Shape
+abstract Round <: Shape
+abstract Seq::Type --> Type
+data Vec::(A::Type) --> Type <: Seq(A)
     vempty::(A::Type) --> Vec(A)
     vone::(A::Type) --> A --> Vec(A) --> Vec(A)
 end
@@ -597,10 +589,10 @@ end
 function sort__7(x::Seq(Int64))::Int64
     6
 end
-function sort__8({A::Below(Shape)}, x::Seq(A))::Int64
+function sort__8({A<:Shape}, x::Seq(A))::Int64
     7
 end
-function both__1({A::Below(Real)}, x::A, y::A)::Int64
+function both__1({A<:Real}, x::A, y::A)::Int64
     1
 end
 function both__2({A::Type}, x::Any, y::Any)::Int64
@@ -658,28 +650,76 @@ fn a_run_names_the_types_above_its_arguments() {
     for n in ["Circle", "Round", "Shape"] {
         assert!(trace.structs.contains(&sample_nominal(n)), "{n}");
     }
-    let moved = SHAPES.replace("Circle__in::Below(Round)", "Circle__in::Below(Shape)");
+    let moved = SHAPES.replace("Circle <: Round", "Circle <: Shape");
     assert_eq!(value(&moved, "sort(Circle(1.0))"), "1");
 }
 
-/// A bound that a run cannot compare stops the call: it is never passed over.
+/// `A<:Real` compares the type that is given; `{A<:Real}` does not see it.
 #[test]
-fn a_bound_that_no_argument_shows_stops_the_call() {
+fn a_type_that_is_the_argument_is_within_its_bound() {
     let text = "
-function zero__1(A::Below(Real))::Int64
+function zero__1(A<:Real)::Int64
     1
 end
-function under__1({A::Below(Round)}, x::A)::Int64
+function zero__2(A<:Integer)::Int64
+    2
+end
+function zero__3(A<:Float64)::Int64
+    3
+end
+function zero__4(A::Type)::Int64
+    0
+end
+function zero__5(A<:Shape)::Int64
+    4
+end
+function like__1(A<:Real, x::A)::Int64
     1
+end
+function like__2(A::Type, x::Any)::Int64
+    0
+end
+function hidden__1({A<:Real})::Int64
+    1
+end
+function under__1({A<:Round}, x::A)::Int64
+    1
+end
+function pass({A::Type})::Int64
+    zero(A)
+end
+function told(A::Type)::Int64
+    zero(A)
 end
 ";
     let text = format!("{SHAPES}\n{text}");
-    let stopped = |e: &str| it(&text, e).unwrap_err();
-    for call in ["zero(Int64)", "zero(Bool)"] {
-        assert!(matches!(stopped(call), EvalError::Unseen { .. }), "{call}");
+    for (call, v) in [
+        ("zero(Int64)", "2"),
+        ("zero(Integer)", "2"),
+        ("zero(Float64)", "3"),
+        ("zero(AbstractFloat)", "1"),
+        ("zero(Real)", "1"),
+        ("zero(Bool)", "0"),
+        ("zero(List(Int64))", "0"),
+        ("zero(Circle)", "4"),
+        ("zero(Round)", "4"),
+        ("zero(Unit)", "0"),
+        ("told(UInt64)", "2"),
+        ("like(Int64, 1)", "1"),
+        ("like(Bool, true)", "0"),
+        ("under(Circle, Circle(1.0))", "1"),
+    ] {
+        assert_eq!(value(&text, call), v, "{call}");
     }
-    // One that an argument shows is compared.
-    assert_eq!(value(&text, "under(Circle, Circle(1.0))"), "1");
+    let stopped = |e: &str| it(&text, e).unwrap_err();
     let none = stopped("under(Square, Square(1.0))");
     assert!(matches!(none, EvalError::NoMethod { .. }), "{none}");
+    // What was erased is not known, and never passed over.
+    for call in ["hidden(Int64)", "hidden(Bool)", "pass(Int64)"] {
+        let e = stopped(call);
+        assert!(
+            matches!(e, EvalError::Unseen { .. } | EvalError::Erased),
+            "{call}: {e}"
+        );
+    }
 }
