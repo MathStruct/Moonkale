@@ -19,7 +19,7 @@ pub use sophialang_core::{Definitions, Records};
 /// it with every change after which a program may give another result, or
 /// take another number of steps. A primitive's meaning is part of that
 /// (`tests/prims.rs` fails when the table changes and this does not).
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 /// Why a term has no value.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -78,6 +78,19 @@ pub enum EvalError {
     },
     #[error("an erased value is used")]
     Erased,
+    /// Julia's `BoundsError`; the position counted from 1.
+    #[error("`@index({position})` of a vector of {length} elements")]
+    Bounds { position: i64, length: u32 },
+    #[error("a vector is indexed by an `Index`, not by `{0}`: the first element is `@index(1)`")]
+    NotAnIndex(String),
+    #[error("a vector of {0}, which are of two types: write `Any[…]`, or the type before `[`")]
+    MixedElements(String),
+    #[error("a run does not see the whole type of {0}: write `Any[…]`, or the type before `[`")]
+    UnknownElement(String),
+    #[error("the element type of `T[…]` is erased, or a function type")]
+    ElementTypeUnknown,
+    #[error("{value} is no {of}")]
+    NotAnElement { value: String, of: String },
     #[error("a test gives {0} instead of a `Bool`")]
     NotABool(String),
     #[error("the term is malformed: {0}")]

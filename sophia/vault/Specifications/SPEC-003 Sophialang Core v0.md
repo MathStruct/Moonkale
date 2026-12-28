@@ -55,7 +55,7 @@ What changed against the draft of 2026-10-17, because of SPEC-002:
 - **`Unsafe(aspect, term)`** marks a section as explicit (`memory`, `concurrency`, `compilation`). It is hashed, because it changes how the code is compiled. The proof that discharges it is an annotation, and is **not** hashed.
 - **More literals**, matching Julia's common machine types.
 
-Not in v0: effects in the type, arrays, mutation, `ccall`, macros. They need their own designs. Arrays come with the index-base work of [[SPEC-005 Rendering Profiles]] §4.
+Not in v0: effects in the type, mutation, `ccall`, macros. They need their own designs. **Arrays have no term of their own** (2026-12-28, [[Array Values]]): `Vector(A)` is a built-in type, `[a, b]` is an application of the built-in `vect`, and `v[i]` and `T[a]` are applications of `getindex`.
 
 ## 3. What is hashed
 

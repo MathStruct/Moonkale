@@ -31,6 +31,9 @@ pub enum SKind {
     Type(u32),
     Prop,
     Prim(String),
+    /// A built-in function that the syntax itself calls, whatever a namespace
+    /// calls by its name: `[a]` is `vect(a)`, `v[i]` is `getindex(v, i)`.
+    Builtin(&'static str),
     Hole(Box<SExpr>),
     Unsafe(Aspect, Box<SExpr>),
     /// `@con(T, j)`: a constructor by index, when it has no printable name.
@@ -178,6 +181,7 @@ impl SExpr {
             SKind::Type(x) => SKind::Type(*x),
             SKind::Prop => SKind::Prop,
             SKind::Prim(x) => SKind::Prim(x.clone()),
+            SKind::Builtin(x) => SKind::Builtin(x),
             SKind::Hole(_) => SKind::Hole(p()),
             SKind::Unsafe(a, _) => SKind::Unsafe(*a, p()),
             SKind::ConIndex(_, j) => SKind::ConIndex(p(), *j),
@@ -288,6 +292,7 @@ impl SKind {
                 | SKind::Type(_)
                 | SKind::Prop
                 | SKind::Prim(_)
+                | SKind::Builtin(_)
                 | SKind::Member(_)
                 | SKind::Index(_)
         )
@@ -303,6 +308,7 @@ impl SKind {
             (SKind::HashRef(a), SKind::HashRef(b))
             | (SKind::NominalRef(a), SKind::NominalRef(b)) => a == b,
             (SKind::Str(a), SKind::Str(b)) | (SKind::Prim(a), SKind::Prim(b)) => a == b,
+            (SKind::Builtin(a), SKind::Builtin(b)) => a == b,
             (SKind::Int(a), SKind::Int(b)) => a == b,
             (SKind::UInt(a), SKind::UInt(b)) | (SKind::Float(a), SKind::Float(b)) => a == b,
             (SKind::Char(a), SKind::Char(b)) => a == b,
@@ -427,6 +433,7 @@ impl std::fmt::Debug for SExpr {
                 SKind::Type(x) => DNode::Tuple("Type", vec![l(x)]),
                 SKind::Prop => DNode::Tuple("Prop", vec![]),
                 SKind::Prim(x) => DNode::Tuple("Prim", vec![l(x)]),
+                SKind::Builtin(x) => DNode::Tuple("Builtin", vec![l(x)]),
                 SKind::Hole(x) => DNode::Tuple("Hole", vec![c(x)]),
                 SKind::Unsafe(a, x) => DNode::Tuple("Unsafe", vec![l(a), c(x)]),
                 SKind::ConIndex(x, j) => DNode::Tuple("ConIndex", vec![c(x), l(j)]),
