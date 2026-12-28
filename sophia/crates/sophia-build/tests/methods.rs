@@ -497,6 +497,109 @@ fn the_checker_leaves_room_for_methods() {
     assert!(with("true + true").is_err());
 }
 
+const WITHIN: &str = "namespace m
+abstract Shape
+abstract Round <: Shape
+struct Circle <: Round
+    r::Float64
+end
+struct Square <: Shape
+    side::Float64
+end
+generic name
+method name(s::Shape)::Int64
+    1
+end
+method name(r::Round)::Int64
+    2
+end
+generic plain
+method plain(x::Any)::Int64
+    0
+end
+generic add
+method add({T<:Real}, x::T, y::T)::Int64
+    1
+end
+generic zero
+method zero(T<:Integer)::Int64
+    0
+end
+method zero(T<:AbstractFloat)::Float64
+    0.0
+end
+test circle = name(Circle(1.0)) == 2
+test square = name(Square(1.0)) == 1
+test other = plain(Square(1.0)) == 0
+test numbers = add(Int64, 1, 2) == 1
+test zeros = zero(Float64) == 0.0
+test many = length(Round[Circle(1.0), Circle(2.0)]) == 2
+";
+
+/// A program with abstract types runs. When a type gets another parent, the
+/// tests that rest on it run again, and no others do (B-115).
+#[test]
+fn a_new_parent_runs_what_rests_on_it() {
+    let store = store();
+    let build = |text: &str| {
+        let plan = tree(&[("m.sph", text)]).plan();
+        plan.unwrap_or_else(|e| panic!("{e}"))
+            .write(&store)
+            .unwrap();
+        let (ran, failed, _) = run(&store, None);
+        (ran, failed)
+    };
+    let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(
+        build(WITHIN),
+        pair("circle many numbers other square zeros", "")
+    );
+    assert_eq!(build(WITHIN), pair("", ""));
+    // `Circle` is no `Round` now: another method, and the test fails.
+    let moved = WITHIN.replace("Circle <: Round", "Circle <: Shape");
+    assert_eq!(build(&moved), pair("circle many", "circle many"));
+    assert_eq!(build(WITHIN), pair("circle many", ""));
+    // A type above: both structs are below `Shape`.
+    let higher = WITHIN.replace(
+        "abstract Shape\n",
+        "abstract Thing\nabstract Shape <: Thing\n",
+    );
+    assert_eq!(build(&higher), pair("circle many other square", ""));
+    // A new type below changes nothing.
+    let more = format!("{higher}struct Ring <: Round\n    r::Float64\nend\n");
+    assert_eq!(build(&more), pair("", ""));
+}
+
+#[test]
+fn abstract_types_are_checked() {
+    let head = "namespace m\nabstract Shape\nabstract Round <: Shape\n";
+    // Ambiguous: a `Round` twice fits both.
+    let two = format!(
+        "{head}generic f\nmethod f(x::Shape, y::Round)::Int64\n    1\nend\nmethod f(x::Round, y::Shape)::Int64\n    2\nend\n"
+    );
+    let found = refusals(&two);
+    assert!(
+        found.len() == 1 && found[0].contains("neither is more specific"),
+        "{found:?}"
+    );
+    let third = format!("{two}method f(x::Round, y::Round)::Int64\n    3\nend\n");
+    assert_eq!(refusals(&third), [""; 0]);
+    for (text, why) in [
+        ("struct A <: Int64\nend\n", "no abstract type"),
+        ("struct A <: B\nend\nstruct B\nend\n", "no abstract type"),
+        ("abstract A <: B\nabstract B <: A\n", "lead back"),
+        (
+            "generic f\nmethod f({T<:Real})::Int64\n    1\nend\n",
+            "a bound of a type",
+        ),
+    ] {
+        let text = format!("{head}{text}");
+        let plan = tree(&[("m.sph", &text)]).plan();
+        let e = plan.err().unwrap_or_else(|| panic!("{text}")).to_string();
+        assert!(e.contains(why), "{e}");
+    }
+}
+
 const METERS: &str = "namespace m
 struct Meter
     n::Int64
@@ -567,7 +670,7 @@ fn what_a_method_of_a_built_in_may_not_be() {
     for (method, why) in [
         (
             "method +(a::Int64, b::Int64)::Int64\n    a\nend",
-            "`+`: `+` is built in: a method of it needs a parameter whose type is a `data` or a struct",
+            "`+`: `+` is built in: a method of it needs a parameter whose type is a `data`, a struct or an abstract type of the program",
         ),
         (
             "const N::Type = Int64\nmethod *(a::N, b::Any)::Int64\n    1\nend",
@@ -631,6 +734,7 @@ fn a_getindex_that_would_never_be_reached() {
         "method getindex(v::Vector(Float64), i::std.index.Index)::Float64\n    1.0\nend",
         "method getindex(v::Vector, i::I)::Float64\n    1.0\nend",
         "method getindex(t::Type, m::M)::Float64\n    1.0\nend",
+        "method getindex(T<:Real, m::M)::Float64\n    1.0\nend",
         "method getindex({A::Type}, m::M, k::Int64)::Float64\n    1.0\nend",
     ] {
         let e = refused(method);

@@ -57,7 +57,7 @@ The rule: all elements have one type that the run knows completely; otherwise th
 
 **A type that a run does not see whole.** `List` erases its argument ([[SP-016 Dispatch on type arguments that are erased]]), so `[List.nil(Int64)]` cannot say what it is of, and a function has no type to name. The untyped literal is refused, with a message that names both ways out. The typed form `List(Int64)[List.nil(Int64)]` is accepted when nothing a run sees in an element differs from the written type, and the vector says the written type. A method chosen by it is the one for what the program says. A program that says wrongly, such as a list of floats written as `List(Int64)`, is not caught by a run; it is no different from giving a constructor a wrong type argument today, and the checker's business. An erased `T` in `T[…]` is a fault of the definition.
 
-**Abstract element types** ([[Abstract Types]]): `Real[1, 2.0]` is Julia's `Vector{Real}`. The run does not yet ask whether an element is *within* the written type, so for now it refuses it; this is to be done when `abstract` has a text form.
+**Abstract element types** ([[Abstract Types]]): `Real[1, 2.0]` is Julia's `Vector{Real}`. Since 2026-12-28 an element may be of a type *within* the written one: `Real[1, 2.0]`, `Shape[Circle(1.0), Square(2.0)]`. The run asks the code that chooses methods (`Lattice`), and a kept test result names the types it asked about. Without the type, `[1, 2.0]` stays an error. Below the element nothing gives way: `Vector(Real)[[1]]` is refused.
 
 **Ruled out:**
 - *The type of the first element:* `[1, 2.0]` would silently mean something else than in Julia.

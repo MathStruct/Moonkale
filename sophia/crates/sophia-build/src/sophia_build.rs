@@ -27,7 +27,7 @@ use sophialang_core::{
 };
 use sophialang_eval::Records;
 use sophialang_syntax::comments::{extract_file, unkept};
-use sophialang_syntax::resolve::{BUILTINS, builtin_name, builtin_named, candidates};
+use sophialang_syntax::resolve::{BUILTINS, builtin_kind, builtin_name, builtin_named, candidates};
 use sophialang_syntax::{Diagnostic, Limits, TreeItem, elaborate_files, parse_file};
 use sophialang_syntax::{INDEX_TYPE, is_index_type, signature};
 
@@ -713,11 +713,7 @@ fn hash(
     let built_ins = BUILTINS
         .iter()
         .map(|b| {
-            let kind = if config::is_type(b) {
-                "primitive"
-            } else {
-                "generic"
-            };
+            let kind = builtin_kind(b).as_str();
             (builtin(b), LANG.into(), kind.into(), b.to_string())
         })
         .collect();
