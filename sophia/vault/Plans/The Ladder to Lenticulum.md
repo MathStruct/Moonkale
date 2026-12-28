@@ -73,7 +73,7 @@ So the smallest step was **one `Float64` primitive, `log`** (it runs), with the 
 
 ## The next rung: an array value with `length` and `getindex`
 
-What a session starting it needs, as of 2026-12-28:
+What a session starting it needs, as of 2026-12-28. The design proposed for it: [[Array Values]].
 
 - **The names exist, nothing behind them.** `getindex`, `length` and `map` are built-in functions of the language (`identity.functions` in `sophialang.toml`, `resolve.rs`); the interpreter gives "cannot be run yet" for all three (`code.rs`, `nominal`). The machine's `Value` has no array.
 - **There is no array literal:** `length([1.0, 2.0])` stops in the parser ("expected an expression (found `[`)"). So an array needs either syntax or a way to make one from what parses, such as from a `std.list.List`; that choice, and the type's name, go to the orchestrator first. A type the program knows by id changes what ids can name ([[SPEC-012 Sophialang Source Files]] §3).
