@@ -25,7 +25,7 @@ impl Program {
     pub fn verdicts(&self) -> Vec<(String, Verdict)> {
         let ids = self.records.iter().map(|r| r.id);
         let mut named: HashMap<Digest, String> = ids.zip(self.names.iter().cloned()).collect();
-        for t in sophialang_core::well_formed::TYPES {
+        for t in sophialang_core::well_formed::TYPES.iter().chain(&["vect", "getindex"]) {
             named.insert(sophialang_core::samples::builtin(t), t.to_string());
         }
         let names = |d: &Digest| named.get(d).cloned().unwrap_or_else(|| d.short(8));

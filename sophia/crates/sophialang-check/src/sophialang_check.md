@@ -9,7 +9,7 @@ It is optional (SR-78): it changes no id, storing and reading ask it nothing, an
 **Three answers.** A definition is *typed* when nothing is reported. *Wrong* is a place where two known types differ. Everything else is *not decided*, with its reason. The checker never guesses "typed", and calls something wrong only when nothing it leaves alone could change that.
 
 **Not decided:**
-- a call that needs dispatch (an operator other than `==` and `!=` on a `data` is one, since a method may take it), and `getindex`, `length`, `map` (B-131);
+- a call that needs dispatch (an operator other than `==` and `!=` on a `data` is one, since a method may take it), `map`, and `getindex` and `length` for other than a vector (B-131);
 - `Any` where another type is expected (`Any` itself takes everything);
 - two types that differ below a call that cannot be computed further (`Up(add(a, b))` against `Up(add(b, a))`), or by arithmetic on numbers (`At(1 + 1)`), or as `f` and `x -> f(x)`;
 - a constructor whose result is written with a shorthand for its type;
@@ -22,6 +22,7 @@ It is optional (SR-78): it changes no id, storing and reading ask it nothing, an
 - **Types are closures:** a term with an environment. A call binds its argument in the environment, so nothing is substituted and no type is copied. `whnf` computes until the outermost form shows: calls, `let`, `@unsafe`, a `match` on a known value, and the bodies of constants and functions (`const Ints::Type = List(Int64)`). A call that gets stuck in a `match` on a variable stays the call, so that messages and comparisons keep its name.
 - **`same` has three answers** too. A difference below something that might compute, is `Unsure`. Two calls of one function with equal arguments are equal without computing them, so a function that never ends is no trouble there. A variable that a `match` is on counts as such, since in a case it stands for one constructor. A smaller universe fits a larger one, also as the result of a function type; the parameters of function types must be equal.
 - **A case's fields** come from the constructor's type: a parameter that its result names (`A` in `List(A)`) is the matched type's argument, the others are new variables.
+- **Vectors** ([[Array Values]]): `[a, b]` is a `Vector(A)` when all elements have the type `A`, which a value shows in full; `T[a, b]` checks each element against `T`; `v[i]` has the vector's element type and takes a `std.index.Index`, not an integer; `length` is an `Int64`. `==` on two vectors compares them element by element.
 - **Operators** follow the table in [[sophialang_eval]]. `==` on a `data` is typed only when every value inside can be compared, because the interpreter stops at a function.
 - **One mistake, one message:** the type of a reported place is unknown, and an unknown type fits everything.
 - **A definition is checked against the declared types of the others.** A body is read only where a type is computed through it, and `Verdict::unfolded` names these definitions: a kept verdict (B-111) holds while the interfaces mentioned and these bodies are the same. "Typed" therefore rests on those definitions being typed themselves.

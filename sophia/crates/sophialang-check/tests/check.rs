@@ -429,14 +429,35 @@ fn vectors() {
         ("const c::Vector(Any) = []", "typed"),
         ("const c::Vector(Float64) = Float64[]", "typed"),
         ("const c::Vector(Any) = Any[1, 2.0]", "typed"),
-        ("const c::Vector(List(Int64)) = List(Int64)[List.nil(Int64)]", "typed"),
-        ("function f({A::Type}, x::A)::Vector(A)\n    [x, x]\nend", "typed"),
-        ("function f(A::Type, x::A)::Vector(A)\n    A[x]\nend", "typed"),
-        ("function f(v::Vector(Float64))::Int64\n    length(v)\nend", "typed"),
+        (
+            "const c::Vector(List(Int64)) = List(Int64)[List.nil(Int64)]",
+            "typed",
+        ),
+        (
+            "function f({A::Type}, x::A)::Vector(A)\n    [x, x]\nend",
+            "typed",
+        ),
+        (
+            "function f(A::Type, x::A)::Vector(A)\n    A[x]\nend",
+            "typed",
+        ),
+        (
+            "function f(v::Vector(Float64))::Int64\n    length(v)\nend",
+            "typed",
+        ),
         ("const c::Bool = [1] == [1]", "typed"),
-        ("const c::Int64 = [1, 2]", "wrong: `vect(1, 2)` has type `Vector(Int64)`, where `Int64` is expected"),
-        ("const c::Vector(Int64) = [1, 2.0]", "wrong: a vector of `Int64` and `Float64`"),
-        ("const c::Vector(Float64) = Float64[1]", "wrong: `1` has type `Int64`, where `Float64` is expected"),
+        (
+            "const c::Int64 = [1, 2]",
+            "wrong: `vect(1, 2)` has type `Vector(Int64)`, where `Int64` is expected",
+        ),
+        (
+            "const c::Vector(Int64) = [1, 2.0]",
+            "wrong: a vector of `Int64` and `Float64`",
+        ),
+        (
+            "const c::Vector(Float64) = Float64[1]",
+            "wrong: `1` has type `Int64`, where `Float64` is expected",
+        ),
         (
             "function f(v::Vector(Float64))::Float64\n    v[1]\nend",
             "wrong: a vector is indexed by an `Index`, not by `Int64`",
@@ -464,4 +485,23 @@ fn an_element_has_the_type_of_the_vector() {
         "{index}\nfunction f(v::Vector(Float64), i::Index)::Int64\n    v[i]\nend"
     ));
     assert!(answer.starts_with("wrong:"), "{answer}");
+}
+
+/// A signature may name `Vector(A)` (Design/Array Values).
+#[test]
+fn vector_is_a_type_of_types() {
+    all(&[
+        (
+            "function f(v::Vector(Float64))::Vector(Float64)\n    v\nend",
+            "typed",
+        ),
+        (
+            "function f({A::Type}, v::Vector(Vector(A)))::Vector(Vector(A))\n    v\nend",
+            "typed",
+        ),
+        (
+            "const c::Vector(1) = c",
+            "wrong: `1` has type `Int64`, where `Type` is expected",
+        ),
+    ]);
 }

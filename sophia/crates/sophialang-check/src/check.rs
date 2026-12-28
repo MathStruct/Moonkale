@@ -9,7 +9,7 @@ use sophia_hash::Digest;
 use sophialang_core::methods::keeps;
 use sophialang_core::samples::builtin;
 use sophialang_core::well_formed::is_builtin_type;
-use sophialang_core::{INDEX_ID, Body, Kind, Lit, Place, Term, Usage};
+use sophialang_core::{Body, INDEX_ID, Kind, Lit, Place, Term, Usage};
 
 use crate::code::{Node, NodeId};
 use crate::types::{Clo, Env, Head, NIL, Same, Types, Value, Whnf};
@@ -46,15 +46,28 @@ struct Call {
 /// What waits for a type. `goal` is the expected type of a whole term.
 enum Frame {
     /// An element of `[a, b]`; `first` is the type of the first.
-    Literal { call: Call, first: Option<Clo> },
+    Literal {
+        call: Call,
+        first: Option<Clo>,
+    },
     /// The first argument of `getindex`: a vector, or a type.
-    Indexed { call: Call },
+    Indexed {
+        call: Call,
+    },
     /// The index of `v[i]`, where `v` is a vector of `element`.
-    Index { call: Call, element: Clo },
+    Index {
+        call: Call,
+        element: Clo,
+    },
     /// An element of `T[a, b]`.
-    Elements { call: Call, element: Clo },
+    Elements {
+        call: Call,
+        element: Clo,
+    },
     /// The argument of `length`.
-    Length { call: Call },
+    Length {
+        call: Call,
+    },
     /// The type must fit the goal.
     Fits {
         at: Clo,
@@ -474,6 +487,8 @@ impl Machine<'_, '_> {
                     None => self.undecided("a definition without a type", at.node),
                 }
             }
+            // Built in, so there is no declaration to read it from.
+            Node::Nominal(id) if id == builtin("Vector") => self.type_of_vector(),
             Node::Nominal(id) => match self.nominal(id) {
                 Nominal::Type | Nominal::Struct(_) => self.t.closed(Node::Type(0)),
                 Nominal::Relation(ty) => ty,
@@ -540,6 +555,19 @@ impl Machine<'_, '_> {
             Node::Unsafe(t) => return State::Infer(Clo { node: t, ..at }),
             Node::Unknown => self.unknown,
         })
+    }
+
+    /// `Vector : Type --> Type`.
+    fn type_of_vector(&mut self) -> Clo {
+        let domain = self.t.code.add(Node::Type(0));
+        let codomain = self.t.code.add(Node::Type(0));
+        let node = self.t.code.add(Node::Pi {
+            name: "A".into(),
+            usage: Usage::Many,
+            domain,
+            codomain,
+        });
+        Clo { node, env: NIL }
     }
 
     fn generic(&mut self, at: Clo) -> Clo {
@@ -804,9 +832,7 @@ impl Machine<'_, '_> {
     /// Whether a value of this type does not say all of it (SP-016).
     fn erases(&mut self, w: &Whnf) -> bool {
         match w.head {
-            Head::Ref(d) if !w.args.is_empty() => {
-                !keeps(self.c.defs, &d).iter().all(|kept| *kept)
-            }
+            Head::Ref(d) if !w.args.is_empty() => !keeps(self.c.defs, &d).iter().all(|kept| *kept),
             _ => false,
         }
     }
