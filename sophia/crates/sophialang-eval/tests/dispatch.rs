@@ -648,6 +648,16 @@ fn a_run_names_the_types_above_its_arguments() {
     for n in ["Circle", "Round", "Shape"] {
         assert!(call.types.contains_key(&sample_nominal(n).to_hex()), "{n}");
     }
+    // Also when no method asks for one of them.
+    let text = "function plain__1(x::Any)::Int64\n    0\nend";
+    let p = program(&format!(
+        "{SHAPES}\n{text}\nconst it::Any = plain(Circle(1.0))\n"
+    ));
+    let (r, trace) = p.traced(&p.world);
+    assert_eq!(r.unwrap().text, "0");
+    for n in ["Circle", "Round", "Shape"] {
+        assert!(trace.structs.contains(&sample_nominal(n)), "{n}");
+    }
     let moved = SHAPES.replace("Circle__in::Below(Round)", "Circle__in::Below(Shape)");
     assert_eq!(value(&moved, "sort(Circle(1.0))"), "1");
 }
