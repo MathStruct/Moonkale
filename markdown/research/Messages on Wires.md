@@ -44,6 +44,8 @@ The limits of ADR-0035 §7 and §8 stay: 1 MiB a line, 200,000 numbers in the st
 - Moonkale adds no new limit. The run bar says when values were refused or when the window no longer reaches the run's start, which it can count already.
 - **Records still keep no messages.** A record has 64 series; a graph's messages would fill them at once and push out the beliefs. Going back over messages works while the window holds the run. Keeping them needs the trace file of ADR-0035 §8, which is a step of its own.
 
+**The generated `model.jl`** (Lenticulum) sends every message without being asked (2026-12-28, [[Julia and Lenticulum]]): the setting above is `Moonkale.jl`'s, and it is not built.
+
 ## Not in this design
 
 Stepping a schedule message by message and breaking on a condition (LT-19) is the message debugger, and a schedule drawn as an overlay (LT-11) comes with it.
