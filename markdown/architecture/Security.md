@@ -171,6 +171,17 @@ They keep the debt from growing until the full document and a review exist. Each
 6. **Every new dependency** passes the blocking Rust/JS security jobs above and has a reason in its commit. New CI tool installs have pinned versions; new actions have reviewed commit SHAs. Exceptions need an advisory ID (or exact yanked crate/version), date and reason; upgrades and licence decisions stay with Daniel.
 7. **A security-relevant change updates this page** (the table above), and a found weakness is a GitHub issue labelled `security`, never only a comment.
 
+Math in Markdown (WP-36, 2026-12-27): formulas are content and are drawn on opening a note.
+A Typst formula is compiled in a world with no files and no packages, and must parse
+as exactly one equation; the folder's `.moonkale/math.typ` reaches it as text.
+Caps: 16 KiB a formula and a preamble, 64 formulas and 256 KiB a request, 1 MiB an
+SVG, the compile slots and 30 s budget of the document compiler, a 16 MiB cache.
+The SVG may hold no script, handler, link or embedded page (checked where it is
+compiled, and again like the preview's before it reaches the page). KaTeX runs with
+`trust: false`, `maxExpand` and `maxSize`. As with documents, Typst cannot be
+interrupted: a runaway formula keeps one of the two slots until it ends.
+`POST /api/typst/math` takes no path.
+
 ## Not built
 Accounts and roles for a shared server (design in [[Remote and Server Modes]]); a Content-Security-Policy; signed releases and a checksum for the uploaded remote server; an OS keychain.
 
