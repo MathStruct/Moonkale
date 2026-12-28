@@ -20,7 +20,7 @@
 
 ## Generic functions (B-131)
 
-`eval_in` and `test_in` take a `World`, which gives the methods of a generic function; `eval` and `run_test` have none. The interpreter reads nothing else that can change, and says what it read (`Trace`): each different call once, with its caller, the types of its arguments and the methods reached; the generic functions the world does not have; the structs whose layout it used.
+`eval_in` and `test_in` take a `World`, which gives the methods of a generic function; `eval` and `run_test` have none. The interpreter reads nothing else that can change, and says what it read (`Trace`): each different call once, with its caller, the types of its arguments and the methods reached; the generic functions the world does not have; the structs whose layout it used, and the structs and abstract types above the types of its arguments.
 
 - **A call is one application:** in `area(a, b)` all arguments run first, from left to right, then the method is chosen by all of them. `area(a)(b)` is a call with one argument, and then another call.
 - **The type of a value** is its `data`, its struct or its built-in type, with the type arguments that its constructor keeps: `Array.empty(Float64)` with `empty :: (A::Type) --> Array(A)` is an `Array(Float64)`, and `List.nil(Float64)` with `{A::Type}` is a `List` of something. Types count as `Type`, functions as functions. A struct's name alone is a type, and can be called.

@@ -570,7 +570,7 @@ fn what_a_method_of_a_built_in_may_not_be() {
             "`+`: `+` is built in: a method of it needs a parameter whose type is a `data` or a struct",
         ),
         (
-            "const Number::Type = Int64\nmethod *(a::Number, b::Any)::Int64\n    1\nend",
+            "const N::Type = Int64\nmethod *(a::N, b::Any)::Int64\n    1\nend",
             "needs a parameter whose type",
         ),
         (

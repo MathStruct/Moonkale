@@ -22,30 +22,42 @@ pub fn extensible(id: &NominalId) -> Option<&'static str> {
         .find(|n| builtin(n) == *id)
 }
 
+/// The parameters' types of a signature, and the bounds of its type
+/// parameters ([`Ty::Where`]).
+fn parts(signature: &Ty) -> (&[Ty], &[(u32, Ty)]) {
+    match signature {
+        Ty::Tuple(params) => (params, &[]),
+        Ty::Where { bounds, of } => (parts(of).0, bounds),
+        _ => (&[], &[]),
+    }
+}
+
 /// The type of the tree that a method belongs with: the first parameter whose
 /// outermost type, after shorthands, is a `data` or a struct that is not built
-/// in. A built-in has no text of its own, so its method is printed with this
-/// type.
+/// in. For a type parameter, that is the type of its bound. A built-in has no
+/// text of its own, so its method is printed with this type.
 pub fn home_type(method: &MethodType) -> Option<Digest> {
-    let Ty::Tuple(params) = &method.ty else {
-        return None;
-    };
-    params.iter().find_map(|p| match p {
+    let (params, bounds) = parts(&method.ty);
+    let of_tree = |t: &Ty| match t {
         Ty::Named { name, .. } | Ty::Applied { name, .. } => {
             let id: Digest = name.parse().ok()?;
             (!is_builtin_type(&id)).then_some(id)
         }
         _ => None,
+    };
+    params.iter().find_map(|p| match p {
+        Ty::Param(k) | Ty::Within(k) => {
+            let bound = bounds.iter().find(|b| b.0 == *k)?;
+            of_tree(&bound.1)
+        }
+        t => of_tree(t),
     })
 }
 
 /// Why `method` cannot be a method of the built-in `id`.
 pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
     let name = extensible(id)?;
-    let takes = match &method.ty {
-        Ty::Tuple(p) => p.len(),
-        _ => 0,
-    };
+    let takes = parts(&method.ty).0.len();
     if OPERATORS.contains(&name) && takes != 2 {
         return Some(format!(
             "a method of the operator `{name}` takes two parameters"
@@ -56,4 +68,75 @@ pub fn refusal(id: &NominalId, method: &MethodType) -> Option<String> {
             "`{name}` is built in: a method of it needs a parameter whose type is a `data` or a struct"
         )
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::load::Records;
+    use crate::methods::method_type;
+    use crate::{Binder, Definition, Term, Usage};
+
+    fn bounded(bounds: Vec<(u32, Ty)>, params: Vec<Ty>) -> MethodType {
+        MethodType {
+            ty: Ty::Where {
+                bounds,
+                of: Box::new(Ty::Tuple(params)),
+            },
+            unseen: None,
+        }
+    }
+
+    /// A signature with bounds has its parameters inside `of`.
+    #[test]
+    fn a_signature_with_bounds_is_looked_into() {
+        let tree = Digest::of(b"a tree type");
+        let real = Ty::values_of(&builtin("Real"));
+        let (plus, length) = (builtin("+"), builtin("length"));
+        let m = bounded(
+            vec![(0, real.clone())],
+            vec![Ty::values_of(&tree), Ty::Param(0)],
+        );
+        assert_eq!(home_type(&m), Some(tree));
+        assert_eq!(refusal(&plus, &m), None);
+        // Built-in types alone, abstract ones included.
+        let m = bounded(vec![(0, real.clone())], vec![Ty::Param(0), Ty::Param(0)]);
+        assert_eq!(home_type(&m), None);
+        assert!(refusal(&plus, &m).unwrap().contains("is built in"));
+        assert!(refusal(&length, &m).unwrap().contains("is built in"));
+        // A bound of the tree says what the parameter's type is.
+        let m = bounded(vec![(0, Ty::values_of(&tree))], vec![Ty::Param(0)]);
+        assert_eq!(home_type(&m), Some(tree));
+        assert!(refusal(&plus, &m).unwrap().contains("takes two"));
+    }
+
+    /// `method +(a::Real, b::Real)`: the abstract numbers are built in. No
+    /// text names them yet, so the definition is written by hand.
+    #[test]
+    fn an_abstract_built_in_is_no_type_of_the_tree() {
+        let real = Box::new(Term::Nominal(builtin("Real")));
+        let binder = |name: &str| Binder {
+            name: name.into(),
+            usage: Usage::Many,
+            implicit: false,
+        };
+        let pi = |codomain: Term| Term::Pi {
+            binder: binder("a"),
+            domain: real.clone(),
+            codomain: Box::new(codomain),
+        };
+        let lambda = |body: Term| Term::Lam {
+            binder: binder("a"),
+            domain: None,
+            body: Box::new(body),
+        };
+        let def = Definition::method(
+            pi(pi(Term::Nominal(builtin("Int64")))),
+            lambda(lambda(Term::Var(0))),
+        );
+        let m = method_type(&Records::default(), &def, &[]);
+        assert_eq!(m.unseen, None);
+        assert_eq!(parts(&m.ty).0.len(), 2);
+        assert!(refusal(&builtin("+"), &m).unwrap().contains("is built in"));
+    }
 }

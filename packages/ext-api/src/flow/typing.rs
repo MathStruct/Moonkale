@@ -744,6 +744,7 @@ mod tests {
             from_port: "x".into(),
             to_block: b.into(),
             to_port: bp.into(),
+            direction: None,
         }
     }
 

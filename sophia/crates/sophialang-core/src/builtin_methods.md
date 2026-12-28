@@ -7,3 +7,5 @@
 - `OPERATORS` and `FUNCTIONS` may have methods. `==` and `!=` may not yet ([[Generic Functions and Structs]] §5.6).
 - `home_type`: the first parameter whose outermost type, after shorthands, is a `data` or a struct. A built-in has no declaration and no name of its own, so a text and an export print the method with this type.
 - `refusal`: a method without such a parameter could only be about built-in types, whose meaning is the operator's own. An operator takes two arguments.
+- A signature with bounds (`Ty::Where`) is looked into; a type parameter counts as the type of its bound.
+- Abstract types have no text yet (B-115). When they do, `owned_types` and `print_target` ([[generic_text]]) must count them, or a method whose home type is one would be in no text.

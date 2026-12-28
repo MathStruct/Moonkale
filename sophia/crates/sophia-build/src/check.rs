@@ -62,7 +62,7 @@ impl<'t> Stored<'t> {
 
     /// The one member that declares it.
     fn read_declaration(&self, id: &NominalId) -> Result<Option<Digest>, StoreError> {
-        let kinds = [Kind::Layout.as_str(), Kind::Relation.as_str()];
+        let kinds = [Kind::Layout, Kind::Abstract, Kind::Relation].map(Kind::as_str);
         let mut found = Vec::new();
         let members = match self.world {
             Some(w) => w.get(id).cloned().unwrap_or_default(),
