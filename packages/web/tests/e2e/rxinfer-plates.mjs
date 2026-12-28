@@ -32,14 +32,14 @@ end
 # What Moonkale reads (its ADR-0035): one JSON line for each message.
 moonkale_send(tag, rest = "") = (println("{\"moonkale\":\"", tag, "\"", rest, "}"); flush(stdout))
 moonkale_number(x) = isfinite(x) ? string(Float64(x)) : isnan(x) ? "\"NaN\"" : x > 0 ? "\"Inf\"" : "\"-Inf\""
-moonkale_fields(q, at = "") = "\"mean$at\":" * moonkale_number(mean(q)) * ",\"var$at\":" * moonkale_number(var(q))
-moonkale_posterior(q) = "{" * moonkale_fields(q) * "}"
-moonkale_posterior(qs::AbstractVector) = "{" * join((moonkale_fields(q, "[$i]") for (i, q) in enumerate(qs)), ",") * "}"
 function moonkale_fail(err)
     text = map(c -> c < ' ' || c == '"' || c == '\\' ? ' ' : c, first(sprint(showerror, err), 2000))
     moonkale_send("end", ",\"ok\":false,\"message\":\"" * text * "\"")
 end
 moonkale_send("start", ",\"v\":1,\"kind\":\"rxinfer\",\"title\":\"factor graph\"")
+moonkale_fields(q, at = "") = "\"mean$at\":" * moonkale_number(mean(q)) * ",\"var$at\":" * moonkale_number(var(q))
+moonkale_posterior(q) = "{" * moonkale_fields(q) * "}"
+moonkale_posterior(qs::AbstractVector) = "{" * join((moonkale_fields(q, "[$i]") for (i, q) in enumerate(qs)), ",") * "}"
 
 result = try
     infer(

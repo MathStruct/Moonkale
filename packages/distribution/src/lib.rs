@@ -51,6 +51,9 @@ pub fn default_extensions() -> Vec<Box<dyn Extension>> {
     // ADR-0022: the RxInfer library — bipartite factor graphs, `inference.jl`.
     #[cfg(feature = "julia")]
     v.push(Box::new(moonkale_ext_lux::RxInferExtension));
+    // WP-09b: factor graphs for Lenticulum.jl, `model.jl`.
+    #[cfg(feature = "julia")]
+    v.push(Box::new(moonkale_ext_lux::LenticulumExtension));
     #[cfg(feature = "git")]
     v.push(Box::new(moonkale_ext_git::GitExtension::new()));
     #[cfg(feature = "history")]

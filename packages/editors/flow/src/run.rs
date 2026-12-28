@@ -1119,6 +1119,7 @@ mod tests {
                 from_port: "out".into(),
                 to_block: b.clone(),
                 to_port: "in".into(),
+                direction: None,
             });
             for key in [format!("{a}>{b}"), format!("{b}>{a}")] {
                 said.insert(key, [("mean".to_string(), Number(1.0))].into());
