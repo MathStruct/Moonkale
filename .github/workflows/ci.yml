@@ -156,6 +156,7 @@ jobs:
       - name: Moonkale <-> Sophia adapter & history replay
         run: |
           cargo test -p moonkale-sources-sophia --locked
+          cargo test -p moonkale-graph-query --locked
           cargo test -p moonkale-index --features sophia --test history_replay --locked
       - name: Sophia interface wasm32 tests under Node
         run: |
