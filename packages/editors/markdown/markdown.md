@@ -42,3 +42,12 @@ Links-panel file middle clicks use guarded background loading.
 
 
 WP-63 (2026-10-28): panel actions use `icons::ToolbarActions` for the Simple/Detailed density and the extension’s user-selected chrome. Secondary controls stay reachable through a flat ⋯ disclosure. Terminal session tabs and document/query content remain navigation/content. See [[ADR-0027 Simple by default]].
+
+
+## WP-36: formulas in Rich mode
+
+Inline formulas and formula blocks (`latex`, `math`, `math-typst` code blocks) are drawn by KaTeX or as a Typst SVG, per formula. The view (`packages/js/milkdown/src/math.ts`) tries KaTeX and sends the formula with its error, if any; `src/math.rs` classifies it (`moonkale-math`), compiles what Typst should draw, one request in flight holding up to 64 formulas, and answers KaTeX, SVG, error (both messages on hover) or a note when no compiler is reached (then KaTeX draws what it can). Compiles go through `Runtimes::math`: `moonkale_typst::math` in process on the desktop, `POST /api/typst/math` for the web and a connected desktop. No file is read for a formula; the folder's `.moonkale/math.typ` is sent as text. Android has no hook and shows the note.
+
+The classifier does not know names the preamble defines: a formula using only such a name reads as LaTeX. Mark it (`$typst …$`) or use any Typst signal.
+
+Rich mode reads `$`, `$$` and ```` ```math ```` only. A block's `typst` marker is moved where Milkdown keeps it and restored on save (`clean.ts`).

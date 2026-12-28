@@ -41,3 +41,5 @@ typst-compiling =  · compiling…
 typst-unsafe-svg = This page was not shown: the compiled SVG contained script or embedded HTML.
 
 md-toggle-mode = Markdown: Toggle Source / Rich
+md-math-no-typst = Typst formula: no compiler reached, shown as source
+md-math-preamble-large = { $file } ignored: larger than 16 KiB

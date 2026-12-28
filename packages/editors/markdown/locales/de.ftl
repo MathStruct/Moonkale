@@ -41,3 +41,5 @@ typst-compiling =  · wird kompiliert …
 typst-unsafe-svg = Diese Seite wurde nicht angezeigt: das erzeugte SVG enthielt Skript oder eingebettetes HTML.
 
 md-toggle-mode = Markdown: Quelltext / Rich umschalten
+md-math-no-typst = Typst-Formel: kein Compiler erreichbar, Quelltext wird angezeigt
+md-math-preamble-large = { $file } ignoriert: größer als 16 KiB

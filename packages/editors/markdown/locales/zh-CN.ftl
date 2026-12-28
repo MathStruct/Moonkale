@@ -37,3 +37,5 @@ typst-compiling =  · 编译中…
 typst-unsafe-svg = 此页面未显示：生成的 SVG 包含脚本或嵌入的 HTML。
 
 md-toggle-mode = Markdown：切换源码与富文本
+md-math-no-typst = Typst 公式：无法连接编译器，显示源代码
+md-math-preamble-large = 已忽略 { $file }：超过 16 KiB

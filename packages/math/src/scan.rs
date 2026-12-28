@@ -370,6 +370,23 @@ impl Scanner<'_> {
     }
 }
 
+/// The length of a `typst` marker and the white space after it at the start of
+/// `body`.
+fn marker(body: &[u8]) -> Option<usize> {
+    let rest = body.strip_prefix(b"typst")?;
+    let spaces = rest.iter().take_while(|b| b.is_ascii_whitespace()).count();
+    (spaces > 0).then_some(5 + spaces)
+}
+
+/// A formula's text without its `typst` marker, for a caller that has the text
+/// alone (an editor's math node).
+pub fn split_marker(text: &str) -> (Option<Language>, &str) {
+    match marker(text.as_bytes()) {
+        Some(skip) => (Some(Language::Typst), &text[skip..]),
+        None => (None, text),
+    }
+}
+
 /// Builds a formula when its body is within the bound, and reads a language
 /// marker (`typst` and white space) at the start of the body.
 fn formula(
@@ -385,12 +402,9 @@ fn formula(
     let mut body = body;
     let mut forced = None;
     if delimiter != Delimiter::Environment {
-        if let Some(rest) = source[body.clone()].strip_prefix(b"typst") {
-            if rest.first().is_some_and(|b| b.is_ascii_whitespace()) {
-                forced = Some(Language::Typst);
-                let spaces = rest.iter().take_while(|b| b.is_ascii_whitespace()).count();
-                body.start += 5 + spaces;
-            }
+        if let Some(skip) = marker(&source[body.clone()]) {
+            forced = Some(Language::Typst);
+            body.start += skip;
         }
     }
     Some(Found {

@@ -30,3 +30,10 @@
 
 /* The view could not start (Prompt26): the reason and a Retry button. */
 .mk-rich-failed { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--wb-danger); }
+
+/* Formulas (WP-36): Typst SVGs in the text colour, errors outlined. */
+.mk-rich-host .mk-math svg { vertical-align: middle; font-size: 1.21em; overflow: visible; }
+.mk-rich-host .mk-math-block { text-align: center; }
+.mk-rich-host .mk-math-block svg { max-width: 100%; height: auto; font-size: 1.21em; }
+.mk-rich-host .mk-math-error { outline: 1px solid var(--mk-danger); outline-offset: 1px; color: var(--mk-danger); font-family: var(--mk-rich-code-font, ui-monospace, monospace); white-space: pre-wrap; }
+.mk-rich-host .mk-math-note { margin-left: 6px; color: var(--mk-muted); font-size: 0.75em; font-family: system-ui, sans-serif; }

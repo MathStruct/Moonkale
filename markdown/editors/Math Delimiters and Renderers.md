@@ -5,7 +5,7 @@ tags: [spec, markdown, math, typst, katex, planned]
 ---
 **From Daniel (2026-10-14):** Markdown formulas sometimes come in `$`, sometimes `$$`, sometimes `\\(` or `\(` or `\[` or `\\[`, and all this is a pain. The Markdown editor should be robust against these choices, or be able to rewrite a file to one standard. Like the Wypst plugin, it should render in LaTeX formula style or Typst formula style, and only when both fail should it not render and show an error.
 
-Status: **planned, not built.** It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
+Status: **partly built** (WP-36). Built: the shared parser for every delimiter (`packages/math`), the classifier of §2, and both renderers in the rich editor for the formulas it reads (`$`, `$$`, ```` ```math ````), with the error state and `.moonkale/math.typ`. Not built: the other delimiters in the rich editor, the settings (`order`, `force`), the normaliser (§3), and formulas in diagnostics, index and search. It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
 
 ## 1. Delimiters: read them all
 

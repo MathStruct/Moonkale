@@ -1,5 +1,9 @@
 # Changelog — the library crates
 
+## Unreleased — math in Markdown (WP-36, 2026-12-27)
+
+- `Runtimes::math` (`CompileMath`, `MathSource`) compiles Typst formulas; `Workspace::compile_math()` reads it. Full `Runtimes { … }` literals add `math: None`; literals finished with `..Default::default()` keep compiling.
+
 ## Unreleased — records of runs (WP-38, 2026-12-25)
 
 - `Extension::background` (default: none) is an unseen element, mounted once per window while the extension is on.
