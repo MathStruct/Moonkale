@@ -320,6 +320,52 @@ end
     assert_eq!(more("xs::Array(Int64), ys::Array(Float64)"), 0);
 }
 
+/// `A` is the type inside the array, and the value is within it (SP-016).
+#[test]
+fn a_value_is_within_a_type_argument() {
+    let text = "namespace m
+data Array :: Type --> Type
+    empty :: (A::Type) --> Array(A)
+    push :: (A::Type) --> A --> Array(A) --> Array(A)
+end
+generic f
+method f({A::Type}, x::A, xs::Array(A))::String
+    \"fits\"
+end
+method f({A::Type}, x::Any, xs::Any)::String
+    \"any\"
+end
+function none(A::Type)::Array(A)
+    Array.empty(A)
+end
+test exact = f(Int64, 1, none(Int64)) == \"fits\"
+test wide = f(Any, 1, none(Any)) == \"fits\"
+test pushed = f(Any, 1, Array.push(Any, 2.5, none(Any))) == \"fits\"
+test other = f(Any, 1, none(Float64)) == \"any\"
+test inner = f(Any, none(Int64), none(Array(Any))) == \"any\"
+";
+    for t in tree(&[("m.sph", text)])
+        .plan()
+        .unwrap()
+        .run_tests(Default::default())
+    {
+        assert_eq!(t.problem, None, "{}", t.name);
+    }
+    let more = |params: &[&str]| {
+        let methods = params
+            .iter()
+            .map(|p| format!("method f({{A::Type}}, {p})::String\n    \"more\"\nend\n"));
+        refusals(&format!("{text}{}", methods.collect::<String>())).len()
+    };
+    assert_eq!(more(&["x::Int64, xs::Array(Int64)"]), 0);
+    assert_eq!(more(&["x::Int64, xs::Array(Any)"]), 0);
+    assert_eq!(more(&["x::Int64, xs::Array(Float64)"]), 0);
+    // `1` and an `Array(Any)` fit both. That the array is of `Int64` or `Any`
+    // cannot be written, so a third method does not settle it either.
+    assert_eq!(more(&["x::Int64, xs::Any"]), 1);
+    assert_eq!(more(&["x::Int64, xs::Array(A)"]), 1);
+}
+
 #[test]
 fn methods_that_no_call_could_choose_are_refused() {
     let list = "namespace m
