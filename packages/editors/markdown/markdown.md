@@ -42,3 +42,7 @@ Links-panel file middle clicks use guarded background loading.
 
 
 WP-63 (2026-10-28): panel actions use `icons::ToolbarActions` for the Simple/Detailed density and the extension’s user-selected chrome. Secondary controls stay reachable through a flat ⋯ disclosure. Terminal session tabs and document/query content remain navigation/content. See [[ADR-0027 Simple by default]].
+
+## P-249: delimiters kept on save
+
+Rich mode gets the body through `moonkale_math::protect` and its changes go through `restore` (`rich.rs`). Formulas in forms Milkdown does not write back show as code. A note that cannot be given back exactly shows a notice, and Rich mode's edits to it are not taken. E2E: the P-249 step of `rich.mjs`.
