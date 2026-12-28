@@ -23,18 +23,19 @@
 //! Anything this cannot generate is an error naming the block, never a
 //! silently wrong file.
 
+use crate::julia_lines::sender;
 use moonkale_ext_api::flow::{
     plates_of, Block, Flow, FlowLibrary, Generated, Plate, Role, Wire, BOUNDARY,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-fn param<'a>(b: &'a Block, name: &str, default: &'a str) -> &'a str {
+pub(crate) fn param<'a>(b: &'a Block, name: &str, default: &'a str) -> &'a str {
     b.params.get(name).map(|s| s.as_str()).unwrap_or(default)
 }
 
 /// A Julia float literal: finite, and always with a decimal point
 /// (`2` → `2.0`), so a constant never turns a distribution integer.
-fn float_lit(v: &str) -> Option<String> {
+pub(crate) fn float_lit(v: &str) -> Option<String> {
     let v = v.trim();
     v.parse::<f64>().ok().filter(|f| f.is_finite())?;
     // Keep the digits as typed: going through f64 would round integers
@@ -48,7 +49,7 @@ fn float_lit(v: &str) -> Option<String> {
 
 /// A Julia identifier a user can type: a letter or `_`, then letters,
 /// digits or `_` (Unicode letters included — `θ`, `μ`).
-fn is_ident(s: &str) -> bool {
+pub(crate) fn is_ident(s: &str) -> bool {
     let mut c = s.chars();
     c.next().is_some_and(|f| f.is_alphabetic() || f == '_')
         && c.all(|ch| ch.is_alphanumeric() || ch == '_')
@@ -402,20 +403,10 @@ impl Classes {
     }
 }
 
-/// The functions with which the program tells Moonkale what it found
-/// (Moonkale ADR-0035: one JSON object a line). They need nothing beyond
-/// Julia, and their names begin with `moonkale_`, which no variable may.
-const SENDER: &str = r#"# What Moonkale reads (its ADR-0035): one JSON line for each message.
-moonkale_send(tag, rest = "") = (println("{\"moonkale\":\"", tag, "\"", rest, "}"); flush(stdout))
-moonkale_number(x) = isfinite(x) ? string(Float64(x)) : isnan(x) ? "\"NaN\"" : x > 0 ? "\"Inf\"" : "\"-Inf\""
-moonkale_fields(q, at = "") = "\"mean$at\":" * moonkale_number(mean(q)) * ",\"var$at\":" * moonkale_number(var(q))
+/// How a RxInfer posterior is written.
+const RXINFER_VALUES: &str = r#"moonkale_fields(q, at = "") = "\"mean$at\":" * moonkale_number(mean(q)) * ",\"var$at\":" * moonkale_number(var(q))
 moonkale_posterior(q) = "{" * moonkale_fields(q) * "}"
 moonkale_posterior(qs::AbstractVector) = "{" * join((moonkale_fields(q, "[$i]") for (i, q) in enumerate(qs)), ",") * "}"
-function moonkale_fail(err)
-    text = map(c -> c < ' ' || c == '"' || c == '\\' ? ' ' : c, first(sprint(showerror, err), 2000))
-    moonkale_send("end", ",\"ok\":false,\"message\":\"" * text * "\"")
-end
-moonkale_send("start", ",\"v\":1,\"kind\":\"rxinfer\",\"title\":\"factor graph\"")
 
 "#;
 
@@ -423,7 +414,7 @@ moonkale_send("start", ",\"v\":1,\"kind\":\"rxinfer\",\"title\":\"factor graph\"
 /// flow file is data: an id with a quote or a `$` in it is left out
 /// rather than written into the program. Blocks inside a subsystem have a
 /// `/` and are left out too: Moonkale draws values on the outer flow.
-fn plain_id(id: &str) -> bool {
+pub(crate) fn plain_id(id: &str) -> bool {
     !id.is_empty()
         && id
             .chars()
@@ -898,7 +889,8 @@ pub fn generate(flow: &Flow, lib: &FlowLibrary) -> Result<Generated, String> {
         }
         text.push_str("end\n\n");
     }
-    text.push_str(SENDER);
+    text.push_str(&sender("rxinfer"));
+    text.push_str(RXINFER_VALUES);
     text.push_str("result = try\n");
     let call = text.len();
     text.push_str("infer(\n    model = factor_graph(),\n");
@@ -980,6 +972,7 @@ mod tests {
             from_port: ap.into(),
             to_block: b.into(),
             to_port: bp.into(),
+            direction: None,
         }
     }
 

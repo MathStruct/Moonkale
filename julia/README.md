@@ -18,6 +18,8 @@ It lived in the Moonkale repository as `packages/extensions/lux` until Milestone
 
 **Values on the flow** (since v0.9.0). A generated `inference.jl` also prints JSON lines (Moonkale's ADR-0035): after inference, one `step` per iteration with the posterior (`mean`, `var`) of every latent variable on its block and the free energy. Run it from a Moonkale terminal (or the flow's *Run* button) and the blocks show the values; the slider goes over the iterations. It needs no package beyond RxInfer. Variables inside a subsystem send nothing yet. The values arrive when inference has finished, not while it runs.
 
+**Lenticulum.** A fourth library builds factor graphs for [Lenticulum.jl](https://github.com/MathStruct/Lenticulum.jl): scalar variables, Gaussian priors, linear-Gaussian factors (`y = A x + b`, with noise) and sums, with plates and edge directions. It generates `model.jl`, which runs belief propagation sweep by sweep, prints every latent marginal and sends each sweep's `mean` and `var` to Moonkale (a marginal nothing has reached yet is `NaN`/`Inf`). Its factors' answers are exact. It needs Lenticulum.jl, Mycelium and LuxCore in the Julia environment. Subsystems and vectors are not generated yet.
+
 ## Using it
 
 Moonkale pulls it behind an off-by-default feature of its distribution:

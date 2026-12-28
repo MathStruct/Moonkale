@@ -586,6 +586,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "res-bb".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w2".into(),
@@ -593,6 +594,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "cap-cc".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w3".into(),
@@ -600,6 +602,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "src-aa".into(),
                 to_port: "n".into(),
+                direction: None,
             },
             // The ground rides the capacitor's negative pin — a bus.
             Wire {
@@ -608,6 +611,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "gnd-dd".into(),
                 to_port: "g".into(),
+                direction: None,
             },
         ];
         (f, crate::mtk::library())
@@ -673,6 +677,7 @@ mod tests {
             from_port: "nowhere".into(),
             to_block: "res-bb".into(),
             to_port: "p".into(),
+            direction: None,
         });
         assert!(generate(&bad, &lib).unwrap_err().contains("is not a pin"));
     }
@@ -720,6 +725,7 @@ mod tests {
             from_port: "flange".into(),
             to_block: "spr".into(),
             to_port: "flange_a".into(),
+            direction: None,
         });
         mixed.wires.push(Wire {
             id: "w6".into(),
@@ -727,6 +733,7 @@ mod tests {
             from_port: "flange_b".into(),
             to_block: "ms".into(),
             to_port: "flange".into(),
+            direction: None,
         });
         let g = generate(&mixed, &lib).unwrap();
         assert!(g
@@ -777,6 +784,7 @@ mod tests {
                 from_port: "p".into(),
                 to_block: "res-bb".into(),
                 to_port: "p".into(),
+                direction: None,
             },
             Wire {
                 id: "w6".into(),
@@ -784,6 +792,7 @@ mod tests {
                 from_port: "n".into(),
                 to_block: "src-aa".into(),
                 to_port: "n".into(),
+                direction: None,
             },
         ];
         let err = generate(&r_only, &lib).unwrap_err();
@@ -819,6 +828,7 @@ mod tests {
             from_port: ap.into(),
             to_block: bb.into(),
             to_port: bp.into(),
+            direction: None,
         };
         f.subflows = vec![Subflow {
             id: "rc_filter".into(),
@@ -936,6 +946,7 @@ mod tests {
                     from_port: "in".into(),
                     to_block: "res-y".into(),
                     to_port: "p".into(),
+                    direction: None,
                 },
                 Wire {
                     id: "hw2".into(),
@@ -943,6 +954,7 @@ mod tests {
                     from_port: "n".into(),
                     to_block: "boundary/out".into(),
                     to_port: "out".into(),
+                    direction: None,
                 },
             ],
             plates: vec![],
@@ -968,6 +980,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "rc-2".into(),
             to_port: "in".into(),
+            direction: None,
         });
         f.wires.push(Wire {
             id: "w5".into(),
@@ -975,6 +988,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "rc-3".into(),
             to_port: "in".into(),
+            direction: None,
         });
         f.wires.push(Wire {
             id: "w6".into(),
@@ -982,6 +996,7 @@ mod tests {
             from_port: "out".into(),
             to_block: "gnd-bb".into(),
             to_port: "g".into(),
+            direction: None,
         });
         let out = generate(&f, &lib).expect("flattens");
         assert!(out.text.contains("half_1_resistor_1"), "{}", out.text);
@@ -1013,6 +1028,7 @@ mod tests {
             from_port: "n".into(),
             to_block: "gnd-in".into(),
             to_port: "g".into(),
+            direction: None,
         };
         // The source's return goes straight to the parent's ground —
         // only one wire touches the boundary out.
@@ -1023,6 +1039,7 @@ mod tests {
             from_port: "n".into(),
             to_block: "gnd-bb".into(),
             to_port: "g".into(),
+            direction: None,
         });
         let err = generate(&f, &lib).unwrap_err();
         assert!(err.contains("not connected on both sides"), "{err}");
@@ -1038,6 +1055,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "rc-1".into(),
             to_port: "x".into(),
+            direction: None,
         });
         let err = generate(&f, &lib).unwrap_err();
         assert!(err.contains("is not a pin"), "{err}");
@@ -1069,6 +1087,7 @@ mod tests {
                     from_port: "in".into(),
                     to_block: "inner-rc".into(),
                     to_port: "in".into(),
+                    direction: None,
                 },
                 Wire {
                     id: "sw2".into(),
@@ -1076,6 +1095,7 @@ mod tests {
                     from_port: "out".into(),
                     to_block: "boundary/out".into(),
                     to_port: "out".into(),
+                    direction: None,
                 },
             ],
             plates: vec![],
@@ -1117,6 +1137,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "boundary/in".into(),
             to_port: "in".into(),
+            direction: None,
         });
         f.wires.retain(|w| w.id != "w1");
         f.wires.push(Wire {
@@ -1125,6 +1146,7 @@ mod tests {
             from_port: "p".into(),
             to_block: "gnd-bb".into(),
             to_port: "g".into(),
+            direction: None,
         });
         let err = generate(&f, &lib).unwrap_err();
         assert!(err.contains("not connected on both sides"), "{err}");

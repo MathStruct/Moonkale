@@ -20,7 +20,12 @@
 //!   each — and **codegen** to `inference.jl` (an `@model`, the observed
 //!   variables as its data, `infer`, every latent posterior printed).
 //!
-//! All three extensions are **opt-in**: they contribute nothing until enabled in
+//! - **Lenticulum** (Moonkale WP-09b): a factor graph of scalar variables,
+//!   Gaussian priors, linear-Gaussian factors and sums, with plates and edge
+//!   directions — and **codegen** to `model.jl` (belief propagation sweep by
+//!   sweep, every latent marginal printed).
+//!
+//! All four extensions are **opt-in**: they contribute nothing until enabled in
 //! Settings → Extensions (Daniel's rule for niche/heavy features). Neither
 //! has a Julia dependency of its own; the generated files need their
 //! packages (`Lux`/`Optimisers`/`Zygote`/`Random`; `ModelingToolkit`, its
@@ -29,6 +34,9 @@
 //! Vault: `editors/Flow Editor.md`.
 
 mod codegen;
+mod julia_lines;
+mod lenticulum;
+mod lenticulum_codegen;
 mod library;
 mod mtk;
 mod mtk_codegen;
@@ -38,6 +46,7 @@ mod rxinfer;
 use dioxus::prelude::*;
 use moonkale_ext_api::prelude::*;
 
+pub use lenticulum::library as lenticulum_library;
 pub use library::library;
 pub use mtk::library as mtk_library;
 pub use rxinfer::library as rxinfer_library;
@@ -116,5 +125,31 @@ impl Extension for RxInferExtension {
 
     fn flow_libraries(&self) -> Vec<moonkale_ext_api::flow::FlowLibrary> {
         vec![rxinfer::library()]
+    }
+}
+
+/// The Lenticulum library: a factor graph with Gaussian and linear-Gaussian
+/// factors, generating a program that runs belief propagation on it.
+pub struct LenticulumExtension;
+
+impl Extension for LenticulumExtension {
+    fn manifest(&self) -> Manifest {
+        Manifest::opt_in(
+            "dev.moonkale.ext-lenticulum",
+            "Lenticulum library",
+            "Factor graphs for Lenticulum.jl in the flow editor — Gaussian priors, linear-Gaussian factors and sums, generating a belief-propagation run.",
+        )
+    }
+
+    fn panels(&self, _ws: Workspace) -> Vec<PanelContribution> {
+        Vec::new()
+    }
+
+    fn render(&self, panel_id: &str, _ws: Workspace) -> Element {
+        rsx! { "unknown panel {panel_id}" }
+    }
+
+    fn flow_libraries(&self) -> Vec<moonkale_ext_api::flow::FlowLibrary> {
+        vec![lenticulum::library()]
     }
 }
