@@ -9,7 +9,7 @@ tags: [status, moc]
 
 *Written by the orchestrator (see [[Backlog]]).* **2026-12-26.** New today: a model runs from the flow editor (*Run*, WP-10); recorded runs stand on their flow and two are compared (WP-38); `sophia build` makes a store from `.sph` files ([[SPEC-012 Sophialang Source Files]]); most findings of [[Review 2026-12-04 Gemini Carbon (external)]] are fixed. Sophia's content ids changed (`sophialang-core@1`, content-id normaliser 9) and there is no migration (Daniel, [[SPEC-006 Worlds, Artifacts and Evidence]] §6): rebuild a sophialang store made before.
 
-**2026-12-27.** Also new: sophialang's own source with a first `std` is in `sophia/lang/`, and `sophia test` runs its tests (B-121, B-125, B-127); comments inside a definition are kept (B-041); SQL queries honour a deadline (B-099); a plot of a run's values shares its step with the flow (WP-40). The Lenticulum library and edge directions are written and wait for their pull request. The Julia libraries (`moonkale-julia`) are in `julia/` now, so no tag is needed (Daniel, [[ADR-0039 moonkale-julia lives in this repository again]]).
+**2026-12-27.** Also new: sophialang's own source with a first `std` is in `sophia/lang/`, and `sophia test` runs its tests (B-121, B-125, B-127); comments inside a definition are kept (B-041); SQL queries honour a deadline (B-099); a plot of a run's values shares its step with the flow (WP-40). The Julia libraries (`moonkale-julia`) are in `julia/` now, so no tag is needed (Daniel, [[ADR-0039 moonkale-julia lives in this repository again]]).
 
 **2026-12-27, evening.** sophialang grows from text to running programs:
 
@@ -21,6 +21,8 @@ tags: [status, moc]
 - **Math in Markdown:** one parser finds formulas in every common delimiter form and chooses LaTeX or Typst for each (WP-36); the editors do not use it yet.
 - **Design:** [[Abstract Types]] are open and a bound is written in the parameter list (Daniel).
 - **Plan:** [[The Ladder to Lenticulum]] lists what keeps each method of `LenticulumCore` from being lowered, and a first target.
+
+**2026-12-28.** The Lenticulum library is in: a factor graph drawn in the flow editor becomes a program for Lenticulum.jl, and its wires can have a direction (WP-09a, b; switch on *Lenticulum library* in a build with the `julia` feature). sophialang has a core for abstract types with bounds, which no text can write yet (B-115, step 1), and an accepted design for vectors ([[Array Values]]). Sophia's Datalog engine can read a graph source; the query panel does not offer it yet (WP-20).
 
 Test results kept by an older build are not reused; the tests run once more.
 
