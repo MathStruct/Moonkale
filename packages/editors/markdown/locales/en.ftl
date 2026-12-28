@@ -42,3 +42,5 @@ typst-unsafe-svg = This page was not shown: the compiled SVG contained script or
 
 md-toggle-mode = Markdown: Toggle Source / Rich
 md-rich-locked = This note holds math that Rich mode cannot write back. Changes made here are not saved: use Source mode.
+md-math-no-typst = Typst formula: no compiler reached, shown as source
+md-math-preamble-large = { $file } ignored: larger than 16 KiB

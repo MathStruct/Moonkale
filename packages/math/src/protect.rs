@@ -12,6 +12,10 @@
 //! - A display formula on lines of its own becomes a ```` ```math-raw ````
 //!   block holding its source without the container prefixes, which [`restore`]
 //!   takes from the closing fence's line.
+//! - An image's alt text is plain text to the editor, which holds no code. In
+//!   an alt text with a formula, the ASCII punctuation is shown to the editor
+//!   as private-use characters (U+10F000 + the byte); the view shows them as
+//!   what they stand for.
 
 use crate::{find, Delimiter, Formula};
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
@@ -23,6 +27,8 @@ pub const MARK: char = '\u{2063}';
 const JOINT: char = '\u{2060}';
 /// A line end inside a code span.
 const NEWLINE: char = '\u{2424}';
+/// Added to an ASCII punctuation byte of an alt text with a formula.
+const ALT: u32 = 0x10F000;
 /// The language of a protected block.
 pub const BLOCK_LANGUAGE: &str = "math-raw";
 
@@ -41,7 +47,6 @@ pub fn protect(source: &str) -> Protected {
     let source: &str = &source.replace("\r\n", "\n");
     let mut lost = false;
     let formulas = find(source);
-    // An image's alt text is plain text to the editor, which keeps it.
     let images = images(source);
     let fence = "`".repeat(longest_run(source, '`').max(2) + 1);
     let tick = "`".repeat(longest_run(source, '`') + 1);
@@ -52,12 +57,22 @@ pub fn protect(source: &str) -> Protected {
         let in_image = images
             .get(image)
             .is_some_and(|r| r.start <= formula.range.start);
-        if canonical(source, formula) {
+        // Already encoded with the rest of its alt text.
+        if formula.range.start < at {
             continue;
         }
-        // The editor rewrites an alt text and keeps no code in it.
         if in_image {
-            lost = true;
+            match alt(source, &images[image]) {
+                Some(alt) if alt.end >= formula.range.end => {
+                    text.push_str(&source[at..alt.start]);
+                    text.extend(source[alt.clone()].chars().map(encode));
+                    at = alt.end;
+                }
+                _ => lost = true,
+            }
+            continue;
+        }
+        if canonical(source, formula) {
             continue;
         }
         let range = trimmed(source, formula.range.clone());
@@ -94,7 +109,7 @@ pub fn protect(source: &str) -> Protected {
 /// Take every wrapped formula out of its code again.
 pub fn restore(view: &str) -> String {
     if !view.contains(MARK) {
-        return view.to_string();
+        return view.chars().map(decode).collect();
     }
     // `(range to replace, what stands there)`, in order.
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
@@ -151,7 +166,38 @@ pub fn restore(view: &str) -> String {
         at = range.end;
     }
     out.push_str(&view[at..]);
-    out
+    out.chars().map(decode).collect()
+}
+
+/// The alt text of the inline image at `image`, as written.
+fn alt(source: &str, image: &Range<usize>) -> Option<Range<usize>> {
+    let start = image.start + 2;
+    let end = crate::guard::guard(|| {
+        Parser::new_ext(&source[image.clone()], options())
+            .into_offset_iter()
+            .skip_while(|(event, _)| !matches!(event, Event::Start(Tag::Image { .. })))
+            .skip(1)
+            .take_while(|(event, _)| !matches!(event, Event::End(TagEnd::Image)))
+            .map(|(_, range)| image.start + range.end)
+            .max()
+    })??;
+    (end >= start && source[end..].starts_with("](")).then_some(start..end)
+}
+
+fn encode(c: char) -> char {
+    if c.is_ascii_punctuation() {
+        char::from_u32(ALT + u32::from(c)).unwrap_or(c)
+    } else {
+        c
+    }
+}
+
+fn decode(c: char) -> char {
+    u32::from(c)
+        .checked_sub(ALT)
+        .and_then(|byte| u8::try_from(byte).ok())
+        .filter(u8::is_ascii_punctuation)
+        .map_or(c, char::from)
 }
 
 /// The spans of the images of `source`, in order, without nesting.
@@ -175,6 +221,13 @@ fn options() -> Options {
         | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS
         | Options::ENABLE_STRIKETHROUGH
         | Options::ENABLE_TASKLISTS
+}
+
+/// The formula source held by a code span or `math-raw` block of [`protect`]
+/// (the text inside the code).
+pub fn unwrap_code(content: &str) -> String {
+    let raw = content.strip_prefix(MARK).unwrap_or(content);
+    unjoined(&raw.replace(NEWLINE, "\n"))
 }
 
 /// Whether the editor writes this form back as it stands.
@@ -328,11 +381,27 @@ mod tests {
 
     #[test]
     fn what_cannot_be_kept_is_said() {
-        assert!(!protect("![alt \\(m\\)](p.png)\n").faithful);
-        assert!(protect("![alt $m$](p.png)\n").faithful);
+        // A reference image has no alt text the view could give back.
+        assert!(!protect("![alt \\(m\\)][r]\n\n[r]: p.png\n").faithful);
         let crlf = protect("a \\(b\\)\r\n\r\n\\[\r\nc\r\n\\]\r\n");
         assert!(crlf.faithful);
         assert_eq!(restore(&crlf.text), "a \\(b\\)\n\n\\[\nc\n\\]\n");
+    }
+
+    #[test]
+    fn an_alt_text_with_a_formula_is_hidden_from_the_parser() {
+        let source = "![a $m$ and \\(n_1\\) *b*](p.png \"t\") and [![\\[o\\]](q.png)](r)\n";
+        let protected = protect(source);
+        assert!(protected.faithful, "{}", restore(&protected.text));
+        assert!(
+            !protected.text.contains(['$', '\\', '*']),
+            "{}",
+            protected.text
+        );
+        assert!(find(&protected.text).is_empty(), "{}", protected.text);
+        assert_eq!(restore(&protected.text), source);
+        // Other alt texts are left as they are.
+        assert_eq!(protect("![*a*](p.png)\n").text, "![*a*](p.png)\n");
     }
 
     #[test]

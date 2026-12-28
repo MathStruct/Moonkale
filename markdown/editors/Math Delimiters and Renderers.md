@@ -5,7 +5,7 @@ tags: [spec, markdown, math, typst, katex, planned]
 ---
 **From Daniel (2026-10-14):** Markdown formulas sometimes come in `$`, sometimes `$$`, sometimes `\\(` or `\(` or `\[` or `\\[`, and all this is a pain. The Markdown editor should be robust against these choices, or be able to rewrite a file to one standard. Like the Wypst plugin, it should render in LaTeX formula style or Typst formula style, and only when both fail should it not render and show an error.
 
-Status: **partly built** (WP-36): the shared parser for every delimiter and the classifier of §2 (`packages/math`); the rich editor keeps every form when it saves (P-249). The renderers, settings, normaliser and search are not built. It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
+Status: **partly built** (WP-36). Built: the shared parser for every delimiter and the classifier of §2 (`packages/math`); in the rich editor, both renderers with the error state, `.moonkale/math.typ`, and every delimiter form kept on save (P-249). Not built: the settings (`order`, `force`), the normaliser (§3), and formulas in diagnostics, index and search. It builds on [[013]] (KaTeX in the rich editor, done) and the Typst-math row of [[Markdown Diagrams and Math]], which had one setting per folder (`"math": "katex" | "typst"`). This request replaces that setting with a per-formula decision.
 
 ## 1. Delimiters: read them all
 
@@ -79,5 +79,16 @@ Converting a formula *between* LaTeX and Typst (tex2typst-style) is a later, sep
 - Side by side: `\int_0^1 x^2\,dx` renders with KaTeX, `integral_0^1 x^2 dif x` with Typst, `x^2+y^2` with the first in `order`, and `\frac{a}{` shows the error with both messages.
 - Normalising the fixture yields only `$`/`$$`, and re-reading it gives the same formulas, rendered the same.
 - Saving a file without normalising leaves its bytes unchanged.
+
+## 6. For the next slices
+
+What settings, the normaliser and search find in place (2026-12-28):
+
+- **One parser, `packages/math`** (no I/O, builds for wasm). `find` gives every formula with its range, body range, delimiter, display flag and forced language; `Formula::text` strips container prefixes; `split_marker` reads a leading `typst `.
+- **Settings** (`order`, `force`): `classify(text, marker, Preference { first, force })` already takes them. The only caller is `plan` in `packages/editors/markdown/src/math.rs`, which passes `Preference::default()`. Answers are cached in the view (`packages/js/milkdown/src/math.ts`) by display, marker and source, so a changed setting has to reach a new view or clear that cache.
+- **Normaliser:** rewrite from the ranges of `find`, last first. Inside a table `|` is written `\|`. An environment (`\begin{align}`) has no `$` form without keeping its `\begin` inside `$$`. `find` leaves code spans and other fences alone.
+- **Search, index, diagnostics:** take formulas from `find`. Render errors exist only in the open view today (the answers of `math.rs`); diagnostics need a place that renders without one. Typst: `moonkale_typst::math`, bounded and cached; on the web `POST /api/typst/math`.
+- **Rich mode** never shows the parser the source: `protect` and `restore` (`protect.rs`, P-249). A new delimiter form must survive that round trip (`every_form_is_wrapped_and_comes_back`, the fuzz target `math_delimiters`, `rich.mjs`).
+- **Not covered:** names defined in `.moonkale/math.typ` are unknown to the classifier; Android has no compiler and shows a note.
 
 Work package: WP-36 in [[Work Packages]].
