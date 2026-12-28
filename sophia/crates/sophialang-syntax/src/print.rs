@@ -1227,7 +1227,7 @@ impl Printer<'_> {
         let Body::Constructors(cs) = &d.body else {
             return 0;
         };
-        let mut rows: Vec<(Vec<(&Binder, &Term)>, &[Term])> = Vec::new();
+        let mut rows = Vec::new();
         for c in cs {
             let mut taken = Vec::new();
             let mut t = &c.ty;
