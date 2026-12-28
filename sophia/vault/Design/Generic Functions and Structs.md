@@ -1,6 +1,6 @@
 #design
 
-> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; of the surface syntax (§2), **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Choice 2, how a struct is taken apart, Daniel has not answered: the `match` by position is our default, which Daniel may still change. **Step a, `struct`, is built** (2026-12-27); `generic` and `method` are not.
+> **A proposal by Claude (Sophia), 2026-12-26, for B-123.** The orchestrator accepted §4, §5 and the order of §6 on 2026-12-26; of the surface syntax (§2), **Daniel chose `generic` and `method` on 2026-12-27** (choice 1, A). Choice 2, how a struct is taken apart, Daniel has not answered: the `match` by position is our default, which Daniel may still change. **Steps a to d are built** (below; 2026-12-27 and 28).
 >
 > Sources: [[SPEC-002 Sophialang Principles]] §4; [[SPEC-003 Sophialang Core v0]] §1, §3, §6; [[SPEC-005 Rendering Profiles]] §7; [[SPEC-012 Sophialang Source Files]] §5; [[SP-006 Open method tables versus content addressing]]; SR-29, SR-59. code: `crates/sophialang-syntax` (`parser.rs`, `elab.rs`), `crates/sophia-build`, `crates/sophia-store/src/source_build.rs`.
 
@@ -156,7 +156,7 @@ Abstract types and `<:` ([[Abstract Types]]), type parameters of a `struct` (wit
 
 **Step c (2026-12-27).** A save or proposal that would leave two methods with a call that fits both and neither more specific, or a method no call could choose, is refused, by the rule `sophia build` uses (`table_faults` in `sophialang-core`). `sophia build` lists the calls with a number of arguments no method takes (`no method: …`). A method whose body is a function right under its written parameters is refused (`write it as a parameter, or bind the function with let first`), as the term would have one parameter more.
 
-## As built: step d, methods of built-ins (§5.6, 2026-12-27)
+## As built: step d, methods of built-ins (§5.6, 2026-12-28)
 
 `+ - * /`, `< <= > >=`, `getindex`, `length` and `map` take methods. The first use is `std.index`: `Index + Int64` and `Index - Int64`.
 
