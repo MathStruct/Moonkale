@@ -23,7 +23,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 
 ## The queue
 
-*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2026-12-28.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
+*Kept by the orchestrator (`AGENTS.md`, *How the sessions work together*). Last changed 2027-01-01.* The order follows what the projects of the MathStruct organization need: Lenticulum's model editor, and Sophia with sophialang as Moonkale's backend and the store of a new language. `WP-` rows are in the section notes below, `B-` rows in [[Sophia Backlog]].
 
 **Being worked on.** These touch different files, so they run at the same time.
 
@@ -38,6 +38,13 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 - after 3: `_well_conditioned_cholesky`, the next function of [[The Ladder to Lenticulum]], and more of `std` with generic functions.
 - after 2: WP-45, statistical logic programs in the flow model; split it first ([[Backlog Flow and Julia]]). Then subsystems in the Lenticulum generator (WP-38).
 
+**Next for the editor and website (Daniel, 2027-01-01).** Lenticulum.jl comes first. Keep
+the model editor and the Sophia and sophialang work that advances compilation of
+LenticulumCore above. Take WP-86 next on the website side. After WP-36 frees the index,
+use WP-87 to make the editor and graph agree. Then measure lookup (WP-88) and follow one
+statement through WP-89 and WP-90. Schedule those index changes in turn. No active session
+changes hands. See [[Backlog Website and Reviews]] for the example and the checks.
+
 ## Sections
 
 | Note | What |
@@ -47,7 +54,7 @@ The tasks of Moonkale. Each section has a note with its open rows; this page hol
 | [[Backlog Code Editor]] | the code editor and math |
 | [[Backlog Collaboration]] | people, agents, comments, version control |
 | [[Backlog Platform]] | security, projects, publishing, plots, CI and upkeep |
-| [[Backlog Website and Reviews]] | what depends on icosahedrite, the engine of the sites: flashcards in Moonkale, notes on the old engine |
+| [[Backlog Website and Reviews]] | agreement with Icosahedrite, published references, runs, Lean examples and flashcards |
 | [[Backlog Deferred]] | nobody starts these until Daniel says so: GPU work, a person at a device, not needed by the organization |
 | [[Sophia Backlog]] | Sophia and sophialang, Moonkale's backend, with section notes of its own |
 
@@ -65,6 +72,28 @@ graph LR
   WP03[WP-03 Rust editor<br/>as default] --> WP43[WP-43 multibuffers]
   classDef deferred fill:#f3d36b,color:#222;
   class WP18,WP03 deferred;
+```
+
+### Knowledge and code
+
+The arrows here are prerequisites. WP-88 and WP-89 can be tested independently after WP-87.
+WP-25 already covers projects. WP-43 in [[Backlog Code Editor]] covers editing query results.
+
+```mermaid
+graph TD
+  WP86[WP-86 Shared examples] --> WP87[WP-87 Link resolution]
+  WP87 --> WP88[WP-88 Batch lookup]
+  WP87 --> WP89[WP-89 Statements]
+  WP89 --> WP90[WP-90 Typed links]
+  WP89 --> WP95[WP-95 Notation]
+  WP36[WP-36 Math] --> WP95
+  WP90 --> WP91[WP-91 Published links]
+  WP25[WP-25 Projects] --> WP91
+  WP90 --> WP92[WP-92 Evidence]
+  WP90 --> WP93[WP-93 Impact]
+  WP90 --> WP94[WP-94 Coverage]
+  WP92 --> WP96[WP-96 Publish runs]
+  WP92 --> WP97[WP-97 Lean examples]
 ```
 
 ## Done
